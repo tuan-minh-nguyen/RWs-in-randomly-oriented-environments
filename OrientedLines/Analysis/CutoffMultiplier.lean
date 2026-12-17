@@ -24,6 +24,8 @@ there is a separate, quantitative statement about the torus and is not proved he
 * `OrientedLines.Analysis.sum_cutMul`: the identity between the multipliers.
 * `OrientedLines.Analysis.sum_charMul_cutLp`: the same identity in `L²`, in the form the
   transfer to the random fields consumes.
+* `OrientedLines.Analysis.Cutoff.ofIsCompact`: any compact set avoiding the origin is such a
+  cut-off, since the symbol is continuous and vanishes only at the origin.
 -/
 
 @[expose] public section
@@ -196,5 +198,56 @@ theorem sum_charMul_cutLp [DecidableEq ι] (K : Cutoff σ T) :
     (memLp_indicator_cutoff K).coeFn_toLp] with θ hsum hall hneg hind
   rw [hsum, Finset.sum_congr rfl fun j _ => hall j, sum_cutMul σ K.set hD θ, hneg,
     Pi.neg_apply, indicatorLp, hind]
+
+/-! ### Cut-offs from compact sets -/
+
+theorem fourier_one_eq_one_iff (x : AddCircle T) :
+    fourier (T := T) 1 x = 1 ↔ x = 0 := by
+  constructor
+  · intro h
+    have h1 : ((toCircle x : Circle) : ℂ) = ((toCircle (0 : AddCircle T) : Circle) : ℂ) := by
+      rw [fourier_zero', ← h, fourier_apply, one_smul]
+    exact injective_toCircle hT.elim.ne' (Circle.coe_injective h1)
+  · rintro rfl
+    rw [fourier_apply, one_smul, fourier_zero']
+
+theorem denom_pos (hσ : ∀ j, 0 < σ j) {θ : ι → AddCircle T} (hθ : θ ≠ 0) : 0 < denom σ θ := by
+  obtain ⟨j, hj⟩ : ∃ j, θ j ≠ 0 := by
+    by_contra h
+    exact hθ (funext fun j => not_not.1 (not_exists.1 h j))
+  refine Finset.sum_pos' (fun k _ => mul_nonneg (hσ k).le (sq_nonneg _))
+    ⟨j, Finset.mem_univ j, ?_⟩
+  have hne : (1 : ℂ) - fourier (T := T) 1 (θ j) ≠ 0 := by
+    rw [sub_ne_zero]
+    exact fun hc => hj ((fourier_one_eq_one_iff (θ j)).1 hc.symm)
+  have hpos : 0 < ‖1 - fourier (T := T) 1 (θ j)‖ := norm_pos_iff.2 hne
+  exact mul_pos (hσ j) (pow_pos hpos 2)
+
+open Classical in
+/-- **a compact set avoiding the origin is a cut-off**: the symbol is continuous and vanishes
+only at the origin, so it has a positive minimum there. -/
+noncomputable def Cutoff.ofIsCompact (hσ : ∀ j, 0 < σ j) {S : Set (ι → AddCircle T)}
+    (hS : IsCompact S) (hmeas : MeasurableSet S) (h0 : (0 : ι → AddCircle T) ∉ S) :
+    Cutoff σ T :=
+  if hne : S.Nonempty then
+    { set := S
+      measurableSet' := hmeas
+      bound := denom σ (hS.exists_isMinOn hne (continuous_denom σ).continuousOn).choose
+      bound_pos := denom_pos hσ fun hc => h0
+        (hc ▸ (hS.exists_isMinOn hne (continuous_denom σ).continuousOn).choose_spec.1)
+      le_denom := fun _ hθ =>
+        (hS.exists_isMinOn hne (continuous_denom σ).continuousOn).choose_spec.2 hθ }
+  else
+    { set := S
+      measurableSet' := hmeas
+      bound := 1
+      bound_pos := one_pos
+      le_denom := fun _θ hθ => absurd ⟨_θ, hθ⟩ hne }
+
+@[simp] theorem Cutoff.ofIsCompact_set (hσ : ∀ j, 0 < σ j) {S : Set (ι → AddCircle T)}
+    (hS : IsCompact S) (hmeas : MeasurableSet S) (h0 : (0 : ι → AddCircle T) ∉ S) :
+    (Cutoff.ofIsCompact hσ hS hmeas h0).set = S := by
+  rw [Cutoff.ofIsCompact]
+  split <;> rfl
 
 end OrientedLines.Analysis
