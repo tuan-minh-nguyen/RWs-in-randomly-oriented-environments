@@ -26,6 +26,8 @@ of a multiplier index the lines of the axis `i` directly.
 * `OrientedLines.translateLpC_multiplierField`: translating the environment multiplies the
   multiplier by the character of the translation, which is how the manuscript turns the
   discrete derivatives of its fields into factors `e^{iθ_j} - 1`.
+* `OrientedLines.fieldGrad_self_multiplierField`: the manuscript's `∇_i U_{i,j} = 0`, the
+  field of a multiplier of the axis `i` is invariant along `i`.
 -/
 
 @[expose] public section
@@ -216,5 +218,47 @@ theorem translateLpC_multiplierField (x : Lattice)
       (translateLpC x (multiplierField i m)) :=
     (Equiv.hasSum_iff (Equiv.addRight (transversePart i.1 x))).1 hL
   exact hR.unique (hasSum_multiplierField (charMul (transversePart i.1 x) m))
+
+theorem multiplierField_sub (m m' : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T)) :
+    multiplierField i (m - m') = multiplierField i m - multiplierField i m' := by
+  rw [sub_eq_add_neg, multiplierField_add, show -m' = (-1 : ℂ) • m' by simp,
+    multiplierField_smul]
+  simp [sub_eq_add_neg]
+
+/-! ### The discrete derivative of a field -/
+
+/-- the discrete derivative of a field along an axis: `∇_j F(ω) = F(τ_{e_j} ω) - F(ω)` -/
+noncomputable def fieldGrad (j : Axis) (f : Lp ℂ 2 (environmentLaw dfix)) :
+    Lp ℂ 2 (environmentLaw dfix) :=
+  translateLpC (unitVec j) f - f
+
+theorem transversePart_unitVec_self (i : Axis) : transversePart i (unitVec i) = 0 := by
+  refine funext fun j => ?_
+  rw [transversePart, unitVec, Pi.single_apply, if_neg j.2, Pi.zero_apply]
+
+theorem transversePart_unitVec_of_ne {i j : Axis} (h : j ≠ i) :
+    transversePart i (unitVec j) = Pi.single (⟨j, h⟩ : {l : Axis // l ≠ i}) 1 := by
+  classical
+  refine funext fun l => ?_
+  rw [transversePart, unitVec, Pi.single_apply, Pi.single_apply]
+  by_cases hl : (l : Axis) = j
+  · rw [if_pos hl, if_pos (Subtype.ext hl : l = ⟨j, h⟩)]
+  · rw [if_neg hl, if_neg fun hc => hl (by rw [hc])]
+
+/-- **the discrete derivative of the field of a multiplier** is the field of the multiplier
+times `e^{iθ_j} - 1`, written here with the character of the unit vector. -/
+theorem fieldGrad_multiplierField (j : Axis)
+    (m : Lp ℂ 2 (torusMeasure {l : Axis // l ≠ i.1} T)) :
+    fieldGrad j (multiplierField i m)
+      = multiplierField i (charMul (transversePart i.1 (unitVec j)) m - m) := by
+  rw [fieldGrad, translateLpC_multiplierField, multiplierField_sub]
+
+/-- **the field of a multiplier of the axis `i` does not change along `i`**: the manuscript's
+`∇_i U_{i,j} = 0`. -/
+theorem fieldGrad_self_multiplierField
+    (m : Lp ℂ 2 (torusMeasure {l : Axis // l ≠ i.1} T)) :
+    fieldGrad i.1 (multiplierField i m) = 0 := by
+  rw [fieldGrad_multiplierField, transversePart_unitVec_self, charMul_zero, sub_self,
+    multiplierField, torusCoeff_zero, map_zero]
 
 end OrientedLines

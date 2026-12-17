@@ -227,4 +227,28 @@ theorem torusCoeff_charMul (z k : ι → ℤ) (m : Lp ℂ 2 (torusMeasure ι T))
   rw [mul_comm (torusChar z θ) _, mul_assoc, mul_comm _ ((starRingEnd ℂ) (torusChar k θ)),
     torusChar_conj_mul, show z - k = -(k - z) by abel, torusChar_neg]
 
+omit hT in
+theorem torusChar_single [DecidableEq ι] (k : ι) (θ : ι → AddCircle T) :
+    torusChar (Pi.single k 1) θ = fourier 1 (θ k) := by
+  unfold torusChar
+  rw [Finset.prod_eq_single k (fun j _ hj => by
+      rw [Pi.single_eq_of_ne hj, fourier_zero]) (fun hk => absurd (Finset.mem_univ k) hk)]
+  rw [Pi.single_eq_same]
+
+/-- the multiplier of the field after one step along an axis: the manuscript's factor
+`e^{iθ_j}`. -/
+theorem coeFn_charMul_single [DecidableEq ι] (k : ι) (m : Lp ℂ 2 (torusMeasure ι T)) :
+    ↑(charMul (Pi.single k 1) m)
+      =ᵐ[torusMeasure ι T] fun θ => fourier 1 (θ k) * (m : (ι → AddCircle T) → ℂ) θ := by
+  filter_upwards [coeFn_charMul (T := T) (Pi.single k 1) m] with θ hθ
+  rw [hθ, torusChar_single]
+
+@[simp] theorem torusCoeff_zero : torusCoeff (0 : Lp ℂ 2 (torusMeasure ι T)) = 0 :=
+  map_zero (torusCoeffHom ι T)
+
+@[simp] theorem charMul_zero (m : Lp ℂ 2 (torusMeasure ι T)) : charMul 0 m = m := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_charMul (T := T) 0 m] with θ hθ
+  rw [hθ, torusChar_zero, one_mul]
+
 end OrientedLines.Analysis
