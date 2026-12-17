@@ -160,8 +160,9 @@ Found while transcribing; to be confirmed by the author.
 
 | `envGenerator_eq`, `integral_envGenerator_eq_zero` | `Model/EnvironmentProcess.lean` | The generator of the environment seen from the walker, the identity `(envgen)` of line 482, and the invariance of `ℙ` for the environment process (line 485). |
 | `integral_drift_mul_drift` | `Model/DriftCovariance.lean` | The covariance of the drifts (line 487). |
+| `measurable_continuousPath`, `measurable_scaledPath_eval`, `abs_continuousPath_le` | `Model/PathMeasurability.lean` | The position of the walk at a fixed time is measurable, and each of its coordinates is bounded by the number of jumps by that time. |
 
 Checked on 17 December 2026 after a rebuild of the project from a clean state:
-no error, no warning, no `sorry`; of the 959 declarations under the
-`OrientedLines` namespace, 756 of them theorems, none uses an axiom other than
+no error, no warning, no `sorry`; of the 975 declarations under the
+`OrientedLines` namespace, 772 of them theorems, none uses an axiom other than
 `propext`, `Classical.choice` and `Quot.sound`.
