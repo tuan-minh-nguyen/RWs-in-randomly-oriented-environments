@@ -34,6 +34,10 @@ echo "== the definitions the statement rests on =="
 python3 -I scripts/check_definition_drift.py
 
 echo
+echo "== the manuscript's proof graph =="
+python3 -I scripts/build_proof_graph.py
+
+echo
 echo "== the library root reaches every module =="
 python3 -I scripts/check_library_root.py
 

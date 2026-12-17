@@ -189,3 +189,16 @@ shared build and landing pipeline described in the orchestrator instructions.
   square-ice project is not, and ported files are converted.
 - Library name `OrientedLines`; package `rws_in_randomly_oriented_environments`.
 - Toolchain and Mathlib revision equal to those of the square-ice project.
+
+
+## The proof graph
+
+`docs/PROOF-GRAPH.md` is the manuscript's own dependency graph, read off
+`paper/main.tex` by `scripts/build_proof_graph.py` rather than written by hand:
+21 numbered results, 120 labelled displays, 200 edges taken from the proof
+environments, and 7 distinct works cited inside proofs. Every numbered result
+lies in the transitive closure of Theorem 1.1, and every reference resolves.
+
+It is the map the layers below are planned against. The next step for the
+formalisation is to cut that closure into packets with owned files and stated
+dependencies, each provable against the frozen statement without touching it.

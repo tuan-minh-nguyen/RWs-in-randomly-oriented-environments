@@ -11,6 +11,7 @@ This repository holds the manuscript and a Lean 4 formalisation of its main resu
 | `docs/STATEMENT.md` | the statement, its correspondence with the manuscript, and the audit |
 | `docs/PLAN.md` | the layers of the proof and what each still needs |
 | `docs/REUSE.md` | what was reused from `RWs-in-square-ice` |
+| `docs/PROOF-GRAPH.md` | the manuscript's proof dependency graph, extracted from the source |
 | `docs/PERFORMANCE.md` | the measured build baseline |
 | `scripts/` | the guards, and `check_all.sh` to run them all |
 
