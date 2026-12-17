@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import OrientedLines.Discrete.Coarse
@@ -24,6 +25,8 @@ the energy is continuous, so the infimum is attained along a countable dense fam
   measurable in the plaquette coefficients.
 * `OrientedLines.Discrete.Box.coarseForm_le_constTrial`: the constant trial of the
   manuscript, which bounds it above by an explicit expression in the coefficients.
+* `OrientedLines.Discrete.Box.integrable_coarseForm`: it is integrable as soon as the
+  plaquette coefficients are square integrable, which is the first step of Proposition 2.2.
 -/
 
 @[expose] public section
@@ -228,6 +231,69 @@ theorem coarseForm_le_constTrial {σ : Site d → Fin d → ℝ} (hσ : ∀ x i,
   have h := U.minEnergy_le hσ κ (U.isAdmissible_datumHom P)
   rw [coarseForm]
   exact le_trans h (le_of_eq (U.energy_eq σ κ (datumHom P)))
+
+/-! ### Integrability -/
+
+variable {μ : Measure Ω} [IsFiniteMeasure μ]
+
+omit [IsFiniteMeasure μ] in
+theorem memLp_streamOp {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (Q : Site d → Fin d → ℝ)
+    (x : Site d) (i : Fin d) :
+    MemLp (fun ω => U.streamOp (κ ω) Q x i) 2 μ := by
+  have hsum : MemLp (fun ω => U.streamNum (κ ω) Q (x, i)) 2 μ := by
+    unfold streamNum
+    refine memLp_finsetSum _ fun p _ => ?_
+    exact ((hκ p.1 p.2.1 p.2.2).const_mul _).mul_const _
+  simpa only [streamOp, div_eq_mul_inv] using hsum.mul_const (U.edgeWeight x i)⁻¹
+
+theorem memLp_residual {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (Q R : Site d → Fin d → ℝ)
+    (x : Site d) (i : Fin d) :
+    MemLp (fun ω => (R - U.streamOp (κ ω) Q) x i) 2 μ :=
+  (memLp_const _).sub (U.memLp_streamOp hκ Q x i)
+
+/-- **the constant trial is integrable** when the plaquette coefficients are square
+integrable. -/
+theorem integrable_constTrial {σ : Site d → Fin d → ℝ}
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P : Datum d) :
+    Integrable (fun ω =>
+      U.edgeInner (constField P.1) (mulHom σ (constField P.1))
+        + U.edgeInner (constField P.2 - U.streamOp (κ ω) (constField P.1))
+            (mulHom (fun x i => (σ x i)⁻¹)
+              (constField P.2 - U.streamOp (κ ω) (constField P.1)))) μ := by
+  refine (integrable_const _).add ?_
+  unfold edgeInner
+  refine Integrable.div_const (integrable_finsetSum _ fun e _ => ?_) _
+  have hA := U.memLp_residual hκ (constField P.1) (constField P.2) e.1 e.2
+  have hsq : Integrable (fun ω =>
+      ((constField P.2 - U.streamOp (κ ω) (constField P.1)) e.1 e.2) ^ 2) μ :=
+    hA.integrable_sq
+  have heq : (fun ω => U.edgeWeight e.1 e.2
+        * ((constField P.2 - U.streamOp (κ ω) (constField P.1)) e.1 e.2)
+        * (mulHom (fun x i => (σ x i)⁻¹)
+            (constField P.2 - U.streamOp (κ ω) (constField P.1)) e.1 e.2))
+      = fun ω => (U.edgeWeight e.1 e.2 * (σ e.1 e.2)⁻¹)
+        * ((constField P.2 - U.streamOp (κ ω) (constField P.1)) e.1 e.2) ^ 2 := by
+    funext ω
+    simp only [mulHom_apply, Pi.sub_apply]
+    ring
+  rw [heq]
+  exact hsq.const_mul _
+
+/-- **the coarse-grained form is integrable** when the plaquette coefficients are square
+integrable: the first step of Proposition 2.2. -/
+theorem integrable_coarseForm {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 ≤ σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P : Datum d) :
+    Integrable (fun ω => U.coarseForm σ (κ ω) P.1 P.2) μ := by
+  refine Integrable.mono' (U.integrable_constTrial (σ := σ) hκ P)
+    (U.measurable_coarseForm hσ hκm P).aestronglyMeasurable ?_
+  refine Filter.Eventually.of_forall fun ω => ?_
+  rw [Real.norm_eq_abs, abs_of_nonneg (U.coarseForm_nonneg hσ (κ ω) P.1 P.2)]
+  exact U.coarseForm_le_constTrial hσ (κ ω) P
 
 end Box
 
