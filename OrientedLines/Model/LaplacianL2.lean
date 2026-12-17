@@ -265,6 +265,60 @@ theorem norm_shiftedLaplacianEquiv_symm_le (hlam : 0 < lam) (f : EnvL2 dfix) :
   rw [inv_mul_eq_div, le_div_iff₀ hlam]
   linarith
 
+/-! ### The resolvent estimates of `(maxadd)` -/
+
+/-- the resolvent `(λ + H)^{-1}` -/
+noncomputable def resolvent (hlam : 0 < lam) (f : EnvL2 dfix) : EnvL2 dfix :=
+  (shiftedLaplacianEquiv (dfix := dfix) hlam).symm f
+
+@[simp] theorem shiftedLaplacian_resolvent (hlam : 0 < lam) (f : EnvL2 dfix) :
+    shiftedLaplacian lam (resolvent hlam f) = f :=
+  (shiftedLaplacianEquiv (dfix := dfix) hlam).apply_symm_apply f
+
+/-- the decomposition `⟨f, h⟩ = λ‖h‖² + ⟨h, Hh⟩` of the manuscript's resolvent estimate -/
+theorem inner_resolvent (hlam : 0 < lam) (f : EnvL2 dfix) :
+    ⟪f, resolvent hlam f⟫
+      = lam * ‖resolvent hlam f‖ ^ 2 + ⟪resolvent hlam f, laplacianLp (resolvent hlam f)⟫ := by
+  set h := resolvent hlam f with hh
+  have hf : shiftedLaplacian lam h = f := shiftedLaplacian_resolvent hlam f
+  conv_lhs => rw [← hf]
+  rw [shiftedLaplacian_apply, inner_add_left, real_inner_smul_left,
+    real_inner_self_eq_norm_sq, real_inner_comm (laplacianLp h)]
+
+theorem inner_resolvent_nonneg (hlam : 0 < lam) (f : EnvL2 dfix) :
+    0 ≤ ⟪f, resolvent hlam f⟫ := by
+  rw [inner_resolvent hlam f]
+  have h1 : 0 ≤ lam * ‖resolvent hlam f‖ ^ 2 := by positivity
+  linarith [inner_laplacianLp_self_nonneg (resolvent hlam f)]
+
+/-- `‖h‖² ≤ λ^{-1} ⟨f, h⟩` -/
+theorem norm_sq_resolvent_le (hlam : 0 < lam) (f : EnvL2 dfix) :
+    ‖resolvent hlam f‖ ^ 2 ≤ lam⁻¹ * ⟪f, resolvent hlam f⟫ := by
+  rw [inner_resolvent hlam f, mul_add, ← mul_assoc, inv_mul_cancel₀ (ne_of_gt hlam), one_mul]
+  have h := inner_laplacianLp_self_nonneg (resolvent hlam f)
+  have : 0 ≤ lam⁻¹ * ⟪resolvent hlam f, laplacianLp (resolvent hlam f)⟫ := by
+    exact mul_nonneg (le_of_lt (inv_pos.2 hlam)) h
+  linarith
+
+/-- `⟨h, Hh⟩ ≤ ⟨f, h⟩`, so the Dirichlet energy of the resolvent is controlled -/
+theorem inner_laplacianLp_resolvent_le (hlam : 0 < lam) (f : EnvL2 dfix) :
+    ⟪resolvent hlam f, laplacianLp (resolvent hlam f)⟫ ≤ ⟪f, resolvent hlam f⟫ := by
+  rw [inner_resolvent hlam f]
+  have : 0 ≤ lam * ‖resolvent hlam f‖ ^ 2 := by positivity
+  linarith
+
+/-- `⟨f, h⟩ ≤ λ^{-1}‖f‖²` -/
+theorem inner_resolvent_le (hlam : 0 < lam) (f : EnvL2 dfix) :
+    ⟪f, resolvent hlam f⟫ ≤ lam⁻¹ * ‖f‖ ^ 2 := by
+  have h1 : ⟪f, resolvent hlam f⟫ ≤ ‖f‖ * ‖resolvent hlam f‖ := real_inner_le_norm _ _
+  have h2 : ‖resolvent hlam f‖ ≤ lam⁻¹ * ‖f‖ :=
+    norm_shiftedLaplacianEquiv_symm_le hlam f
+  have h3 : ‖f‖ * ‖resolvent hlam f‖ ≤ ‖f‖ * (lam⁻¹ * ‖f‖) :=
+    mul_le_mul_of_nonneg_left h2 (norm_nonneg f)
+  calc ⟪f, resolvent hlam f⟫ ≤ ‖f‖ * ‖resolvent hlam f‖ := h1
+    _ ≤ ‖f‖ * (lam⁻¹ * ‖f‖) := h3
+    _ = lam⁻¹ * ‖f‖ ^ 2 := by ring
+
 end
 
 end OrientedLines

@@ -125,7 +125,12 @@ translations are linear isometries of `L²(ℙ)` and `τ_x`, `τ_{-x}` are adjoi
 `H` is assembled from them as a continuous linear operator, agrees almost
 everywhere with the pointwise Laplacian, is self-adjoint, and satisfies
 `⟨f, Hf⟩ = ½ ∑_i ‖∇_i f‖²`; and for every `λ > 0` the operator `λ + H` is a
-continuous linear equivalence of `L²(ℙ)` with `‖(λ + H)^{-1}‖ ≤ λ^{-1}`.
+continuous linear equivalence of `L²(ℙ)` with `‖(λ + H)^{-1}‖ ≤ λ^{-1}`. The
+algebraic content of the resolvent estimate of `(maxadd)` is there too: with
+`h = (λ + H)^{-1} f`, the identity `⟨f, h⟩ = λ‖h‖² + ⟨h, Hh⟩` gives
+`‖h‖² ≤ λ^{-1}⟨f, h⟩`, `⟨h, Hh⟩ ≤ ⟨f, h⟩` and `⟨f, h⟩ ≤ λ^{-1}‖f‖²`. What
+`(maxadd)` still needs is `(curmax)`, hence the forward and backward martingale
+decomposition `(fb)` of layer A.
 
 The walk has mean zero under the annealed law (`integral_annealed_walkState`,
 layer A): conditionally on the past, the mean displacement of a move from `x`
