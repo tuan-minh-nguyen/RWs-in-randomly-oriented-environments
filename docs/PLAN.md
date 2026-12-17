@@ -101,6 +101,15 @@ for `T` (`integral_transfer`); the quenched expectation after `k` jumps is
 chain at the first move (`skeletonLaw_map_zero`) and at every later move
 (`skeleton_step`).
 
+The standing hypotheses of Section 2.1 are verified for the line environments
+(`Model/StandingHypotheses.lean`): the doubly stochastic condition `(ds)`, the
+decomposition `(sv)` of the jump rates into their symmetric and antisymmetric
+parts with `s_k = 1/2` and `v_{(i,±)} = ±φ_i/2`, the uniform ellipticity and
+centring `(ell)` with `s_* = 1/2`, and the flow relations `(flow)`. Together
+with `measurePreserving_translate`, the ergodicity of the translation action and
+`integral_drift`, the line environments are an instance of the framework the
+rest of the manuscript is built on.
+
 The walk has mean zero under the annealed law (`integral_annealed_walkState`,
 layer A): conditionally on the past, the mean displacement of a move from `x`
 is `φ(x) / 3` (`sum_choice_spatialJump`); the drift at the position of the walk
