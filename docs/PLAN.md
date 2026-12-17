@@ -119,6 +119,14 @@ operators `∇_i`, `∇_i^*` of Section 2.2 and their adjointness on `L²(ℙ)` 
 `Model/DiscreteGradient.lean`, which restates `(envgen)` and the Dirichlet form
 in that notation.
 
+The operator `H` on `L²(ℙ)` and its resolvent are built in
+`Model/LaplacianL2.lean`, which is what `(maxadd)` of Section 6.1 needs: the
+translations are linear isometries of `L²(ℙ)` and `τ_x`, `τ_{-x}` are adjoint;
+`H` is assembled from them as a continuous linear operator, agrees almost
+everywhere with the pointwise Laplacian, is self-adjoint, and satisfies
+`⟨f, Hf⟩ = ½ ∑_i ‖∇_i f‖²`; and for every `λ > 0` the operator `λ + H` is a
+continuous linear equivalence of `L²(ℙ)` with `‖(λ + H)^{-1}‖ ≤ λ^{-1}`.
+
 The walk has mean zero under the annealed law (`integral_annealed_walkState`,
 layer A): conditionally on the past, the mean displacement of a move from `x`
 is `φ(x) / 3` (`sum_choice_spatialJump`); the drift at the position of the walk

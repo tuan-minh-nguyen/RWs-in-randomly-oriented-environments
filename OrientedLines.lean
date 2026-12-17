@@ -9,18 +9,19 @@ public import OrientedLines.Model.ClockGood
 public import OrientedLines.Model.DirichletForm
 public import OrientedLines.Model.DiscreteGradient
 public import OrientedLines.Model.DriftCovariance
-public import OrientedLines.Model.EnvironmentLawBasic
 public import OrientedLines.Model.EnvironmentChain
+public import OrientedLines.Model.EnvironmentLawBasic
 public import OrientedLines.Model.EnvironmentProcess
 public import OrientedLines.Model.Ergodicity
 public import OrientedLines.Model.JumpChainStep
+public import OrientedLines.Model.LaplacianL2
 public import OrientedLines.Model.PathMeasurability
 public import OrientedLines.Model.PathMean
 public import OrientedLines.Model.PathMoments
 public import OrientedLines.Model.StandingHypotheses
 public import OrientedLines.Model.Translation
-public import OrientedLines.Model.WalkMean
 public import OrientedLines.Model.WalkLaw
+public import OrientedLines.Model.WalkMean
 public import OrientedLines.Path.SkorokhodBasic
 public import OrientedLines.Whitt.FunctionalCLT
 public import OrientedLines.Whitt.Scalar.Approximation
@@ -34,8 +35,12 @@ public import OrientedLines.Whitt.Scalar.Endpoint
   with its quenched and annealed laws, the rescaled walk in the Skorokhod space, standard
   Brownian motion in `ℝ³`) and their first properties; the environment seen from the
   walker, its generator `(envgen)` and the invariance of the law of the environment; the
-  covariance of the drifts; ergodicity of the translation action; measurability of the walk at a fixed time and the square
-  integrability of its position.
+  covariance of the drifts; ergodicity of the translation action and of the environment
+  process; the standing hypotheses of Section 2.1 for the line environments; the adjoint
+  generator and the duality `(Ggen)`; the Dirichlet form `(dirform)`; the stationarity of
+  the environment seen from the walker; the operator `H` on `L²(ℙ)` and its resolvent;
+  measurability of the walk at a fixed time, the square integrability of its position, and
+  `𝐄[X(t)] = 0`.
 * `OrientedLines/Brownian`, `OrientedLines/Whitt`, `OrientedLines/Martingale`: existence of
   Brownian motion, the martingale central limit theorems and Freedman's inequality, ported
   from the square-ice formalisation.
