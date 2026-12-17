@@ -203,6 +203,110 @@ theorem edgeInner_grad (f : Site d → ℝ) (F : Site d → Fin d → ℝ) :
   unfold grad
   ring
 
+/-! ### Interior vertices -/
+
+/-- the vertices that are on no face of the cell -/
+noncomputable def interior : Finset (Site d) :=
+  U.vertices.filter fun x => ∀ i, U.corner i < x i ∧ x i < U.corner i + U.size i
+
+theorem mem_interior {x : Site d} :
+    x ∈ U.interior ↔ ∀ i, U.corner i < x i ∧ x i < U.corner i + U.size i := by
+  classical
+  rw [interior, Finset.mem_filter, and_iff_right_iff_imp]
+  intro h
+  rw [mem_vertices]
+  exact fun i => ⟨le_of_lt (h i).1, le_of_lt (h i).2⟩
+
+theorem faceWeight_interior {x : Site d} (hx : x ∈ U.interior) (i : Fin d) :
+    U.faceWeight x i = 1 := by
+  rw [mem_interior] at hx
+  unfold faceWeight
+  rw [if_neg]
+  rintro (h | h)
+  · exact absurd h (ne_of_gt (hx i).1)
+  · exact absurd h (ne_of_lt (hx i).2)
+
+theorem vertexWeight_interior {x : Site d} (hx : x ∈ U.interior) : U.vertexWeight x = 1 := by
+  unfold vertexWeight
+  exact Finset.prod_eq_one fun i _ => U.faceWeight_interior hx i
+
+theorem edgeWeight_interior {x : Site d} (hx : x ∈ U.interior) (i : Fin d) :
+    U.edgeWeight x i = 1 := by
+  unfold edgeWeight
+  exact Finset.prod_eq_one fun j _ => U.faceWeight_interior hx j
+
+theorem mem_vertices_of_interior_add {x : Site d} (hx : x ∈ U.interior) (i : Fin d)
+    (s : ℤ) (hs : s = 1 ∨ s = -1) : x + s • unit i ∈ U.vertices := by
+  rw [mem_interior] at hx
+  rw [mem_vertices]
+  intro j
+  by_cases hj : j = i
+  · subst hj
+    have h := hx j
+    rcases hs with rfl | rfl <;>
+      · simp only [Pi.add_apply, Pi.smul_apply, unit_self, smul_eq_mul, mul_one]
+        omega
+  · have h := hx j
+    simp only [Pi.add_apply, Pi.smul_apply, unit_of_ne hj, smul_eq_mul, mul_zero, add_zero]
+    omega
+
+theorem sub_unit_mem_vertices {x : Site d} (hx : x ∈ U.interior) (i : Fin d) :
+    x - unit i ∈ U.vertices := by
+  have h := U.mem_vertices_of_interior_add hx i (-1) (Or.inr rfl)
+  simpa [sub_eq_add_neg] using h
+
+theorem add_unit_mem_vertices {x : Site d} (hx : x ∈ U.interior) (i : Fin d) :
+    x + unit i ∈ U.vertices := by
+  have h := U.mem_vertices_of_interior_add hx i 1 (Or.inl rfl)
+  simpa using h
+
+theorem edgeWeight_sub_unit {x : Site d} (hx : x ∈ U.interior) (i : Fin d) :
+    U.edgeWeight (x - unit i) i = 1 := by
+  rw [mem_interior] at hx
+  unfold edgeWeight
+  refine Finset.prod_eq_one fun j hj => ?_
+  have hji : j ≠ i := by simpa using hj
+  have hx' : (x - unit i) j = x j := by simp [unit_of_ne hji]
+  unfold faceWeight
+  rw [hx', if_neg]
+  rintro (h | h)
+  · exact absurd h (ne_of_gt (hx j).1)
+  · exact absurd h (ne_of_lt (hx j).2)
+
+/-- **At an interior vertex the weighted adjoint is the full-lattice adjoint.** -/
+theorem adjDiv_interior {x : Site d} (hx : x ∈ U.interior) (F : Site d → Fin d → ℝ) :
+    U.adjDiv F x = ∑ i, (F (x - unit i) i - F x i) := by
+  classical
+  have h1 : (∑ i, if x - unit i ∈ U.vertices then
+      U.edgeWeight (x - unit i) i * F (x - unit i) i else 0) = ∑ i, F (x - unit i) i := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [if_pos (U.sub_unit_mem_vertices hx i), U.edgeWeight_sub_unit hx i, one_mul]
+  have h2 : (∑ i, if x + unit i ∈ U.vertices then U.edgeWeight x i * F x i else 0)
+      = ∑ i, F x i := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [if_pos (U.add_unit_mem_vertices hx i), U.edgeWeight_interior hx i, one_mul]
+  unfold adjDiv
+  rw [U.vertexWeight_interior hx, div_one, h1, h2, ← Finset.sum_sub_distrib]
+
+/-- a plaquette weighs at most twice an edge it contains -/
+theorem plaquetteWeight_le {x : Site d} {i j : Fin d} (hij : i ≠ j) :
+    U.plaquetteWeight x i j ≤ 2 * U.edgeWeight x i := by
+  classical
+  have hsplit : U.edgeWeight x i = U.faceWeight x j * U.plaquetteWeight x i j := by
+    unfold edgeWeight plaquetteWeight
+    rw [show ({i} : Finset (Fin d))ᶜ = insert j (({i, j} : Finset (Fin d))ᶜ) by
+      ext l
+      by_cases hl : l = j
+      · subst hl; simp [Ne.symm hij]
+      · simp [hl]]
+    rw [Finset.prod_insert (by simp)]
+  have hf : (1 : ℝ) / 2 ≤ U.faceWeight x j := by
+    unfold faceWeight; split <;> norm_num
+  have hp : 0 < U.plaquetteWeight x i j :=
+    Finset.prod_pos fun l _ => U.faceWeight_pos x l
+  rw [hsplit]
+  nlinarith
+
 end Box
 
 /-- the midpoint value `f_e = (f(x) + f(x + e_i))/2` of the manuscript -/
