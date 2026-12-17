@@ -147,6 +147,23 @@ theorem orthog_solSub (hU : 0 < U.volume) :
   rw [U.solSub_eq_orthog]
   exact Analysis.orthog_orthog U.suppBil_comm (U.suppBil_pos hU) U.gradSub
 
+/-- **`L²_pot,0(U)^⊥ = {F : ∇^*F = 0 in U°}`**, the second complement of Section 2.3 -/
+theorem edgeInner_potZero_eq_zero_iff (hU : 0 < U.volume) (F : Site d → Fin d → ℝ) :
+    (∀ G ∈ U.potZero, U.edgeInner F G = 0) ↔ ∀ x ∈ U.interior, U.adjDiv F x = 0 := by
+  constructor
+  · intro h x hx
+    exact U.adjDiv_eq_zero_of_forall_zeroBoundary hU
+      (fun f hf => h _ (U.grad_mem_potZero hf)) hx
+  · rintro h _ ⟨u, hu, rfl⟩
+    have hgrad : gradHom u = grad u := rfl
+    rw [hgrad, U.edgeInner_comm, U.edgeInner_grad]
+    unfold Box.inner
+    rw [div_eq_zero_iff]
+    refine Or.inl (Finset.sum_eq_zero fun x hx => ?_)
+    by_cases hint : x ∈ U.interior
+    · rw [h x hint, mul_zero]
+    · rw [hu x hint, mul_zero, zero_mul]
+
 /-! ### The display `(psi)` -/
 
 /-- **the display `(psi)`**: at the minimiser, the residual `σ⁻¹(γ - κ_U F)` is the gradient

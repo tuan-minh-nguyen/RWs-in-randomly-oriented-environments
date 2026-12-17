@@ -4,7 +4,7 @@ Source: `paper/main.tex` at commit `3f0ec70` (59 pages). Statement numbers and
 line ranges refer to this file. Status of 17 December 2026.
 
 ```text
-DRAFT_ANCHORS: 0 (one candidate awaits the author's approval: Theorem 1.1)
+DRAFT_ANCHORS: 1 (Frozen/InvariancePrinciple.lean, theorem-1.1-invariance-principle)
 UNREGISTERED_SORRIES: 0
 DRAFT_IMPORT_VIOLATIONS: 0
 SEALED_THIS_TURN: 0
@@ -16,11 +16,12 @@ square-ice formalisation (`docs/REUSE.md`), not measurements.
 
 ## Order of work
 
-1. **Statement** (done, awaiting approval). The definitions with which
-   Theorem 1.1 is stated and the exact Lean statement: `docs/STATEMENT.md`.
-2. **Freeze.** After approval the statement is put in one frozen file with the
-   proof body `by sorry`, registered in a manifest, and the dependency graph of
-   the proof is built against it.
+1. **Statement** (done). The definitions with which Theorem 1.1 is stated and
+   the exact Lean statement: `docs/STATEMENT.md`.
+2. **Freeze** (done). The statement is the single public declaration of
+   `Frozen/InvariancePrinciple.lean` with the proof body `by sorry`, registered
+   in `frozen-manifest.json`, and the dependency graph of the proof is built
+   against it (`docs/PROOF-GRAPH.md`). Audits: `Audit/`.
 3. **One oriented axis** (Section 6.3, lines 2081–2140). This case does not use
    Sections 2–5. It needs the probability layer and the path-space layer below
    and a Fourier computation on the transverse plane.
@@ -42,6 +43,37 @@ square-ice formalisation (`docs/REUSE.md`), not measurements.
 | I | §4.4 (1354–1502), Proposition 4.9, Lemmas 4.10, 4.11 | Iteration at large rates `(largeasym)`; holomorphy in the rate and the two-constants theorem; `(asym)` | `Analysis/Normalization`, `Analysis/FiniteCell` (continuation) | 9,000 |
 | J | §5 (1504–1825), Propositions 5.1–5.3 | Maximum estimate `(maxmom)`; local energy identities `(localid)`; original generator `(equation)`, `(bracket)`, `(cmom)` | `Analysis/{JoinedCell, Occupation, Drift}` | 22,000 |
 | K | §6.2 (1931–2079), Lemmas 6.1, 6.2 | Occupation estimates `(summav)`, `(errsum)`; quadratic variation `(brsum)`, `(jumps)`; proof for two and three oriented axes; covariance | `Analysis/Occupation`, `Analysis/Martingale` | 12,000 |
+
+## Layer D, as it stands
+
+Layer D is the part under way. Proved, compiled and free of `sorry`:
+
+* the discrete calculus of §2.2 on a rectangular cell — the weights
+  `(weights)`, the weighted adjoint `(adjoint)`, the product rule `(product)`,
+  the face averages `(faceavg)` and the stream operator `(stream)`, which is
+  constructed rather than assumed to exist and is determined by its identity
+  (`OrientedLines/Discrete/{Box, Stream}.lean`);
+* the subspaces `L²_pot,0(U)` and `L²_sol,0(U)`, their characterisation by the
+  adjoint, their mean-zero property and their orthogonality
+  (`OrientedLines/Discrete/Subspaces.lean`);
+* the variational problem `(energy)`: it has exactly one minimiser, which
+  depends linearly on the datum; the coarse-grained matrix as a symmetric
+  positive definite bilinear form whose quadratic form is the infimum
+  (`OrientedLines/Discrete/{Energy, Coarse}.lean`);
+* the Euler equations `(psi)` and `(euler)`, with the divergence form on the
+  interior, and the identification of the residual `σ⁻¹(γ - κF)` with the
+  gradient of a potential of mean zero, which rests on
+  `L²_sol,0(U)^⊥ = {∇f}` and on `L²_pot,0(U)^⊥ = {F : ∇^*F = 0 in U°}`
+  (`OrientedLines/Discrete/{Euler, Potential}.lean`);
+* aligned rectangular partitions, the additivity of the weights of a vertex,
+  an edge and a plaquette over the cells containing it, and the additivity of
+  the pairings (`OrientedLines/Discrete/Partition.lean`);
+* **Proposition 2.1**: the gluing identity `(strict)` and the subadditivity
+  `A(U) ≤ ∑_Q (|Q|/|U|)A(Q)` (`OrientedLines/Discrete/GluingIdentity.lean`).
+
+Still open in layer D: the blocks of `A(U)` and the matrix identities
+`A^{-1} = S A S`, the dual variational formula `(freevar)` and `(dual)`, the
+matrix comparison `(matlower)`, and `J^*` with `(Jdef)` and `(Jid)`.
 
 Already available for layers A and B (compiled, no `sorry`):
 
