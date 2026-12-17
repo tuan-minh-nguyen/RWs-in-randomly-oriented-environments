@@ -4,7 +4,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-public import OrientedLines.Discrete.Coarse
+public import OrientedLines.Discrete.Dual
 
 /-!
 # The coarse-grained form as a function of the environment
@@ -27,6 +27,8 @@ the energy is continuous, so the infimum is attained along a countable dense fam
   manuscript, which bounds it above by an explicit expression in the coefficients.
 * `OrientedLines.Discrete.Box.integrable_coarseForm`: it is integrable as soon as the
   plaquette coefficients are square integrable, which is the first step of Proposition 2.2.
+* `OrientedLines.Discrete.Box.sinvForm_le`: the manuscript's `q · σ_*⁻¹(U) q ≤ ν⁻¹ |q|²`,
+  the constant trial at a pure flux datum.
 -/
 
 @[expose] public section
@@ -231,6 +233,42 @@ theorem coarseForm_le_constTrial {σ : Site d → Fin d → ℝ} (hσ : ∀ x i,
   have h := U.minEnergy_le hσ κ (U.isAdmissible_datumHom P)
   rw [coarseForm]
   exact le_trans h (le_of_eq (U.energy_eq σ κ (datumHom P)))
+
+/-- **the pure flux constant trial**: taking `F = 0` and `γ = q` in `(energy)`. -/
+theorem coarseForm_zero_le {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 ≤ σ x i)
+    (κ : Site d → Fin d → Fin d → ℝ) (q : Fin d → ℝ) :
+    U.coarseForm σ κ 0 q
+      ≤ U.edgeInner (constField q) (mulHom (fun x i => (σ x i)⁻¹) (constField q)) := by
+  have hzero : U.streamOp κ (constField (0 : Fin d → ℝ)) = 0 := by
+    have : constField (0 : Fin d → ℝ) = (0 : Site d → Fin d → ℝ) := rfl
+    rw [this]
+    exact map_zero (U.streamHom κ)
+  have h := U.coarseForm_le_constTrial hσ κ ((0 : Fin d → ℝ), q)
+  simp only [hzero, sub_zero] at h
+  refine le_trans h (le_of_eq ?_)
+  have hc : U.edgeInner (constField (0 : Fin d → ℝ))
+      (mulHom σ (constField (0 : Fin d → ℝ))) = 0 := by
+    have : constField (0 : Fin d → ℝ) = (0 : Site d → Fin d → ℝ) := rfl
+    rw [this, map_zero]
+    unfold edgeInner
+    simp
+  rw [hc, zero_add]
+
+/-- **`q · σ_*⁻¹(U) q ≤ ν⁻¹ |q|²`** of the manuscript, for constant symmetric
+coefficients. -/
+theorem sinvForm_le (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume) {ν : ℝ} (hν : 0 < ν)
+    (κ : Site d → Fin d → Fin d → ℝ) (q : Fin d → ℝ) :
+    U.sinvForm hU (fun _ _ => hν) κ q q ≤ ν⁻¹ * ∑ i, q i * q i := by
+  have hle := U.coarseForm_zero_le (fun _ _ => hν.le) κ q
+  have hval : U.edgeInner (constField q)
+      (mulHom (fun _ _ => ν⁻¹) (constField q)) = ν⁻¹ * ∑ i, q i * q i := by
+    rw [U.edgeInner_comm, U.edgeInner_constField, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [U.edgeMean_of_const (F := mulHom (fun _ _ => ν⁻¹) (constField q)) (c := ν⁻¹ * q i)
+      hsize i (fun _ => rfl)]
+    ring
+  rw [sinvForm, ← U.coarseForm_eq_coarseBil hU (fun _ _ => hν) κ (0, q)]
+  exact le_trans hle (le_of_eq hval)
 
 /-! ### Integrability -/
 
