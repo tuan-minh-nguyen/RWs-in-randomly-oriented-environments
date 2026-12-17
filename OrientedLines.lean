@@ -6,6 +6,7 @@ public import OrientedLines.Discrete.Box
 public import OrientedLines.Discrete.Coarse
 public import OrientedLines.Discrete.CoarseMatrix
 public import OrientedLines.Discrete.Corrector
+public import OrientedLines.Discrete.Dual
 public import OrientedLines.Discrete.Energy
 public import OrientedLines.Discrete.Euler
 public import OrientedLines.Discrete.Gluing

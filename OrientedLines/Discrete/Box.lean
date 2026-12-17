@@ -271,6 +271,39 @@ def grad (f : Site d → ℝ) (x : Site d) (i : Fin d) : ℝ := f (x + unit i) -
 namespace Box
 variable (U : Box d)
 
+theorem grad_add (f g : Site d → ℝ) : grad (f + g) = grad f + grad g := by
+  funext x i
+  simp only [grad, Pi.add_apply]
+  ring
+
+theorem adjDiv_add (F G : Site d → Fin d → ℝ) (x : Site d) :
+    U.adjDiv (F + G) x = U.adjDiv F x + U.adjDiv G x := by
+  classical
+  unfold adjDiv
+  rw [← add_div]
+  congr 1
+  have h1 : (∑ i, if x - unit i ∈ U.vertices then
+        U.edgeWeight (x - unit i) i * (F + G) (x - unit i) i else 0)
+      = (∑ i, if x - unit i ∈ U.vertices then
+          U.edgeWeight (x - unit i) i * F (x - unit i) i else 0)
+        + ∑ i, if x - unit i ∈ U.vertices then
+          U.edgeWeight (x - unit i) i * G (x - unit i) i else 0 := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    split
+    · simp only [Pi.add_apply]; ring
+    · ring
+  have h2 : (∑ i, if x + unit i ∈ U.vertices then U.edgeWeight x i * (F + G) x i else 0)
+      = (∑ i, if x + unit i ∈ U.vertices then U.edgeWeight x i * F x i else 0)
+        + ∑ i, if x + unit i ∈ U.vertices then U.edgeWeight x i * G x i else 0 := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    split
+    · simp only [Pi.add_apply]; ring
+    · ring
+  rw [h1, h2]
+  ring
+
 /-- a double sum over the cell, with the second index filtered, as a sum over directions -/
 theorem sum_vertices_sum_filter (P : Fin d → Site d → Prop) [∀ i x, Decidable (P i x)]
     (g : Site d → Fin d → ℝ) :
@@ -646,6 +679,14 @@ theorem edgeMean_add (F G : Site d → Fin d → ℝ) (i : Fin d) :
   congr 1
   rw [← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun x _ => by simp only [Pi.add_apply]; ring
+
+theorem edgeMean_sub (F G : Site d → Fin d → ℝ) (i : Fin d) :
+    U.edgeMean (F - G) i = U.edgeMean F i - U.edgeMean G i := by
+  unfold edgeMean
+  rw [← sub_div]
+  congr 1
+  rw [← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun x _ => by simp only [Pi.sub_apply]; ring
 
 theorem edgeMean_eq_zero_of_eq_zero_on_edges {F : Site d → Fin d → ℝ} (i : Fin d)
     (hF : ∀ x ∈ U.edgeSet i, F x i = 0) : U.edgeMean F i = 0 := by

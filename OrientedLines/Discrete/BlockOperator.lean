@@ -130,6 +130,94 @@ theorem edgeInner_blockPair_eq_zero (hU : 0 < U.volume) {σ : Site d → Fin d �
   · intro j hj
     exact U.edgeInner_residual_eq_zero heuler hj
 
+/-! ### The pairing of pairs of edge fields -/
+
+/-- the plain pairing of two pairs of edge fields -/
+noncomputable def pairDot (z z' : EdgePair d) : ℝ :=
+  U.edgeInner z.1 z'.1 + U.edgeInner z.2 z'.2
+
+theorem pairDot_comm (z z' : EdgePair d) : U.pairDot z z' = U.pairDot z' z := by
+  unfold pairDot
+  rw [U.edgeInner_comm z.1, U.edgeInner_comm z.2]
+
+theorem pairDot_swap (z z' : EdgePair d) :
+    U.pairDot (swapPair z) z' = U.pairDot z (swapPair z') := by
+  unfold pairDot
+  simp only [swapPair_fst, swapPair_snd]
+  ring
+
+theorem pairDot_add_left (z z' z'' : EdgePair d) :
+    U.pairDot (z + z') z'' = U.pairDot z z'' + U.pairDot z' z'' := by
+  unfold pairDot
+  have h1 : ((z + z').1 : Site d → Fin d → ℝ) = z.1 + z'.1 := rfl
+  have h2 : ((z + z').2 : Site d → Fin d → ℝ) = z.2 + z'.2 := rfl
+  rw [h1, h2, U.edgeInner_add_left, U.edgeInner_add_left]
+  ring
+
+theorem pairDot_sub_left (z z' z'' : EdgePair d) :
+    U.pairDot (z - z') z'' = U.pairDot z z'' - U.pairDot z' z'' := by
+  unfold pairDot
+  have h1 : ((z - z').1 : Site d → Fin d → ℝ) = z.1 - z'.1 := rfl
+  have h2 : ((z - z').2 : Site d → Fin d → ℝ) = z.2 - z'.2 := rfl
+  rw [h1, h2, U.edgeInner_sub_left, U.edgeInner_sub_left]
+  ring
+
+/-- the energy form is the pairing of the block operator with the second pair -/
+theorem energyBil_eq_pairDot (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
+    (z z' : EdgePair d) :
+    U.energyBil σ κ z z' = U.pairDot (U.blockPair σ κ z) z' :=
+  U.energyBil_eq_blockPair σ κ z z'
+
+/-! ### The inverse of the block operator -/
+
+theorem mulHom_inv_mulHom {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (F : Site d → Fin d → ℝ) : mulHom σ (mulHom (fun x i => (σ x i)⁻¹) F) = F := by
+  funext x i
+  simp only [mulHom_apply]
+  field_simp [ne_of_gt (hσ x i)]
+
+/-- **`A⁻¹ = S A S`**, the identity the manuscript verifies by block inversion: applying the
+block operator, swapping, applying it again and swapping returns the pair. -/
+theorem blockPair_swap_blockPair_swap {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (κ : Site d → Fin d → Fin d → ℝ) (z : EdgePair d) :
+    U.blockPair σ κ (swapPair (U.blockPair σ κ (swapPair z))) = z := by
+  set R : Site d → Fin d → ℝ :=
+    mulHom (fun x i => (σ x i)⁻¹) (z.1 - U.streamOp κ z.2) with hR
+  have hswap : U.blockPair σ κ (swapPair z)
+      = (mulHom σ z.2 + U.streamOp κ R, R) := rfl
+  have hw : swapPair (U.blockPair σ κ (swapPair z))
+      = (R, mulHom σ z.2 + U.streamOp κ R) := by rw [hswap]; rfl
+  rw [hw]
+  have hres : U.residual σ κ (R, mulHom σ z.2 + U.streamOp κ R) = z.2 := by
+    have h : (mulHom σ z.2 + U.streamOp κ R) - U.streamOp κ R = mulHom σ z.2 := by
+      funext x i
+      simp only [Pi.sub_apply, Pi.add_apply]
+      ring
+    have h2 : U.residual σ κ (R, mulHom σ z.2 + U.streamOp κ R)
+        = mulHom (fun x i => (σ x i)⁻¹)
+            ((mulHom σ z.2 + U.streamOp κ R) - U.streamOp κ R) := rfl
+    rw [h2, h]
+    funext x i
+    simp only [mulHom_apply]
+    field_simp [ne_of_gt (hσ x i)]
+  have hfst : mulHom σ R + U.streamOp κ z.2 = z.1 := by
+    rw [hR, mulHom_inv_mulHom hσ]
+    funext x i
+    simp only [Pi.sub_apply, Pi.add_apply]
+    ring
+  refine Prod.ext ?_ hres
+  show mulHom σ R + U.streamOp κ (U.residual σ κ (R, mulHom σ z.2 + U.streamOp κ R)) = z.1
+  rw [hres, hfst]
+
+@[simp] theorem swapPair_swapPair {α : Type*} (z : α × α) : swapPair (swapPair z) = z := rfl
+
+/-- `A S A = S`: the form the inverse identity takes after one swap -/
+theorem blockPair_swap_blockPair {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (κ : Site d → Fin d → Fin d → ℝ) (z : EdgePair d) :
+    U.blockPair σ κ (swapPair (U.blockPair σ κ z)) = swapPair z := by
+  have h := U.blockPair_swap_blockPair_swap hσ κ (swapPair z)
+  rwa [swapPair_swapPair] at h
+
 end Box
 
 end OrientedLines.Discrete

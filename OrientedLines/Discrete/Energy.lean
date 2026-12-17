@@ -42,6 +42,13 @@ abbrev EdgePair (d : ℕ) := (Site d → Fin d → ℝ) × (Site d → Fin d →
 /-- the datum `P = (p, q)` of the variational problem -/
 abbrev Datum (d : ℕ) := (Fin d → ℝ) × (Fin d → ℝ)
 
+/-- the swap `S(p, q) = (q, p)` of the manuscript, on pairs of edge fields and on data -/
+def swapPair {α β : Type*} (z : α × β) : β × α := (z.2, z.1)
+
+@[simp] theorem swapPair_fst {α β : Type*} (z : α × β) : (swapPair z).1 = z.2 := rfl
+
+@[simp] theorem swapPair_snd {α β : Type*} (z : α × β) : (swapPair z).2 = z.1 := rfl
+
 /-- the constant edge field of a vector of `ℝ^d` -/
 def constField {d : ℕ} (p : Fin d → ℝ) : Site d → Fin d → ℝ := fun _ i => p i
 
