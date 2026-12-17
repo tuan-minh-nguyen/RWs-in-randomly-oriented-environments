@@ -131,8 +131,10 @@ statement:
    displays of Theorem 16.1 in a scanned copy only; they should be compared
    with the printed book.
 2. That the constructed walk is the Markov chain with generator `(rates)` is
-   checked for the jump chain and the holding times, not yet in the form of
-   Dynkin's formula.
+   checked for the jump chain and the holding times, and the discrete-time
+   Dynkin identity for the environment chain is proved
+   (`Model/MarkovProperty.lean`); the continuous-time Dynkin formula is not yet
+   in the library.
 3. The covariance in the statement is centred. The manuscript computes second
    moments (lines 2066–2078 and 2133–2138). The proof therefore needs
    `𝐄 X(T) = 0`. **This obligation is discharged**:
@@ -176,6 +178,7 @@ Found while transcribing; to be confirmed by the author.
 | `adjEnvGenerator`, `adjEnvGenerator_eq`, `integral_mul_envGenerator_eq_integral_adj` | `Model/AdjointGenerator.lean` | The adjoint `G*` of the generator and the duality `⟨f, Gg⟩ = ⟨G*f, g⟩` of the display `(Ggen)`, which is where the doubly stochastic condition enters. |
 | `symRate`, `antiRate`, `symRate_eq`, `antiRate_eq`, `symRate_pos`, `integral_antiRate`, `symRate_flip_translate`, `antiRate_flip_translate`, `sum_antiRate`, `sum_jumpRate_flip_translate` | `Model/StandingHypotheses.lean` | The standing hypotheses of Section 2.1 — `(ds)`, `(sv)`, `(ell)`, `(flow)` — verified for the line environments. |
 | `quenchedMean`, `quenched_continuousPath_mean`, `integral_annealed_continuousPath` | `Model/PathMean.lean` | **`𝐄[X_i(t)] = 0`** for every axis and every time: the centring recorded as an obligation by the audit of the statement. |
+| `quenched_markov_step`, `annealed_markov_step`, `annealed_markov_first` | `Model/MarkovProperty.lean` | The Markov property of the environment chain in test-function form — the discrete-time Dynkin identity, with the transfer operator as the one-step mean. |
 | `transfer`, `sum_choice_translate`, `integral_transfer`, `quenched_walk`, `integral_envSeen` | `Model/EnvironmentChain.lean` | The transfer operator of the environment chain, its expression through the generator, the invariance of `ℙ` for it, the quenched expectation after `k` jumps as its `k`-th power, and the stationarity of the environment seen from the walker under the annealed law (Section 2.1). |
 | `integral_drift_mul_drift` | `Model/DriftCovariance.lean` | The covariance of the drifts (line 487). |
 | `measure_eq_zero_or_one_of_translationInvariant` | `Model/Ergodicity.lean` | Ergodicity of the translation action: every event invariant under all lattice translations has probability zero or one (lines 473–480). |
