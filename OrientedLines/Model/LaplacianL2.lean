@@ -265,6 +265,30 @@ theorem norm_shiftedLaplacianEquiv_symm_le (hlam : 0 < lam) (f : EnvL2 dfix) :
   rw [inv_mul_eq_div, le_div_iff₀ hlam]
   linarith
 
+/-- the discrete gradient is bounded by twice the norm on `L²(ℙ)` -/
+theorem norm_sub_transLp_le (i : Axis) (f : EnvL2 dfix) :
+    ‖transLp (unitVec i) f - f‖ ≤ 2 * ‖f‖ := by
+  calc ‖transLp (unitVec i) f - f‖ ≤ ‖transLp (unitVec i) f‖ + ‖f‖ := norm_sub_le _ _
+    _ = 2 * ‖f‖ := by rw [(transLp (unitVec i)).norm_map]; ring
+
+/-- `H ≤ 6` on `L²(ℙ)` -/
+theorem inner_laplacianLp_self_le (f : EnvL2 dfix) :
+    ⟪f, laplacianLp f⟫ ≤ 6 * ‖f‖ ^ 2 := by
+  rw [inner_laplacianLp_self]
+  have hterm : ∀ i : Axis, ‖transLp (unitVec i) f - f‖ ^ 2 ≤ 4 * ‖f‖ ^ 2 := by
+    intro i
+    have h := norm_sub_transLp_le i f
+    nlinarith [norm_nonneg (transLp (unitVec i) f - f), norm_nonneg f]
+  have hsum : (∑ i : Axis, ‖transLp (unitVec i) f - f‖ ^ 2) ≤ ∑ _i : Axis, 4 * ‖f‖ ^ 2 :=
+    Finset.sum_le_sum fun i _ => hterm i
+  have hcard : (∑ _i : Axis, 4 * ‖f‖ ^ 2) = 12 * ‖f‖ ^ 2 := by
+    rw [Finset.sum_const]
+    simp [Axis]
+    ring
+  rw [hcard] at hsum
+  linarith
+
+
 /-! ### The resolvent estimates of `(maxadd)` -/
 
 /-- the resolvent `(λ + H)^{-1}` -/
@@ -318,6 +342,16 @@ theorem inner_resolvent_le (hlam : 0 < lam) (f : EnvL2 dfix) :
   calc ⟪f, resolvent hlam f⟫ ≤ ‖f‖ * ‖resolvent hlam f‖ := h1
     _ ≤ ‖f‖ * (lam⁻¹ * ‖f‖) := h3
     _ = lam⁻¹ * ‖f‖ ^ 2 := by ring
+
+/-- the resolvent is self-adjoint -/
+theorem inner_resolvent_comm (hlam : 0 < lam) (f g : EnvL2 dfix) :
+    ⟪resolvent hlam f, g⟫ = ⟪f, resolvent hlam g⟫ := by
+  have hf : shiftedLaplacian lam (resolvent hlam f) = f := shiftedLaplacian_resolvent hlam f
+  have hg : shiftedLaplacian lam (resolvent hlam g) = g := shiftedLaplacian_resolvent hlam g
+  conv_lhs => rw [← hg]
+  conv_rhs => rw [← hf]
+  rw [shiftedLaplacian_apply, shiftedLaplacian_apply, inner_add_right, inner_add_left,
+    real_inner_smul_right, real_inner_smul_left, inner_laplacianLp]
 
 end
 
