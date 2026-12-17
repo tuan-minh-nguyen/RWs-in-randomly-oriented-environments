@@ -35,9 +35,11 @@ open Finset
 
 namespace OrientedLines.Discrete
 
+variable {d : ℕ}
+
 namespace Box
 
-variable {d : ℕ} (U : Box d)
+variable (U : Box d)
 
 /-- **the weighted arithmetic–geometric inequality** on edge fields: `2⟨F, G⟩ ≤ ⟨F, σF⟩ +
 ⟨G, σ⁻¹G⟩`. -/
