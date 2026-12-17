@@ -20,6 +20,8 @@ Fubini and the one-dimensional computation of Mathlib.
 * `OrientedLines.Analysis.torusCoeff`: the Fourier coefficients of an `L²` function, square
   summable by Bessel's inequality.
 * `OrientedLines.Analysis.norm_torusCoeff_le`: Bessel's inequality itself.
+* `OrientedLines.Analysis.torusCoeff_charMul`: multiplying a multiplier by a character shifts
+  its coefficients, which is the Fourier side of a translation of the environment.
 -/
 
 @[expose] public section
@@ -187,5 +189,42 @@ theorem norm_torusCoeff_le (f : Lp ℂ 2 (torusMeasure ι T)) : ‖torusCoeff f�
     rw [hcast _ (norm_nonneg _), torusCoeff_apply]
   have hle := Real.sqrt_le_sqrt hsq
   rwa [Real.sqrt_sq (norm_nonneg _), Real.sqrt_sq (norm_nonneg _)] at hle
+
+/-! ### Multiplication by a character -/
+
+omit hT in
+@[simp] theorem torusChar_zero (θ : ι → AddCircle T) : torusChar (0 : ι → ℤ) θ = 1 := by
+  unfold torusChar
+  exact Finset.prod_eq_one fun j _ => by rw [Pi.zero_apply, fourier_zero]
+
+omit hT in
+theorem torusChar_neg (m : ι → ℤ) (θ : ι → AddCircle T) :
+    torusChar (-m) θ = (starRingEnd ℂ) (torusChar m θ) := by
+  unfold torusChar
+  rw [map_prod]
+  exact Finset.prod_congr rfl fun j _ => by rw [Pi.neg_apply, fourier_neg]
+
+/-- **multiplication by a character**, which on the random fields of §2.4 is a translation of
+the environment. -/
+noncomputable def charMul (z : ι → ℤ) (m : Lp ℂ 2 (torusMeasure ι T)) :
+    Lp ℂ 2 (torusMeasure ι T) :=
+  ((Lp.memLp m).mul (memLp_torusChar (T := T) z ∞) (r := 2)).toLp _
+
+theorem coeFn_charMul (z : ι → ℤ) (m : Lp ℂ 2 (torusMeasure ι T)) :
+    ↑(charMul z m) =ᵐ[torusMeasure ι T] fun θ => torusChar z θ * (m : (ι → AddCircle T) → ℂ) θ :=
+  MemLp.coeFn_toLp _
+
+/-- **multiplying by a character shifts the coefficients.** -/
+theorem torusCoeff_charMul (z k : ι → ℤ) (m : Lp ℂ 2 (torusMeasure ι T)) :
+    torusCoeff (charMul z m) k = torusCoeff m (k - z) := by
+  rw [torusCoeff_apply, torusCoeff_apply, L2.inner_def, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [(memLp_torusChar (T := T) k 2).coeFn_toLp,
+    (memLp_torusChar (T := T) (k - z) 2).coeFn_toLp,
+    coeFn_charMul (T := T) z m] with θ h1 h2 h3
+  simp only [torusCharLp, RCLike.inner_apply] at h1 h2 ⊢
+  rw [h1, h2, h3]
+  rw [mul_comm (torusChar z θ) _, mul_assoc, mul_comm _ ((starRingEnd ℂ) (torusChar k θ)),
+    torusChar_conj_mul, show z - k = -(k - z) by abel, torusChar_neg]
 
 end OrientedLines.Analysis
