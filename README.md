@@ -1,100 +1,182 @@
-# Superdiffusive invariance principles for the three-dimensional Manhattan walk and Matheron-de Marsily model
+# Superdiffusive invariance principles for the three-dimensional Manhattan walk and Matheron–de Marsily model
 
-This repository holds the manuscript and a Lean 4 formalisation of its main result.
+Lean formalisation of Theorem 1.1 of the manuscript
+*Superdiffusive invariance principles for the three-dimensional Manhattan walk
+and Matheron–de Marsily model* by
+[Tuan-Minh Nguyen](https://sites.google.com/site/minhbsu/).
+
+[LaTeX](paper/main.tex) · [PDF](paper/main.pdf)
+
+## Model
+
+Fix $d_{\rm fix}\in\{1,2,3\}$ and let $e_1,e_2,e_3$ be the standard basis of
+$\mathbb R^3$. For $i\le d_{\rm fix}$, every line of $\mathbb Z^3$ in direction
+$e_i$ carries an independent Rademacher orientation $\omega(x,i)\in\{-1,1\}$,
+constant along that line; for $i>d_{\rm fix}$ we set $\omega(x,i)=0$. We write
+$\mathbb P$ for the product law of these orientations and $\tau_x$ for the
+translations, which preserve it.
+
+For a fixed environment $\omega$, let $X$ be the continuous-time
+nearest-neighbour Markov chain on $\mathbb Z^3$, started at the origin, with
+generator
+
+```math
+(L_\omega f)(x)=\frac12\sum_{i=1}^3\big[(1+\omega(x,i))(f(x+e_i)-f(x))+(1-\omega(x,i))(f(x-e_i)-f(x))\big].
+```
+
+The total jump rate is three: at each jump the walker picks one of the three
+axes uniformly, follows the orientation of the line through its position along
+an oriented axis, and moves either way with equal probability along a free one.
+Taking $d_{\rm fix}=1$ gives the three-dimensional Matheron–de Marsily model and
+$d_{\rm fix}=3$ the randomly oriented Manhattan walk.
+
+We denote the quenched law and expectation by $P_\omega$ and $E_\omega$, and
+write $\mathbf P$ and $\mathbf E$ for the annealed ones.
+
+## Theorem 1.1 — Quenched and annealed invariance principles
+
+Let $B=(B_1,B_2,B_3)$ be standard Brownian motion in $\mathbb R^3$. For each
+$d_{\rm fix}\in\{1,2,3\}$, for $\mathbb P$-almost every $\omega$, the following
+convergences hold under $P_\omega$ as $T\to\infty$, in the space
+$D([0,\infty),\mathbb R^3)$ with the Skorokhod $J_1$ topology:
+
+```math
+d_{\rm fix}=1:\quad\left(\frac{X_1(Tt)}{\sqrt{T\log T}},\frac{X_2(Tt)}{\sqrt T},\frac{X_3(Tt)}{\sqrt T}\right)_{t\ge0}\Rightarrow\left(\pi^{-1/2}B_1(t),B_2(t),B_3(t)\right)_{t\ge0},
+```
+
+```math
+d_{\rm fix}=2:\quad\left(\frac{X_1(Tt)}{\sqrt{T(\log T)^{2/3}}},\frac{X_2(Tt)}{\sqrt{T(\log T)^{2/3}}},\frac{X_3(Tt)}{\sqrt T}\right)_{t\ge0}\Rightarrow\left(\left(\tfrac{3}{2\pi}\right)^{1/3}B_1(t),\left(\tfrac{3}{2\pi}\right)^{1/3}B_2(t),B_3(t)\right)_{t\ge0},
+```
+
+```math
+d_{\rm fix}=3:\quad\left(\frac{X(Tt)}{\sqrt{T(\log T)^{1/2}}}\right)_{t\ge0}\Rightarrow\left(\left(\tfrac{2}{\pi}\right)^{1/4}B(t)\right)_{t\ge0}.
+```
+
+The same convergences hold under the annealed law $\mathbf P$. Moreover, in each
+case, the annealed covariance matrix of the rescaled position at time one
+converges to the covariance matrix of the corresponding Brownian limit.
+
+## Verification
+
+We use Lean 4.33.1 with the dependencies pinned in
+[lean-toolchain](lean-toolchain) and [lake-manifest.json](lake-manifest.json).
+
+The statement of Theorem 1.1 is written in Lean, audited against the manuscript
+and **frozen**: it is the single public declaration of
+[`Frozen/InvariancePrinciple.lean`](Frozen/InvariancePrinciple.lean), bound by
+[`frozen-manifest.json`](frozen-manifest.json) with state `DRAFT_SORRY`. The
+statement is final and its bytes are hashed in the manifest; the proof does not
+exist, and the body is the one authorised `by sorry`. Nothing in the library may
+import it or name its export, so the hole cannot leak into a proof. The
+library itself contains no `sorry`, no custom axiom and no `native_decide`:
+every one of its constants uses only the three standard axioms of Lean.
+
+For the correspondence with the manuscript see [docs/STATEMENT.md](docs/STATEMENT.md),
+for what the freeze binds [docs/FROZEN.md](docs/FROZEN.md), and for the audits
+[Audit/](Audit/). The work order comes from the manuscript's own proof
+dependency graph, extracted from the source in
+[docs/PROOF-GRAPH.md](docs/PROOF-GRAPH.md).
+
+### Verification status
+
+We write **Formalised** for a Lean proof under the stated mathematical
+hypotheses, **Formalised in part** when some of the displays of a subsection are
+proved and others are not, **Frozen, unproved** for the audited and frozen
+statement of Theorem 1.1, and **Not formalised** when no Lean statement exists
+yet. Supporting material is named where it exists; naming it is not a claim that
+the result follows from it.
+
+| Manuscript statement | Lean status |
+| --- | --- |
+| [Theorem 1.1 · Quenched and annealed invariance principles](paper/main.tex#L95) | **Frozen, unproved.** The statement is audited against the manuscript, approved by the author and frozen with the one authorised `by sorry`. [Statement](Frozen/InvariancePrinciple.lean) · [Correspondence](docs/STATEMENT.md) · [Source audit](Audit/InvariancePrinciple-audit.md) · [Statement audit](Audit/statement-audit-2026-12-17.md) |
+| [Section 2.1 · Doubly stochastic random environments](paper/main.tex#L182) | **Formalised** for the line environments of the introduction. We verify the standing hypotheses — double stochasticity `(ds)`, the decomposition `(sv)`, ellipticity and centering `(ell)` and the divergence-free flow `(flow)` — and prove that the environment seen from the walker is stationary and ergodic, that its generator `(Ggen)` has the Dirichlet form `(dirform)` and the stated adjoint, and that the walk has mean zero at every time. [Hypotheses](OrientedLines/Model/StandingHypotheses.lean) · [Environment process](OrientedLines/Model/EnvironmentChain.lean) · [Dirichlet form](OrientedLines/Model/DirichletForm.lean) · [Ergodicity](OrientedLines/Model/Ergodicity.lean) · [Adjoint](OrientedLines/Model/AdjointGenerator.lean) · [Mean zero](OrientedLines/Model/WalkMean.lean) |
+| [Section 2.2 · Discrete gradients and stream matrices](paper/main.tex#L225) | **Formalised in part.** On a rectangular cell we prove the weights `(weights)`, the duality $\langle\nabla f,F\rangle_U=\langle f,\nabla^*F\rangle_U$ `(adjoint)`, the product rule `(product)`, the face averages `(faceavg)` and the skew-symmetry of the stream form `(stream)`, together with the interior vertices, the solenoidal fields of a cell and the mean-zero gradient of a zero-boundary potential. The coefficient identity `(curl)` and the identification `(divform)` of the generator are not formalised. [Lean](OrientedLines/Discrete/Box.lean) |
+| [Proposition 2.1 · Gluing over an aligned rectangular partition](paper/main.tex#L410) | **Not formalised.** The discrete calculus the statement is written in is formalised above. One of the four results of the manuscript whose proof uses no other result, and the next target. |
+| [Proposition 2.2 · Coarse-grained matrices of the line environments](paper/main.tex#L521) | **Not formalised.** The line environments it is stated for are formalised above. |
+| [Proposition 3.1 · Joint moment comparison](paper/main.tex#L627) | **Not formalised.** Uses no other result of the manuscript. |
+| [Proposition 3.2 · Concentration on rectangles](paper/main.tex#L737) | **Not formalised.** |
+| [Proposition 4.1 · A deterministic energy estimate](paper/main.tex#L841) | **Not formalised.** |
+| [Proposition 4.2 · Comparison of two cutoffs](paper/main.tex#L966) | **Not formalised.** Proved jointly with Lemma 4.6 by induction. |
+| [Lemma 4.3 · Bounds for the minimizing potentials](paper/main.tex#L980) | **Not formalised.** Uses no other result of the manuscript. |
+| [Lemma 4.4 · Comparison of the mean energies](paper/main.tex#L1023) | **Not formalised.** |
+| [Lemma 4.5 · Moment estimates for the coarse-grained matrices](paper/main.tex#L1110) | **Not formalised.** |
+| [Lemma 4.6 · Contraction between two cutoffs](paper/main.tex#L1134) | **Not formalised.** Proved jointly with Proposition 4.2 by induction. |
+| [Lemma 4.7 · Reference fields for the added frequencies](paper/main.tex#L1171) | **Not formalised.** Uses no other result of the manuscript. |
+| [Lemma 4.8 · Comparison with the reference matrix](paper/main.tex#L1245) | **Not formalised.** |
+| [Proposition 4.9 · Spatial iteration and the original rate](paper/main.tex#L1355) | **Not formalised.** Proved jointly with Lemma 4.11 by induction. |
+| [Lemma 4.10 · Iteration at large symmetric jump rates](paper/main.tex#L1365) | **Not formalised.** |
+| [Lemma 4.11 · Comparison of symmetric jump rates](paper/main.tex#L1437) | **Not formalised.** Proved jointly with Proposition 4.9 by induction. |
+| [Proposition 5.1 · Maximum estimates for the minimizing potentials](paper/main.tex#L1519) | **Not formalised.** |
+| [Proposition 5.2 · Local energy identities](paper/main.tex#L1652) | **Not formalised.** |
+| [Proposition 5.3 · The original generator and quadratic variation](paper/main.tex#L1756) | **Not formalised.** The operator $H$ on $L^2(\mathbb P)$, its resolvent and the duality it uses are formalised. [Operator and resolvent](OrientedLines/Model/LaplacianL2.lean) · [Gradients](OrientedLines/Model/DiscreteGradient.lean) |
+| [Section 6.1 · Additive functionals of the environment process](paper/main.tex#L1831) | **Formalised in part.** We prove the resolvent estimates behind `(maxadd)` and, for the martingale bound `(curtail)`, Freedman's inequality for a bounded martingale on the event that its predictable bracket stays below a threshold, and the corresponding running-maximum bound. The forward and backward decomposition `(fb)` is not formalised. [Resolvent](OrientedLines/Model/LaplacianL2.lean) · [Freedman](OrientedLines/Martingale/BoundedFreedmanExponential.lean) · [Running maximum](OrientedLines/Martingale/BoundedFreedmanRunningMaximum.lean) |
+| [Lemma 6.1 · Occupation estimates](paper/main.tex#L1938) | **Not formalised.** |
+| [Lemma 6.2 · Quadratic variation and martingale jumps](paper/main.tex#L1979) | **Not formalised.** The martingale functional central limit theorem it feeds is formalised; see below. |
+
+### External inputs
+
+The manuscript's proofs cite two results from the literature. Both are **proved
+in Lean** in this repository rather than assumed, so the formalisation will not
+rest on them as hypotheses.
+
+| Input | Reference | Form proved in Lean |
+| --- | --- | --- |
+| Martingale functional central limit theorem | Whitt, *Proofs of the martingale FCLT*, Probab. Surv. **4** (2007), Theorem 2.1(ii); cited at [main.tex#L1891](paper/main.tex#L1891) and [#L2042](paper/main.tex#L2042) | For a triangular array of martingale differences with the pointwise variance condition and the Lindeberg condition, the linear interpolations converge in distribution to a Brownian motion; the joint limit follows by the Cramér–Wold step. [Scalar FCLT](OrientedLines/Whitt/FunctionalCLT.lean) · [Joint limit](OrientedLines/Whitt/Joint.lean) · [Tightness](OrientedLines/Whitt/ContinuousTightness.lean) |
+| Freedman's inequality | Freedman, cited at [main.tex#L1865](paper/main.tex#L1865) | For a martingale from zero with increments at most $b$ and a predictable nondecreasing dominator $V$ of its conditional variances, $P(|M_n|\ge t,\ V_n\le v)\le2\exp(-t^2/(2(v+bt/3)))$. [Lean](OrientedLines/Martingale/BoundedFreedmanExponential.lean) |
+
+Standard Brownian motion in $\mathbb R^3$ is also **constructed** in Lean rather
+than assumed, so the frozen statement is not vacuous: see
+[`nonempty_standardBrownianModel`](OrientedLines/Model/BrownianExistence.lean)
+and the Kolmogorov extension and continuity arguments in
+[OrientedLines/Brownian/](OrientedLines/Brownian/).
+
+### Reproducing the checks
+
+With the pinned Lean toolchain installed, we run the following commands from the
+repository root.
+
+```bash
+lake exe cache get
+lake build
+bash scripts/check_all.sh
+```
+
+`lake build` builds the library, which is sorry-free; the frozen statement is
+not a default target. `scripts/check_all.sh` builds both, then runs every guard:
+
+```text
+lake build                              the library, with no errors and no warnings
+lake build Frozen                       the frozen statement, with its one expected warning
+                                        no placeholder anywhere in the library
+scripts/check_frozen_statement.py       the frozen bytes, the one allowed body, and the quarantine
+scripts/test_frozen_statement_guard.sh  ten mutations of the frozen file, each of which must be caught
+scripts/check_definition_drift.py       the definitions the frozen statement reaches, by hash
+scripts/build_proof_graph.py            the proof graph against the manuscript
+scripts/check_library_root.py           every module reachable from the library root
+                                        an axiom scan over the whole library
+```
+
+The axiom scan is the gate against an unnoticed `sorry`: it imports the library
+in a fresh process and reports every constant whose closure uses an axiom other
+than `propext`, `Classical.choice` and `Quot.sound`.
+
+## Repository layout
 
 | | |
 | --- | --- |
-| `paper/main.tex`, `paper/main.pdf` | the manuscript (59 pages) |
-| `OrientedLines/` | the Lean library |
-| `Frozen/InvariancePrinciple.lean` | the **frozen** Lean statement of Theorem 1.1, not part of the default build |
-| `frozen-manifest.json`, `docs/FROZEN.md` | what the freeze binds, and the guards that enforce it |
-| `docs/STATEMENT.md` | the statement, its correspondence with the manuscript, and the audit |
-| `docs/PLAN.md` | the layers of the proof and what each still needs |
-| `docs/REUSE.md` | what was reused from `RWs-in-square-ice` |
-| `docs/PROOF-GRAPH.md` | the manuscript's proof dependency graph, extracted from the source |
-| `docs/PERFORMANCE.md` | the measured build baseline |
+| `paper/` | the manuscript, `main.tex` and `main.pdf` |
+| `OrientedLines/` | the Lean library: the model, the environment process, the discrete calculus, and the Skorokhod, martingale and Brownian layers |
+| `Frozen/` | the frozen statement of Theorem 1.1 and its quarantined provider |
+| `Audit/` | the independent audits of the statement |
+| `docs/` | the statement and its correspondence, the plan, the proof graph, the freeze, the reuse record and the build baseline |
 | `scripts/` | the guards, and `check_all.sh` to run them all |
 
-## Status
+Parts of the Skorokhod, martingale and Brownian layers are reused from
+[RWs-in-square-ice](https://github.com/tuan-minh-nguyen/RWs-in-square-ice);
+[docs/REUSE.md](docs/REUSE.md) records what came from there and what was
+rewritten.
 
-The library builds with no errors and no warnings, contains no `sorry`, `admit`,
-custom axiom, `native_decide`, heartbeat override or `unsafe`, and every one of
-its constants uses only the three standard axioms of Lean. It is 61 files and
-about 13,500 lines; the axiom scan over a clean rebuild in a fresh clone reports
-1,190 constants, 958 theorems and no use of a non-standard axiom.
+## Licence
 
-The **statement** of Theorem 1.1 is written in Lean, audited against the
-manuscript, approved by the author on 18 December 2026 and **frozen**. It is the
-single public declaration of `Frozen/InvariancePrinciple.lean`, bound by
-`frozen-manifest.json` with state `DRAFT_SORRY`: the statement is final, the
-proof does not exist, and the body is the one authorised `by sorry`. Nothing in
-the library may import it or name it, and `lake build` does not build it, so the
-library itself stays free of `sorry`. See [`docs/FROZEN.md`](docs/FROZEN.md).
-
-The **proof** is not complete. What is proved is the whole of the setting of
-Section 2.1 together with the third conclusion of Theorem 1.1:
-
-* the model: the environment, the jump rates, the quenched and annealed laws of
-  the walk, the Skorokhod space, the normalisations of the three cases, and the
-  existence of a standard Brownian motion in `ℝ³`;
-* the standing hypotheses of Section 2.1 for the line environments — the doubly
-  stochastic condition `(ds)`, the decomposition `(sv)` of the rates into their
-  symmetric and antisymmetric parts, the uniform ellipticity and centring
-  `(ell)`, and the flow relations `(flow)`;
-* the translations preserve the law of the environment and act ergodically, in
-  both the exact and the almost-sure form;
-* the generator `G` of the environment process, its adjoint `G*`, the identity
-  `(envgen)`, the duality `(Ggen)`, and both halves of `(dirform)`: `𝔼[Gf] = 0`
-  and the Dirichlet form `-⟨f, Gf⟩ = ½ ∑ᵢ 𝔼|∇ᵢf|²`;
-* the ergodicity of the environment process: a bounded measurable `f` with
-  `Gf = 0` is almost everywhere constant;
-* the discrete gradients `∇_i`, `∇_i^*` of Section 2.2 and their adjointness on
-  `L²(ℙ)`;
-* the stationarity of the environment seen from the walker: `𝐄[g(τ_{X_k}ω)] =
-  𝔼_ℙ[g]` for every bounded measurable `g` and every number `k` of jumps, and
-  the Markov property of that chain in test-function form — the discrete-time
-  Dynkin identity;
-* the discrete calculus of Section 2.2 on a rectangular cell: the face weights,
-  the normalised inner products, the weighted adjoint and its adjointness
-  `⟨∇f, F⟩_U = ⟨f, ∇^*F⟩_U`, the product rule, the plaquette averages and the
-  skew-symmetry of the stream form;
-* the operator `H = ½∇^*∇` on `L²(ℙ)`: self-adjoint, with
-  `⟨f, Hf⟩ = ½ ∑_i ‖∇_i f‖²` and `0 ≤ H ≤ 6`; and, for every `λ > 0`, the
-  resolvent `(λ + H)^{-1}` of the display `(maxadd)`, with
-  `‖(λ + H)^{-1}‖ ≤ λ^{-1}` and the three estimates the manuscript draws from
-  the identity `⟨f, h⟩ = λ‖h‖² + ⟨h, Hh⟩`;
-* the walk has mean zero, `𝐄[X_i(t)] = 0`, at every time;
-* the third conclusion of Theorem 1.1: every coordinate of the rescaled
-  position at time one is square integrable under the annealed law;
-* the martingale central limit theorem and the functional central limit theorem
-  for martingale difference arrays, and Freedman's inequality, ported unchanged
-  from [`RWs-in-square-ice`](https://github.com/tuan-minh-nguyen/RWs-in-square-ice).
-
-The two convergence statements and the convergence of the covariance matrix —
-the remaining content of Theorem 1.1 — are not proved. `docs/PLAN.md` sets out
-the layers they need.
-
-## Building
-
-```
-lake exe cache get   # optional, if a Mathlib cache is reachable
-lake build
-```
-
-The toolchain is `leanprover/lean4:v4.33.1` and Mathlib is pinned in
-`lake-manifest.json`. A clean rebuild of the library takes about two minutes on
-two cores once Mathlib is built.
-
-`Frozen` is deliberately not a default target, so `lake build` never elaborates
-the frozen statement and the library stays free of `sorry`. To elaborate it:
-
-```
-bash scripts/check_all.sh         # build, both targets, every guard, the axiom scan
-```
-
-## License
-
-Apache License 2.0, as in
-[`RWs-in-square-ice`](https://github.com/tuan-minh-nguyen/RWs-in-square-ice),
-from which parts of this library are adapted. Third-party components retain
-their own licences; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+Apache-2.0; see [LICENSE](LICENSE) and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
