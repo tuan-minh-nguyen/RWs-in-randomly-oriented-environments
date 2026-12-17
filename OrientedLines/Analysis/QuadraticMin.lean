@@ -225,4 +225,37 @@ theorem orthog_orthog [FiniteDimensional ℝ W] (hsymm : ∀ v w : W, B v w = B 
     exact hs
   · exact fun v hv => by rw [hsymm]; exact hv s hs
 
+/-- **the Cauchy–Schwarz inequality** for a positive semidefinite symmetric bilinear form -/
+theorem sq_apply_le (hsymm : ∀ v w : W, B v w = B w v) (hpos : ∀ w : W, 0 ≤ B w w)
+    (v w : W) : B v w ^ 2 ≤ B v v * B w w := by
+  have hexpand : ∀ t : ℝ, B (v + t • w) (v + t • w)
+      = B v v + 2 * t * B v w + t ^ 2 * B w w := by
+    intro t
+    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+      hsymm w v]
+    ring
+  have hnn : ∀ t : ℝ, 0 ≤ B v v + 2 * t * B v w + t ^ 2 * B w w := fun t =>
+    hexpand t ▸ hpos (v + t • w)
+  by_cases hw : B w w = 0
+  · have hzero : B v w = 0 := by
+      by_contra hne
+      have ht := hnn (-(B v v + 1) / (2 * B v w))
+      rw [hw, mul_zero, add_zero] at ht
+      have h2 : 2 * (-(B v v + 1) / (2 * B v w)) * B v w = -(B v v + 1) := by
+        field_simp
+      rw [h2] at ht
+      linarith
+    rw [hzero, hw]
+    simp
+  · have hwpos : 0 < B w w := lt_of_le_of_ne (hpos w) (Ne.symm hw)
+    have ht := hnn (-(B v w) / B w w)
+    have h2 : 2 * (-(B v w) / B w w) * B v w + (-(B v w) / B w w) ^ 2 * B w w
+        = -(B v w ^ 2) / B w w := by
+      field_simp
+      ring
+    rw [add_assoc, h2] at ht
+    have h3 := mul_le_mul_of_nonneg_right ht hwpos.le
+    rw [zero_mul, add_mul, div_mul_cancel₀ _ hwpos.ne'] at h3
+    linarith
+
 end OrientedLines.Analysis

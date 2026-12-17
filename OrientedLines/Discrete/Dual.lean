@@ -433,6 +433,64 @@ theorem dualForm_le_coarseForm (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
     (fun z' hz' => U.energy_minimiser_le hU hσ κ P hz')]
   exact hmin Z hdual
 
+theorem datumDot_nonneg {d : ℕ} (P : Datum d) : 0 ≤ datumDot P P := by
+  unfold datumDot dotProduct
+  have h1 : (0:ℝ) ≤ ∑ i, P.1 i * P.1 i :=
+    Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  have h2 : (0:ℝ) ≤ ∑ i, P.2 i * P.2 i :=
+    Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  linarith
+
+theorem datumDot_swapPair {d : ℕ} (P : Datum d) :
+    datumDot (swapPair P) (swapPair P) = datumDot P P := by
+  unfold datumDot swapPair
+  ring
+
+/-- **the lower bound of `(matlower)` with `B = I`**: if the coarse-grained form is at most
+`c` times the Euclidean one, then it is at least `c⁻¹` times it. The manuscript derives this
+from the order-reversing property of matrix inversion together with `(dual)`; here it comes
+from `(dual)` and the Cauchy–Schwarz inequality for the coarse-grained form. -/
+theorem mul_datumDot_le_coarseForm (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ)
+    {c : ℝ} (hc : 0 < c)
+    (hle : ∀ P : Datum d, U.coarseForm σ κ P.1 P.2 ≤ c * datumDot P P) (P : Datum d) :
+    c⁻¹ * datumDot P P ≤ U.coarseForm σ κ P.1 P.2 := by
+  classical
+  have hposall : ∀ w : Datum d, 0 ≤ U.coarseBil hU hσ κ w w := by
+    intro w
+    by_cases hw : w = 0
+    · subst hw
+      simp
+    · exact (U.coarseBil_pos hsize hU hσ κ w hw).le
+  set S := swapPair P with hS
+  set Q := U.coarseInv hsize hU hσ κ S with hQ
+  have hrep : ∀ P' : Datum d, U.coarseBil hU hσ κ Q P' = datumDot S P' :=
+    fun P' => U.coarseBil_coarseInv hsize hU hσ κ S P'
+  have hcs := Analysis.sq_apply_le (U.coarseBil_comm hU hσ κ) hposall Q S
+  rw [hrep S] at hcs
+  have hSle : U.coarseBil hU hσ κ S S ≤ c * datumDot S S := by
+    rw [← U.coarseForm_eq_coarseBil hU hσ κ S]
+    exact hle S
+  have hinv : U.invForm hsize hU hσ κ S S = U.coarseBil hU hσ κ Q Q := rfl
+  have hdual : U.dualForm hsize hU hσ κ P P = U.coarseBil hU hσ κ Q Q := hinv
+  have hdle : U.dualForm hsize hU hσ κ P P ≤ U.coarseForm σ κ P.1 P.2 :=
+    U.dualForm_le_coarseForm hsize hU hσ κ P
+  have hSS : datumDot S S = datumDot P P := datumDot_swapPair P
+  rcases eq_or_lt_of_le (datumDot_nonneg P) with h0 | hposP
+  · rw [← h0, mul_zero]
+    exact U.coarseForm_nonneg (fun x i => (hσ x i).le) κ P.1 P.2
+  · have hSSpos : 0 < datumDot S S := by rw [hSS]; exact hposP
+    have hstep : datumDot S S ^ 2 ≤ U.coarseBil hU hσ κ Q Q * (c * datumDot S S) :=
+      le_trans hcs (mul_le_mul_of_nonneg_left hSle (hposall Q))
+    have hdiv : datumDot S S ≤ c * U.coarseBil hU hσ κ Q Q := by
+      nlinarith [hstep, hSSpos]
+    have hfinal : c⁻¹ * datumDot P P ≤ U.coarseBil hU hσ κ Q Q := by
+      rw [← hSS]
+      have := mul_le_mul_of_nonneg_left hdiv (inv_nonneg.2 hc.le)
+      rwa [inv_mul_cancel_left₀ hc.ne'] at this
+    rw [← hdual] at hfinal
+    exact le_trans hfinal hdle
+
 end Box
 
 end OrientedLines.Discrete
