@@ -158,7 +158,10 @@ Found while transcribing; to be confirmed by the author.
 | `iIndep_gaps`, `gap_cdf`, `quenched_indep` | `Model/WalkLaw.lean` | The holding times are independent with distribution function `1 - exp(-3x)` and independent of the jump chain. |
 | `measurePreserving_translate`, `drift_translate` | `Model/Translation.lean` | `(τ_x ω)(y,i) = ω(x+y,i)` and `ℙ` is invariant under `τ_x` (Section 2.4, line 473). |
 
-Checked on 17 December 2026 after a rebuild of the project from a clean state
-(45 files, 10,294 lines, 1 minute 47 seconds on two cores): no error, no
-warning, no `sorry`; 937 declarations, 736 of them theorems, none of which uses
-an axiom other than `propext`, `Classical.choice` and `Quot.sound`.
+| `envGenerator_eq`, `integral_envGenerator_eq_zero` | `Model/EnvironmentProcess.lean` | The generator of the environment seen from the walker, the identity `(envgen)` of line 482, and the invariance of `ℙ` for the environment process (line 485). |
+| `integral_drift_mul_drift` | `Model/DriftCovariance.lean` | The covariance of the drifts (line 487). |
+
+Checked on 17 December 2026 after a rebuild of the project from a clean state:
+no error, no warning, no `sorry`; of the 959 declarations under the
+`OrientedLines` namespace, 756 of them theorems, none uses an axiom other than
+`propext`, `Classical.choice` and `Quot.sound`.

@@ -43,13 +43,23 @@ square-ice formalisation (`docs/REUSE.md`), not measurements.
 | J | §5 (1504–1825), Propositions 5.1–5.3 | Maximum estimate `(maxmom)`; local energy identities `(localid)`; original generator `(equation)`, `(bracket)`, `(cmom)` | `Analysis/{JoinedCell, Occupation, Drift}` | 22,000 |
 | K | §6.2 (1931–2079), Lemmas 6.1, 6.2 | Occupation estimates `(summav)`, `(errsum)`; quadratic variation `(brsum)`, `(jumps)`; proof for two and three oriented axes; covariance | `Analysis/Occupation`, `Analysis/Martingale` | 12,000 |
 
-Already available for layers A and B (ported from the square-ice project,
-compiled, no `sorry`): the scalar martingale central limit theorem and the
-functional central limit theorem for martingale difference arrays
-(`OrientedLines/Whitt`, 5,200 lines), Freedman's inequality
-(`OrientedLines/Martingale`, 1,200 lines), and the invariance of the law of the
-environment under translations (`measurePreserving_translate`, Section 2.4,
-line 473).
+Already available for layers A and B (compiled, no `sorry`):
+
+* ported from the square-ice project with their proofs unchanged: the scalar
+  martingale central limit theorem and the functional central limit theorem for
+  martingale difference arrays (`OrientedLines/Whitt`, 5,200 lines) and
+  Freedman's inequality (`OrientedLines/Martingale`, 1,200 lines);
+* proved here for the line environments: the law `ℙ` is invariant under the
+  lattice translations (`measurePreserving_translate`, line 473); the generator
+  of the environment seen from the walker and the identity `(envgen)`
+  (`envGenerator_eq`, line 482); `ℙ` is invariant for the environment process,
+  that is `𝔼[𝒢 f] = 0` for bounded measurable `f` (`(dirform)`, line 485); the
+  covariance of the drifts (`integral_drift_mul_drift`, line 487).
+
+Layer A still needs: ergodicity of the translation action (lines 473–480);
+Dynkin's formula for the corrected coordinates `(mart)` and their brackets
+`(martbr)`; the forward and backward martingale decomposition `(fb)` and the
+estimates `(curmax)`, `(curtail)`, `(maxadd)`, `(finav)`, `(v8)`.
 
 Three obligations recorded by the audit of the statement belong to these
 layers: the walk is the Markov chain with generator `(rates)` (Dynkin's
@@ -64,7 +74,7 @@ is about 80,000 lines; the two other cases add about 140,000.
 ## Resources
 
 The workspace used so far has two cores and 7 GB of memory. It compiles the
-present library (45 files, 10,294 lines) from a clean state in 1 minute
+present library (46 files, 10,601 lines) from a clean state in 1 minute
 47 seconds and is sufficient for the statement, the graph
 and single proof packets. It is not sufficient for the whole proof in
 reasonable time. The corresponding parts of the square-ice formalisation
