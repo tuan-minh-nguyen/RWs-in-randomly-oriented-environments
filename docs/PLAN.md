@@ -258,18 +258,43 @@ dependencies, each provable against the frozen statement without touching it.
 
 Layer E is the Fourier layer of §2.4. Proved, compiled and free of `sorry`:
 
-* the line variables are an orthonormal family in `L²(ℙ)` and a square-summable
-  family of coefficients therefore defines a random field, by an isometry from
-  `ℓ²` whose inner products are the covariances the manuscript computes
+* the line variables are an orthonormal family in `L²(ℙ)`, so a square-summable
+  family of coefficients defines a random field, by an isometry from `ℓ²` whose
+  inner products are the covariances the manuscript computes
   (`OrientedLines/Model/LineVariables.lean`);
-* the characters of the torus `(ℝ/Tℤ)^n` are orthonormal in `L²` for the Haar
-  probability measure, and the Fourier coefficients of a square-integrable
-  multiplier are square summable by Bessel's inequality, so a multiplier has
-  the coefficients that the isometry above consumes
-  (`OrientedLines/Analysis/TorusFourier.lean`).
+* the characters of the torus `(ℝ/Tℤ)^ι` are orthonormal in `L²` for the Haar
+  probability measure, the Fourier coefficients of a square-integrable
+  multiplier are square summable by Bessel's inequality, and multiplying a
+  multiplier by a character shifts its coefficients
+  (`OrientedLines/Analysis/TorusFourier.lean`);
+* the transverse plane of an axis is the lattice dual to its torus, so a
+  multiplier has a field; translating the environment multiplies the multiplier
+  by the character of the translation, whence `∇_i U_{i,j} = 0` and the
+  divergence of a column of `κ_{R,ij} = 2(U_{j,i} - U_{i,j})`
+  (`OrientedLines/Model/MultiplierField.lean`);
+* the multipliers of `(fourier)` on any measurable set where the symbol of the
+  homogenised Laplacian is bounded below, the identity
+  `∑_j (e^{-iθ_j} - 1) U_j = -1_S` they satisfy, and the fact that any compact
+  set avoiding the origin — the complement of a ball in particular — is such a
+  set (`OrientedLines/Analysis/CutoffMultiplier.lean`).
 
-Still open in Layer E: the identification of the transverse plane with the
-lattice dual to the 2-torus, the complexified field map, the shift
-intertwining, the specific multipliers of `(fourier)` with the lower bound on
-their denominator, the identities `(rep)`, the representation `(cutgen)` and
-Proposition 2.2.
+Together these give both identities of `(rep)` in the manuscript's own notation,
+with `φ_i` the field of the constant multiplier and `v_i` that of the ball.
+
+Still open in Layer E: the representation `(cutgen)`, which needs the stream
+coefficients as a random plaquette field on cells, and Proposition 2.2.
+
+## Layer F, as it stands
+
+Layer F collects the deterministic estimates of Sections 2.2 and 4 that the
+cell machinery already supports. Proved, compiled and free of `sorry`:
+
+* the plaquette expansion preceding `(divform)`: on two gradients the cross term
+  of the stream form is the difference of the corner products of the manuscript
+  (`OrientedLines/Discrete/DivForm.lean`);
+* the variational core of Lemma 4.3: the pairing `⟨T Z, S T Z'⟩` loses its
+  stream terms by skew-symmetry, is `p · q` for admissible pairs with
+  complementary data, and gives `𝓔(Z) + 𝓔(W) ≥ 2 p · q` together with the exact
+  identity `(pairen)` for the gap (`OrientedLines/Discrete/PairBound.lean`);
+* the case `B = I` of `(matlower)`, from `(dual)` and the Cauchy–Schwarz
+  inequality for the coarse-grained form (`OrientedLines/Discrete/Dual.lean`).
