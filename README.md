@@ -54,6 +54,10 @@ Section 2.1 together with the third conclusion of Theorem 1.1:
   𝔼_ℙ[g]` for every bounded measurable `g` and every number `k` of jumps, and
   the Markov property of that chain in test-function form — the discrete-time
   Dynkin identity;
+* the discrete calculus of Section 2.2 on a rectangular cell: the face weights,
+  the normalised inner products, the weighted adjoint and its adjointness
+  `⟨∇f, F⟩_U = ⟨f, ∇^*F⟩_U`, the product rule, the plaquette averages and the
+  skew-symmetry of the stream form;
 * the operator `H = ½∇^*∇` on `L²(ℙ)`: self-adjoint, with
   `⟨f, Hf⟩ = ½ ∑_i ‖∇_i f‖²` and `0 ≤ H ≤ 6`; and, for every `λ > 0`, the
   resolvent `(λ + H)^{-1}` of the display `(maxadd)`, with

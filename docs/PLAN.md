@@ -191,6 +191,19 @@ shared build and landing pipeline described in the orchestrator instructions.
 - Toolchain and Mathlib revision equal to those of the square-ice project.
 
 
+## Section 2.2, the discrete calculus
+
+`OrientedLines/Discrete/Box.lean` is the setting of Section 2.2, with nothing of
+the random environment in it: rectangular cells of `ℤ^d`, the weights that halve
+on each face, the normalised inner products on vertex functions and edge fields,
+the discrete gradient and the weighted adjoint of `(adjoint)`, the product rule
+`(product)`, the plaquette averages `(faceavg)` and the bilinear form of the
+stream operator `(stream)`. The two facts the rest of Section 2 rests on are
+proved: `⟨∇f, F⟩_U = ⟨f, ∇^*F⟩_U`, and the skew-symmetry of the stream form.
+
+It is the first piece of the definitional layer that Propositions `gluing` and
+`contract` need before they can even be stated.
+
 ## The proof graph
 
 `docs/PROOF-GRAPH.md` is the manuscript's own dependency graph, read off

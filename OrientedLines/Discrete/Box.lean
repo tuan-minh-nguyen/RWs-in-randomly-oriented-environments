@@ -1,0 +1,256 @@
+module
+
+public import Mathlib.Algebra.BigOperators.Field
+public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Int.Interval
+public import Mathlib.Data.Real.Basic
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
+
+/-!
+# Discrete calculus on a rectangular cell
+
+Section 2.2 of the manuscript works on rectangular cells
+`U = ∏ᵢ {aᵢ, …, aᵢ + Rᵢ}` of `ℤ^d` with weights that halve on each face, so that the weights
+of a vertex, edge or plaquette add up across the cells of a partition. This file is that
+setting, with nothing of the random environment in it: the cell, its weights, the normalised
+inner products on vertex functions and edge fields, the discrete gradient and the weighted
+adjoint of the display `(adjoint)`, the product rule `(product)`, the plaquette averages
+`(faceavg)` and the bilinear form of the stream operator `(stream)`.
+
+The two facts the rest of Section 2 rests on are here:
+
+* `OrientedLines.Discrete.Box.edgeInner_grad`: `⟨∇f, F⟩_U = ⟨f, ∇^*F⟩_U` — the weighted
+  adjoint really is the adjoint. The proof shifts each edge sum by one unit vector, which is
+  where the boundary weights earn their halves.
+* `OrientedLines.Discrete.Box.streamForm_skew`: the stream operator is skew-symmetric for the
+  weighted edge inner product, so it contributes nothing to the energy
+  (`OrientedLines.Discrete.Box.streamForm_self`).
+
+Everything is stated for an arbitrary dimension and arbitrary coefficients: no stationarity,
+no ellipticity, and no connection to the walk, exactly as the manuscript notes after the
+display `(divform)`.
+-/
+
+@[expose] public section
+
+open Finset
+
+namespace OrientedLines.Discrete
+
+variable {d : ℕ}
+
+abbrev Site (d : ℕ) := Fin d → ℤ
+
+def unit (i : Fin d) : Site d := Pi.single i 1
+
+@[simp] theorem unit_self (i : Fin d) : unit i i = 1 := by simp [unit]
+
+@[simp] theorem unit_of_ne {i j : Fin d} (h : j ≠ i) : unit i j = 0 := by
+  simp [unit, h]
+
+/-- a rectangular cell `∏ i {a i, …, a i + R i}` of `ℤ^d` -/
+structure Box (d : ℕ) where
+  corner : Fin d → ℤ
+  size : Fin d → ℕ
+
+namespace Box
+
+variable (U : Box d)
+
+/-- the vertices of the cell -/
+noncomputable def vertices : Finset (Site d) :=
+  Fintype.piFinset fun i => Finset.Icc (U.corner i) (U.corner i + U.size i)
+
+theorem mem_vertices {x : Site d} :
+    x ∈ U.vertices ↔ ∀ i, U.corner i ≤ x i ∧ x i ≤ U.corner i + U.size i := by
+  simp [vertices, Fintype.mem_piFinset, Finset.mem_Icc]
+
+/-- `|U| = ∏ i R i`, the volume of the manuscript -/
+def volume : ℕ := ∏ i, U.size i
+
+/-- one half on a face of the cell, one inside -/
+noncomputable def faceWeight (x : Site d) (i : Fin d) : ℝ :=
+  if x i = U.corner i ∨ x i = U.corner i + U.size i then 1 / 2 else 1
+
+theorem faceWeight_pos (x : Site d) (i : Fin d) : 0 < U.faceWeight x i := by
+  unfold faceWeight; split <;> norm_num
+
+/-- `w_U(x)` -/
+noncomputable def vertexWeight (x : Site d) : ℝ := ∏ i, U.faceWeight x i
+
+/-- `w_U(x, i)` -/
+noncomputable def edgeWeight (x : Site d) (i : Fin d) : ℝ := ∏ j ∈ ({i} : Finset (Fin d))ᶜ, U.faceWeight x j
+
+/-- `w_U(x, i, j)` -/
+noncomputable def plaquetteWeight (x : Site d) (i j : Fin d) : ℝ :=
+  ∏ l ∈ ({i, j} : Finset (Fin d))ᶜ, U.faceWeight x l
+
+theorem vertexWeight_pos (x : Site d) : 0 < U.vertexWeight x :=
+  Finset.prod_pos fun i _ => U.faceWeight_pos x i
+
+theorem vertexWeight_ne_zero (x : Site d) : U.vertexWeight x ≠ 0 :=
+  ne_of_gt (U.vertexWeight_pos x)
+
+theorem edgeWeight_pos (x : Site d) (i : Fin d) : 0 < U.edgeWeight x i :=
+  Finset.prod_pos fun j _ => U.faceWeight_pos x j
+
+/-- the edges contained in the cell: both endpoints are vertices -/
+noncomputable def edges : Finset (Site d × Fin d) :=
+  (U.vertices ×ˢ Finset.univ).filter fun p => p.1 + unit p.2 ∈ U.vertices
+
+theorem mem_edges {p : Site d × Fin d} :
+    p ∈ U.edges ↔ p.1 ∈ U.vertices ∧ p.1 + unit p.2 ∈ U.vertices := by
+  simp [edges, Finset.mem_filter, Finset.mem_product]
+
+/-- the edges of the cell in direction `i`, by their lower endpoint -/
+noncomputable def edgeSet (i : Fin d) : Finset (Site d) :=
+  U.vertices.filter fun x => x + unit i ∈ U.vertices
+
+theorem sum_edges (g : Site d → Fin d → ℝ) :
+    ∑ p ∈ U.edges, g p.1 p.2 = ∑ i, ∑ x ∈ U.edgeSet i, g x i := by
+  classical
+  rw [edges, Finset.sum_filter, Finset.sum_product]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun i _ => by
+    rw [edgeSet, Finset.sum_filter]
+
+/-- `⟨f, g⟩_U` -/
+noncomputable def inner (f g : Site d → ℝ) : ℝ :=
+  (∑ x ∈ U.vertices, U.vertexWeight x * f x * g x) / U.volume
+
+/-- `⟨F, Q⟩_U` on edge fields -/
+noncomputable def edgeInner (F Q : Site d → Fin d → ℝ) : ℝ :=
+  (∑ p ∈ U.edges, U.edgeWeight p.1 p.2 * F p.1 p.2 * Q p.1 p.2) / U.volume
+
+/-- the weighted adjoint `∇^*` of the manuscript's `(adjoint)` -/
+noncomputable def adjDiv (F : Site d → Fin d → ℝ) (x : Site d) : ℝ :=
+  ((∑ i, if x - unit i ∈ U.vertices then U.edgeWeight (x - unit i) i * F (x - unit i) i else 0)
+    - ∑ i, if x + unit i ∈ U.vertices then U.edgeWeight x i * F x i else 0)
+  / U.vertexWeight x
+
+end Box
+
+/-- the discrete gradient `∇_i f(x) = f(x + e_i) - f(x)` -/
+def grad (f : Site d → ℝ) (x : Site d) (i : Fin d) : ℝ := f (x + unit i) - f x
+
+namespace Box
+variable (U : Box d)
+
+/-- a double sum over the cell, with the second index filtered, as a sum over directions -/
+theorem sum_vertices_sum_filter (P : Fin d → Site d → Prop) [∀ i x, Decidable (P i x)]
+    (g : Site d → Fin d → ℝ) :
+    (∑ x ∈ U.vertices, ∑ i, if P i x then g x i else 0)
+      = ∑ i, ∑ x ∈ U.vertices.filter (P i), g x i := by
+  classical
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun i _ => (Finset.sum_filter _ _).symm
+
+/-- **`∇` and `∇^*` are adjoint for the weighted inner products on a cell.**
+This is the display `(adjoint)` of the manuscript. -/
+theorem edgeInner_grad (f : Site d → ℝ) (F : Site d → Fin d → ℝ) :
+    U.edgeInner (grad f) F = U.inner f (U.adjDiv F) := by
+  classical
+  unfold edgeInner inner
+  congr 1
+  have hvertex : ∑ x ∈ U.vertices, U.vertexWeight x * f x * U.adjDiv F x
+      = ∑ x ∈ U.vertices,
+          ((∑ i, if x - unit i ∈ U.vertices then
+              U.edgeWeight (x - unit i) i * F (x - unit i) i * f x else 0)
+            - ∑ i, if x + unit i ∈ U.vertices then U.edgeWeight x i * F x i * f x else 0) := by
+    refine Finset.sum_congr rfl fun x _ => ?_
+    have hw := U.vertexWeight_ne_zero x
+    have cancel : ∀ w a b : ℝ, w ≠ 0 → w * a * (b / w) = a * b := by
+      intro w a b hw
+      field_simp
+    unfold adjDiv
+    rw [cancel _ _ _ hw, mul_sub, Finset.mul_sum, Finset.mul_sum,
+      ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases h1 : x - unit i ∈ U.vertices <;> by_cases h2 : x + unit i ∈ U.vertices <;>
+      simp [h1, h2] <;> ring
+  rw [hvertex, Finset.sum_sub_distrib,
+    sum_vertices_sum_filter U (fun i x => x - unit i ∈ U.vertices)
+      (fun x i => U.edgeWeight (x - unit i) i * F (x - unit i) i * f x),
+    sum_vertices_sum_filter U (fun i x => x + unit i ∈ U.vertices)
+      (fun x i => U.edgeWeight x i * F x i * f x),
+    sum_edges U (fun x i => U.edgeWeight x i * grad f x i * F x i)]
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hshift : ∑ x ∈ U.vertices.filter (fun x => x - unit i ∈ U.vertices),
+        U.edgeWeight (x - unit i) i * F (x - unit i) i * f x
+      = ∑ y ∈ U.edgeSet i, U.edgeWeight y i * F y i * f (y + unit i) := by
+    refine Finset.sum_nbij' (fun x => x - unit i) (fun y => y + unit i) ?_ ?_ ?_ ?_ ?_
+    · intro x hx
+      rw [Finset.mem_filter] at hx
+      rw [edgeSet, Finset.mem_filter]
+      exact ⟨hx.2, by simpa using hx.1⟩
+    · intro y hy
+      rw [edgeSet, Finset.mem_filter] at hy
+      rw [Finset.mem_filter]
+      exact ⟨hy.2, by simpa using hy.1⟩
+    · intro x _; simp
+    · intro y _; simp
+    · intro x hx
+      rw [Finset.mem_filter] at hx
+      congr 2
+      simp
+  rw [hshift, edgeSet, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  unfold grad
+  ring
+
+end Box
+
+/-- the midpoint value `f_e = (f(x) + f(x + e_i))/2` of the manuscript -/
+noncomputable def edgeAvg (f : Site d → ℝ) (x : Site d) (i : Fin d) : ℝ := (f x + f (x + unit i)) / 2
+
+/-- **the discrete product rule** `∇_i(fh) = f_e ∇_i h + h_e ∇_i f`, the display `(product)`. -/
+theorem grad_mul (f h : Site d → ℝ) (x : Site d) (i : Fin d) :
+    grad (fun y => f y * h y) x i = edgeAvg f x i * grad h x i + edgeAvg h x i * grad f x i := by
+  unfold grad edgeAvg
+  ring
+
+/-- the plaquette averages `a_f(F)` and `b_f(F)` of the display `(faceavg)` -/
+noncomputable def faceA (F : Site d → Fin d → ℝ) (x : Site d) (i j : Fin d) : ℝ :=
+  (F x i + F (x + unit j) i) / 2
+
+noncomputable def faceB (F : Site d → Fin d → ℝ) (x : Site d) (i j : Fin d) : ℝ :=
+  (F x j + F (x + unit i) j) / 2
+
+namespace Box
+variable (U : Box d)
+
+/-- the plaquettes `(x, i, j)` with `i < j` contained in the cell -/
+noncomputable def plaquettes : Finset (Site d × Fin d × Fin d) :=
+  (U.vertices ×ˢ (Finset.univ ×ˢ Finset.univ)).filter fun p =>
+    p.2.1 < p.2.2 ∧ p.1 + unit p.2.1 ∈ U.vertices ∧ p.1 + unit p.2.2 ∈ U.vertices
+      ∧ p.1 + unit p.2.1 + unit p.2.2 ∈ U.vertices
+
+/-- the bilinear form of the stream operator, the display `(stream)` -/
+noncomputable def streamForm (κ : Site d → Fin d → Fin d → ℝ)
+    (F Q : Site d → Fin d → ℝ) : ℝ :=
+  (∑ p ∈ U.plaquettes, U.plaquetteWeight p.1 p.2.1 p.2.2 * κ p.1 p.2.1 p.2.2 *
+      (faceA F p.1 p.2.1 p.2.2 * faceB Q p.1 p.2.1 p.2.2
+        - faceB F p.1 p.2.1 p.2.2 * faceA Q p.1 p.2.1 p.2.2)) / U.volume
+
+/-- **the stream operator is skew-symmetric** for the weighted edge inner product. -/
+theorem streamForm_skew (κ : Site d → Fin d → Fin d → ℝ) (F Q : Site d → Fin d → ℝ) :
+    U.streamForm κ F Q = -U.streamForm κ Q F := by
+  unfold streamForm
+  rw [← neg_div]
+  congr 1
+  rw [← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun p _ => by ring
+
+@[simp] theorem streamForm_self (κ : Site d → Fin d → Fin d → ℝ) (F : Site d → Fin d → ℝ) :
+    U.streamForm κ F F = 0 := by
+  have h := U.streamForm_skew κ F F
+  linarith
+
+end Box
+
+end OrientedLines.Discrete

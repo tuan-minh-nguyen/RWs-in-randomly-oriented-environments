@@ -1,5 +1,6 @@
 module
 
+public import OrientedLines.Discrete.Box
 public import OrientedLines.Martingale.BoundedFreedmanRunningMaximum
 public import OrientedLines.Model.AdjointGenerator
 public import OrientedLines.Model.BrownianBasic
