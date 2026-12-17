@@ -141,6 +141,45 @@ def closure(nodes: dict[str, dict], root: str) -> set[str]:
     return seen
 
 
+def result_edges(nodes: dict[str, dict]) -> dict[str, set[str]]:
+    """Edges between numbered results: a display stands for the result that states it."""
+    edges: dict[str, set[str]] = {}
+    for key, node in nodes.items():
+        if node["kind"] not in RESULT_ENVS:
+            continue
+        out: set[str] = set()
+        for ref in node["refs"]:
+            target = nodes.get(ref)
+            if target is None:
+                continue
+            if target["kind"] in RESULT_ENVS:
+                out.add(ref)
+            elif target.get("inside"):
+                out.add(target["inside"])
+        edges[key] = out - {key}
+    return edges
+
+
+def cycles(edges: dict[str, set[str]]) -> list[list[str]]:
+    """Every elementary cycle among the numbered results, found by DFS."""
+    found: list[list[str]] = []
+    seen: set[tuple[str, ...]] = set()
+
+    def walk(start: str, node: str, path: list[str]) -> None:
+        for nxt in sorted(edges.get(node, ())):
+            if nxt == start and len(path) > 1:
+                rotation = tuple(sorted(path))
+                if rotation not in seen:
+                    seen.add(rotation)
+                    found.append(path.copy())
+            elif nxt not in path and nxt > start:
+                walk(start, nxt, path + [nxt])
+
+    for key in sorted(edges):
+        walk(key, key, [key])
+    return found
+
+
 def analyse(graph: dict) -> dict:
     nodes = graph["nodes"]
     root = "main"
@@ -164,6 +203,9 @@ def analyse(graph: dict) -> dict:
         "results_outside_root_closure": sorted(k for k in results if k not in reach),
         "root_closure_size": len(reach),
         "root_closure_results": sorted(k for k in reach if nodes[k]["kind"] in RESULT_ENVS),
+        "result_cycles": cycles(result_edges(nodes)),
+        "result_edges": {k: sorted(v) for k, v in result_edges(nodes).items()},
+        "leaves": sorted(k for k, v in result_edges(nodes).items() if not v),
         "prose_refs": len(graph["prose_refs"]),
         "prose_refs_to_results": sorted(set(
             ref for _line, ref in graph["prose_refs"]
@@ -188,6 +230,11 @@ def markdown(graph: dict, report: dict) -> str:
            f"* Edges come from proof environments only. "
            f"{report['prose_refs']} further references are made in running text, outside any "
            f"proof and outside any statement; they are not edges here.",
+           ("* The numbered results form a directed acyclic graph." if not report["result_cycles"]
+            else "* Cycles among the numbered results, which the manuscript proves by a joint "
+                 "induction rather than one after the other: "
+                 + "; ".join(" -> ".join(cycle + [cycle[0]]) for cycle in report["result_cycles"])
+                 + "."),
            f"* Numbered results outside the closure of Theorem 1.1: "
            f"{len(report['results_outside_root_closure'])}"
            + (f" ({', '.join(report['results_outside_root_closure'])})"
@@ -212,6 +259,47 @@ def markdown(graph: dict, report: dict) -> str:
             node = nodes[key]
             out.append(f"* `{key}` ({node['kind']}, {node['subsection'] or node['section']}, "
                        f"lines {node['line_start']}-{node['line_end']})")
+    edges = report["result_edges"]
+    out += ["", "## Where a formalisation can start", "",
+            "The numbered results that no other numbered result is needed for. Each still rests",
+            "on labelled displays and on the works cited in its proof, but on nothing else in",
+            "the paper, so each can be proved first and in any order.", ""]
+    for key in report["leaves"]:
+        node = nodes[key]
+        out.append(f"* `{key}` ({node['kind']}, {node['subsection'] or node['section']}, "
+                   f"lines {node['line_start']}-{node['line_end']})")
+    # group the results that sit in a common cycle: the manuscript proves those together
+    group_of: dict[str, frozenset[str]] = {}
+    for cycle in report["result_cycles"]:
+        merged = set(cycle)
+        for key in cycle:
+            merged |= set(group_of.get(key, ()))
+        for key in merged:
+            group_of[key] = frozenset(merged)
+    units: list[frozenset[str]] = []
+    for key in edges:
+        unit = group_of.get(key, frozenset({key}))
+        if unit not in units:
+            units.append(unit)
+
+    out += ["", "Then, in dependency order. A row with more than one result is a group the",
+            "manuscript proves by a joint induction, so it cannot be split.", "",
+            "| result | needs |", "| --- | --- |"]
+    done: set[str] = set(report["leaves"])
+    todo = [unit for unit in units if not (unit <= done)]
+    while todo:
+        ready = [unit for unit in todo
+                 if set().union(*(edges[key] for key in unit)) <= done | set(unit)]
+        if not ready:
+            ready = todo[:1]
+        for unit in ready:
+            needs = sorted(set().union(*(set(edges[key]) for key in unit)) - set(unit))
+            name = ", ".join("`" + key + "`" for key in sorted(unit))
+            if len(unit) > 1:
+                name += " (joint induction)"
+            out.append(f"| {name} | {', '.join('`' + r + '`' for r in needs) or '—'} |")
+            done |= set(unit)
+            todo.remove(unit)
     out += ["", "## Notes for the author", "",
             "Nothing here is an error; they are observations the extraction makes cheaply.", "",
             f"* Labels defined but never referenced ({len(report['labels_never_referenced'])}): "

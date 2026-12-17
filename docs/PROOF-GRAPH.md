@@ -10,6 +10,7 @@ proof of `A` cites `B`. The root is Theorem 1.1, the frozen statement.
 * Everything Theorem 1.1 rests on, transitively: 112 nodes, of which 21 are numbered results.
 * Unresolved references: 0.
 * Edges come from proof environments only. 101 further references are made in running text, outside any proof and outside any statement; they are not edges here.
+* Cycles among the numbered results, which the manuscript proves by a joint induction rather than one after the other: ratescomp -> spatial -> ratescomp; shortcomp -> steps -> shortcomp.
 * Numbered results outside the closure of Theorem 1.1: 0
 
 ## The numbered results
@@ -63,6 +64,38 @@ The numbered results in its transitive closure, in the order they appear:
 * `orig` (proposition, The original generator and quadratic variation, lines 1756-1765)
 * `occupation` (lemma, Quenched convergence for two and three oriented directions, lines 1938-1947)
 * `quadratic` (lemma, Quenched convergence for two and three oriented directions, lines 1979-1996)
+
+## Where a formalisation can start
+
+The numbered results that no other numbered result is needed for. Each still rests
+on labelled displays and on the works cited in its proof, but on nothing else in
+the paper, so each can be proved first and in any order.
+
+* `gluing` (proposition, Coarse-grained matrices, lines 410-416)
+* `joint` (proposition, Joint moment comparison, lines 627-633)
+* `potbounds` (lemma, Comparison of two cutoffs, lines 980-989)
+* `reference` (lemma, Comparison of two cutoffs, lines 1171-1189)
+
+Then, in dependency order. A row with more than one result is a group the
+manuscript proves by a joint induction, so it cannot be split.
+
+| result | needs |
+| --- | --- |
+| `line` | `gluing` |
+| `concen` | `joint` |
+| `contract` | `gluing` |
+| `meancomp` | `gluing`, `joint`, `potbounds` |
+| `widecomp` | `joint`, `potbounds`, `reference` |
+| `matbounds` | `concen`, `contract`, `joint`, `potbounds` |
+| `shortcomp`, `steps` (joint induction) | `concen`, `contract`, `matbounds`, `meancomp`, `widecomp` |
+| `large` | `steps` |
+| `ratescomp`, `spatial` (joint induction) | `large` |
+| `maximum` | `spatial` |
+| `local` | `concen`, `line`, `maximum` |
+| `orig` | `concen`, `joint`, `maximum`, `potbounds` |
+| `occupation` | `local`, `maximum`, `orig` |
+| `quadratic` | `local`, `maximum`, `occupation`, `orig` |
+| `main` | `concen`, `local`, `maximum`, `occupation`, `orig`, `quadratic`, `spatial` |
 
 ## Notes for the author
 

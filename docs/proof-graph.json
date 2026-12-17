@@ -2347,6 +2347,109 @@
       "steps",
       "widecomp"
     ],
+    "result_cycles": [
+      [
+        "ratescomp",
+        "spatial"
+      ],
+      [
+        "shortcomp",
+        "steps"
+      ]
+    ],
+    "result_edges": {
+      "main": [
+        "concen",
+        "local",
+        "maximum",
+        "occupation",
+        "orig",
+        "quadratic",
+        "spatial"
+      ],
+      "gluing": [],
+      "line": [
+        "gluing"
+      ],
+      "joint": [],
+      "concen": [
+        "joint"
+      ],
+      "contract": [
+        "gluing"
+      ],
+      "steps": [
+        "meancomp",
+        "shortcomp",
+        "widecomp"
+      ],
+      "potbounds": [],
+      "meancomp": [
+        "gluing",
+        "joint",
+        "potbounds"
+      ],
+      "matbounds": [
+        "concen",
+        "contract",
+        "joint",
+        "potbounds"
+      ],
+      "shortcomp": [
+        "concen",
+        "contract",
+        "matbounds",
+        "meancomp",
+        "steps"
+      ],
+      "reference": [],
+      "widecomp": [
+        "joint",
+        "potbounds",
+        "reference"
+      ],
+      "spatial": [
+        "large",
+        "ratescomp"
+      ],
+      "large": [
+        "steps"
+      ],
+      "ratescomp": [
+        "spatial"
+      ],
+      "maximum": [
+        "spatial"
+      ],
+      "local": [
+        "concen",
+        "line",
+        "maximum"
+      ],
+      "orig": [
+        "concen",
+        "joint",
+        "maximum",
+        "potbounds"
+      ],
+      "occupation": [
+        "local",
+        "maximum",
+        "orig"
+      ],
+      "quadratic": [
+        "local",
+        "maximum",
+        "occupation",
+        "orig"
+      ]
+    },
+    "leaves": [
+      "gluing",
+      "joint",
+      "potbounds",
+      "reference"
+    ],
     "prose_refs": 101,
     "prose_refs_to_results": [
       "contract",
