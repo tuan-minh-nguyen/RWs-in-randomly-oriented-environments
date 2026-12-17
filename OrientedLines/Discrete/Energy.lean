@@ -412,6 +412,98 @@ theorem energy_eq_add_of_isMin {σ : Site d → Fin d → ℝ}
   rw [hmix, heuler]
   ring
 
+/-! ### The minimiser as a linear function of the datum -/
+
+/-- the datum `P = (p, q)` of the variational problem -/
+abbrev Datum (d : ℕ) := (Fin d → ℝ) × (Fin d → ℝ)
+
+/-- the constant pair of a datum -/
+def datumHom : Datum d →ₗ[ℝ] EdgePair d where
+  toFun P := (constField P.1, constField P.2)
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp] theorem datumHom_apply (P : Datum d) :
+    datumHom P = (constField P.1, constField P.2) := rfl
+
+/-- the energy form restricted to the variations -/
+noncomputable def varBil (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ) :
+    U.variations →ₗ[ℝ] U.variations →ₗ[ℝ] ℝ :=
+  (U.energyBil σ κ).compl₁₂ U.varIncl U.varIncl
+
+theorem varBil_pos (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (κ : Site d → Fin d → Fin d → ℝ) (w : U.variations) (hw : w ≠ 0) :
+    0 < U.varBil σ κ w w := U.energyBil_pos hU hσ κ w hw
+
+/-- the linear part of the energy at a datum -/
+noncomputable def linPart (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ) :
+    Datum d →ₗ[ℝ] Module.Dual ℝ U.variations :=
+  ((U.energyBil σ κ).compl₂ U.varIncl).comp datumHom
+
+/-- the variation of the minimiser, as a linear function of the datum -/
+noncomputable def varMin (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ) :
+    Datum d →ₗ[ℝ] U.variations :=
+  (Analysis.euler (U.varBil_pos hU hσ κ)).comp (U.linPart σ κ)
+
+/-- **the minimising pair of `(energy)`, as a linear function of the datum** -/
+noncomputable def minimiser (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ) :
+    Datum d →ₗ[ℝ] EdgePair d :=
+  datumHom + U.varIncl.comp (U.varMin hU hσ κ)
+
+theorem isAdmissible_minimiser (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ) (P : Datum d) :
+    U.IsAdmissible P.1 P.2 (U.minimiser hU hσ κ P) :=
+  U.isAdmissible_iff.2 ⟨U.varMin hU hσ κ P, rfl⟩
+
+/-- **the Euler equation at the minimiser** -/
+theorem energyBil_minimiser (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ) (P : Datum d)
+    (v : U.variations) : U.energyBil σ κ (U.minimiser hU hσ κ P) (U.varIncl v) = 0 := by
+  have h := Analysis.euler_spec (U.varBil_pos hU hσ κ) (U.linPart σ κ P) v
+  have hsplit : U.energyBil σ κ (U.minimiser hU hσ κ P) (U.varIncl v)
+      = U.varBil σ κ (U.varMin hU hσ κ P) v + U.linPart σ κ P v := by
+    simp only [minimiser, LinearMap.add_apply, map_add, varBil, linPart,
+      LinearMap.compl₁₂_apply, LinearMap.compl₂_apply, LinearMap.comp_apply]
+    ring
+  rw [hsplit, add_comm]
+  rw [add_comm] at h
+  exact h
+
+/-- the energy of an admissible pair exceeds that of the minimiser by the energy of the
+difference -/
+theorem energy_eq_add_of_euler {σ : Site d → Fin d → ℝ} {κ : Site d → Fin d → Fin d → ℝ}
+    {p q : Fin d → ℝ} {z : EdgePair d} (hadm : U.IsAdmissible p q z)
+    (heuler : ∀ v : U.variations, U.energyBil σ κ z (U.varIncl v) = 0)
+    {z' : EdgePair d} (hadm' : U.IsAdmissible p q z') :
+    U.energy σ κ z' = U.energy σ κ z + U.energyBil σ κ (z' - z) (z' - z) := by
+  obtain ⟨w, hw⟩ := U.isAdmissible_iff.1 hadm
+  obtain ⟨w', hw'⟩ := U.isAdmissible_iff.1 hadm'
+  have hdiff : z' - z = U.varIncl (w' - w) := by
+    rw [hw, hw', map_sub]
+    abel
+  have hz' : z' = z + U.varIncl (w' - w) := by rw [← hdiff]; abel
+  unfold energy
+  rw [hz']
+  simp only [add_sub_cancel_left, map_add, LinearMap.add_apply]
+  have hmix : U.energyBil σ κ (U.varIncl (w' - w)) z = U.energyBil σ κ z (U.varIncl (w' - w)) :=
+    U.energyBil_comm σ κ _ _
+  rw [hmix, heuler (w' - w)]
+  ring
+
+/-- **the minimiser minimises** -/
+theorem energy_minimiser_le (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ) (P : Datum d)
+    {z' : EdgePair d} (hz' : U.IsAdmissible P.1 P.2 z') :
+    U.energy σ κ (U.minimiser hU hσ κ P) ≤ U.energy σ κ z' := by
+  rw [U.energy_eq_add_of_euler (U.isAdmissible_minimiser hU hσ κ P)
+    (U.energyBil_minimiser hU hσ κ P) hz']
+  have hnn : 0 ≤ U.energyBil σ κ (z' - U.minimiser hU hσ κ P) (z' - U.minimiser hU hσ κ P) := by
+    have := U.energy_nonneg (fun x i => (hσ x i).le) κ (z' - U.minimiser hU hσ κ P)
+    rwa [energy] at this
+  linarith
+
 end Box
 
 end OrientedLines.Discrete

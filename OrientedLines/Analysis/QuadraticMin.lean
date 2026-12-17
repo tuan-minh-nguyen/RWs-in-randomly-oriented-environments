@@ -53,6 +53,33 @@ theorem exists_forall_apply_eq [FiniteDimensional ℝ W] (hpos : ∀ w : W, w �
   rw [this]
   ring
 
+/-- a positive definite form identifies a finite-dimensional space with its dual -/
+noncomputable def toDualEquiv [FiniteDimensional ℝ W] (hpos : ∀ w : W, w ≠ 0 → 0 < B w w) :
+    W ≃ₗ[ℝ] Module.Dual ℝ W :=
+  LinearEquiv.ofBijective B
+    ⟨injective_of_posDef hpos,
+      (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+        Subspace.dual_finrank_eq.symm).1 (injective_of_posDef hpos)⟩
+
+@[simp] theorem toDualEquiv_apply [FiniteDimensional ℝ W] (hpos : ∀ w : W, w ≠ 0 → 0 < B w w)
+    (w : W) : toDualEquiv hpos w = B w := rfl
+
+/-- **the solution of the Euler equation, as a linear function of the linear part.** -/
+noncomputable def euler [FiniteDimensional ℝ W] (hpos : ∀ w : W, w ≠ 0 → 0 < B w w) :
+    Module.Dual ℝ W →ₗ[ℝ] W :=
+  -(toDualEquiv hpos).symm.toLinearMap
+
+theorem euler_spec [FiniteDimensional ℝ W] (hpos : ∀ w : W, w ≠ 0 → 0 < B w w)
+    (L : Module.Dual ℝ W) (v : W) : B (euler hpos L) v + L v = 0 := by
+  have hsymm : (toDualEquiv hpos) ((toDualEquiv hpos).symm L) = L :=
+    (toDualEquiv hpos).apply_symm_apply L
+  have hB : B ((toDualEquiv hpos).symm L) = L := hsymm
+  have : B (euler hpos L) = -L := by
+    rw [euler]
+    simp only [LinearMap.neg_apply, map_neg, LinearEquiv.coe_coe, hB]
+  rw [this]
+  simp
+
 /-- **the excess over the minimum is the energy of the difference.** -/
 theorem quadratic_eq_add (hsymm : ∀ v w : W, B v w = B w v) {w₀ : W}
     (h : ∀ v : W, B w₀ v + L v = 0) (w : W) :

@@ -101,6 +101,51 @@ theorem vertexWeight_ne_zero (x : Site d) : U.vertexWeight x ≠ 0 :=
 theorem edgeWeight_pos (x : Site d) (i : Fin d) : 0 < U.edgeWeight x i :=
   Finset.prod_pos fun j _ => U.faceWeight_pos x j
 
+/-! ### The total weight of an axis -/
+
+/-- the face weight as a function of one coordinate -/
+noncomputable def axisWeight (i : Fin d) (t : ℤ) : ℝ :=
+  if t = U.corner i ∨ t = U.corner i + U.size i then 1 / 2 else 1
+
+theorem faceWeight_eq_axisWeight (x : Site d) (i : Fin d) :
+    U.faceWeight x i = U.axisWeight i (x i) := rfl
+
+/-- **the face weights along an axis add up to the side length**: the two faces carry one
+half each and the vertices between them carry one. -/
+theorem sum_axisWeight (i : Fin d) (hi : 0 < U.size i) :
+    ∑ t ∈ Finset.Icc (U.corner i) (U.corner i + U.size i), U.axisWeight i t
+      = (U.size i : ℝ) := by
+  classical
+  have hab : U.corner i < U.corner i + U.size i := by
+    have : (0 : ℤ) < U.size i := by exact_mod_cast hi
+    omega
+  have hrw : ∀ t ∈ Finset.Icc (U.corner i) (U.corner i + U.size i),
+      U.axisWeight i t = 1 - (if t = U.corner i then 1 / 2 else 0)
+        - (if t = U.corner i + U.size i then 1 / 2 else 0) := by
+    intro t _
+    unfold axisWeight
+    by_cases h1 : t = U.corner i
+    · rw [if_pos (Or.inl h1), if_pos h1, if_neg (by omega)]
+      ring
+    · by_cases h2 : t = U.corner i + U.size i
+      · rw [if_pos (Or.inr h2), if_neg h1, if_pos h2]
+        ring
+      · rw [if_neg (by tauto), if_neg h1, if_neg h2]
+        ring
+  rw [Finset.sum_congr rfl hrw, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
+    Finset.sum_const, Finset.sum_ite_eq' _ (U.corner i), Finset.sum_ite_eq' _ (U.corner i + U.size i),
+    if_pos (Finset.mem_Icc.2 ⟨le_refl _, le_of_lt hab⟩),
+    if_pos (Finset.mem_Icc.2 ⟨le_of_lt hab, le_refl _⟩), Int.card_Icc]
+  have hcard : ((U.corner i + U.size i + 1 - U.corner i).toNat : ℝ) = (U.size i : ℝ) + 1 := by
+    have h : (U.corner i + U.size i + 1 - U.corner i) = (U.size i : ℤ) + 1 := by ring
+    rw [h]
+    have : ((U.size i : ℤ) + 1).toNat = U.size i + 1 := by omega
+    rw [this]
+    push_cast
+    ring
+  rw [nsmul_eq_mul, hcard]
+  ring
+
 /-- the edges contained in the cell: both endpoints are vertices -/
 noncomputable def edges : Finset (Site d × Fin d) :=
   (U.vertices ×ˢ Finset.univ).filter fun p => p.1 + unit p.2 ∈ U.vertices
@@ -120,6 +165,73 @@ theorem sum_edges (g : Site d → Fin d → ℝ) :
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i _ => by
     rw [edgeSet, Finset.sum_filter]
+
+/-- the edges of the cell in one direction, as a product of intervals -/
+theorem edgeSet_eq (i : Fin d) :
+    U.edgeSet i = Fintype.piFinset (fun j =>
+      if j = i then Finset.Icc (U.corner i) (U.corner i + U.size i - 1)
+      else Finset.Icc (U.corner j) (U.corner j + U.size j)) := by
+  classical
+  ext x
+  simp only [edgeSet, Finset.mem_filter, Fintype.mem_piFinset, mem_vertices]
+  constructor
+  · rintro ⟨h1, h2⟩
+    intro j
+    rcases eq_or_ne j i with rfl | hji
+    · rw [if_pos rfl, Finset.mem_Icc]
+      have := h2 j
+      simp only [Pi.add_apply, unit_self] at this
+      exact ⟨(h1 j).1, by omega⟩
+    · rw [if_neg hji, Finset.mem_Icc]
+      exact h1 j
+  · intro h
+    constructor
+    · intro j
+      rcases eq_or_ne j i with rfl | hji
+      · have := h j
+        rw [if_pos rfl, Finset.mem_Icc] at this
+        exact ⟨this.1, by omega⟩
+      · have := h j
+        rw [if_neg hji, Finset.mem_Icc] at this
+        exact this
+    · intro j
+      rcases eq_or_ne j i with rfl | hji
+      · have := h j
+        rw [if_pos rfl, Finset.mem_Icc] at this
+        simp only [Pi.add_apply, unit_self]
+        omega
+      · have := h j
+        rw [if_neg hji, Finset.mem_Icc] at this
+        simp only [Pi.add_apply, unit_of_ne hji]
+        omega
+
+/-- **the weights of the edges in one direction add up to the volume of the cell.** -/
+theorem sum_edgeWeight_edgeSet (i : Fin d) (h : ∀ j, 0 < U.size j) :
+    ∑ x ∈ U.edgeSet i, U.edgeWeight x i = (U.volume : ℝ) := by
+  classical
+  have hw : ∀ x : Site d,
+      U.edgeWeight x i = ∏ j, (if j = i then (1 : ℝ) else U.axisWeight j (x j)) := by
+    intro x
+    rw [edgeWeight, ← Finset.prod_compl_mul_prod ({i} : Finset (Fin d)), Finset.prod_singleton,
+      if_pos rfl, mul_one]
+    exact Finset.prod_congr rfl fun j hj => by
+      rw [if_neg (by simpa using hj), faceWeight_eq_axisWeight]
+  rw [U.edgeSet_eq i, Finset.sum_congr rfl fun x _ => hw x,
+    ← Finset.prod_univ_sum (fun j : Fin d =>
+        if j = i then Finset.Icc (U.corner i) (U.corner i + U.size i - 1)
+        else Finset.Icc (U.corner j) (U.corner j + U.size j))
+      (fun (j : Fin d) (s : ℤ) => if j = i then (1 : ℝ) else U.axisWeight j s)]
+  rw [volume, Nat.cast_prod]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  rcases eq_or_ne j i with rfl | hji
+  · rw [if_pos rfl, Finset.sum_congr rfl fun s _ => (if_pos rfl : (if j = j then (1:ℝ) else
+      U.axisWeight j s) = 1), Finset.sum_const, Int.card_Icc, nsmul_eq_mul, mul_one]
+    have hj : (0 : ℤ) < U.size j := by exact_mod_cast h j
+    have : (U.corner j + U.size j - 1 + 1 - U.corner j).toNat = U.size j := by omega
+    rw [this]
+  · rw [if_neg hji, Finset.sum_congr rfl fun s _ =>
+      (if_neg hji : (if j = i then (1:ℝ) else U.axisWeight j s) = U.axisWeight j s),
+      U.sum_axisWeight j (h j)]
 
 /-- `⟨f, g⟩_U` -/
 noncomputable def inner (f g : Site d → ℝ) : ℝ :=
@@ -510,6 +622,29 @@ theorem sum_edgeSet_grad_eq_zero {u : Site d → ℝ} (hu : ∀ x ∈ U.boundary
 /-- `(⟨F⟩_U)_i`, the mean of an edge field in direction `i` -/
 noncomputable def edgeMean (F : Site d → Fin d → ℝ) (i : Fin d) : ℝ :=
   (∑ x ∈ U.edgeSet i, U.edgeWeight x i * F x i) / U.volume
+
+theorem edgeMean_add (F G : Site d → Fin d → ℝ) (i : Fin d) :
+    U.edgeMean (F + G) i = U.edgeMean F i + U.edgeMean G i := by
+  unfold edgeMean
+  rw [← add_div]
+  congr 1
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun x _ => by simp only [Pi.add_apply]; ring
+
+theorem edgeMean_eq_zero_of_eq_zero_on_edges {F : Site d → Fin d → ℝ} (i : Fin d)
+    (hF : ∀ x ∈ U.edgeSet i, F x i = 0) : U.edgeMean F i = 0 := by
+  unfold edgeMean
+  rw [Finset.sum_congr rfl fun x hx => by rw [hF x hx, mul_zero], Finset.sum_const_zero,
+    zero_div]
+
+/-- **the mean of a field that is constant along an axis is that constant** -/
+theorem edgeMean_of_const (h : ∀ j, 0 < U.size j) {F : Site d → Fin d → ℝ} {c : ℝ}
+    (i : Fin d) (hF : ∀ x, F x i = c) : U.edgeMean F i = c := by
+  have hvol : ((U.volume : ℝ)) ≠ 0 :=
+    Nat.cast_ne_zero.2 (Nat.ne_of_gt (U.volume_pos_iff.2 h))
+  unfold edgeMean
+  rw [Finset.sum_congr rfl fun x _ => by rw [hF x], ← Finset.sum_mul,
+    U.sum_edgeWeight_edgeSet i h, mul_comm, mul_div_assoc, div_self hvol, mul_one]
 
 /-- `⟨∇u⟩_U = 0` for every zero-boundary potential -/
 theorem edgeMean_grad_eq_zero {u : Site d → ℝ} (hu : ∀ x ∈ U.boundary, u x = 0) (i : Fin d) :
