@@ -79,7 +79,18 @@ is a product of independent fair coins, every finite set of lines is moved off
 itself by some translation, and cylinders over disjoint sets of lines are
 independent, so an invariant event `A` satisfies `ℙ(A) = ℙ(A)²`. The zero-one
 law is proved first for an arbitrary product law under a family of index
-permutations (`measure_eq_zero_or_one_of_shiftInvariant`).
+permutations (`measure_eq_zero_or_one_of_shiftInvariant`). It is then extended
+to almost-invariant events and almost-invariant functions
+(`measure_eq_zero_or_one_of_ae_translationInvariant`,
+`exists_ae_eq_const_of_ae_translationInvariant`): invariance under the three
+unit translations propagates to the whole lattice
+(`ae_eq_comp_translate_of_generators`), and the union of the translates of an
+almost-invariant event is exactly invariant and almost equal to it.
+
+Ergodicity of the environment process follows
+(`ae_eq_const_of_integral_mul_envGenerator_eq_zero`): a bounded measurable `f`
+with `∫ f · 𝒢f = 0` has vanishing discrete gradients by the Dirichlet form
+identity, hence is almost everywhere constant.
 
 Layer A still needs: Dynkin's formula for the corrected coordinates `(mart)` and their brackets
 `(martbr)`; the forward and backward martingale decomposition `(fb)` and the

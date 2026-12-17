@@ -1,6 +1,7 @@
 module
 
 public import OrientedLines.Model.EnvironmentProcess
+public import OrientedLines.Model.Ergodicity
 
 /-!
 # The Dirichlet form of the environment process
@@ -19,6 +20,11 @@ The two halves are proved separately: `OrientedLines.integral_drift_term` kills 
 by the translation invariance of the law recorded in
 `OrientedLines.integral_drift_mul_translate`, and `OrientedLines.integral_mul_laplacian`
 evaluates the symmetric part.
+
+Together with the ergodicity of the translation action this gives the ergodicity of the
+environment process (`OrientedLines.ae_eq_const_of_integral_mul_envGenerator_eq_zero`): a
+bounded measurable `f` with `∫ f · 𝒢f = 0` has vanishing discrete gradients, hence is
+invariant under the three unit translations, hence is almost everywhere constant.
 -/
 
 @[expose] public section
@@ -310,6 +316,54 @@ theorem integral_mul_envGenerator_nonpos {f : Environment dfix → ℝ} {C : ℝ
   rw [integral_mul_envGenerator hf hC, neg_nonpos]
   refine div_nonneg (Finset.sum_nonneg fun i _ => ?_) (by norm_num)
   exact integral_nonneg fun ω => sq_nonneg _
+
+/-- Each discrete gradient of a bounded measurable function vanishes when its Dirichlet form
+does. -/
+theorem ae_eq_comp_translate_of_integral_mul_envGenerator_eq_zero {f : Environment dfix → ℝ}
+    {C : ℝ} (hf : Measurable f) (hC : ∀ ω, |f ω| ≤ C)
+    (h : ∫ ω, f ω * envGenerator f ω ∂environmentLaw dfix = 0) (i : Axis) :
+    (fun ω => f (translate (unitVec i) ω)) =ᵐ[environmentLaw dfix] f := by
+  have hC0 : 0 ≤ C := zero_le_of_abs_le hC
+  have hsum : (∑ i : Axis, ∫ ω, (f (translate (unitVec i) ω) - f ω) ^ 2
+      ∂environmentLaw dfix) = 0 := by
+    have hid := integral_mul_envGenerator hf hC
+    rw [h] at hid
+    have h2 : ((∑ i : Axis, ∫ ω, (f (translate (unitVec i) ω) - f ω) ^ 2
+        ∂environmentLaw dfix) / 2) = 0 := by linarith [hid]
+    linarith [h2]
+  have hnonneg : ∀ j : Axis, 0 ≤ ∫ ω, (f (translate (unitVec j) ω) - f ω) ^ 2
+      ∂environmentLaw dfix := fun j => integral_nonneg fun ω => sq_nonneg _
+  have hzero : ∫ ω, (f (translate (unitVec i) ω) - f ω) ^ 2 ∂environmentLaw dfix = 0 :=
+    (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => hnonneg j)).1 hsum i (Finset.mem_univ i)
+  have hint : Integrable
+      (fun ω : Environment dfix => (f (translate (unitVec i) ω) - f ω) ^ 2)
+      (environmentLaw dfix) := by
+    refine integrable_of_bounded (((hf.comp (measurable_translate (unitVec i))).sub
+      hf).pow_const 2) (C := (2 * C) ^ 2) (fun ω => ?_)
+    have h2 := abs_le.mp (hC (translate (unitVec i) ω))
+    have h3 := abs_le.mp (hC ω)
+    rw [abs_of_nonneg (sq_nonneg _)]
+    nlinarith [h2.1, h2.2, h3.1, h3.2, sq_nonneg (f (translate (unitVec i) ω) - f ω)]
+  have hsq : (fun ω : Environment dfix => (f (translate (unitVec i) ω) - f ω) ^ 2)
+      =ᵐ[environmentLaw dfix] 0 :=
+    (integral_eq_zero_iff_of_nonneg
+      (fun ω => sq_nonneg (f (translate (unitVec i) ω) - f ω)) hint).1 hzero
+  refine hsq.mono fun ω hω => ?_
+  have hz : (f (translate (unitVec i) ω) - f ω) ^ 2 = 0 := hω
+  have := pow_eq_zero_iff (n := 2) (by norm_num) |>.1 hz
+  linarith [this]
+
+/-- **Ergodicity of the environment process.** A bounded measurable function whose Dirichlet
+form vanishes is almost everywhere constant: its three discrete gradients vanish, so it is
+almost invariant under the lattice translations, and the translation action is ergodic
+(`OrientedLines.exists_ae_eq_const_of_ae_translationInvariant`). This is the ergodicity of
+the environment seen from the walker used in Section 2.1 of the manuscript. -/
+theorem ae_eq_const_of_integral_mul_envGenerator_eq_zero {f : Environment dfix → ℝ} {C : ℝ}
+    (hf : Measurable f) (hC : ∀ ω, |f ω| ≤ C)
+    (h : ∫ ω, f ω * envGenerator f ω ∂environmentLaw dfix = 0) :
+    ∃ c : ℝ, f =ᵐ[environmentLaw dfix] Function.const (Environment dfix) c :=
+  exists_ae_eq_const_of_ae_translationInvariant hf
+    (ae_eq_comp_translate_of_integral_mul_envGenerator_eq_zero hf hC h)
 
 end
 

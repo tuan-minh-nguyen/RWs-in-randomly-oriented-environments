@@ -167,8 +167,10 @@ Found while transcribing; to be confirmed by the author.
 
 | `envGenerator_eq`, `integral_envGenerator_eq_zero` | `Model/EnvironmentProcess.lean` | The generator of the environment seen from the walker, the identity `(envgen)` of line 482, and the invariance of `ℙ` for the environment process (line 485). |
 | `integral_mul_envGenerator`, `integral_mul_envGenerator_nonpos` | `Model/DirichletForm.lean` | The Dirichlet form of the environment process, `∫ f · 𝒢f = -½ ∑ᵢ ∫ (τ_{eᵢ}f - f)²`, and the resulting non-positivity of `𝒢` (Section 2.1, line 485). |
+| `ae_eq_const_of_integral_mul_envGenerator_eq_zero` | `Model/DirichletForm.lean` | Ergodicity of the environment process: a bounded measurable function whose Dirichlet form vanishes is almost everywhere constant (Section 2.1). |
 | `integral_drift_mul_drift` | `Model/DriftCovariance.lean` | The covariance of the drifts (line 487). |
 | `measure_eq_zero_or_one_of_translationInvariant` | `Model/Ergodicity.lean` | Ergodicity of the translation action: every event invariant under all lattice translations has probability zero or one (lines 473–480). |
+| `ae_eq_comp_translate_of_generators`, `measure_eq_zero_or_one_of_ae_translationInvariant`, `exists_ae_eq_const_of_ae_translationInvariant` | `Model/Ergodicity.lean` | The almost-sure form: invariance under the three unit translations propagates to the whole lattice, almost-invariant events have probability zero or one, and almost-invariant functions are almost everywhere constant. |
 | `measurable_continuousPath`, `measurable_scaledPath_eval`, `abs_continuousPath_le` | `Model/PathMeasurability.lean` | The position of the walk at a fixed time is measurable, and each of its coordinates is bounded by the number of jumps by that time. |
 | `memLp_two_scaledPath_statement` | `Model/PathMoments.lean` | **The third part of the conclusion of Theorem 1.1**: for each of the three models and every time scale, every coordinate of the rescaled position at time one is square integrable under the annealed law. |
 

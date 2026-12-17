@@ -1,6 +1,8 @@
 module
 
+public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import Mathlib.MeasureTheory.Measure.MeasuredSets
+public import Mathlib.Order.Filter.CountableSeparatingOn
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.ProductMeasure
 public import OrientedLines.Model.Translation
@@ -16,7 +18,15 @@ every event invariant under all lattice translations has probability zero or one
 the ergodicity used at lines 473–480 of the manuscript.
 
 The first section proves the zero-one law for an arbitrary product law under a family of
-index permutations; the rest identifies the environment with such a product.
+index permutations; the second identifies the environment with such a product.
+
+The last section passes from exact to almost-sure invariance. A function invariant under
+the three unit translations is invariant under every lattice translation
+(`OrientedLines.ae_eq_comp_translate_of_generators`), the union of the translates of an
+almost-invariant event is exactly invariant and almost equal to it
+(`OrientedLines.measure_eq_zero_or_one_of_ae_translationInvariant`), and a function almost
+invariant under the three unit translations is therefore almost everywhere constant
+(`OrientedLines.exists_ae_eq_const_of_ae_translationInvariant`).
 -/
 
 @[expose] public section
@@ -312,5 +322,146 @@ theorem measure_eq_zero_or_one_of_translationInvariant {S : Set (Environment dfi
     fairOrientation (J := Lattice) flatShift measurePreserving_flatShift
     exists_flatShift_disjoint hS'meas hinv'
   rwa [hmeasure] at this
+
+/-! ### From exact to almost-sure invariance -/
+
+/-- Every lattice vector is the sum of integer multiples of the three unit vectors. -/
+theorem sum_smul_unitVec (x : Lattice) : ∑ i : Axis, x i • unitVec i = x := by
+  funext j
+  rw [Finset.sum_apply]
+  simp [unitVec, Pi.single_apply]
+
+/-- A function almost invariant under the three unit translations is almost invariant under
+every lattice translation: the set of `x` for which `g ∘ τ_x =ᵐ g` contains the unit vectors
+and is a subgroup of `ℤ³`. -/
+theorem ae_eq_comp_translate_of_generators {X : Type*} [MeasurableSpace X]
+    {g : Environment dfix → X}
+    (h : ∀ i : Axis, (fun ω => g (translate (unitVec i) ω)) =ᵐ[environmentLaw dfix] g) :
+    ∀ x : Lattice, (fun ω => g (translate x ω)) =ᵐ[environmentLaw dfix] g := by
+  classical
+  have hpull : ∀ (y : Lattice) {u v : Environment dfix → X},
+      u =ᵐ[environmentLaw dfix] v →
+      (fun ω => u (translate y ω)) =ᵐ[environmentLaw dfix] fun ω => v (translate y ω) := by
+    intro y u v huv
+    exact (measurePreserving_translate (dfix := dfix) y).quasiMeasurePreserving.ae huv
+  set P : Lattice → Prop :=
+    fun x => (fun ω => g (translate x ω)) =ᵐ[environmentLaw dfix] g with hP
+  have hzero : P 0 := by
+    simp only [hP, translate_zero]
+    exact Filter.EventuallyEq.rfl
+  have hadd : ∀ x y : Lattice, P x → P y → P (x + y) := by
+    intro x y hx hy
+    have key : (fun ω => g (translate x (translate y ω)))
+        =ᵐ[environmentLaw dfix] fun ω => g (translate y ω) := hpull y hx
+    have hrw : (fun ω : Environment dfix => g (translate (x + y) ω))
+        = fun ω => g (translate x (translate y ω)) := by
+      funext ω; rw [translate_translate]
+    show (fun ω => g (translate (x + y) ω)) =ᵐ[environmentLaw dfix] g
+    rw [hrw]
+    exact key.trans hy
+  have hneg : ∀ x : Lattice, P x → P (-x) := by
+    intro x hx
+    have key : (fun ω => g (translate x (translate (-x) ω)))
+        =ᵐ[environmentLaw dfix] fun ω => g (translate (-x) ω) := hpull (-x) hx
+    have hrw : (fun ω : Environment dfix => g (translate x (translate (-x) ω))) = g := by
+      funext ω
+      rw [translate_translate]
+      simp
+    rw [hrw] at key
+    show (fun ω => g (translate (-x) ω)) =ᵐ[environmentLaw dfix] g
+    exact key.symm
+  have hsmul : ∀ (i : Axis) (n : ℤ), P (n • unitVec i) := by
+    intro i n
+    induction n using Int.induction_on with
+    | zero => simpa using hzero
+    | succ k ih =>
+        have := hadd _ _ ih (h i)
+        simpa [add_smul] using this
+    | pred k ih =>
+        have hkey := hadd _ _ ih (hneg _ (h i))
+        have hrw : (-(k : ℤ) - 1) • unitVec i
+            = (-(k : ℤ)) • unitVec i + -(unitVec i) := by
+          rw [sub_smul, one_smul, sub_eq_add_neg]
+        rw [hrw]
+        exact hkey
+  have hfin : ∀ (x : Lattice) (s : Finset Axis), P (∑ i ∈ s, x i • unitVec i) := by
+    intro x s
+    induction s using Finset.induction_on with
+    | empty => simpa using hzero
+    | insert a s ha ih =>
+        rw [Finset.sum_insert ha]
+        exact hadd _ _ (hsmul a (x a)) ih
+  intro x
+  have := hfin x Finset.univ
+  rwa [sum_smul_unitVec] at this
+
+/-- **The zero-one law for almost-invariant events.** The union of the translates of an
+almost-invariant event is exactly invariant and almost equal to it. -/
+theorem measure_eq_zero_or_one_of_ae_translationInvariant {S : Set (Environment dfix)}
+    (hS : MeasurableSet S) (hinv : ∀ x : Lattice, translate x ⁻¹' S =ᵐ[environmentLaw dfix] S) :
+    environmentLaw dfix S = 0 ∨ environmentLaw dfix S = 1 := by
+  classical
+  set T : Set (Environment dfix) := ⋃ x : Lattice, translate x ⁻¹' S with hT
+  have hTmeas : MeasurableSet T :=
+    MeasurableSet.iUnion fun x => hS.preimage (measurable_translate x)
+  have hTinv : ∀ y : Lattice, translate y ⁻¹' T = T := by
+    intro y
+    ext ω
+    simp only [hT, Set.mem_preimage, Set.mem_iUnion]
+    constructor
+    · rintro ⟨x, hx⟩
+      refine ⟨x + y, ?_⟩
+      rw [← translate_translate]
+      exact hx
+    · rintro ⟨z, hz⟩
+      refine ⟨z - y, ?_⟩
+      show translate (z - y) (translate y ω) ∈ S
+      rw [translate_translate, sub_add_cancel]
+      exact hz
+  have hsub : S ⊆ T := by
+    intro ω hω
+    exact Set.mem_iUnion.2 ⟨0, by simpa using hω⟩
+  have hnull : environmentLaw dfix (T \ S) = 0 := by
+    have hcover : T \ S ⊆ ⋃ x : Lattice, (translate x ⁻¹' S \ S) := by
+      rintro ω ⟨hωT, hωS⟩
+      obtain ⟨x, hx⟩ := Set.mem_iUnion.1 hωT
+      exact Set.mem_iUnion.2 ⟨x, hx, hωS⟩
+    refine measure_mono_null hcover ?_
+    refine measure_iUnion_null fun x => ?_
+    exact ((ae_eq_set.1 (hinv x)).1)
+  have hTS : T =ᵐ[environmentLaw dfix] S :=
+    ae_eq_set.2 ⟨hnull, by simp [Set.sdiff_eq_empty.2 hsub]⟩
+  have hmeas : environmentLaw dfix T = environmentLaw dfix S := measure_congr hTS
+  rcases measure_eq_zero_or_one_of_translationInvariant hTmeas hTinv with h | h
+  · exact Or.inl (hmeas ▸ h)
+  · exact Or.inr (hmeas ▸ h)
+
+/-- **A function almost invariant under the three unit translations is almost everywhere
+constant.** -/
+theorem exists_ae_eq_const_of_ae_translationInvariant {X : Type*} [MeasurableSpace X]
+    [Nonempty X] [MeasurableSpace.CountablySeparated X] {g : Environment dfix → X}
+    (hg : Measurable g)
+    (h : ∀ i : Axis, (fun ω => g (translate (unitVec i) ω)) =ᵐ[environmentLaw dfix] g) :
+    ∃ c : X, g =ᵐ[environmentLaw dfix] Function.const (Environment dfix) c := by
+  have hall := ae_eq_comp_translate_of_generators h
+  refine Filter.exists_eventuallyEq_const_of_forall_separating MeasurableSet fun U hU => ?_
+  have hSmeas : MeasurableSet (g ⁻¹' U) := hg hU
+  have hinv : ∀ x : Lattice,
+      translate x ⁻¹' (g ⁻¹' U) =ᵐ[environmentLaw dfix] g ⁻¹' U := by
+    intro x
+    exact ((hall x).mono fun ω hω => by
+      simp only [Set.mem_preimage]
+      rw [show g (translate x ω) = g ω from hω]).set_eq
+  rcases measure_eq_zero_or_one_of_ae_translationInvariant hSmeas hinv with h0 | h1
+  · refine Or.inr ?_
+    rw [ae_iff]
+    have he : {a : Environment dfix | ¬ g a ∉ U} = g ⁻¹' U := by ext a; simp
+    rw [he]
+    exact h0
+  · refine Or.inl ?_
+    rw [ae_iff]
+    have he : {a : Environment dfix | g a ∉ U} = (g ⁻¹' U)ᶜ := rfl
+    rw [he, prob_compl_eq_zero_iff hSmeas]
+    exact h1
 
 end OrientedLines
