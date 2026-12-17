@@ -9,6 +9,7 @@ public import OrientedLines.Discrete.Gluing
 public import OrientedLines.Discrete.GluingIdentity
 public import OrientedLines.Discrete.Grid
 public import OrientedLines.Discrete.Partition
+public import OrientedLines.Discrete.Potential
 public import OrientedLines.Discrete.Stream
 public import OrientedLines.Discrete.Subspaces
 public import OrientedLines.Martingale.BoundedFreedmanRunningMaximum

@@ -166,6 +166,22 @@ theorem sum_edges (g : Site d → Fin d → ℝ) :
   exact Finset.sum_congr rfl fun i _ => by
     rw [edgeSet, Finset.sum_filter]
 
+/-- **the weights of the vertices add up to the volume of the cell.** -/
+theorem sum_vertexWeight_vertices (h : ∀ j, 0 < U.size j) :
+    ∑ x ∈ U.vertices, U.vertexWeight x = (U.volume : ℝ) := by
+  classical
+  have hv : U.vertices = Fintype.piFinset (fun j =>
+      Finset.Icc (U.corner j) (U.corner j + U.size j)) := by
+    ext x
+    rw [mem_vertices, Fintype.mem_piFinset]
+    exact forall_congr' fun j => by rw [Finset.mem_Icc]
+  have hsum : ∀ x : Site d, U.vertexWeight x = ∏ j, U.axisWeight j (x j) := fun _ => rfl
+  rw [hv, Finset.sum_congr rfl (fun x _ => hsum x),
+    ← Finset.prod_univ_sum (fun j : Fin d => Finset.Icc (U.corner j) (U.corner j + U.size j))
+      (fun (j : Fin d) (s : ℤ) => U.axisWeight j s)]
+  rw [volume, Nat.cast_prod]
+  exact Finset.prod_congr rfl fun j _ => U.sum_axisWeight j (h j)
+
 /-- the edges of the cell in one direction, as a product of intervals -/
 theorem edgeSet_eq (i : Fin d) :
     U.edgeSet i = Fintype.piFinset (fun j =>

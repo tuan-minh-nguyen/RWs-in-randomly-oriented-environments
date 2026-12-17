@@ -134,4 +134,61 @@ theorem existsUnique_quadratic_min [FiniteDimensional ℝ W] (hsymm : ∀ v w : 
   refine ⟨w₀, fun w => quadratic_le hsymm hpos hw₀ w, fun w hw => ?_⟩
   exact eq_of_quadratic_le hsymm hpos hw₀ (hw w₀)
 
+/-! ### Orthogonal complements -/
+
+/-- the orthogonal complement of a subspace for a bilinear form -/
+def orthog (B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ) (S : Submodule ℝ W) : Submodule ℝ W where
+  carrier := {v | ∀ w ∈ S, B v w = 0}
+  add_mem' hv hv' := fun w hw => by rw [map_add, LinearMap.add_apply, hv w hw, hv' w hw, add_zero]
+  zero_mem' := fun w _ => by rw [map_zero, LinearMap.zero_apply]
+  smul_mem' c _ hv := fun w hw => by
+    rw [map_smul, LinearMap.smul_apply, hv w hw, smul_zero]
+
+theorem mem_orthog {B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ} {S : Submodule ℝ W} {v : W} :
+    v ∈ orthog B S ↔ ∀ w ∈ S, B v w = 0 := Iff.rfl
+
+variable {B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ}
+
+/-- **a positive definite form decomposes a finite-dimensional space along any subspace.** -/
+theorem exists_mem_sub_mem_orthog [FiniteDimensional ℝ W]
+    (hpos : ∀ w : W, w ≠ 0 → 0 < B w w) (S : Submodule ℝ W) (v : W) :
+    ∃ s ∈ S, v - s ∈ orthog B S := by
+  have hposS : ∀ w : S, w ≠ 0 → 0 < (B.compl₁₂ S.subtype S.subtype) w w := by
+    intro w hw
+    exact hpos (w : W) (fun h => hw (Subtype.ext h))
+  obtain ⟨s, hs⟩ := exists_forall_apply_eq hposS
+    { toFun := fun w => -B v (w : W)
+      map_add' := fun w w' => by
+        simp only [Submodule.coe_add, map_add]
+        ring
+      map_smul' := fun c w => by
+        simp only [Submodule.coe_smul, map_smul, smul_eq_mul, RingHom.id_apply]
+        ring }
+  refine ⟨(s : W), s.2, fun w hw => ?_⟩
+  have h := hs ⟨w, hw⟩
+  simp only [LinearMap.compl₁₂_apply, Submodule.subtype_apply, LinearMap.coe_mk,
+    AddHom.coe_mk] at h
+  rw [map_sub, LinearMap.sub_apply]
+  linarith
+
+/-- **the double orthogonal complement of a subspace is the subspace.** -/
+theorem orthog_orthog [FiniteDimensional ℝ W] (hsymm : ∀ v w : W, B v w = B w v)
+    (hpos : ∀ w : W, w ≠ 0 → 0 < B w w) (S : Submodule ℝ W) :
+    orthog B (orthog B S) = S := by
+  refine le_antisymm (fun u hu => ?_) (fun s hs => ?_)
+  · obtain ⟨s, hs, hr⟩ := exists_mem_sub_mem_orthog hpos S u
+    have hzero : B (u - s) (u - s) = 0 := by
+      have h1 : B u (u - s) = 0 := hu _ hr
+      have h2 : B s (u - s) = 0 := by rw [hsymm]; exact hr s hs
+      rw [map_sub, hsymm (u - s) u, hsymm (u - s) s, h1, h2, sub_zero]
+    have : u - s = 0 := by
+      by_contra hne
+      exact absurd hzero (ne_of_gt (hpos _ hne))
+    have : u = s := by
+      rw [← sub_eq_zero]
+      exact this
+    rw [this]
+    exact hs
+  · exact fun v hv => by rw [hsymm]; exact hv s hs
+
 end OrientedLines.Analysis
