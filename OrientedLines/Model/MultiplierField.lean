@@ -30,7 +30,7 @@ of a multiplier index the lines of the axis `i` directly.
 * `OrientedLines.fieldGrad_self_multiplierField`: the manuscript's `∇_i U_{i,j} = 0`, the
   field of a multiplier of the axis `i` is invariant along `i`.
 * `OrientedLines.sum_fieldGradStar_cutLp`: the first identity of `(rep)` for the cut-off
-  multipliers of `(fourier)`.
+  multipliers of `(fourier)`, in the manuscript's own form `-(φ_i - v_i)`.
 -/
 
 @[expose] public section
@@ -324,5 +324,49 @@ theorem sum_fieldGradStar_cutLp (σ : {l : Axis // l ≠ i.1} → ℝ) (K : Cuto
     ∑ j : {l : Axis // l ≠ i.1}, fieldGradStar j.1 (multiplierField i (cutLp K j))
       = -multiplierField i (indicatorLp K) :=
   sum_fieldGradStar_multiplierField _ _ (sum_charMul_cutLp K)
+
+/-- the origin of the transverse plane -/
+def transverseZero (i : Axis) : TransversePlane i := ⟨0, rfl⟩
+
+theorem transverseEquiv_symm_zero (i : Axis) :
+    (transverseEquiv i).symm 0 = transverseZero i := by
+  refine Subtype.ext (funext fun j => ?_)
+  by_cases hj : j = i
+  · subst hj
+    simp [transverseEquiv, transverseZero]
+  · simp [transverseEquiv, transverseZero]
+
+theorem sliceField_single [DecidableEq (TorusIndex i.1)] (k : TorusIndex i.1) :
+    sliceField i (lp.single 2 k 1) = lineLpC (sliceIndex i k) := by
+  rw [sliceField, OrthogonalFamily.linearIsometry_apply_single]
+  simp [LinearIsometry.toSpanSingleton_apply]
+
+/-- **the field of the constant multiplier is the line variable through the origin**: the
+manuscript's `φ_i`. -/
+theorem multiplierField_torusCharLp_zero :
+    multiplierField i (torusCharLp (T := T) (0 : TorusIndex i.1))
+      = lineLpC (⟨i, transverseZero i.1⟩ : LineIndex dfix) := by
+  classical
+  rw [multiplierField, torusCoeff_torusCharLp, sliceField_single, sliceIndex,
+    transverseEquiv_symm_zero]
+
+/-- the drift of a line family: the manuscript's `φ_i`, the field of the constant multiplier -/
+noncomputable def lineDrift (i : OrientedAxis dfix) : Lp ℂ 2 (environmentLaw dfix) :=
+  lineLpC (⟨i, transverseZero i.1⟩ : LineIndex dfix)
+
+/-- the low-frequency drift `v_i = P_R φ_i`: the field of the multiplier of the ball -/
+noncomputable def lowFreqDrift (i : OrientedAxis dfix) {σ : {l : Axis // l ≠ i.1} → ℝ}
+    (K : Cutoff σ T) : Lp ℂ 2 (environmentLaw dfix) :=
+  multiplierField i (torusCharLp (T := T) (0 : TorusIndex i.1) - indicatorLp K)
+
+/-- **the first identity of `(rep)` in the manuscript's form**: the sum of the adjoint
+derivatives of the `U_{i,j}` is `-(φ_i - v_i)`. -/
+theorem sum_fieldGradStar_cutLp_sub (σ : {l : Axis // l ≠ i.1} → ℝ) (K : Cutoff σ T) :
+    ∑ j : {l : Axis // l ≠ i.1}, fieldGradStar j.1 (multiplierField i (cutLp K j))
+      = -(lineDrift i - lowFreqDrift i K) := by
+  rw [sum_fieldGradStar_cutLp, lineDrift, lowFreqDrift,
+    ← multiplierField_torusCharLp_zero (T := T) (i := i), ← multiplierField_sub]
+  congr 2
+  abel
 
 end OrientedLines
