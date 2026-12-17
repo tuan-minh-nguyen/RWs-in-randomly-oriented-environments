@@ -15,7 +15,9 @@ This repository holds the manuscript and a Lean 4 formalisation of its main resu
 
 The library builds with no errors and no warnings, contains no `sorry`, `admit`,
 custom axiom, `native_decide`, heartbeat override or `unsafe`, and every one of
-its constants uses only the three standard axioms of Lean.
+its constants uses only the three standard axioms of Lean. It is 61 files and
+about 13,500 lines; the axiom scan over a clean rebuild in a fresh clone reports
+1,190 constants, 958 theorems and no use of a non-standard axiom.
 
 The **statement** of Theorem 1.1 is written in Lean and audited against the
 manuscript, but it is not yet frozen: it lives in `approval/`, outside the
@@ -39,8 +41,17 @@ Section 2.1 together with the third conclusion of Theorem 1.1:
   and the Dirichlet form `-⟨f, Gf⟩ = ½ ∑ᵢ 𝔼|∇ᵢf|²`;
 * the ergodicity of the environment process: a bounded measurable `f` with
   `Gf = 0` is almost everywhere constant;
+* the discrete gradients `∇_i`, `∇_i^*` of Section 2.2 and their adjointness on
+  `L²(ℙ)`;
 * the stationarity of the environment seen from the walker: `𝐄[g(τ_{X_k}ω)] =
-  𝔼_ℙ[g]` for every bounded measurable `g` and every number `k` of jumps;
+  𝔼_ℙ[g]` for every bounded measurable `g` and every number `k` of jumps, and
+  the Markov property of that chain in test-function form — the discrete-time
+  Dynkin identity;
+* the operator `H = ½∇^*∇` on `L²(ℙ)`: self-adjoint, with
+  `⟨f, Hf⟩ = ½ ∑_i ‖∇_i f‖²` and `0 ≤ H ≤ 6`; and, for every `λ > 0`, the
+  resolvent `(λ + H)^{-1}` of the display `(maxadd)`, with
+  `‖(λ + H)^{-1}‖ ≤ λ^{-1}` and the three estimates the manuscript draws from
+  the identity `⟨f, h⟩ = λ‖h‖² + ⟨h, Hh⟩`;
 * the walk has mean zero, `𝐄[X_i(t)] = 0`, at every time;
 * the third conclusion of Theorem 1.1: every coordinate of the rescaled
   position at time one is square integrable under the annealed law;
