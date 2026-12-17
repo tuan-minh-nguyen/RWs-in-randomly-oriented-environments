@@ -544,6 +544,12 @@ noncomputable def plaquettes : Finset (Site d × Fin d × Fin d) :=
     p.2.1 < p.2.2 ∧ p.1 + unit p.2.1 ∈ U.vertices ∧ p.1 + unit p.2.2 ∈ U.vertices
       ∧ p.1 + unit p.2.1 + unit p.2.2 ∈ U.vertices
 
+theorem mem_plaquettes {p : Site d × Fin d × Fin d} :
+    p ∈ U.plaquettes ↔ p.1 ∈ U.vertices ∧ p.2.1 < p.2.2 ∧ p.1 + unit p.2.1 ∈ U.vertices
+      ∧ p.1 + unit p.2.2 ∈ U.vertices ∧ p.1 + unit p.2.1 + unit p.2.2 ∈ U.vertices := by
+  classical
+  simp only [plaquettes, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, and_true]
+
 /-- the bilinear form of the stream operator, the display `(stream)` -/
 noncomputable def streamForm (κ : Site d → Fin d → Fin d → ℝ)
     (F Q : Site d → Fin d → ℝ) : ℝ :=
