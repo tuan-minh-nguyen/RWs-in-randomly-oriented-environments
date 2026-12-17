@@ -134,6 +134,40 @@ theorem existsUnique_quadratic_min [FiniteDimensional ℝ W] (hsymm : ∀ v w : 
   refine ⟨w₀, fun w => quadratic_le hsymm hpos hw₀ w, fun w hw => ?_⟩
   exact eq_of_quadratic_le hsymm hpos hw₀ (hw w₀)
 
+/-! ### Inversion reverses the order -/
+
+/-- the value of a positive definite form at its Riesz representative is the negative of the
+minimum of the associated quadratic function -/
+theorem apply_euler_eq [FiniteDimensional ℝ W] {B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ}
+    (hpos : ∀ w : W, w ≠ 0 → 0 < B w w) (ℓ : Module.Dual ℝ W) :
+    quadratic B (-ℓ) (euler hpos (-ℓ)) = -ℓ (euler hpos (-ℓ)) := by
+  have h := euler_spec hpos (-ℓ) (euler hpos (-ℓ))
+  simp only [LinearMap.neg_apply] at h
+  unfold quadratic
+  simp only [LinearMap.neg_apply]
+  linarith
+
+/-- **inversion reverses the order of positive definite forms**: if `A ≤ B` then the value
+of `B` at the representative of `ℓ` is at most that of `A`. The proof is the Legendre
+transform: the value is the negative of a minimum, and the larger form has the larger
+quadratic function. -/
+theorem apply_euler_antitone [FiniteDimensional ℝ W] {A B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ}
+    (hAsymm : ∀ v w : W, A v w = A w v) (hApos : ∀ w : W, w ≠ 0 → 0 < A w w)
+    (hBpos : ∀ w : W, w ≠ 0 → 0 < B w w)
+    (hle : ∀ w : W, A w w ≤ B w w) (ℓ : Module.Dual ℝ W) :
+    ℓ (euler hBpos (-ℓ)) ≤ ℓ (euler hApos (-ℓ)) := by
+  have hA := apply_euler_eq hApos ℓ
+  have hB := apply_euler_eq hBpos ℓ
+  have hmin : quadratic A (-ℓ) (euler hApos (-ℓ)) ≤ quadratic A (-ℓ) (euler hBpos (-ℓ)) :=
+    quadratic_le hAsymm hApos (euler_spec hApos (-ℓ)) _
+  have hcmp : quadratic A (-ℓ) (euler hBpos (-ℓ)) ≤ quadratic B (-ℓ) (euler hBpos (-ℓ)) := by
+    unfold quadratic
+    have := hle (euler hBpos (-ℓ))
+    linarith
+  rw [hA] at hmin
+  rw [hB] at hcmp
+  linarith
+
 /-! ### Orthogonal complements -/
 
 /-- the orthogonal complement of a subspace for a bilinear form -/

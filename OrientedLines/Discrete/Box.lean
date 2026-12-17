@@ -257,6 +257,16 @@ noncomputable def inner (f g : Site d → ℝ) : ℝ :=
 noncomputable def edgeInner (F Q : Site d → Fin d → ℝ) : ℝ :=
   (∑ p ∈ U.edges, U.edgeWeight p.1 p.2 * F p.1 p.2 * Q p.1 p.2) / U.volume
 
+theorem edgeInner_congr_left {F F' G : Site d → Fin d → ℝ}
+    (h : ∀ e ∈ U.edges, F e.1 e.2 = F' e.1 e.2) : U.edgeInner F G = U.edgeInner F' G := by
+  unfold edgeInner
+  exact congrArg (· / (U.volume : ℝ)) (Finset.sum_congr rfl fun e he => by rw [h e he])
+
+theorem edgeInner_congr_right {F G G' : Site d → Fin d → ℝ}
+    (h : ∀ e ∈ U.edges, G e.1 e.2 = G' e.1 e.2) : U.edgeInner F G = U.edgeInner F G' := by
+  unfold edgeInner
+  exact congrArg (· / (U.volume : ℝ)) (Finset.sum_congr rfl fun e he => by rw [h e he])
+
 /-- the weighted adjoint `∇^*` of the manuscript's `(adjoint)` -/
 noncomputable def adjDiv (F : Site d → Fin d → ℝ) (x : Site d) : ℝ :=
   ((∑ i, if x - unit i ∈ U.vertices then U.edgeWeight (x - unit i) i * F (x - unit i) i else 0)
@@ -303,6 +313,50 @@ theorem adjDiv_add (F G : Site d → Fin d → ℝ) (x : Site d) :
     · ring
   rw [h1, h2]
   ring
+
+theorem adjDiv_sub (F G : Site d → Fin d → ℝ) (x : Site d) :
+    U.adjDiv (F - G) x = U.adjDiv F x - U.adjDiv G x := by
+  have hneg : ∀ H : Site d → Fin d → ℝ, U.adjDiv (-H) x = -U.adjDiv H x := by
+    intro H
+    classical
+    unfold adjDiv
+    rw [← neg_div]
+    congr 1
+    have e1 : (∑ i, if x - unit i ∈ U.vertices then
+          U.edgeWeight (x - unit i) i * (-H) (x - unit i) i else 0)
+        = -∑ i, if x - unit i ∈ U.vertices then
+          U.edgeWeight (x - unit i) i * H (x - unit i) i else 0 := by
+      rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      split
+      · simp only [Pi.neg_apply]; ring
+      · ring
+    have e2 : (∑ i, if x + unit i ∈ U.vertices then U.edgeWeight x i * (-H) x i else 0)
+        = -∑ i, if x + unit i ∈ U.vertices then U.edgeWeight x i * H x i else 0 := by
+      rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      split
+      · simp only [Pi.neg_apply]; ring
+      · ring
+    rw [e1, e2]
+    ring
+  rw [sub_eq_add_neg, U.adjDiv_add, hneg]
+  ring
+
+/-- the divergence at a vertex of the cell sees the field only on the edges of the cell -/
+theorem adjDiv_congr {F G : Site d → Fin d → ℝ} (h : ∀ e ∈ U.edges, F e.1 e.2 = G e.1 e.2)
+    {x : Site d} (hx : x ∈ U.vertices) : U.adjDiv F x = U.adjDiv G x := by
+  classical
+  unfold adjDiv
+  congr 2
+  · refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases h1 : x - unit i ∈ U.vertices
+    · rw [if_pos h1, if_pos h1, h (x - unit i, i) (U.mem_edges.2 ⟨h1, by simpa using hx⟩)]
+    · rw [if_neg h1, if_neg h1]
+  · refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases h2 : x + unit i ∈ U.vertices
+    · rw [if_pos h2, if_pos h2, h (x, i) (U.mem_edges.2 ⟨hx, h2⟩)]
+    · rw [if_neg h2, if_neg h2]
 
 /-- a double sum over the cell, with the second index filtered, as a sum over directions -/
 theorem sum_vertices_sum_filter (P : Fin d → Site d → Prop) [∀ i x, Decidable (P i x)]
