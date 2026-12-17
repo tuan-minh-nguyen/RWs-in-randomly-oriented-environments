@@ -5,6 +5,7 @@ public import OrientedLines.Discrete.Box
 public import OrientedLines.Discrete.Coarse
 public import OrientedLines.Discrete.Energy
 public import OrientedLines.Discrete.Gluing
+public import OrientedLines.Discrete.GluingIdentity
 public import OrientedLines.Discrete.Grid
 public import OrientedLines.Discrete.Partition
 public import OrientedLines.Discrete.Stream

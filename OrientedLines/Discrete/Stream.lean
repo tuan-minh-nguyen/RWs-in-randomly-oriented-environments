@@ -147,6 +147,25 @@ theorem edgeInner_streamOp (κ : Site d → Fin d → Fin d → ℝ) (F Q : Site
   unfold faceA faceB
   ring
 
+/-! ### Locality -/
+
+/-- the stream operator of a cell sees the field only on the edges of that cell -/
+theorem streamNum_congr (κ : Site d → Fin d → Fin d → ℝ) {F G : Site d → Fin d → ℝ}
+    (h : ∀ e ∈ U.edges, F e.1 e.2 = G e.1 e.2) (e : Site d × Fin d) :
+    U.streamNum κ F e = U.streamNum κ G e := by
+  refine Finset.sum_congr rfl fun p hp => ?_
+  have h1 := h _ (U.mem_edges_of_mem_plaquettes_lowerA hp)
+  have h2 := h _ (U.mem_edges_of_mem_plaquettes_upperA hp)
+  have h3 := h _ (U.mem_edges_of_mem_plaquettes_lowerB hp)
+  have h4 := h _ (U.mem_edges_of_mem_plaquettes_upperB hp)
+  simp only [faceA, faceB] at *
+  rw [h1, h2, h3, h4]
+
+theorem streamOp_congr (κ : Site d → Fin d → Fin d → ℝ) {F G : Site d → Fin d → ℝ}
+    (h : ∀ e ∈ U.edges, F e.1 e.2 = G e.1 e.2) : U.streamOp κ F = U.streamOp κ G := by
+  funext x i
+  rw [streamOp, streamOp, U.streamNum_congr κ h]
+
 /-! ### Linearity -/
 
 theorem streamNum_add (κ : Site d → Fin d → Fin d → ℝ) (Q Q' : Site d → Fin d → ℝ)

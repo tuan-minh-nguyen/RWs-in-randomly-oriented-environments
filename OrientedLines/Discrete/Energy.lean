@@ -141,6 +141,75 @@ theorem energy_nonneg {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 ≤ σ x
   add_nonneg (U.edgeInner_mulHom_self_nonneg hσ _)
     (U.edgeInner_mulHom_self_nonneg (fun x i => inv_nonneg.2 (hσ x i)) _)
 
+/-! ### The map `T` of the manuscript -/
+
+/-- the pairing of two pairs of edge fields: `⟨y₁, σ y'₁⟩_U + ⟨y₂, σ⁻¹ y'₂⟩_U`. The energy
+is the squared norm of `Ypair` for this pairing, as in the manuscript's
+`T(F, γ) = (σ^{1/2} F, σ^{-1/2}(γ - κ F))`. -/
+noncomputable def pairForm (σ : Site d → Fin d → ℝ) (y y' : EdgePair d) : ℝ :=
+  U.edgeInner y.1 (mulHom σ y'.1)
+    + U.edgeInner y.2 (mulHom (fun x i => (σ x i)⁻¹) y'.2)
+
+/-- the pair `(F, γ - κ_U F)`, the argument of the manuscript's `T` -/
+noncomputable def Ypair (κ : Site d → Fin d → Fin d → ℝ) (z : EdgePair d) : EdgePair d :=
+  (z.1, z.2 - U.streamOp κ z.1)
+
+theorem energyBil_eq_pairForm (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
+    (z z' : EdgePair d) :
+    U.energyBil σ κ z z' = U.pairForm σ (U.Ypair κ z) (U.Ypair κ z') := rfl
+
+theorem energy_eq_pairForm (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
+    (z : EdgePair d) : U.energy σ κ z = U.pairForm σ (U.Ypair κ z) (U.Ypair κ z) := rfl
+
+theorem pairForm_comm (σ : Site d → Fin d → ℝ) (y y' : EdgePair d) :
+    U.pairForm σ y y' = U.pairForm σ y' y := by
+  rw [pairForm, pairForm, U.edgeInner_mulHom_comm σ y.1 y'.1,
+    U.edgeInner_mulHom_comm _ y.2 y'.2]
+
+theorem pairForm_sub_left (σ : Site d → Fin d → ℝ) (y y' y'' : EdgePair d) :
+    U.pairForm σ (y - y') y'' = U.pairForm σ y y'' - U.pairForm σ y' y'' := by
+  have h1 : ((y - y').1 : Site d → Fin d → ℝ) = y.1 - y'.1 := rfl
+  have h2 : ((y - y').2 : Site d → Fin d → ℝ) = y.2 - y'.2 := rfl
+  rw [pairForm, pairForm, pairForm, h1, h2, sub_eq_add_neg y.1, sub_eq_add_neg y.2,
+    U.edgeInner_add_left, U.edgeInner_add_left]
+  have hn : ∀ F Q : Site d → Fin d → ℝ, U.edgeInner (-F) Q = -U.edgeInner F Q := by
+    intro F Q
+    rw [← neg_one_smul ℝ F, U.edgeInner_smul_left]
+    ring
+  rw [hn, hn]
+  ring
+
+theorem pairForm_sub_right (σ : Site d → Fin d → ℝ) (y y' y'' : EdgePair d) :
+    U.pairForm σ y (y' - y'') = U.pairForm σ y y' - U.pairForm σ y y'' := by
+  rw [U.pairForm_comm σ y, U.pairForm_sub_left, U.pairForm_comm σ y' y,
+    U.pairForm_comm σ y'' y]
+
+/-- the pairing sees the fields only on the edges of the cell -/
+theorem pairForm_congr (σ : Site d → Fin d → ℝ) {y y' z : EdgePair d}
+    (h1 : ∀ e ∈ U.edges, y.1 e.1 e.2 = y'.1 e.1 e.2)
+    (h2 : ∀ e ∈ U.edges, y.2 e.1 e.2 = y'.2 e.1 e.2) :
+    U.pairForm σ y z = U.pairForm σ y' z := by
+  have hinner : ∀ (F F' Q : Site d → Fin d → ℝ), (∀ e ∈ U.edges, F e.1 e.2 = F' e.1 e.2) →
+      U.edgeInner F Q = U.edgeInner F' Q := by
+    intro F F' Q h
+    unfold edgeInner
+    exact congrArg (· / (U.volume : ℝ))
+      (Finset.sum_congr rfl fun e he => by rw [h e he])
+  rw [pairForm, pairForm, hinner y.1 y'.1 _ h1, hinner y.2 y'.2 _ h2]
+
+theorem Ypair_sub (κ : Site d → Fin d → Fin d → ℝ) (z z' : EdgePair d) :
+    U.Ypair κ (z - z') = U.Ypair κ z - U.Ypair κ z' := by
+  have hs : U.streamOp κ (z - z').1 = U.streamOp κ z.1 - U.streamOp κ z'.1 := by
+    have h : ((z - z').1 : Site d → Fin d → ℝ) = z.1 - z'.1 := rfl
+    rw [h, sub_eq_add_neg, U.streamOp_add, ← neg_one_smul ℝ z'.1, U.streamOp_smul]
+    simp [sub_eq_add_neg]
+  refine Prod.ext rfl ?_
+  show (z - z').2 - U.streamOp κ (z - z').1 = z.2 - U.streamOp κ z.1 - (z'.2 - U.streamOp κ z'.1)
+  rw [hs]
+  have h : ((z - z').2 : Site d → Fin d → ℝ) = z.2 - z'.2 := rfl
+  rw [h]
+  abel
+
 /-! ### The minimising pair -/
 
 /-- the admissible pairs of `(energy)`: `F = p + ∇u` and `γ = q + j` -/

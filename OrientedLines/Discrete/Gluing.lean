@@ -1,7 +1,7 @@
 module
 
 public import OrientedLines.Discrete.Partition
-public import OrientedLines.Discrete.Subspaces
+public import OrientedLines.Discrete.Stream
 
 /-!
 # Gluing the potentials of the cells of a partition
@@ -174,6 +174,52 @@ theorem glueEdge_mem_solZero {j : P.Index → Site d → Fin d → ℝ}
   rw [U.edgeInner_comm, P.edgeInner_glueEdge (grad f) j]
   refine Finset.sum_eq_zero fun k _ => ?_
   rw [(P.cell k).edgeInner_comm, (hj k).2 f, mul_zero]
+
+/-- a family that agrees on each cell with one field glues to that field -/
+theorem glueEdge_eq_of_forall {A : P.Index → Site d → Fin d → ℝ} {H : Site d → Fin d → ℝ}
+    (h : ∀ k, ∀ e ∈ (P.cell k).edges, A k e.1 e.2 = H e.1 e.2)
+    {x : Site d} {i : Fin d} (he : (x, i) ∈ U.edges) : P.glueEdge A x i = H x i := by
+  classical
+  have hterm : ∀ k : P.Index,
+      (if (x, i) ∈ (P.cell k).edges then (P.cell k).edgeWeight x i * A k x i else 0)
+        = (if (x, i) ∈ (P.cell k).edges then (P.cell k).edgeWeight x i else 0) * H x i := by
+    intro k
+    by_cases hk : (x, i) ∈ (P.cell k).edges
+    · rw [if_pos hk, if_pos hk, h k (x, i) hk]
+    · rw [if_neg hk, if_neg hk, zero_mul]
+  rw [glueEdge, Finset.sum_congr rfl fun k _ => hterm k, ← Finset.sum_mul,
+    P.sum_edgeWeight he, mul_div_cancel_left₀ _ (ne_of_gt (U.edgeWeight_pos x i))]
+
+/-- a constant field glues to itself -/
+theorem glueEdge_const (H : Site d → Fin d → ℝ) {x : Site d} {i : Fin d}
+    (he : (x, i) ∈ U.edges) : P.glueEdge (fun _ => H) x i = H x i :=
+  P.glueEdge_eq_of_forall (fun _ _ _ => rfl) he
+
+theorem glueEdge_sub (A B : P.Index → Site d → Fin d → ℝ) :
+    P.glueEdge (fun k => A k - B k) = P.glueEdge A - P.glueEdge B := by
+  funext x i
+  simp only [glueEdge, Pi.sub_apply, ← sub_div]
+  congr 1
+  rw [← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun k _ => by split <;> ring
+
+theorem glueEdge_add (A B : P.Index → Site d → Fin d → ℝ) :
+    P.glueEdge (fun k => A k + B k) = P.glueEdge A + P.glueEdge B := by
+  funext x i
+  simp only [glueEdge, Pi.add_apply, ← add_div]
+  congr 1
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun k _ => by split <;> ring
+
+/-- **the stream operator of the partitioned cell is the glued field of those of its
+cells**, the identity `(κ_U F)(e) = w_U(e)⁻¹ ∑_{Q ∋ e} w_Q(e) (κ_Q F)(e)` of the manuscript -/
+theorem streamOp_glue (hU : 0 < U.volume) (κ : Site d → Fin d → Fin d → ℝ)
+    (F : Site d → Fin d → ℝ) :
+    U.streamOp κ F = P.glueEdge (fun k => (P.cell k).streamOp κ F) := by
+  refine (U.streamOp_unique hU κ P.glueEdge_mem_edgeSupported fun G => ?_).symm
+  rw [P.edgeInner_glueEdge G (fun k => (P.cell k).streamOp κ F)]
+  rw [Finset.sum_congr rfl fun k _ => by rw [(P.cell k).edgeInner_streamOp κ G F]]
+  exact P.sum_cells_streamForm κ G F
 
 end Partition
 
