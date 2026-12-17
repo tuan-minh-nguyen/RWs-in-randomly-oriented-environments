@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "manifest_state": "AUTHOR_APPROVED",
+  "seal_limits": {
+    "max_body_lines": 1,
+    "max_body_bytes": 200
+  },
+  "anchors": [
+    {
+      "id": "theorem-1.1-invariance-principle",
+      "kind": "theorem",
+      "author_approval": {
+        "approved_by": "tuan-minh-nguyen",
+        "approved_at": "2026-12-18",
+        "approval_ref": "author approval in the Claude session of 2026-12-18, on the exact Lean command shown in docs/STATEMENT.md",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "767aac5ebea1feaffbd749f0010f31aa29a83fc9b02eff830625eb003b0cf4b8",
+        "range": "paper/main.tex:95-133 (Theorem 1.1, label `main`)"
+      },
+      "contract": {
+        "id": "oriented-lines-invariance-principle",
+        "version": "1"
+      },
+      "path": "Frozen/InvariancePrinciple.lean",
+      "export": "OrientedLines.invariance_principle",
+      "abi_sha256": "fcbb12e247ba7e937f88b688cdf4b8b98a2f1290d9dbc455b5af5f6c4f824d81",
+      "definition_closure": [],
+      "state": "DRAFT_SORRY",
+      "split_policy": {
+        "source_group": "paper/main.tex:95-133",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "author approval of 2026-12-18: Theorem 1.1 is frozen as one joint declaration"
+      },
+      "implementation": {
+        "module": "Frozen.Providers.InvariancePrinciple",
+        "export": "Frozen.Providers.InvariancePrinciple.invariance_principle_proof"
+      },
+      "prefix_sha256": "602517d5ec5dfc36dca9613c03f2259e34f90fe0314fc420f7a9f694aa65c897",
+      "suffix_sha256": "35327f5a148e5f28d364e235e8fb29e67564b2fcdcb44cd8c27a20b9818c0ebd",
+      "draft_allowlist": {
+        "frozen_paths": [],
+        "audit_paths": []
+      }
+    }
+  ]
+}

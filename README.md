@@ -6,7 +6,8 @@ This repository holds the manuscript and a Lean 4 formalisation of its main resu
 | --- | --- |
 | `paper/main.tex`, `paper/main.pdf` | the manuscript (59 pages) |
 | `OrientedLines/` | the Lean library |
-| `approval/InvariancePrinciple.lean` | the candidate Lean statement of Theorem 1.1, **not** part of the build |
+| `Frozen/InvariancePrinciple.lean` | the **frozen** Lean statement of Theorem 1.1, not part of the default build |
+| `frozen-manifest.json`, `docs/FROZEN.md` | what the freeze binds, and the guards that enforce it |
 | `docs/STATEMENT.md` | the statement, its correspondence with the manuscript, and the audit |
 | `docs/PLAN.md` | the layers of the proof and what each still needs |
 | `docs/REUSE.md` | what was reused from `RWs-in-square-ice` |
@@ -19,10 +20,13 @@ its constants uses only the three standard axioms of Lean. It is 61 files and
 about 13,500 lines; the axiom scan over a clean rebuild in a fresh clone reports
 1,190 constants, 958 theorems and no use of a non-standard axiom.
 
-The **statement** of Theorem 1.1 is written in Lean and audited against the
-manuscript, but it is not yet frozen: it lives in `approval/`, outside the
-library, with the body `by sorry`, and is waiting for the author's approval.
-The library compiles without it.
+The **statement** of Theorem 1.1 is written in Lean, audited against the
+manuscript, approved by the author on 18 December 2026 and **frozen**. It is the
+single public declaration of `Frozen/InvariancePrinciple.lean`, bound by
+`frozen-manifest.json` with state `DRAFT_SORRY`: the statement is final, the
+proof does not exist, and the body is the one authorised `by sorry`. Nothing in
+the library may import it or name it, and `lake build` does not build it, so the
+library itself stays free of `sorry`. See [`docs/FROZEN.md`](docs/FROZEN.md).
 
 The **proof** is not complete. What is proved is the whole of the setting of
 Section 2.1 together with the third conclusion of Theorem 1.1:
@@ -74,9 +78,14 @@ The toolchain is `leanprover/lean4:v4.33.1` and Mathlib is pinned in
 `lake-manifest.json`. A clean rebuild of the library takes about two minutes on
 two cores once Mathlib is built.
 
-`approval/InvariancePrinciple.lean` is deliberately outside the library globs,
-so `lake build` never elaborates it; check it by hand with
-`lake env lean approval/InvariancePrinciple.lean`.
+`Frozen` is deliberately not a default target, so `lake build` never elaborates
+the frozen statement and the library stays free of `sorry`. To elaborate it:
+
+```
+lake build Frozen                 # the one expected diagnostic is `declaration uses 'sorry'`
+python3 scripts/check_frozen_anchors.py --root . --manifest frozen-manifest.json
+python3 scripts/check_definition_drift.py
+```
 
 ## License
 

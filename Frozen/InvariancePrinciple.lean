@@ -5,6 +5,7 @@ public import Mathlib.Probability.Moments.Covariance
 public import OrientedLines.Model.Brownian
 public import OrientedLines.Model.LineModel
 public import OrientedLines.Model.ScaledPath
+public import Frozen.Providers.InvariancePrinciple
 
 /-!
 # Theorem 1.1: superdiffusive invariance principles
@@ -32,6 +33,7 @@ open scoped NNReal Topology
 
 namespace OrientedLines
 
+-- FROZEN_ANCHOR_PREFIX_BEGIN
 /-- **Theorem 1.1.** Quenched and annealed invariance principles for the walk in a line
 environment with one, two or three oriented axes, and convergence of the annealed
 covariance matrix. -/
@@ -59,7 +61,11 @@ theorem invariance_principle (M : StandardBrownianModel) (m : LineModel) :
             annealedLaw m.dfix 0])
       atTop
       (𝓝 (cov[fun w => M.scaledPath m.limitCoeff w 1 i,
-              fun w => M.scaledPath m.limitCoeff w 1 j; M.P])) := by
-  sorry
+              fun w => M.scaledPath m.limitCoeff w 1 j; M.P])) :=
+-- FROZEN_ANCHOR_PROOF_BEGIN
+  by sorry
+-- FROZEN_ANCHOR_PROOF_END
+-- FROZEN_ANCHOR_SUFFIX_BEGIN
 
 end OrientedLines
+-- FROZEN_ANCHOR_SUFFIX_END
