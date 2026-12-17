@@ -1,6 +1,6 @@
 module
-
 public import OrientedLines.Analysis.QuadraticMin
+public import OrientedLines.Analysis.TorusFourier
 public import OrientedLines.Discrete.BlockOperator
 public import OrientedLines.Discrete.Box
 public import OrientedLines.Discrete.Coarse
@@ -45,6 +45,7 @@ public import OrientedLines.Path.SkorokhodBasic
 public import OrientedLines.Whitt.FunctionalCLT
 public import OrientedLines.Whitt.Scalar.Approximation
 public import OrientedLines.Whitt.Scalar.Endpoint
+
 
 /-!
 # Random walks in randomly oriented line environments on `ℤ³`
