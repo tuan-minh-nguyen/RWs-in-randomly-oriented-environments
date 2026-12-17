@@ -1,0 +1,234 @@
+module
+
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import OrientedLines.Discrete.Coarse
+
+/-!
+# The coarse-grained form as a function of the environment
+
+Sections 2.4 and 3 of the manuscript take expectations of the coarse-grained matrices of a
+random environment, so those matrices must be random variables. The plaquette coefficients
+enter the energy linearly, through an explicit finite sum, so the energy of a fixed pair of
+edge fields is measurable in the environment. The infimum over the admissible pairs is then
+measurable too, because the admissible pairs form a finite-dimensional affine space on which
+the energy is continuous, so the infimum is attained along a countable dense family.
+
+## Main results
+
+* `OrientedLines.Discrete.Box.measurable_energy`: the energy of a fixed pair.
+* `OrientedLines.Discrete.Box.energyValues_eq_range`: the energies of the admissible pairs
+  are the values of the energy on the variations.
+* `OrientedLines.Discrete.Box.measurable_coarseForm`: the coarse-grained quadratic form is
+  measurable in the plaquette coefficients.
+* `OrientedLines.Discrete.Box.coarseForm_le_constTrial`: the constant trial of the
+  manuscript, which bounds it above by an explicit expression in the coefficients.
+-/
+
+@[expose] public section
+
+open Finset MeasureTheory
+
+namespace OrientedLines.Discrete
+
+namespace Box
+
+variable {d : ℕ} (U : Box d) {Ω : Type*} [MeasurableSpace Ω]
+
+/-- the numerator of the stream operator is measurable in the coefficients -/
+theorem measurable_streamNum {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, Measurable fun ω => κ ω x i j) (Q : Site d → Fin d → ℝ)
+    (e : Site d × Fin d) :
+    Measurable fun ω => U.streamNum (κ ω) Q e := by
+  unfold streamNum
+  refine Finset.measurable_sum _ fun p _ => ?_
+  exact (measurable_const.mul (hκ p.1 p.2.1 p.2.2)).mul measurable_const
+
+/-- **the stream operator is measurable in the plaquette coefficients.** -/
+theorem measurable_streamOp {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, Measurable fun ω => κ ω x i j) (Q : Site d → Fin d → ℝ)
+    (x : Site d) (i : Fin d) :
+    Measurable fun ω => U.streamOp (κ ω) Q x i :=
+  (U.measurable_streamNum hκ Q (x, i)).div_const _
+
+/-- the weighted edge inner product of two measurable families of edge fields -/
+theorem measurable_edgeInner {F G : Ω → Site d → Fin d → ℝ}
+    (hF : ∀ x i, Measurable fun ω => F ω x i) (hG : ∀ x i, Measurable fun ω => G ω x i) :
+    Measurable fun ω => U.edgeInner (F ω) (G ω) := by
+  unfold edgeInner
+  refine Measurable.div_const (Finset.measurable_sum _ fun e _ => ?_) _
+  exact (measurable_const.mul (hF e.1 e.2)).mul (hG e.1 e.2)
+
+/-- **the energy of a fixed pair is measurable in the plaquette coefficients.** -/
+theorem measurable_energy (σ : Site d → Fin d → ℝ)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, Measurable fun ω => κ ω x i j) (z : EdgePair d) :
+    Measurable fun ω => U.energy σ (κ ω) z := by
+  have heq : (fun ω => U.energy σ (κ ω) z)
+      = fun ω => U.edgeInner z.1 (mulHom σ z.1)
+        + U.edgeInner (z.2 - U.streamOp (κ ω) z.1)
+            (mulHom (fun x i => (σ x i)⁻¹) (z.2 - U.streamOp (κ ω) z.1)) :=
+    funext fun ω => U.energy_eq σ (κ ω) z
+  rw [heq]
+  refine measurable_const.add ?_
+  refine U.measurable_edgeInner (fun x i => ?_) (fun x i => ?_)
+  · exact measurable_const.sub (U.measurable_streamOp hκ z.1 x i)
+  · exact measurable_const.mul (measurable_const.sub (U.measurable_streamOp hκ z.1 x i))
+
+/-! ### The admissible pairs as an affine family -/
+
+/-- the energy of the admissible pair of a variation -/
+noncomputable def affineEnergy (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
+    (P : Datum d) (w : U.variations) : ℝ :=
+  U.energy σ κ (datumHom P + U.varIncl w)
+
+theorem energyValues_eq_range (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
+    (P : Datum d) :
+    U.energyValues σ κ P.1 P.2 = Set.range (U.affineEnergy σ κ P) := by
+  ext r
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    obtain ⟨w, rfl⟩ := U.isAdmissible_iff.1 hz
+    exact ⟨w, rfl⟩
+  · rintro ⟨w, rfl⟩
+    exact ⟨datumHom P + U.varIncl w, U.isAdmissible_iff.2 ⟨w, rfl⟩, rfl⟩
+
+theorem coarseForm_eq_iInf (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
+    (P : Datum d) :
+    U.coarseForm σ κ P.1 P.2 = ⨅ w : U.variations, U.affineEnergy σ κ P w := by
+  rw [coarseForm, minEnergy, U.energyValues_eq_range σ κ P, sInf_range]
+
+/-! ### The energy as a polynomial in the coordinates of a variation -/
+
+theorem energy_add (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
+    (z y : EdgePair d) :
+    U.energy σ κ (z + y)
+      = U.energy σ κ z + 2 * U.energyBil σ κ z y + U.energy σ κ y := by
+  unfold energy
+  simp only [map_add, LinearMap.add_apply]
+  rw [U.energyBil_comm σ κ y z]
+  ring
+
+variable {n : ℕ}
+
+theorem affineEnergy_basis (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
+    (P : Datum d) (b : Module.Basis (Fin n) ℝ U.variations) (c : Fin n → ℝ) :
+    U.affineEnergy σ κ P (b.equivFun.symm c)
+      = U.energy σ κ (datumHom P)
+        + 2 * ∑ i, c i * U.energyBil σ κ (datumHom P) (U.varIncl (b i))
+        + ∑ i, ∑ j, c i * c j
+            * U.energyBil σ κ (U.varIncl (b i)) (U.varIncl (b j)) := by
+  have hsum : U.varIncl (b.equivFun.symm c) = ∑ i, c i • U.varIncl (b i) := by
+    rw [b.equivFun_symm_apply, map_sum]
+    exact Finset.sum_congr rfl fun i _ => map_smul _ _ _
+  have hlin : ∀ z₀ : EdgePair d,
+      U.energyBil σ κ z₀ (∑ i, c i • U.varIncl (b i))
+        = ∑ i, c i * U.energyBil σ κ z₀ (U.varIncl (b i)) := by
+    intro z₀
+    rw [map_sum]
+    exact Finset.sum_congr rfl fun i _ => by rw [map_smul, smul_eq_mul]
+  have hquad : U.energyBil σ κ (∑ i, c i • U.varIncl (b i)) (∑ i, c i • U.varIncl (b i))
+      = ∑ i, ∑ j, c i * c j
+          * U.energyBil σ κ (U.varIncl (b i)) (U.varIncl (b j)) := by
+    rw [map_sum]
+    simp only [map_smul, smul_eq_mul]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [U.energyBil_comm σ κ (∑ k, c k • U.varIncl (b k)) (U.varIncl (b i)),
+      hlin (U.varIncl (b i)), Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  rw [affineEnergy, hsum, U.energy_add, hlin (datumHom P)]
+  unfold energy
+  rw [hquad]
+
+theorem continuous_affineEnergy (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
+    (P : Datum d) (b : Module.Basis (Fin n) ℝ U.variations) :
+    Continuous fun c : Fin n → ℝ => U.affineEnergy σ κ P (b.equivFun.symm c) := by
+  simp only [U.affineEnergy_basis σ κ P b]
+  refine Continuous.add (Continuous.add continuous_const ?_) ?_
+  · exact continuous_const.mul
+      (continuous_finsetSum _ fun i _ => (continuous_apply i).mul continuous_const)
+  · refine continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ => ?_
+    exact ((continuous_apply i).mul (continuous_apply j)).mul continuous_const
+
+/-! ### The infimum along a countable dense family -/
+
+theorem sInf_range_eq_sInf_image {ι : Type*} [TopologicalSpace ι] [Nonempty ι]
+    {g : ι → ℝ}
+    (hg : Continuous g) (hbdd : BddBelow (Set.range g)) {D : Set ι} (hD : Dense D)
+    (hne : D.Nonempty) :
+    sInf (Set.range g) = sInf (g '' D) := by
+  refine le_antisymm (csInf_le_csInf hbdd (hne.image g) (Set.image_subset_range g D)) ?_
+  refine le_csInf (Set.range_nonempty g) ?_
+  rintro _ ⟨c, rfl⟩
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  have hopen : IsOpen (g ⁻¹' Set.Iio (g c + ε)) :=
+    hg.isOpen_preimage _ isOpen_Iio
+  have hmem : c ∈ g ⁻¹' Set.Iio (g c + ε) := by
+    simp only [Set.mem_preimage, Set.mem_Iio]
+    linarith
+  obtain ⟨c', hc'D, hc'⟩ := hD.exists_mem_open hopen ⟨c, hmem⟩
+  have hle : sInf (g '' D) ≤ g c' :=
+    csInf_le (hbdd.mono (Set.image_subset_range g D)) ⟨c', hc'D, rfl⟩
+  have : g c' < g c + ε := hc'
+  linarith
+
+/-- **the coarse-grained quadratic form is measurable in the plaquette coefficients.** -/
+theorem measurable_coarseForm {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 ≤ σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, Measurable fun ω => κ ω x i j) (P : Datum d) :
+    Measurable fun ω => U.coarseForm σ (κ ω) P.1 P.2 := by
+  classical
+  set n := Module.finrank ℝ U.variations with hn
+  set b := Module.finBasis ℝ U.variations with hb
+  obtain ⟨D, hDcount, hDdense⟩ :=
+    TopologicalSpace.exists_countable_dense (Fin n → ℝ)
+  have hDne : D.Nonempty := hDdense.nonempty
+  have hcount : Countable D := hDcount.to_subtype
+  have hkey : ∀ ω : Ω, U.coarseForm σ (κ ω) P.1 P.2
+      = ⨅ c : D, U.affineEnergy σ (κ ω) P (b.equivFun.symm (c : Fin n → ℝ)) := by
+    intro ω
+    have hbdd : BddBelow (Set.range
+        fun c : Fin n → ℝ => U.affineEnergy σ (κ ω) P (b.equivFun.symm c)) := by
+      obtain ⟨r, hr⟩ := U.bddBelow_energyValues hσ (κ ω) P.1 P.2
+      refine ⟨r, ?_⟩
+      rintro _ ⟨c, rfl⟩
+      exact hr ⟨datumHom P + U.varIncl (b.equivFun.symm c),
+        U.isAdmissible_iff.2 ⟨_, rfl⟩, rfl⟩
+    have hrange : U.coarseForm σ (κ ω) P.1 P.2
+        = sInf (Set.range fun c : Fin n → ℝ =>
+            U.affineEnergy σ (κ ω) P (b.equivFun.symm c)) := by
+      rw [U.coarseForm_eq_iInf σ (κ ω) P, ← Equiv.iInf_comp b.equivFun.symm.toEquiv]
+      exact (sInf_range).symm
+    rw [hrange, sInf_range_eq_sInf_image
+      (U.continuous_affineEnergy σ (κ ω) P b) hbdd hDdense hDne,
+      Set.image_eq_range, sInf_range]
+  simp only [hkey]
+  refine Measurable.iInf fun c => ?_
+  exact U.measurable_energy σ hκ (datumHom P + U.varIncl (b.equivFun.symm (c : Fin n → ℝ)))
+
+/-! ### The constant trial -/
+
+theorem isAdmissible_datumHom (P : Datum d) : U.IsAdmissible P.1 P.2 (datumHom P) := by
+  refine ⟨?_, ?_⟩
+  · rw [datumHom_apply, sub_self]
+    exact U.potZero.zero_mem
+  · rw [datumHom_apply, sub_self]
+    exact U.solZero.zero_mem
+
+/-- **the constant trial of the manuscript**: taking `F = p` and `γ = q` in `(energy)` bounds
+the coarse-grained form by `⟨p, σ p⟩_U + ⟨q - κ_U p, σ⁻¹ (q - κ_U p)⟩_U`. -/
+theorem coarseForm_le_constTrial {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 ≤ σ x i)
+    (κ : Site d → Fin d → Fin d → ℝ) (P : Datum d) :
+    U.coarseForm σ κ P.1 P.2
+      ≤ U.edgeInner (constField P.1) (mulHom σ (constField P.1))
+        + U.edgeInner (constField P.2 - U.streamOp κ (constField P.1))
+            (mulHom (fun x i => (σ x i)⁻¹)
+              (constField P.2 - U.streamOp κ (constField P.1))) := by
+  have h := U.minEnergy_le hσ κ (U.isAdmissible_datumHom P)
+  rw [coarseForm]
+  exact le_trans h (le_of_eq (U.energy_eq σ κ (datumHom P)))
+
+end Box
+
+end OrientedLines.Discrete
