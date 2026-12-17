@@ -25,6 +25,8 @@ on edge fields.
 * `OrientedLines.Discrete.Box.two_crossForm_le_energy_add`: the comparison of the energies.
 * `OrientedLines.Discrete.Box.two_dot_le_coarseForm_add`: the manuscript's
   `𝓔(Z_i) + 𝓔(W_i) ≥ 2` for the two coarse-grained quadratic forms.
+* `OrientedLines.Discrete.Box.pairDefect_eq`: the exact identity `(pairen)`, which measures
+  the gap in that comparison.
 -/
 
 @[expose] public section
@@ -173,6 +175,62 @@ theorem two_dot_le_coarseForm_add (hU : 0 < U.volume) (h : ∀ j, 0 < U.size j)
   rw [e1, e2]
   exact U.two_dot_le_energy_add h hσ κ (U.isAdmissible_minimiser hU hσ κ (p, 0))
     (U.isAdmissible_minimiser hU hσ κ (0, q))
+
+/-- the squared norm `‖T Z - S T Z'‖²` of the manuscript, the gap in the comparison -/
+noncomputable def pairDefect (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
+    (z z' : EdgePair d) : ℝ :=
+  U.edgeInner (z.1 - mulHom (fun x i => (σ x i)⁻¹) (U.residualHom κ z'))
+      (mulHom σ (z.1 - mulHom (fun x i => (σ x i)⁻¹) (U.residualHom κ z')))
+    + U.edgeInner (U.residualHom κ z - mulHom σ z'.1)
+        (mulHom (fun x i => (σ x i)⁻¹) (U.residualHom κ z - mulHom σ z'.1))
+
+theorem mulHom_mulHom_inv {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (F : Site d → Fin d → ℝ) :
+    mulHom σ (mulHom (fun x i => (σ x i)⁻¹) F) = F := by
+  funext x i
+  rw [mulHom_apply, mulHom_apply, ← mul_assoc, mul_inv_cancel₀ (hσ x i).ne', one_mul]
+
+theorem mulHom_inv_mulHom' {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (F : Site d → Fin d → ℝ) :
+    mulHom (fun x i => (σ x i)⁻¹) (mulHom σ F) = F := by
+  funext x i
+  rw [mulHom_apply, mulHom_apply, ← mul_assoc, inv_mul_cancel₀ (hσ x i).ne', one_mul]
+
+/-- **the exact identity `(pairen)`**: the gap in the comparison of the two energies is the
+squared norm of the difference. -/
+theorem pairDefect_eq {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (κ : Site d → Fin d → Fin d → ℝ) (z z' : EdgePair d) :
+    U.pairDefect σ κ z z'
+      = U.energy σ κ z + U.energy σ κ z' - 2 * U.crossForm κ z z' := by
+  set a := z.1 with ha
+  set a' := z'.1 with ha'
+  set b := U.residualHom κ z with hb
+  set b' := U.residualHom κ z' with hb'
+  set τ : Site d → Fin d → ℝ := fun x i => (σ x i)⁻¹ with hτ
+  have hmul : mulHom σ (mulHom τ b') = b' := mulHom_mulHom_inv hσ b'
+  have hmul' : mulHom τ (mulHom σ a') = a' := mulHom_inv_mulHom' hσ a'
+  have hcross : U.edgeInner (mulHom τ b') (mulHom σ a) = U.edgeInner a b' := by
+    rw [U.edgeInner_mulHom_comm σ (mulHom τ b') a, hmul, U.edgeInner_comm]
+  have hcross' : U.edgeInner (mulHom σ a') (mulHom τ b) = U.edgeInner b a' := by
+    rw [U.edgeInner_mulHom_comm τ (mulHom σ a') b, hmul', U.edgeInner_comm]
+  have h1 : U.edgeInner (a - mulHom τ b') (mulHom σ (a - mulHom τ b'))
+      = U.edgeInner a (mulHom σ a) - 2 * U.edgeInner a b'
+        + U.edgeInner (mulHom τ b') b' := by
+    rw [map_sub, hmul, U.edgeInner_sub_left, U.edgeInner_sub_right, U.edgeInner_sub_right,
+      hcross]
+    ring
+  have h2 : U.edgeInner (b - mulHom σ a') (mulHom τ (b - mulHom σ a'))
+      = U.edgeInner b (mulHom τ b) - 2 * U.edgeInner b a'
+        + U.edgeInner (mulHom σ a') a' := by
+    rw [map_sub, hmul', U.edgeInner_sub_left, U.edgeInner_sub_right, U.edgeInner_sub_right,
+      hcross']
+    ring
+  have h4 : U.edgeInner (mulHom σ a') a' = U.edgeInner a' (mulHom σ a') :=
+    U.edgeInner_comm _ _
+  rw [pairDefect, ← ha, ← hb, ← ha', ← hb', ← hτ, h1, h2, U.edgeInner_comm (mulHom τ b') b',
+    h4, energy_eq, energy_eq, crossForm]
+  simp only [ha, ha', hb, hb', hτ, residualHom_apply]
+  ring
 
 end Box
 
