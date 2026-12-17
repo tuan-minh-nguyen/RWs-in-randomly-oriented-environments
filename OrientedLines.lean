@@ -7,6 +7,7 @@ public import OrientedLines.Model.BrownianExistence
 public import OrientedLines.Model.Cases
 public import OrientedLines.Model.ClockGood
 public import OrientedLines.Model.DirichletForm
+public import OrientedLines.Model.DiscreteGradient
 public import OrientedLines.Model.DriftCovariance
 public import OrientedLines.Model.EnvironmentLawBasic
 public import OrientedLines.Model.EnvironmentChain

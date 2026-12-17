@@ -114,7 +114,10 @@ duality `⟨f, Gg⟩ = ⟨G*f, g⟩` of the display `(Ggen)` are proved in
 containing `τ_k g` uses the invariance of `ℙ`, and the remaining terms cancel by
 the doubly stochastic condition. The ergodicity of the environment process is
 also recorded in the form the manuscript uses,
-`𝒢f = 0 ⟹ f` constant (`ae_eq_const_of_envGenerator_eq_zero`).
+`𝒢f = 0 ⟹ f` constant (`ae_eq_const_of_envGenerator_eq_zero`). The difference
+operators `∇_i`, `∇_i^*` of Section 2.2 and their adjointness on `L²(ℙ)` are in
+`Model/DiscreteGradient.lean`, which restates `(envgen)` and the Dirichlet form
+in that notation.
 
 The walk has mean zero under the annealed law (`integral_annealed_walkState`,
 layer A): conditionally on the past, the mean displacement of a move from `x`
