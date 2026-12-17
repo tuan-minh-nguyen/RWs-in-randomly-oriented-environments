@@ -261,4 +261,56 @@ theorem fieldGrad_self_multiplierField
   rw [fieldGrad_multiplierField, transversePart_unitVec_self, charMul_zero, sub_self,
     multiplierField, torusCoeff_zero, map_zero]
 
+/-- the field of a multiplier, as a linear map -/
+noncomputable def multiplierFieldHom (i : OrientedAxis dfix) (T : ℝ) [Fact (0 < T)] :
+    Lp ℂ 2 (torusMeasure {l : Axis // l ≠ i.1} T) →ₗ[ℂ] Lp ℂ 2 (environmentLaw dfix) where
+  toFun := multiplierField i
+  map_add' := multiplierField_add
+  map_smul' c m := by simpa using multiplierField_smul c m
+
+@[simp] theorem multiplierFieldHom_apply (m : Lp ℂ 2 (torusMeasure {l : Axis // l ≠ i.1} T)) :
+    multiplierFieldHom i T m = multiplierField i m :=
+  rfl
+
+theorem multiplierField_sum {κ : Type*} (s : Finset κ)
+    (u : κ → Lp ℂ 2 (torusMeasure {l : Axis // l ≠ i.1} T)) :
+    multiplierField i (∑ k ∈ s, u k) = ∑ k ∈ s, multiplierField i (u k) := by
+  exact map_sum (multiplierFieldHom i T) u s
+
+/-- the adjoint discrete derivative: `∇*_j F(ω) = F(τ_{-e_j} ω) - F(ω)` -/
+noncomputable def fieldGradStar (j : Axis) (f : Lp ℂ 2 (environmentLaw dfix)) :
+    Lp ℂ 2 (environmentLaw dfix) :=
+  translateLpC (-unitVec j) f - f
+
+theorem transversePart_neg (i : Axis) (x : Lattice) :
+    transversePart i (-x) = -transversePart i x :=
+  funext fun _ => rfl
+
+theorem fieldGradStar_multiplierField {j : Axis} (h : j ≠ i.1)
+    (m : Lp ℂ 2 (torusMeasure {l : Axis // l ≠ i.1} T)) :
+    fieldGradStar j (multiplierField i m)
+      = multiplierField i (charMul (-(Pi.single (⟨j, h⟩ : {l : Axis // l ≠ i.1}) 1)) m - m) := by
+  classical
+  rw [fieldGradStar, translateLpC_multiplierField, multiplierField_sub, transversePart_neg,
+    transversePart_unitVec_of_ne h]
+
+/-- **a multiplier identity transfers to the fields**: this is the step of §2.4 that reads off
+the identities `(rep)` by multiplying the Fourier multipliers. The hypothesis is the identity
+`∑_{j≠i} (e^{-iθ_j} - 1) u_j = -m` between the multipliers themselves. -/
+theorem sum_fieldGradStar_multiplierField
+    (u : {l : Axis // l ≠ i.1} → Lp ℂ 2 (torusMeasure {l : Axis // l ≠ i.1} T))
+    (m : Lp ℂ 2 (torusMeasure {l : Axis // l ≠ i.1} T))
+    (hu : ∑ j : {l : Axis // l ≠ i.1}, (charMul (-(Pi.single j 1)) (u j) - u j) = -m) :
+    ∑ j : {l : Axis // l ≠ i.1}, fieldGradStar j.1 (multiplierField i (u j))
+      = -multiplierField i m := by
+  classical
+  have hterm : ∀ j : {l : Axis // l ≠ i.1},
+      fieldGradStar j.1 (multiplierField i (u j))
+        = multiplierField i (charMul (-(Pi.single j 1)) (u j) - u j) := by
+    intro j
+    rw [fieldGradStar_multiplierField j.2]
+  rw [Finset.sum_congr rfl fun j _ => hterm j, ← multiplierField_sum, hu,
+    show -m = (-1 : ℂ) • m by simp, multiplierField_smul]
+  simp
+
 end OrientedLines
