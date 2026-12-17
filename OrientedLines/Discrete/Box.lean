@@ -307,6 +307,54 @@ theorem plaquetteWeight_le {x : Site d} {i j : Fin d} (hij : i ≠ j) :
   rw [hsplit]
   nlinarith
 
+/-! ### Solenoidal fields -/
+
+theorem inner_comm (f g : Site d → ℝ) : U.inner f g = U.inner g f := by
+  unfold inner
+  congr 1
+  exact Finset.sum_congr rfl fun x _ => by ring
+
+theorem edgeInner_comm (F Q : Site d → Fin d → ℝ) : U.edgeInner F Q = U.edgeInner Q F := by
+  unfold edgeInner
+  congr 1
+  exact Finset.sum_congr rfl fun p _ => by ring
+
+theorem volume_pos_iff : 0 < U.volume ↔ ∀ i, 0 < U.size i := by
+  unfold volume
+  constructor
+  · intro h i
+    by_contra hi
+    rw [Nat.not_lt, Nat.le_zero] at hi
+    exact absurd h (by simp [Finset.prod_eq_zero (Finset.mem_univ i) hi])
+  · exact fun h => Finset.prod_pos fun i _ => h i
+
+/-- **the solenoidal fields are those the weighted adjoint annihilates on the cell**:
+`L²_{sol,0}(U) = {g : ∇^*g = 0 on U}`, the characterisation of Section 2.3. -/
+theorem forall_edgeInner_grad_eq_zero_iff (hU : 0 < U.volume) (G : Site d → Fin d → ℝ) :
+    (∀ f : Site d → ℝ, U.edgeInner G (grad f) = 0) ↔ ∀ x ∈ U.vertices, U.adjDiv G x = 0 := by
+  classical
+  have hvol : ((U.volume : ℝ)) ≠ 0 := Nat.cast_ne_zero.2 (Nat.ne_of_gt hU)
+  constructor
+  · intro h y hy
+    have hf := h (fun z => if z = y then 1 else 0)
+    rw [edgeInner_comm, U.edgeInner_grad] at hf
+    unfold inner at hf
+    rw [div_eq_zero_iff] at hf
+    rcases hf with hf | hf
+    · rw [Finset.sum_eq_single y] at hf
+      · simpa [U.vertexWeight_ne_zero y] using hf
+      · intro b _ hb
+        simp [hb]
+      · intro hy'
+        exact absurd hy hy'
+    · exact absurd hf hvol
+  · intro h f
+    rw [edgeInner_comm, U.edgeInner_grad]
+    unfold inner
+    rw [div_eq_zero_iff]
+    left
+    exact Finset.sum_eq_zero fun x hx => by rw [h x hx, mul_zero]
+
 end Box
 
 /-- the midpoint value `f_e = (f(x) + f(x + e_i))/2` of the manuscript -/
