@@ -52,6 +52,12 @@ lemma jumpRate_nonneg {dfix : ℕ} (ω : Environment dfix) (x : Lattice) (c : Ch
   rcases sgn_eq_one_or c.2 with hs | hs <;>
     rcases drift_eq ω x c.1 with hd | hd | hd <;> simp [hs, hd]
 
+lemma jumpRate_le_one {dfix : ℕ} (ω : Environment dfix) (x : Lattice) (c : Choice) :
+    jumpRate ω x c ≤ 1 := by
+  unfold jumpRate
+  rcases sgn_eq_one_or c.2 with hs | hs <;>
+    rcases drift_eq ω x c.1 with hd | hd | hd <;> simp [hs, hd] <;> norm_num
+
 /-- The total jump rate is three at every vertex. -/
 theorem jumpRate_sum {dfix : ℕ} (ω : Environment dfix) (x : Lattice) :
     ∑ c : Choice, jumpRate ω x c = 3 := by

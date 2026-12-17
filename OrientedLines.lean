@@ -8,6 +8,7 @@ public import OrientedLines.Model.ClockGood
 public import OrientedLines.Model.DirichletForm
 public import OrientedLines.Model.DriftCovariance
 public import OrientedLines.Model.EnvironmentLawBasic
+public import OrientedLines.Model.EnvironmentChain
 public import OrientedLines.Model.EnvironmentProcess
 public import OrientedLines.Model.Ergodicity
 public import OrientedLines.Model.JumpChainStep

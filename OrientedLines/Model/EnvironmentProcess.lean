@@ -91,6 +91,24 @@ theorem integral_drift_mul_translate (i : Axis) (b : Bool) {f : Environment dfix
   exact integral_congr_ae (Filter.Eventually.of_forall fun ω => by
     simp only [drift_translate_spatialJump])
 
+/-- The generator of a bounded measurable function is integrable. -/
+theorem integrable_envGenerator {f : Environment dfix → ℝ} (hf : Measurable f) {C : ℝ}
+    (hC : ∀ ω, |f ω| ≤ C) :
+    Integrable (envGenerator f) (environmentLaw dfix) := by
+  unfold envGenerator
+  refine integrable_finsetSum _ fun c _ => ?_
+  refine integrable_of_bounded ((measurable_jumpRate 0 c).mul
+    ((hf.comp (measurable_translate (spatialJump c))).sub hf)) (C := 1 * (2 * |C|))
+    (fun ω => ?_)
+  rw [abs_mul]
+  refine mul_le_mul ?_ ?_ (abs_nonneg _) zero_le_one
+  · rw [abs_of_nonneg (jumpRate_nonneg ω 0 c)]
+    exact jumpRate_le_one ω 0 c
+  · have h1 := abs_le.mp ((hC (translate (spatialJump c) ω)).trans (le_abs_self C))
+    have h2 := abs_le.mp ((hC ω).trans (le_abs_self C))
+    rw [abs_le]
+    constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
+
 /-- **The law of the environment is invariant for the environment process:** `𝔼[𝒢 f] = 0`
 for every bounded measurable `f`. This is `(dirform)` of Section 2.1 for the line
 environments, stated at line 485 of the manuscript. -/

@@ -92,6 +92,15 @@ Ergodicity of the environment process follows
 with `∫ f · 𝒢f = 0` has vanishing discrete gradients by the Dirichlet form
 identity, hence is almost everywhere constant.
 
+Stationarity of the environment seen from the walker is proved
+(`integral_envSeen`): `𝐄[g(τ_{X_k} ω)] = 𝐄_ℙ[g]` for every bounded measurable
+`g` and every number `k` of jumps. The one-step transfer operator `T` of the
+environment chain is `g + 𝒢g / 3` (`sum_choice_translate`), so `ℙ` is invariant
+for `T` (`integral_transfer`); the quenched expectation after `k` jumps is
+`T^k g` (`quenched_walk`), by induction through the Markov property of the jump
+chain at the first move (`skeletonLaw_map_zero`) and at every later move
+(`skeleton_step`).
+
 Layer A still needs: Dynkin's formula for the corrected coordinates `(mart)` and their brackets
 `(martbr)`; the forward and backward martingale decomposition `(fb)` and the
 estimates `(curmax)`, `(curtail)`, `(maxadd)`, `(finav)`, `(v8)`.
