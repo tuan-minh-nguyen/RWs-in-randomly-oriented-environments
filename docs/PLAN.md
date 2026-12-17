@@ -54,7 +54,10 @@ Already available for layers A and B (compiled, no `sorry`):
   of the environment seen from the walker and the identity `(envgen)`
   (`envGenerator_eq`, line 482); `ℙ` is invariant for the environment process,
   that is `𝔼[𝒢 f] = 0` for bounded measurable `f` (`(dirform)`, line 485); the
-  covariance of the drifts (`integral_drift_mul_drift`, line 487).
+  Dirichlet form of the environment process, `∫ f · 𝒢f = -½ ∑ᵢ ∫ (τ_{eᵢ}f - f)²`
+  (`integral_mul_envGenerator`), and with it the dissipativity of the generator
+  (`integral_mul_envGenerator_nonpos`); the covariance of the drifts
+  (`integral_drift_mul_drift`, line 487).
 
 The third part of the conclusion of Theorem 1.1, square integrability of the
 rescaled position at time one under the annealed law, is proved

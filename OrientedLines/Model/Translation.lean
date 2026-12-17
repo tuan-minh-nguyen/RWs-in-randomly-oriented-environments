@@ -51,6 +51,32 @@ lemma transverse_add_transverse (i : Axis) (x y : Lattice) :
   · subst hj; simp [transverse]
   · simp [transverse, Function.update_of_ne hj]
 
+/-- The translation by `0` is the identity. -/
+@[simp] theorem translate_zero (ω : Environment dfix) : translate 0 ω = ω := by
+  funext i u
+  show ω i (transverse i.1 (0 + u.1)) = ω i u
+  congr 1
+  apply Subtype.ext
+  funext j
+  by_cases hj : j = i.1
+  · subst hj; simpa [transverse] using u.2.symm
+  · simp [transverse, Function.update_of_ne hj]
+
+/-- Translations compose: `τ_x ∘ τ_y = τ_{x+y}`. -/
+theorem translate_translate (x y : Lattice) (ω : Environment dfix) :
+    translate x (translate y ω) = translate (x + y) ω := by
+  funext i u
+  show ω i (transverse i.1 (y + (transverse i.1 (x + u.1)).1)) = ω i (transverse i.1 (x + y + u.1))
+  rw [transverse_add_transverse]
+  congr 2
+  ring
+
+/-- `τ_{-x}` undoes `τ_x`. -/
+theorem translate_neg_translate (x : Lattice) (ω : Environment dfix) :
+    translate (-x) (translate x ω) = ω := by
+  rw [translate_translate]
+  simp
+
 /-- The defining property of the translation: `(τ_x ω)(y, i) = ω(x + y, i)`. -/
 @[simp] theorem drift_translate (x : Lattice) (ω : Environment dfix) (y : Lattice) (i : Axis) :
     drift (translate x ω) y i = drift ω (x + y) i := by
