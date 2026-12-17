@@ -1,0 +1,164 @@
+# Theorem 1.1 in Lean: statement submitted for approval
+
+Source: `paper/main.tex` at commit `3f0ec70`, Section 1.1 (lines 53–92) and
+Theorem 1.1 (lines 95–133). Lean 4.33.1, Mathlib
+`0df444a360eaa60ab8c11dca51a86af692955474`. Checked on 17 December 2026: all
+definitions below compile without `sorry` and use only the axioms `propext`,
+`Classical.choice` and `Quot.sound`; the theorem statement elaborates with the
+proof body `by sorry`.
+
+The statement is not frozen. It becomes the frozen anchor of the formalisation
+only after the author's approval of the exact text below and of the
+definitions it uses.
+
+## The statement
+
+```lean
+theorem invariance_principle (M : StandardBrownianModel) (m : LineModel) :
+    (∀ᵐ ω ∂environmentLaw m.dfix,
+      TendstoInDistribution
+        (fun (T : ℝ≥0) (z : WalkSpace) =>
+          scaledPath (spatialScale m.dfix m.logExponent T) T z)
+        atTop (M.scaledPath m.limitCoeff) (fun _ => quenchedLaw ω 0) M.P) ∧
+    TendstoInDistribution
+      (fun (T : ℝ≥0) (q : Environment m.dfix × WalkSpace) =>
+        scaledPath (spatialScale m.dfix m.logExponent T) T q.2)
+      atTop (M.scaledPath m.limitCoeff) (fun _ => annealedLaw m.dfix 0) M.P ∧
+    (∀ (T : ℝ≥0) (i : Axis),
+      MemLp
+        (fun q : Environment m.dfix × WalkSpace =>
+          scaledPath (spatialScale m.dfix m.logExponent T) T q.2 1 i)
+        2 (annealedLaw m.dfix 0)) ∧
+    ∀ i j : Axis, Tendsto
+      (fun T : ℝ≥0 =>
+        cov[fun q : Environment m.dfix × WalkSpace =>
+              scaledPath (spatialScale m.dfix m.logExponent T) T q.2 1 i,
+            fun q : Environment m.dfix × WalkSpace =>
+              scaledPath (spatialScale m.dfix m.logExponent T) T q.2 1 j;
+            annealedLaw m.dfix 0])
+      atTop
+      (𝓝 (cov[fun w => M.scaledPath m.limitCoeff w 1 i,
+              fun w => M.scaledPath m.limitCoeff w 1 j; M.P]))
+```
+
+The complete file, with its imports, is `InvariancePrinciple.lean` in the
+approval packet. The four parts of the conclusion are: the quenched limit for
+`ℙ`-almost every environment; the annealed limit; square integrability of the
+rescaled position at time one under the annealed law; convergence of its
+covariance matrix to that of the limit.
+
+## Correspondence with the manuscript
+
+| Manuscript | Lean | File |
+| --- | --- | --- |
+| `ℤ³`, axes `e₁, e₂, e₃` (55) | `Lattice := Fin 3 → ℤ`, `Axis := Fin 3`, `unitVec` | `Model/Environment.lean` |
+| `d_fix ∈ {1,2,3}` (55); "for each `d_fix`" (96) | `m : LineModel` with `m.dfix = 1, 2, 3`; the axis `i` is oriented when `(i : ℕ) < dfix` (axes numbered from 0) | `Model/LineModel.lean` |
+| `U_i = {x : x_i = 0}` (55) | `TransversePlane i := {x : Lattice // x i = 0}` | `Model/Environment.lean` |
+| `Ω = ∏_{i ≤ d_fix} {-1,1}^{U_i}` (57) | `Environment dfix := (i : OrientedAxis dfix) → TransversePlane i.1 → Bool`; `true` is `+1`, `false` is `-1` (`sgn`) | `Model/Environment.lean` |
+| `ℙ = ⊗_i ⊗_x ½(δ₋₁ + δ₁)` (57) | `environmentLaw dfix := Measure.infinitePi fun i => Measure.infinitePi fun _ => fairOrientation` | `Model/Environment.lean` |
+| `ω(x,i) = ω(x - x_i e_i, i)` for `i ≤ d_fix`, `0` otherwise (63) | `drift ω x i` | `Model/Environment.lean` |
+| generator `(rates)` (74–77): rates `(1 ± ω(x,i))/2` | `jumpRate ω x (i, b) = (1 + sgn b * drift ω x i) / 2`; `jumpRate_sum : ∑ c, jumpRate ω x c = 3` | `Model/JumpChain.lean` |
+| `P_ω`: law of the Markov chain with generator `(rates)` started at the origin (73); total rate three, uniform axis, prescribed or fair direction (78) | `quenchedLaw ω 0 := gapLaw.prod (skeletonLaw ω 0)`: independent exponential holding times of rate three and the jump chain with transition probabilities `jumpRate / 3` (Ionescu-Tulcea); `X(t) = continuousPath 0 z t` | `Model/JumpChain.lean`, `Model/Walk.lean` |
+| `𝐏(dω, dX) = ℙ(dω) P_ω(dX)` `(annlaw)` (87–92) | `annealedLaw dfix 0 := environmentLaw dfix ⊗ₘ quenchedKernel dfix 0`, with `quenchedKernel dfix 0 ω = quenchedLaw ω 0` | `Model/Walk.lean` |
+| `D([0,∞), ℝ³)` with the `J₁` topology (96) | `SkorokhodSpace (EuclideanSpace ℝ (Fin 3))`; open sets are the sequentially open sets for `IsJ1Limit` (Billingsley, Theorem 16.1) | `Path/Skorokhod.lean` |
+| `(X_i(Tt)/a_i(T))_{t ≥ 0}` `(limits)` (97–131) | `scaledPath (spatialScale m.dfix m.logExponent T) T z` | `Model/ScaledPath.lean` |
+| normalisations `√(T log T)`, `√(T (log T)^{2/3})`, `√(T (log T)^{1/2})`, `√T` | `spatialScale dfix γ T i`, `logExponent = 1, 2/3, 1/2`; evaluated in `spatialScale_one`, `_two`, `_three` | `Model/ScaledPath.lean`, `Model/Cases.lean` |
+| standard Brownian motion `B` in `ℝ³` (96) | `M : StandardBrownianModel`: a jointly Gaussian family `B i t`, mean zero, covariance `δ_{ij} min(s,t)`, every path continuous | `Model/Brownian.lean` |
+| limits `π^{-1/2} B₁`, `(3/(2π))^{1/3} B_i`, `(2/π)^{1/4} B` | `M.scaledPath m.limitCoeff`, `limitDeviation`; evaluated in `limitCoeff_one`, `_two`, `_three` | `Model/LineModel.lean`, `Model/Cases.lean` |
+| "for `ℙ`-almost every `ω` … under `P_ω` as `T → ∞`" (96) | `∀ᵐ ω ∂environmentLaw m.dfix, TendstoInDistribution … atTop … (fun _ => quenchedLaw ω 0) M.P` | — |
+| "The same convergences hold under the annealed law" (132) | second part of the conclusion | — |
+| "the annealed covariance matrix of the rescaled position at time one converges to the covariance matrix of the corresponding Brownian limit" (132) | third and fourth parts of the conclusion | — |
+
+## Points for the author's ruling
+
+1. **Definition of `P_ω`.** The manuscript defines `P_ω` as the law of the
+   Markov chain with generator `(rates)`. In Lean it is constructed: the jump
+   chain with transition probabilities `(1 ± ω(x,i))/6` and independent
+   exponential holding times of rate three. This is the construction used for
+   the square-ice theorem. That the constructed process has generator
+   `(rates)` is a theorem to be proved in the first layer of the proof.
+2. **The clock on a null set.** The partial sums of the holding times form a
+   clock when the holding times are positive and their sum diverges. This
+   holds almost surely (`ae_goodGaps`, proved). On the complementary null set
+   the path is defined with jumps at the times `1, 2, 3, …`
+   (`realizedJumpClock`), as in the square-ice formalisation.
+3. **The `J₁` topology.** It is defined by its convergent sequences, as in the
+   square-ice formalisation, for paths in an arbitrary metric space.
+4. **The Brownian motion.** The theorem holds for every `StandardBrownianModel`
+   (sample space in `Type`, every path continuous). The square-ice statement
+   asserts the existence of one such model. Existence is proved separately here
+   (`nonempty_standardBrownianModel`).
+5. **One theorem for the three cases**, indexed by `LineModel`. A split into
+   three theorems is possible; it changes nothing in the mathematics.
+6. **Square integrability.** The third part of the conclusion is not written
+   in Theorem 1.1. It makes explicit that the covariance matrix exists. Without
+   it the convergence of an off-diagonal entry to zero would also hold for a
+   non-integrable coordinate, since the covariance of non-integrable functions
+   is zero in Mathlib. An alternative without the normalisation is: for every
+   `t ≥ 0` and every axis `i`, the coordinate `X_i(t)` is square integrable
+   under the annealed law. It implies the present form.
+7. **Encodings.** Orientations are Booleans; `T` ranges over `ℝ≥0`; `ℝ³` is
+   `EuclideanSpace ℝ (Fin 3)`.
+
+## Independent audit
+
+An auditor who did not write the statement compared it with `paper/main.tex`
+on 17 December 2026 (report: `AUDIT_independent.md` in the approval packet).
+Verdict: `STATEMENT_VERDICT: PASS`, no blocking defect. Binders: 6 from the
+source, 4 typing data, none in excess. The auditor checked in Lean that the
+statement for one, two and three oriented axes is equal to the three displays
+`(limits)`, that the orientations are fair and independent, the transition law
+of the jump chain at every step, the independence and the rate of the holding
+times, and the independence of the Brownian coordinates. These lemmas are now
+part of the library (`Model/JumpChainStep.lean`, `Model/WalkLaw.lean`,
+`Model/EnvironmentLawBasic.lean`, `Model/BrownianBasic.lean`,
+`Path/SkorokhodBasic.lean`).
+
+The audit leaves three obligations for the proof, none of which changes the
+statement:
+
+1. The identification of the topology of `SkorokhodSpace` with the `J₁`
+   topology rests on Billingsley, Theorem 16.1, and on metrisability. Neither
+   is proved in Lean. The proof of the theorem needs in any case that the Borel
+   sigma-algebra is generated by the evaluations. The auditor read the two
+   displays of Theorem 16.1 in a scanned copy only; they should be compared
+   with the printed book.
+2. That the constructed walk is the Markov chain with generator `(rates)` is
+   checked for the jump chain and the holding times, not yet in the form of
+   Dynkin's formula.
+3. The covariance in the statement is centred. The manuscript computes second
+   moments (lines 2066–2078 and 2133–2138). The proof therefore needs
+   `𝐄 X(T) = 0`.
+
+`OrientedLines/Path/Skorokhod.lean` received two lemmas during the audit; its
+definitions did not change. The file hashes are pinned again at approval.
+
+## Remarks on the manuscript
+
+Found while transcribing; to be confirmed by the author.
+
+- Line 132 states convergence of the annealed covariance matrix. Section 6.2,
+  Step 4, and Section 6.3, Step 4, prove convergence of second moments. The two
+  agree because the annealed mean of `X(T)` is zero, which is not stated there.
+- Line 132: the Brownian covariance matrix is that of the limit at time one.
+- The normalisations `√(T (log T)^γ)` are defined for `T > 1` only.
+- Line 59: comma after the family `(ω(x,i))`. Line 42 writes the
+  normalisations with `t`, the theorem with `T`.
+
+## Proved with the statement layer
+
+| Theorem | File | Content |
+| --- | --- | --- |
+| `nonempty_standardBrownianModel` | `Model/BrownianExistence.lean` | A standard Brownian motion in `ℝ³` exists. |
+| `ae_goodGaps`, `ae_goodGaps_quenchedLaw` | `Model/ClockGood.lean` | The holding times form a clock almost surely. |
+| `jumpRate_sum`, `skeletonLaw_first_move` | `Model/JumpChain.lean` | Total rate three; the first move from `x` is `c` with probability `jumpRate ω x c / 3`. |
+| `spatialScale_one`, `_two`, `_three`, `limitCoeff_one`, `_two`, `_three` | `Model/Cases.lean` | The normalisations and limits of the three displays `(limits)`. |
+| `isCadlagPath_continuousPath`, `continuousPath_zero` | `Model/Walk.lean` | Every path is càdlàg and starts at the origin. |
+| `skeleton_step`, `nextChoice_along` | `Model/JumpChainStep.lean` | Given the first `k + 1` moves, the next move is `c` with probability `jumpRate ω x c / 3` at the current position `x`. |
+| `iIndep_gaps`, `gap_cdf`, `quenched_indep` | `Model/WalkLaw.lean` | The holding times are independent with distribution function `1 - exp(-3x)` and independent of the jump chain. |
+| `measurePreserving_translate`, `drift_translate` | `Model/Translation.lean` | `(τ_x ω)(y,i) = ω(x+y,i)` and `ℙ` is invariant under `τ_x` (Section 2.4, line 473). |
+
+Checked on 17 December 2026 after a rebuild of the project from a clean state
+(45 files, 10,294 lines, 1 minute 47 seconds on two cores): no error, no
+warning, no `sorry`; 937 declarations, 736 of them theorems, none of which uses
+an axiom other than `propext`, `Classical.choice` and `Quot.sound`.

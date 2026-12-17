@@ -1,0 +1,27 @@
+module
+
+public import OrientedLines.Martingale.BoundedFreedmanRunningMaximum
+public import OrientedLines.Model.BrownianBasic
+public import OrientedLines.Model.BrownianExistence
+public import OrientedLines.Model.Cases
+public import OrientedLines.Model.ClockGood
+public import OrientedLines.Model.EnvironmentLawBasic
+public import OrientedLines.Model.JumpChainStep
+public import OrientedLines.Model.Translation
+public import OrientedLines.Model.WalkLaw
+public import OrientedLines.Path.SkorokhodBasic
+public import OrientedLines.Whitt.FunctionalCLT
+public import OrientedLines.Whitt.Scalar.Approximation
+public import OrientedLines.Whitt.Scalar.Endpoint
+
+/-!
+# Random walks in randomly oriented line environments on `ℤ³`
+
+* `OrientedLines/Model`, `OrientedLines/Path`: the definitions with which Theorem 1.1 of
+  the manuscript is stated (the line environment and its law, the continuous-time walk
+  with its quenched and annealed laws, the rescaled walk in the Skorokhod space, standard
+  Brownian motion in `ℝ³`) and their first properties.
+* `OrientedLines/Brownian`, `OrientedLines/Whitt`, `OrientedLines/Martingale`: existence of
+  Brownian motion, the martingale central limit theorems and Freedman's inequality, ported
+  from the square-ice formalisation.
+-/
