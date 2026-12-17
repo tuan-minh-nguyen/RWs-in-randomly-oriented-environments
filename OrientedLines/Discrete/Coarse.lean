@@ -9,11 +9,12 @@ public import OrientedLines.Discrete.Energy
 
 The manuscript defines the coarse-grained matrix `A(U)` of a cell by its quadratic form,
 
-`½ P · A(U) P = inf { energy of (F, γ) : F = p + ∇u, γ = q + j }`,
+`½ P · A(U) P = inf ½ [ ⟨F, σF⟩_U + ⟨γ - κF, σ⁻¹(γ - κF)⟩_U ]`,
 
-the display `(energy)`. Here that infimum is `minEnergy` and the quadratic form
-`P ↦ P · A(U) P` is `coarseForm`, twice the infimum. Since the infimum is attained at
-exactly one pair, `coarseForm` is twice the energy of the minimiser.
+the display `(energy)`, over `F = p + ∇u` and `γ = q + j`. Both sides carry the same factor
+one half, so `P · A(U) P` is the infimum of the energy itself: that infimum is `minEnergy`
+here and the quadratic form `P ↦ P · A(U) P` is `coarseForm`. Since the infimum is attained
+at exactly one pair, `coarseForm` is the energy of the minimiser.
 
 ## Main results
 
@@ -40,9 +41,10 @@ def energyValues (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin 
 noncomputable def minEnergy (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
     (p q : Fin d → ℝ) : ℝ := sInf (U.energyValues σ κ p q)
 
-/-- **the quadratic form `P ↦ P · A(U) P` of the coarse-grained matrix** -/
+/-- **the quadratic form `P ↦ P · A(U) P` of the coarse-grained matrix**, the infimum of
+the display `(energy)` -/
 noncomputable def coarseForm (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
-    (p q : Fin d → ℝ) : ℝ := 2 * U.minEnergy σ κ p q
+    (p q : Fin d → ℝ) : ℝ := U.minEnergy σ κ p q
 
 theorem mem_energyValues {σ : Site d → Fin d → ℝ} {κ : Site d → Fin d → Fin d → ℝ}
     {p q : Fin d → ℝ} {z : EdgePair d} (h : U.IsAdmissible p q z) :
@@ -81,7 +83,7 @@ theorem coarseForm_eq_of_isMin {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0
     {κ : Site d → Fin d → Fin d → ℝ} {p q : Fin d → ℝ} {z : EdgePair d}
     (hadm : U.IsAdmissible p q z)
     (hmin : ∀ z' : EdgePair d, U.IsAdmissible p q z' → U.energy σ κ z ≤ U.energy σ κ z') :
-    U.coarseForm σ κ p q = 2 * U.energy σ κ z := by
+    U.coarseForm σ κ p q = U.energy σ κ z := by
   rw [coarseForm, U.minEnergy_eq_of_isMin hσ hadm hmin]
 
 theorem minEnergy_nonneg {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 ≤ σ x i)
@@ -91,10 +93,8 @@ theorem minEnergy_nonneg {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 ≤ �
   exact U.energy_nonneg hσ κ z
 
 theorem coarseForm_nonneg {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 ≤ σ x i)
-    (κ : Site d → Fin d → Fin d → ℝ) (p q : Fin d → ℝ) : 0 ≤ U.coarseForm σ κ p q := by
-  have := U.minEnergy_nonneg hσ κ p q
-  unfold coarseForm
-  linarith
+    (κ : Site d → Fin d → Fin d → ℝ) (p q : Fin d → ℝ) : 0 ≤ U.coarseForm σ κ p q :=
+  U.minEnergy_nonneg hσ κ p q
 
 end Box
 
