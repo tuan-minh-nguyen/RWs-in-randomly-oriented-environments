@@ -39,6 +39,9 @@ namespace OrientedLines.Discrete
 /-- a pair `(F, γ)` of edge fields -/
 abbrev EdgePair (d : ℕ) := (Site d → Fin d → ℝ) × (Site d → Fin d → ℝ)
 
+/-- the datum `P = (p, q)` of the variational problem -/
+abbrev Datum (d : ℕ) := (Fin d → ℝ) × (Fin d → ℝ)
+
 /-- the constant edge field of a vector of `ℝ^d` -/
 def constField {d : ℕ} (p : Fin d → ℝ) : Site d → Fin d → ℝ := fun _ i => p i
 
@@ -413,9 +416,6 @@ theorem energy_eq_add_of_isMin {σ : Site d → Fin d → ℝ}
   ring
 
 /-! ### The minimiser as a linear function of the datum -/
-
-/-- the datum `P = (p, q)` of the variational problem -/
-abbrev Datum (d : ℕ) := (Fin d → ℝ) × (Fin d → ℝ)
 
 /-- the constant pair of a datum -/
 def datumHom : Datum d →ₗ[ℝ] EdgePair d where
