@@ -201,6 +201,31 @@ theorem mem_solZero_iff_adjDiv (hU : 0 < U.volume) {G : Site d → Fin d → ℝ
   rw [mem_solZero, and_congr_right_iff]
   exact fun _ => U.forall_edgeInner_grad_eq_zero_iff hU G
 
+/-- testing against the potentials that vanish on the boundary gives the divergence on the
+interior only -/
+theorem adjDiv_eq_zero_of_forall_zeroBoundary (hU : 0 < U.volume) {G : Site d → Fin d → ℝ}
+    (h : ∀ f ∈ U.zeroBoundary, U.edgeInner G (grad f) = 0) {x : Site d}
+    (hx : x ∈ U.interior) : U.adjDiv G x = 0 := by
+  classical
+  have hvol : ((U.volume : ℝ)) ≠ 0 := Nat.cast_ne_zero.2 (Nat.ne_of_gt hU)
+  have hmem : (fun z : Site d => if z = x then (1 : ℝ) else 0) ∈ U.zeroBoundary := by
+    intro y hy
+    refine if_neg fun hyx => hy ?_
+    rw [hyx]
+    exact hx
+  have hf := h _ hmem
+  rw [U.edgeInner_comm, U.edgeInner_grad] at hf
+  unfold Box.inner at hf
+  rw [div_eq_zero_iff] at hf
+  have hsum := hf.resolve_right hvol
+  rw [Finset.sum_eq_single x] at hsum
+  · have h2 : U.vertexWeight x * U.adjDiv G x = 0 := by simpa using hsum
+    exact (mul_eq_zero.1 h2).resolve_left (U.vertexWeight_ne_zero x)
+  · intro y _ hyx
+    simp [hyx]
+  · intro hxv
+    exact absurd (U.interior_subset_vertices hx) hxv
+
 /-! ### Both subspaces have mean zero -/
 
 theorem edgeMean_eq_zero_of_mem_potZero {F : Site d → Fin d → ℝ} (hF : F ∈ U.potZero)
