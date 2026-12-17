@@ -32,6 +32,8 @@ of a multiplier index the lines of the axis `i` directly.
 * `OrientedLines.sum_fieldGradStar_cutLp`: the first identity of `(rep)` for the cut-off
   multipliers of `(fourier)`, in the manuscript's own form `-(φ_i - v_i)`.
 * `OrientedLines.inner_lineDrift_translate`: the covariance `𝐄[φ_i (φ_j ∘ τ_x)]` of §2.4.
+* `OrientedLines.sum_fieldGradStar_streamEntry`: the divergence of a column of the stream
+  coefficients `κ_{R,ij} = 2(U_{j,i} - U_{i,j})`, the plaquette calculation of §2.4.
 -/
 
 @[expose] public section
@@ -383,5 +385,51 @@ theorem inner_lineDrift_translate (i j : OrientedAxis dfix) (x : Lattice) :
           = ⟨j, transverse j.1 x⟩ then (1 : ℂ) else 0 := by
   classical
   rw [lineDrift, lineDrift, translateLpC_lineLpC, planeShift_transverseZero, inner_lineLpC]
+
+/-- **the field of a multiplier of the axis `i` does not change along `i`**, for the adjoint
+derivative. -/
+theorem fieldGradStar_self_multiplierField
+    (m : Lp ℂ 2 (torusMeasure {l : Axis // l ≠ i.1} T)) :
+    fieldGradStar i.1 (multiplierField i m) = 0 := by
+  rw [fieldGradStar, translateLpC_multiplierField, transversePart_neg,
+    transversePart_unitVec_self, neg_zero, charMul_zero, sub_self]
+
+theorem fieldGradStar_sub (j : Axis) (f g : Lp ℂ 2 (environmentLaw dfix)) :
+    fieldGradStar j (f - g) = fieldGradStar j f - fieldGradStar j g := by
+  rw [fieldGradStar, fieldGradStar, fieldGradStar, map_sub]
+  abel
+
+theorem fieldGradStar_smul (j : Axis) (c : ℂ) (f : Lp ℂ 2 (environmentLaw dfix)) :
+    fieldGradStar j (c • f) = c • fieldGradStar j f := by
+  rw [fieldGradStar, fieldGradStar, map_smul, smul_sub]
+
+/-- the entries of the stream coefficient `κ_{R,ij} = 2(U_{j,i} - U_{i,j})`, with the
+transposed entries supplied as a family: they are fields of the axis `j`, so they are killed
+by `∇*_j`. -/
+noncomputable def streamEntry (i : OrientedAxis dfix)
+    {σ : {l : Axis // l ≠ i.1} → ℝ} (K : Cutoff σ T)
+    (U' : {l : Axis // l ≠ i.1} → Lp ℂ 2 (environmentLaw dfix))
+    (j : {l : Axis // l ≠ i.1}) : Lp ℂ 2 (environmentLaw dfix) :=
+  (2 : ℂ) • (U' j - multiplierField i (cutLp K j))
+
+/-- **the plaquette calculation of §2.4**: the divergence of the `i`-th column of the stream
+coefficients is `2(φ_i - v_i)`, the manuscript's `∇*κ_R e_i = -2(φ_i - v_i)` in the sign
+convention `∇*_j g = g ∘ τ_{-e_j} - g`. The transposed entries contribute nothing because each
+is a field of its own axis. -/
+theorem sum_fieldGradStar_streamEntry (σ : {l : Axis // l ≠ i.1} → ℝ) (K : Cutoff σ T)
+    (U' : {l : Axis // l ≠ i.1} → Lp ℂ 2 (environmentLaw dfix))
+    (hU' : ∀ j, fieldGradStar j.1 (U' j) = 0) :
+    ∑ j : {l : Axis // l ≠ i.1}, fieldGradStar j.1 (streamEntry i K U' j)
+      = (2 : ℂ) • (lineDrift i - lowFreqDrift i K) := by
+  have hterm : ∀ j : {l : Axis // l ≠ i.1},
+      fieldGradStar j.1 (streamEntry i K U' j)
+        = (2 : ℂ) • (-fieldGradStar j.1 (multiplierField i (cutLp K j))) := by
+    intro j
+    rw [streamEntry, fieldGradStar_smul, fieldGradStar_sub, hU' j, zero_sub]
+  rw [Finset.sum_congr rfl fun j _ => hterm j, ← Finset.smul_sum,
+    show (∑ j : {l : Axis // l ≠ i.1}, -fieldGradStar j.1 (multiplierField i (cutLp K j)))
+      = -∑ j : {l : Axis // l ≠ i.1},
+          fieldGradStar j.1 (multiplierField i (cutLp K j)) from by simp,
+    sum_fieldGradStar_cutLp_sub, neg_neg]
 
 end OrientedLines
