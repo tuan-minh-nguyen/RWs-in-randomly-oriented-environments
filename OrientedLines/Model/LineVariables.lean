@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
 public import OrientedLines.Model.DriftCovariance
 
@@ -106,5 +107,25 @@ theorem orthonormal_lineLp : Orthonormal ℝ (lineLp (dfix := dfix)) := by
   rw [orthonormal_iff_ite]
   intro k l
   rw [inner_lineLp]
+
+/-! ### The random field of a coefficient sequence -/
+
+/-- **the random field of a square-summable family of coefficients**: the manuscript's
+`∑_z c(z) ω(z, i)`, which converges in `L²(ℙ)`. It is an isometry, so the covariance of two
+such fields is the inner product of their coefficient sequences. -/
+noncomputable def lineField (dfix : ℕ) :
+    lp (fun _ : LineIndex dfix => ℝ) 2 →ₗᵢ[ℝ] Lp ℝ 2 (environmentLaw dfix) :=
+  (orthonormal_lineLp (dfix := dfix)).orthogonalFamily.linearIsometry
+
+/-- **the covariance of two such fields is the inner product of their coefficients.** -/
+theorem inner_lineField (c c' : lp (fun _ : LineIndex dfix => ℝ) 2) :
+    inner ℝ (lineField dfix c) (lineField dfix c') = inner ℝ c c' :=
+  (lineField dfix).inner_map_map c c'
+
+/-- the field of a single coefficient is the line variable -/
+theorem lineField_single [DecidableEq (LineIndex dfix)] (k : LineIndex dfix) :
+    lineField dfix (lp.single 2 k 1) = lineLp k := by
+  rw [lineField, OrthogonalFamily.linearIsometry_apply_single]
+  simp [LinearIsometry.toSpanSingleton_apply]
 
 end OrientedLines
