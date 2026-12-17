@@ -167,10 +167,11 @@ Found while transcribing; to be confirmed by the author.
 
 | `envGenerator_eq`, `integral_envGenerator_eq_zero` | `Model/EnvironmentProcess.lean` | The generator of the environment seen from the walker, the identity `(envgen)` of line 482, and the invariance of `ℙ` for the environment process (line 485). |
 | `integral_drift_mul_drift` | `Model/DriftCovariance.lean` | The covariance of the drifts (line 487). |
+| `measure_eq_zero_or_one_of_translationInvariant` | `Model/Ergodicity.lean` | Ergodicity of the translation action: every event invariant under all lattice translations has probability zero or one (lines 473–480). |
 | `measurable_continuousPath`, `measurable_scaledPath_eval`, `abs_continuousPath_le` | `Model/PathMeasurability.lean` | The position of the walk at a fixed time is measurable, and each of its coordinates is bounded by the number of jumps by that time. |
 | `memLp_two_scaledPath_statement` | `Model/PathMoments.lean` | **The third part of the conclusion of Theorem 1.1**: for each of the three models and every time scale, every coordinate of the rescaled position at time one is square integrable under the annealed law. |
 
 Checked on 17 December 2026 after a rebuild of the project from a clean state:
-no error, no warning, no `sorry`; of the 991 declarations under the
-`OrientedLines` namespace, 788 of them theorems, none uses an axiom other than
+no error, no warning, no `sorry`; of the 1,022 declarations under the
+`OrientedLines` namespace, 813 of them theorems, none uses an axiom other than
 `propext`, `Classical.choice` and `Quot.sound`.
