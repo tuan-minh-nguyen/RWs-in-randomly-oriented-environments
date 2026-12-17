@@ -346,6 +346,178 @@ theorem sum_plaquetteWeight {x : Site d} {i j : Fin d} (hij : i < j)
   unfold Box.faceWeight
   rw [P.base l, P.top l]
 
+/-! ### The cells sit inside the partitioned cell -/
+
+theorem cell_vertices_subset (k : P.Index) : (P.cell k).vertices ⊆ U.vertices := by
+  intro x hx
+  have h := P.mem_cell_vertices_iff.1 hx
+  refine U.mem_vertices.2 fun i => ?_
+  have hb : (P.grid i).c 0 ≤ (P.grid i).c (k i) :=
+    (P.grid i).c_le_c (Nat.zero_le _) (le_of_lt (k i).2)
+  have ht : (P.grid i).c (k i + 1) ≤ (P.grid i).c ((P.grid i).m) :=
+    (P.grid i).c_le_c (k i).2 (le_refl _)
+  have hbi := P.base i
+  have hti := P.top i
+  have := h i
+  omega
+
+theorem cell_edges_subset (k : P.Index) : (P.cell k).edges ⊆ U.edges := by
+  intro e he
+  have h := (P.cell k).mem_edges.1 he
+  exact U.mem_edges.2 ⟨P.cell_vertices_subset k h.1, P.cell_vertices_subset k h.2⟩
+
+theorem cell_plaquettes_subset (k : P.Index) : (P.cell k).plaquettes ⊆ U.plaquettes := by
+  intro p hp
+  obtain ⟨h0, hlt, hi, hj, hij⟩ := (P.cell k).mem_plaquettes.1 hp
+  exact U.mem_plaquettes.2 ⟨P.cell_vertices_subset k h0, hlt, P.cell_vertices_subset k hi,
+    P.cell_vertices_subset k hj, P.cell_vertices_subset k hij⟩
+
+/-! ### The pairings are additive over a partition -/
+
+/-- a sum over the cells of a partition of a quantity carried by the vertices, each weighted
+in its cell, is the sum over the partitioned cell -/
+theorem sum_cells_vertices (f : Site d → ℝ) :
+    ∑ k : P.Index, ∑ x ∈ (P.cell k).vertices, (P.cell k).vertexWeight x * f x
+      = ∑ x ∈ U.vertices, U.vertexWeight x * f x := by
+  classical
+  have hterm : ∀ k : P.Index, ∑ x ∈ (P.cell k).vertices, (P.cell k).vertexWeight x * f x
+      = ∑ x ∈ U.vertices,
+          (if x ∈ (P.cell k).vertices then (P.cell k).vertexWeight x else 0) * f x := by
+    intro k
+    rw [← Finset.sum_filter_add_sum_filter_not U.vertices (· ∈ (P.cell k).vertices)]
+    rw [Finset.sum_congr rfl (fun x hx => by
+      rw [if_neg (Finset.mem_filter.1 hx).2, zero_mul] : ∀ x ∈ U.vertices.filter
+        (fun x => x ∉ (P.cell k).vertices),
+        (if x ∈ (P.cell k).vertices then (P.cell k).vertexWeight x else 0) * f x = 0)]
+    rw [Finset.sum_const_zero, add_zero]
+    refine (Finset.sum_congr ?_ fun x hx => ?_).symm
+    · ext x
+      simp only [Finset.mem_filter]
+      exact ⟨fun h => h.2, fun h => ⟨P.cell_vertices_subset k h, h⟩⟩
+    · rw [if_pos hx]
+  rw [Finset.sum_congr rfl fun k _ => hterm k, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x hx => ?_
+  rw [← Finset.sum_mul, P.sum_vertexWeight hx]
+
+/-- the same for the edges: this is what makes the weighted edge inner product additive -/
+theorem sum_cells_edges (g : Site d → Fin d → ℝ) :
+    ∑ k : P.Index, ∑ e ∈ (P.cell k).edges, (P.cell k).edgeWeight e.1 e.2 * g e.1 e.2
+      = ∑ e ∈ U.edges, U.edgeWeight e.1 e.2 * g e.1 e.2 := by
+  classical
+  have hterm : ∀ k : P.Index,
+      ∑ e ∈ (P.cell k).edges, (P.cell k).edgeWeight e.1 e.2 * g e.1 e.2
+        = ∑ e ∈ U.edges,
+            (if e ∈ (P.cell k).edges then (P.cell k).edgeWeight e.1 e.2 else 0) * g e.1 e.2 := by
+    intro k
+    rw [← Finset.sum_filter_add_sum_filter_not U.edges (· ∈ (P.cell k).edges)]
+    rw [Finset.sum_congr rfl (fun e he => by
+      rw [if_neg (Finset.mem_filter.1 he).2, zero_mul] : ∀ e ∈ U.edges.filter
+        (fun e => e ∉ (P.cell k).edges),
+        (if e ∈ (P.cell k).edges then (P.cell k).edgeWeight e.1 e.2 else 0) * g e.1 e.2 = 0)]
+    rw [Finset.sum_const_zero, add_zero]
+    refine (Finset.sum_congr ?_ fun e he => ?_).symm
+    · ext e
+      simp only [Finset.mem_filter]
+      exact ⟨fun h => h.2, fun h => ⟨P.cell_edges_subset k h, h⟩⟩
+    · rw [if_pos he]
+  rw [Finset.sum_congr rfl fun k _ => hterm k, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun e he => ?_
+  rw [← Finset.sum_mul, P.sum_edgeWeight he]
+
+/-- the same for the plaquettes, which is what the stream operator needs -/
+theorem sum_cells_plaquettes (h : Site d → Fin d → Fin d → ℝ) :
+    ∑ k : P.Index, ∑ p ∈ (P.cell k).plaquettes,
+        (P.cell k).plaquetteWeight p.1 p.2.1 p.2.2 * h p.1 p.2.1 p.2.2
+      = ∑ p ∈ U.plaquettes, U.plaquetteWeight p.1 p.2.1 p.2.2 * h p.1 p.2.1 p.2.2 := by
+  classical
+  have hterm : ∀ k : P.Index,
+      ∑ p ∈ (P.cell k).plaquettes,
+          (P.cell k).plaquetteWeight p.1 p.2.1 p.2.2 * h p.1 p.2.1 p.2.2
+        = ∑ p ∈ U.plaquettes,
+            (if p ∈ (P.cell k).plaquettes then (P.cell k).plaquetteWeight p.1 p.2.1 p.2.2
+              else 0) * h p.1 p.2.1 p.2.2 := by
+    intro k
+    rw [← Finset.sum_filter_add_sum_filter_not U.plaquettes (· ∈ (P.cell k).plaquettes)]
+    rw [Finset.sum_congr rfl (fun p hp => by
+      rw [if_neg (Finset.mem_filter.1 hp).2, zero_mul] : ∀ p ∈ U.plaquettes.filter
+        (fun p => p ∉ (P.cell k).plaquettes),
+        (if p ∈ (P.cell k).plaquettes then (P.cell k).plaquetteWeight p.1 p.2.1 p.2.2
+          else 0) * h p.1 p.2.1 p.2.2 = 0)]
+    rw [Finset.sum_const_zero, add_zero]
+    refine (Finset.sum_congr ?_ fun p hp => ?_).symm
+    · ext p
+      simp only [Finset.mem_filter]
+      exact ⟨fun hq => hq.2, fun hq => ⟨P.cell_plaquettes_subset k hq, hq⟩⟩
+    · rw [if_pos hp]
+  rw [Finset.sum_congr rfl fun k _ => hterm k, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun p hp => ?_
+  obtain ⟨-, hlt, -⟩ := U.mem_plaquettes.1 hp
+  rw [← Finset.sum_mul, P.sum_plaquetteWeight hlt hp]
+
+/-! ### The weighted inner products of the manuscript -/
+
+theorem cell_size_pos (k : P.Index) (i : Fin d) : 0 < (P.cell k).size i := by
+  have h : (P.grid i).c (k i) < (P.grid i).c (k i + 1) := (P.grid i).lt (k i) (k i).2
+  simp only [cell]
+  omega
+
+theorem cell_volume_pos (k : P.Index) : 0 < (P.cell k).volume :=
+  (P.cell k).volume_pos_iff.2 fun i => P.cell_size_pos k i
+
+/-- **the weighted inner product of the manuscript is additive over a partition**:
+`⟨f, g⟩_U = ∑_Q (|Q|/|U|) ⟨f, g⟩_Q`. -/
+theorem sum_cells_inner (f g : Site d → ℝ) :
+    ∑ k : P.Index, ((P.cell k).volume : ℝ) / (U.volume : ℝ) * (P.cell k).inner f g
+      = U.inner f g := by
+  have hterm : ∀ k : P.Index,
+      ((P.cell k).volume : ℝ) / (U.volume : ℝ) * (P.cell k).inner f g
+        = (∑ x ∈ (P.cell k).vertices, (P.cell k).vertexWeight x * (f x * g x))
+            / (U.volume : ℝ) := by
+    intro k
+    have hv : ((P.cell k).volume : ℝ) ≠ 0 :=
+      Nat.cast_ne_zero.2 (Nat.ne_of_gt (P.cell_volume_pos k))
+    rw [Box.inner]
+    field_simp
+  rw [Finset.sum_congr rfl fun k _ => hterm k, ← Finset.sum_div,
+    P.sum_cells_vertices (fun x => f x * g x), Box.inner]
+  exact congrArg (· / (U.volume : ℝ)) (Finset.sum_congr rfl fun x _ => by ring)
+
+/-- the same for the weighted edge inner product -/
+theorem sum_cells_edgeInner (F G : Site d → Fin d → ℝ) :
+    ∑ k : P.Index, ((P.cell k).volume : ℝ) / (U.volume : ℝ) * (P.cell k).edgeInner F G
+      = U.edgeInner F G := by
+  have hterm : ∀ k : P.Index,
+      ((P.cell k).volume : ℝ) / (U.volume : ℝ) * (P.cell k).edgeInner F G
+        = (∑ e ∈ (P.cell k).edges, (P.cell k).edgeWeight e.1 e.2 * (F e.1 e.2 * G e.1 e.2))
+            / (U.volume : ℝ) := by
+    intro k
+    have hv : ((P.cell k).volume : ℝ) ≠ 0 :=
+      Nat.cast_ne_zero.2 (Nat.ne_of_gt (P.cell_volume_pos k))
+    rw [Box.edgeInner]
+    field_simp
+  rw [Finset.sum_congr rfl fun k _ => hterm k, ← Finset.sum_div,
+    P.sum_cells_edges (fun x i => F x i * G x i), Box.edgeInner]
+  exact congrArg (· / (U.volume : ℝ)) (Finset.sum_congr rfl fun e _ => by ring)
+
+/-- the same for the bilinear form of the stream operator -/
+theorem sum_cells_streamForm (κ : Site d → Fin d → Fin d → ℝ) (F G : Site d → Fin d → ℝ) :
+    ∑ k : P.Index, ((P.cell k).volume : ℝ) / (U.volume : ℝ) * (P.cell k).streamForm κ F G
+      = U.streamForm κ F G := by
+  have hterm : ∀ k : P.Index,
+      ((P.cell k).volume : ℝ) / (U.volume : ℝ) * (P.cell k).streamForm κ F G
+        = (∑ p ∈ (P.cell k).plaquettes, (P.cell k).plaquetteWeight p.1 p.2.1 p.2.2 *
+            (κ p.1 p.2.1 p.2.2 * (faceA F p.1 p.2.1 p.2.2 * faceB G p.1 p.2.1 p.2.2
+              - faceB F p.1 p.2.1 p.2.2 * faceA G p.1 p.2.1 p.2.2))) / (U.volume : ℝ) := by
+    intro k
+    have hv : ((P.cell k).volume : ℝ) ≠ 0 :=
+      Nat.cast_ne_zero.2 (Nat.ne_of_gt (P.cell_volume_pos k))
+    rw [Box.streamForm]
+    field_simp
+  rw [Finset.sum_congr rfl fun k _ => hterm k, ← Finset.sum_div,
+    P.sum_cells_plaquettes (fun x i j => κ x i j * (faceA F x i j * faceB G x i j
+      - faceB F x i j * faceA G x i j)), Box.streamForm]
+  exact congrArg (· / (U.volume : ℝ)) (Finset.sum_congr rfl fun p _ => by ring)
+
 end Partition
 
 end OrientedLines.Discrete
