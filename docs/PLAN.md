@@ -253,3 +253,23 @@ lies in the transitive closure of Theorem 1.1, and every reference resolves.
 It is the map the layers below are planned against. The next step for the
 formalisation is to cut that closure into packets with owned files and stated
 dependencies, each provable against the frozen statement without touching it.
+
+## Layer E, as it stands
+
+Layer E is the Fourier layer of §2.4. Proved, compiled and free of `sorry`:
+
+* the line variables are an orthonormal family in `L²(ℙ)` and a square-summable
+  family of coefficients therefore defines a random field, by an isometry from
+  `ℓ²` whose inner products are the covariances the manuscript computes
+  (`OrientedLines/Model/LineVariables.lean`);
+* the characters of the torus `(ℝ/Tℤ)^n` are orthonormal in `L²` for the Haar
+  probability measure, and the Fourier coefficients of a square-integrable
+  multiplier are square summable by Bessel's inequality, so a multiplier has
+  the coefficients that the isometry above consumes
+  (`OrientedLines/Analysis/TorusFourier.lean`).
+
+Still open in Layer E: the identification of the transverse plane with the
+lattice dual to the 2-torus, the complexified field map, the shift
+intertwining, the specific multipliers of `(fourier)` with the lower bound on
+their denominator, the identities `(rep)`, the representation `(cutgen)` and
+Proposition 2.2.
