@@ -13,6 +13,7 @@ public import OrientedLines.Model.EnvironmentProcess
 public import OrientedLines.Model.Ergodicity
 public import OrientedLines.Model.JumpChainStep
 public import OrientedLines.Model.PathMeasurability
+public import OrientedLines.Model.PathMean
 public import OrientedLines.Model.PathMoments
 public import OrientedLines.Model.Translation
 public import OrientedLines.Model.WalkMean

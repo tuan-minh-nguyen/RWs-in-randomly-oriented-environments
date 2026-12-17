@@ -135,7 +135,9 @@ statement:
    Dynkin's formula.
 3. The covariance in the statement is centred. The manuscript computes second
    moments (lines 2066–2078 and 2133–2138). The proof therefore needs
-   `𝐄 X(T) = 0`.
+   `𝐄 X(T) = 0`. **This obligation is discharged**:
+   `integral_annealed_continuousPath` in `Model/PathMean.lean` proves
+   `𝐄[X_i(t)] = 0` for every axis `i` and every time `t ≥ 0`.
 
 `OrientedLines/Path/Skorokhod.lean` received two lemmas during the audit; its
 definitions did not change. The file hashes are pinned again at approval.
@@ -169,6 +171,7 @@ Found while transcribing; to be confirmed by the author.
 | `integral_mul_envGenerator`, `integral_mul_envGenerator_nonpos` | `Model/DirichletForm.lean` | The Dirichlet form of the environment process, `∫ f · 𝒢f = -½ ∑ᵢ ∫ (τ_{eᵢ}f - f)²`, and the resulting non-positivity of `𝒢` (Section 2.1, line 485). |
 | `ae_eq_const_of_integral_mul_envGenerator_eq_zero` | `Model/DirichletForm.lean` | Ergodicity of the environment process: a bounded measurable function whose Dirichlet form vanishes is almost everywhere constant (Section 2.1). |
 | `integral_drift`, `sum_choice_spatialJump`, `integral_annealed_jump`, `integral_annealed_walkState` | `Model/WalkMean.lean` | The walk has mean zero under the annealed law at every jump time: the mean displacement of a move is one third of the local drift, and the drift at the position of the walk has mean zero by stationarity of the environment seen from the walker. |
+| `quenchedMean`, `quenched_continuousPath_mean`, `integral_annealed_continuousPath` | `Model/PathMean.lean` | **`𝐄[X_i(t)] = 0`** for every axis and every time: the centring recorded as an obligation by the audit of the statement. |
 | `transfer`, `sum_choice_translate`, `integral_transfer`, `quenched_walk`, `integral_envSeen` | `Model/EnvironmentChain.lean` | The transfer operator of the environment chain, its expression through the generator, the invariance of `ℙ` for it, the quenched expectation after `k` jumps as its `k`-th power, and the stationarity of the environment seen from the walker under the annealed law (Section 2.1). |
 | `integral_drift_mul_drift` | `Model/DriftCovariance.lean` | The covariance of the drifts (line 487). |
 | `measure_eq_zero_or_one_of_translationInvariant` | `Model/Ergodicity.lean` | Ergodicity of the translation action: every event invariant under all lattice translations has probability zero or one (lines 473–480). |
