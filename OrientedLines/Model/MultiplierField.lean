@@ -2,6 +2,7 @@ module
 
 public import OrientedLines.Analysis.TorusFourier
 public import OrientedLines.Model.LineVariables
+public import OrientedLines.Model.Translation
 
 /-!
 # The random field of a multiplier
@@ -22,6 +23,9 @@ of a multiplier index the lines of the axis `i` directly.
 * `OrientedLines.multiplierField`: the random field of a multiplier.
 * `OrientedLines.norm_multiplierField_le`: its `L²` norm is at most that of the multiplier,
   which is Bessel's inequality and is the direction the variance bounds need.
+* `OrientedLines.translateLpC_multiplierField`: translating the environment multiplies the
+  multiplier by the character of the translation, which is how the manuscript turns the
+  discrete derivatives of its fields into factors `e^{iθ_j} - 1`.
 -/
 
 @[expose] public section
@@ -144,5 +148,73 @@ theorem norm_multiplierField_le (m : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i
     ‖multiplierField i m‖ ≤ ‖m‖ := by
   rw [multiplierField, (sliceField i).norm_map]
   exact norm_torusCoeff_le m
+
+/-! ### Translation of the environment -/
+
+/-- the transverse part of a translation, as a point of the lattice dual to the torus -/
+def transversePart (i : Axis) (x : Lattice) : TorusIndex i := fun j => x j.1
+
+theorem planeShift_transverseEquiv_symm (i : Axis) (x : Lattice) (k : TorusIndex i) :
+    planeShift i x ((transverseEquiv i).symm k)
+      = (transverseEquiv i).symm (k + transversePart i x) := by
+  refine Subtype.ext (funext fun j => ?_)
+  by_cases hj : j = i
+  · subst hj
+    simp [planeShift, transverse, transverseEquiv]
+  · simp only [planeShift, transverse, transverseEquiv, transversePart, Equiv.coe_fn_mk,
+      Equiv.coe_fn_symm_mk, Function.update_of_ne hj, Pi.add_apply, dif_neg hj]
+    ring
+
+theorem sliceIndex_add (i : OrientedAxis dfix) (x : Lattice) (k : TorusIndex i.1) :
+    (⟨i, planeShift i.1 x ((transverseEquiv i.1).symm k)⟩ : LineIndex dfix)
+      = sliceIndex i (k + transversePart i.1 x) := by
+  rw [sliceIndex, planeShift_transverseEquiv_symm]
+
+/-- the translation of the environment, as an isometry of the complex `L²(ℙ)` -/
+noncomputable def translateLpC (x : Lattice) :
+    Lp ℂ 2 (environmentLaw dfix) →ₗᵢ[ℂ] Lp ℂ 2 (environmentLaw dfix) :=
+  Lp.compMeasurePreservingₗᵢ ℂ (translate x) (measurePreserving_translate x)
+
+theorem translateLpC_lineLpC (x : Lattice) (i : OrientedAxis dfix) (u : TransversePlane i.1) :
+    translateLpC x (lineLpC (⟨i, u⟩ : LineIndex dfix))
+      = lineLpC (⟨i, planeShift i.1 x u⟩ : LineIndex dfix) := by
+  show Lp.compMeasurePreserving (translate x) (measurePreserving_translate x)
+      (lineLpC (⟨i, u⟩ : LineIndex dfix)) = _
+  rw [lineLpC, lineLpC, Lp.toLp_compMeasurePreserving]
+  rfl
+
+theorem hasSum_sliceField (c : lp (fun _ : TorusIndex i.1 => ℂ) 2) :
+    HasSum (fun k : TorusIndex i.1 => c k • lineLpC (sliceIndex i k)) (sliceField i c) := by
+  have h := (orthonormal_sliceLpC i).orthogonalFamily.hasSum_linearIsometry c
+  simpa only [sliceField, LinearIsometry.toSpanSingleton_apply] using h
+
+theorem hasSum_multiplierField (m : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T)) :
+    HasSum (fun k : TorusIndex i.1 => torusCoeff m k • lineLpC (sliceIndex i k))
+      (multiplierField i m) :=
+  hasSum_sliceField (torusCoeff m)
+
+/-- the translate of one term of the expansion -/
+theorem translateLpC_smul_lineLpC (x : Lattice) (k : TorusIndex i.1)
+    (m : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T)) :
+    translateLpC x (torusCoeff m k • lineLpC (sliceIndex i k))
+      = torusCoeff (charMul (transversePart i.1 x) m) (k + transversePart i.1 x)
+          • lineLpC (sliceIndex i (k + transversePart i.1 x)) := by
+  rw [map_smul, sliceIndex, translateLpC_lineLpC, sliceIndex_add, torusCoeff_charMul,
+    add_sub_cancel_right]
+
+/-- **translating the environment multiplies the multiplier by a character.** -/
+theorem translateLpC_multiplierField (x : Lattice)
+    (m : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T)) :
+    translateLpC x (multiplierField i m)
+      = multiplierField i (charMul (transversePart i.1 x) m) := by
+  have hL := (translateLpC (dfix := dfix) x).toContinuousLinearMap.hasSum
+    (hasSum_multiplierField (i := i) (T := T) m)
+  simp only [LinearIsometry.coe_toContinuousLinearMap] at hL
+  rw [funext fun k => translateLpC_smul_lineLpC (i := i) x k m] at hL
+  have hR : HasSum (fun k : TorusIndex i.1 =>
+      torusCoeff (charMul (transversePart i.1 x) m) k • lineLpC (sliceIndex i k))
+      (translateLpC x (multiplierField i m)) :=
+    (Equiv.hasSum_iff (Equiv.addRight (transversePart i.1 x))).1 hL
+  exact hR.unique (hasSum_multiplierField (charMul (transversePart i.1 x) m))
 
 end OrientedLines
