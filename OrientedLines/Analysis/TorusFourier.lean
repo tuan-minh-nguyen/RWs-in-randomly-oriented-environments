@@ -19,6 +19,7 @@ Fubini and the one-dimensional computation of Mathlib.
 * `OrientedLines.Analysis.orthonormal_torusCharLp`: the characters are orthonormal.
 * `OrientedLines.Analysis.torusCoeff`: the Fourier coefficients of an `L²` function, square
   summable by Bessel's inequality.
+* `OrientedLines.Analysis.norm_torusCoeff_le`: Bessel's inequality itself.
 -/
 
 @[expose] public section
@@ -28,7 +29,7 @@ open scoped ENNReal
 
 namespace OrientedLines.Analysis
 
-variable {T : ℝ} [hT : Fact (0 < T)] {n : ℕ}
+variable {T : ℝ} [hT : Fact (0 < T)] {ι : Type*} [Fintype ι]
 
 /-- the integral of a character of the circle -/
 theorem integral_fourier (k : ℤ) :
@@ -46,34 +47,34 @@ theorem integral_fourier (k : ℤ) :
       (fourier_add_half_inv_index hk hT.elim)
 
 /-- the Haar probability measure of the torus `(ℝ/Tℤ)^n` -/
-noncomputable def torusMeasure (n : ℕ) (T : ℝ) [Fact (0 < T)] :
-    Measure (Fin n → AddCircle T) :=
+noncomputable def torusMeasure (ι : Type*) [Fintype ι] (T : ℝ) [Fact (0 < T)] :
+    Measure (ι → AddCircle T) :=
   Measure.pi fun _ => haarAddCircle
 
-instance : IsProbabilityMeasure (torusMeasure n T) := by
+instance : IsProbabilityMeasure (torusMeasure ι T) := by
   unfold torusMeasure
   infer_instance
 
 /-- the character of a frequency vector -/
-noncomputable def torusChar (m : Fin n → ℤ) (θ : Fin n → AddCircle T) : ℂ :=
+noncomputable def torusChar (m : ι → ℤ) (θ : ι → AddCircle T) : ℂ :=
   ∏ j, fourier (m j) (θ j)
 
 omit hT in
-theorem continuous_torusChar (m : Fin n → ℤ) : Continuous (torusChar (T := T) m) :=
+theorem continuous_torusChar (m : ι → ℤ) : Continuous (torusChar (T := T) m) :=
   continuous_finsetProd _ fun j _ => (map_continuous (fourier (m j))).comp (continuous_apply j)
 
 omit hT in
-theorem norm_torusChar (m : Fin n → ℤ) (θ : Fin n → AddCircle T) : ‖torusChar m θ‖ = 1 := by
+theorem norm_torusChar (m : ι → ℤ) (θ : ι → AddCircle T) : ‖torusChar m θ‖ = 1 := by
   unfold torusChar
   rw [norm_prod]
   exact Finset.prod_eq_one fun j _ => Circle.norm_coe _
 
 /-- **the integral of a character of the torus.** -/
-theorem integral_torusChar (m : Fin n → ℤ) :
-    ∫ θ, torusChar m θ ∂(torusMeasure n T) = if m = 0 then 1 else 0 := by
+theorem integral_torusChar (m : ι → ℤ) :
+    ∫ θ, torusChar m θ ∂(torusMeasure ι T) = if m = 0 then 1 else 0 := by
   classical
   unfold torusChar torusMeasure
-  rw [integral_fintype_prod_eq_prod (fun (j : Fin n) (x : AddCircle T) => fourier (m j) x)]
+  rw [integral_fintype_prod_eq_prod (fun (j : ι) (x : AddCircle T) => fourier (m j) x)]
   rw [Finset.prod_congr rfl fun j _ => integral_fourier (m j)]
   by_cases hm : m = 0
   · subst hm
@@ -85,7 +86,7 @@ theorem integral_torusChar (m : Fin n → ℤ) :
     exact Finset.prod_eq_zero (Finset.mem_univ j) (if_neg hj)
 
 omit hT in
-theorem torusChar_conj_mul (m m' : Fin n → ℤ) (θ : Fin n → AddCircle T) :
+theorem torusChar_conj_mul (m m' : ι → ℤ) (θ : ι → AddCircle T) :
     (starRingEnd ℂ) (torusChar m θ) * torusChar m' θ = torusChar (m' - m) θ := by
   unfold torusChar
   rw [map_prod, ← Finset.prod_mul_distrib]
@@ -95,26 +96,26 @@ theorem torusChar_conj_mul (m m' : Fin n → ℤ) (θ : Fin n → AddCircle T) :
   simp only [Pi.sub_apply]
   ring
 
-theorem memLp_torusChar (m : Fin n → ℤ) (p : ℝ≥0∞) :
-    MemLp (torusChar (T := T) m) p (torusMeasure n T) := by
+theorem memLp_torusChar (m : ι → ℤ) (p : ℝ≥0∞) :
+    MemLp (torusChar (T := T) m) p (torusMeasure ι T) := by
   refine memLp_top_of_bound (continuous_torusChar m).aestronglyMeasurable 1
     (Filter.Eventually.of_forall fun θ => ?_) |>.mono_exponent le_top
   rw [norm_torusChar]
 
 /-- the character as an element of `L²` -/
-noncomputable def torusCharLp (m : Fin n → ℤ) : Lp ℂ 2 (torusMeasure n T) :=
+noncomputable def torusCharLp (m : ι → ℤ) : Lp ℂ 2 (torusMeasure ι T) :=
   (memLp_torusChar m 2).toLp _
 
 /-- **the characters of the torus are orthonormal.** -/
-theorem orthonormal_torusCharLp : Orthonormal ℂ (torusCharLp (n := n) (T := T)) := by
+theorem orthonormal_torusCharLp : Orthonormal ℂ (torusCharLp (ι := ι) (T := T)) := by
   classical
   rw [orthonormal_iff_ite]
   intro m m'
   rw [L2.inner_def]
-  have hcongr : ∫ θ, (inner ℂ ((↑(torusCharLp (T := T) m) : (Fin n → AddCircle T) → ℂ) θ)
-        ((↑(torusCharLp (T := T) m') : (Fin n → AddCircle T) → ℂ) θ))
-        ∂(torusMeasure n T)
-      = ∫ θ, torusChar (m' - m) θ ∂(torusMeasure n T) := by
+  have hcongr : ∫ θ, (inner ℂ ((↑(torusCharLp (T := T) m) : (ι → AddCircle T) → ℂ) θ)
+        ((↑(torusCharLp (T := T) m') : (ι → AddCircle T) → ℂ) θ))
+        ∂(torusMeasure ι T)
+      = ∫ θ, torusChar (m' - m) θ ∂(torusMeasure ι T) := by
     refine integral_congr_ae ?_
     filter_upwards [(memLp_torusChar (T := T) m 2).coeFn_toLp,
       (memLp_torusChar (T := T) m' 2).coeFn_toLp] with θ h1 h2
@@ -128,40 +129,40 @@ theorem orthonormal_torusCharLp : Orthonormal ℂ (torusCharLp (n := n) (T := T)
 
 /-- **the Fourier coefficients** of a square-integrable function on the torus. They are square
 summable by Bessel's inequality, so no completeness of the character family is needed. -/
-noncomputable def torusCoeff (f : Lp ℂ 2 (torusMeasure n T)) :
-    lp (fun _ : (Fin n → ℤ) => ℂ) 2 :=
+noncomputable def torusCoeff (f : Lp ℂ 2 (torusMeasure ι T)) :
+    lp (fun _ : (ι → ℤ) => ℂ) 2 :=
   ⟨fun k => inner ℂ (torusCharLp k) f, memℓp_gen (by
-    have hsum := (orthonormal_torusCharLp (n := n) (T := T)).inner_products_summable (x := f)
+    have hsum := (orthonormal_torusCharLp (ι := ι) (T := T)).inner_products_summable (x := f)
     refine hsum.congr fun k => ?_
     rw [show ((2 : ℝ≥0∞).toReal) = ((2 : ℕ) : ℝ) by simp, Real.rpow_natCast])⟩
 
-@[simp] theorem torusCoeff_apply (f : Lp ℂ 2 (torusMeasure n T)) (k : Fin n → ℤ) :
+@[simp] theorem torusCoeff_apply (f : Lp ℂ 2 (torusMeasure ι T)) (k : ι → ℤ) :
     torusCoeff f k = inner ℂ (torusCharLp k) f :=
   rfl
 
-theorem torusCoeff_add (f g : Lp ℂ 2 (torusMeasure n T)) :
+theorem torusCoeff_add (f g : Lp ℂ 2 (torusMeasure ι T)) :
     torusCoeff (f + g) = torusCoeff f + torusCoeff g := by
   ext k
   simp [inner_add_right]
 
-theorem torusCoeff_smul (c : ℂ) (f : Lp ℂ 2 (torusMeasure n T)) :
+theorem torusCoeff_smul (c : ℂ) (f : Lp ℂ 2 (torusMeasure ι T)) :
     torusCoeff (c • f) = c • torusCoeff f := by
   ext k
   simp [inner_smul_right]
 
 /-- the Fourier coefficients as a linear map -/
-noncomputable def torusCoeffHom (n : ℕ) (T : ℝ) [Fact (0 < T)] :
-    Lp ℂ 2 (torusMeasure n T) →ₗ[ℂ] lp (fun _ : (Fin n → ℤ) => ℂ) 2 where
+noncomputable def torusCoeffHom (ι : Type*) [Fintype ι] (T : ℝ) [Fact (0 < T)] :
+    Lp ℂ 2 (torusMeasure ι T) →ₗ[ℂ] lp (fun _ : (ι → ℤ) => ℂ) 2 where
   toFun := torusCoeff
   map_add' := torusCoeff_add
   map_smul' c f := by simpa using torusCoeff_smul c f
 
-@[simp] theorem torusCoeffHom_apply (f : Lp ℂ 2 (torusMeasure n T)) :
-    torusCoeffHom n T f = torusCoeff f :=
+@[simp] theorem torusCoeffHom_apply (f : Lp ℂ 2 (torusMeasure ι T)) :
+    torusCoeffHom ι T f = torusCoeff f :=
   rfl
 
 /-- **the coefficients of a character** are the corresponding unit vector. -/
-theorem torusCoeff_torusCharLp [DecidableEq (Fin n → ℤ)] (k : Fin n → ℤ) :
+theorem torusCoeff_torusCharLp [DecidableEq (ι → ℤ)] (k : ι → ℤ) :
     torusCoeff (torusCharLp (T := T) k) = lp.single 2 k 1 := by
   ext k'
   rw [torusCoeff_apply, orthonormal_iff_ite.1 (orthonormal_torusCharLp (T := T)) k' k]
@@ -169,6 +170,22 @@ theorem torusCoeff_torusCharLp [DecidableEq (Fin n → ℤ)] (k : Fin n → ℤ)
   · subst h
     simp
   · rw [if_neg h, lp.single_apply]
-    exact (Pi.single_eq_of_ne (M := fun _ : Fin n → ℤ => ℂ) h (1 : ℂ)).symm
+    exact (Pi.single_eq_of_ne (M := fun _ : ι → ℤ => ℂ) h (1 : ℂ)).symm
+
+/-- **Bessel's inequality**: the coefficients of a multiplier have at most its norm. This is
+the direction the variance bounds of the manuscript need, and it needs no completeness of the
+character family. -/
+theorem norm_torusCoeff_le (f : Lp ℂ 2 (torusMeasure ι T)) : ‖torusCoeff f‖ ≤ ‖f‖ := by
+  have hsq : ‖torusCoeff f‖ ^ 2 ≤ ‖f‖ ^ 2 := by
+    have hb := (orthonormal_torusCharLp (ι := ι) (T := T)).tsum_inner_products_le (x := f)
+    have hnorm : ‖torusCoeff f‖ ^ (2 : ℝ) = ∑' k : ι → ℤ, ‖torusCoeff f k‖ ^ (2 : ℝ) := by
+      simpa using lp.norm_rpow_eq_tsum (by norm_num) (torusCoeff f)
+    have hcast : ∀ x : ℝ, 0 ≤ x → x ^ (2 : ℝ) = x ^ (2 : ℕ) := fun x _ => by
+      rw [show ((2 : ℝ)) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+    rw [← hcast _ (norm_nonneg _), hnorm]
+    refine le_trans (le_of_eq (tsum_congr fun k => ?_)) hb
+    rw [hcast _ (norm_nonneg _), torusCoeff_apply]
+  have hle := Real.sqrt_le_sqrt hsq
+  rwa [Real.sqrt_sq (norm_nonneg _), Real.sqrt_sq (norm_nonneg _)] at hle
 
 end OrientedLines.Analysis
