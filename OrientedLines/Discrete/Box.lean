@@ -1,13 +1,16 @@
 module
 
 public import Mathlib.Algebra.BigOperators.Field
+public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Real.Basic
+public import Mathlib.Tactic.Abel
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Ring
 
 /-!
@@ -354,6 +357,165 @@ theorem forall_edgeInner_grad_eq_zero_iff (hU : 0 < U.volume) (G : Site d → Fi
     rw [div_eq_zero_iff]
     left
     exact Finset.sum_eq_zero fun x hx => by rw [h x hx, mul_zero]
+
+/-! ### Boundary values and lines -/
+
+/-- the vertices on at least one face of the cell -/
+noncomputable def boundary : Finset (Site d) :=
+  U.vertices.filter fun x => ∃ i, x i = U.corner i ∨ x i = U.corner i + U.size i
+
+theorem mem_boundary {x : Site d} (hx : x ∈ U.vertices)
+    (h : ∃ i, x i = U.corner i ∨ x i = U.corner i + U.size i) : x ∈ U.boundary := by
+  classical
+  rw [boundary, Finset.mem_filter]
+  exact ⟨hx, h⟩
+
+/-- the lower face of the cell in direction `i` -/
+noncomputable def base (i : Fin d) : Finset (Site d) :=
+  U.vertices.filter fun y => y i = U.corner i
+
+theorem edgeWeight_add_zsmul (x : Site d) (i : Fin d) (k : ℤ) :
+    U.edgeWeight (x + k • unit i) i = U.edgeWeight x i := by
+  unfold edgeWeight
+  refine Finset.prod_congr rfl fun j hj => ?_
+  have hji : j ≠ i := by simpa using hj
+  have hcoord : (x + k • unit i) j = x j := by simp [unit_of_ne hji]
+  unfold faceWeight
+  rw [hcoord]
+
+theorem mem_edgeSet_iff {x : Site d} {i : Fin d} :
+    x ∈ U.edgeSet i ↔ x ∈ U.vertices ∧ x + unit i ∈ U.vertices := by
+  classical
+  rw [edgeSet, Finset.mem_filter]
+
+theorem mem_vertices_add_zsmul {y : Site d} (hy : y ∈ U.vertices) (i : Fin d) {k : ℤ}
+    (hk0 : 0 ≤ k) (hk : y i + k ≤ U.corner i + U.size i) : y + k • unit i ∈ U.vertices := by
+  rw [mem_vertices] at hy ⊢
+  intro j
+  by_cases hj : j = i
+  · subst hj
+    have h := hy j
+    simp only [Pi.add_apply, Pi.smul_apply, unit_self, smul_eq_mul, mul_one]
+    omega
+  · have h := hy j
+    simpa [unit_of_ne hj] using h
+
+/-- the edges of a line in direction `i`, indexed by their position along it -/
+theorem sum_edgeSet_line (i : Fin d) (g : Site d → ℝ) :
+    ∑ x ∈ U.edgeSet i, g x
+      = ∑ y ∈ U.base i, ∑ k ∈ Finset.range (U.size i), g (y + (k : ℤ) • unit i) := by
+  classical
+  have hinv : ∀ x ∈ U.edgeSet i,
+      Function.update x i (U.corner i) + ((x i - U.corner i).toNat : ℤ) • unit i = x := by
+    intro x hx
+    simp only [mem_edgeSet_iff, mem_vertices] at hx
+    have hi := hx.1 i
+    funext j
+    by_cases hj : j = i
+    · subst hj
+      simp only [Pi.add_apply, Pi.smul_apply, Function.update_self, unit_self, smul_eq_mul,
+        mul_one]
+      omega
+    · simp [Function.update_of_ne hj, unit_of_ne hj]
+  rw [← Finset.sum_product']
+  refine Finset.sum_nbij' (fun x => (Function.update x i (U.corner i), (x i - U.corner i).toNat))
+    (fun p => p.1 + (p.2 : ℤ) • unit i) ?_ ?_ (fun x hx => hinv x hx) ?_
+    (fun x hx => by rw [hinv x hx])
+  · rintro x hx
+    simp only [mem_edgeSet_iff, mem_vertices] at hx
+    have hi := hx.1 i
+    have hi' := hx.2 i
+    simp only [Pi.add_apply, unit_self] at hi'
+    rw [Finset.mem_product]
+    refine ⟨?_, ?_⟩
+    · rw [base, Finset.mem_filter]
+      refine ⟨?_, by simp⟩
+      rw [mem_vertices]
+      intro j
+      by_cases hj : j = i
+      · subst hj; simp
+      · simpa [Function.update_of_ne hj] using hx.1 j
+    · rw [Finset.mem_range]
+      omega
+  · rintro ⟨y, k⟩ hp
+    simp only [Finset.mem_product, base, Finset.mem_filter, Finset.mem_range] at hp
+    have hy := hp.1.1
+    have hyi := hp.1.2
+    have hk := hp.2
+    rw [mem_edgeSet_iff]
+    constructor
+    · refine U.mem_vertices_add_zsmul hy i (by positivity) ?_
+      rw [hyi]
+      omega
+    · have hstep : y + (k : ℤ) • unit i + unit i = y + ((k : ℤ) + 1) • unit i := by
+        rw [add_smul, one_smul]
+        abel
+      rw [hstep]
+      refine U.mem_vertices_add_zsmul hy i (by positivity) ?_
+      rw [hyi]
+      omega
+  · rintro ⟨y, k⟩ hp
+    simp only [Finset.mem_product, base, Finset.mem_filter, Finset.mem_range] at hp
+    have hyi := hp.1.2
+    refine Prod.ext ?_ ?_
+    · funext j
+      by_cases hj : j = i
+      · subst hj; simpa using hyi.symm
+      · simp [Function.update_of_ne hj, unit_of_ne hj]
+    · show ((y + (k : ℤ) • unit i) i - U.corner i).toNat = k
+      simp only [Pi.add_apply, Pi.smul_apply, unit_self, smul_eq_mul, mul_one, hyi]
+      omega
+
+theorem mem_base_mem_boundary {i : Fin d} {y : Site d} (hy : y ∈ U.base i) :
+    y ∈ U.boundary := by
+  classical
+  rw [base, Finset.mem_filter] at hy
+  exact U.mem_boundary hy.1 ⟨i, Or.inl hy.2⟩
+
+/-- **A zero-boundary potential has mean-zero gradient**: for each direction the weighted
+gradients along every line of the cell telescope to the difference of two boundary values.
+This is the display before `L²_{pot,0}` in Section 2.3. -/
+theorem sum_edgeSet_grad_eq_zero {u : Site d → ℝ} (hu : ∀ x ∈ U.boundary, u x = 0)
+    (i : Fin d) : ∑ x ∈ U.edgeSet i, U.edgeWeight x i * grad u x i = 0 := by
+  classical
+  rw [U.sum_edgeSet_line i (fun x => U.edgeWeight x i * grad u x i)]
+  refine Finset.sum_eq_zero fun y hy => ?_
+  have hyv : y ∈ U.vertices := by
+    rw [base, Finset.mem_filter] at hy; exact hy.1
+  have hyi : y i = U.corner i := by
+    rw [base, Finset.mem_filter] at hy; exact hy.2
+  set f : ℕ → ℝ := fun k => u (y + (k : ℤ) • unit i) with hf
+  have hterm : ∀ k ∈ Finset.range (U.size i),
+      U.edgeWeight (y + (k : ℤ) • unit i) i * grad u (y + (k : ℤ) • unit i) i
+        = U.edgeWeight y i * (f (k + 1) - f k) := by
+    intro k _
+    rw [U.edgeWeight_add_zsmul y i k]
+    congr 1
+    unfold grad
+    congr 2
+    push_cast
+    rw [add_smul, one_smul]
+    abel
+  rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, Finset.sum_range_sub]
+  have hzero : f 0 = 0 := by
+    simp only [hf, Nat.cast_zero, zero_smul, add_zero]
+    exact hu y (U.mem_base_mem_boundary hy)
+  have htop : f (U.size i) = 0 := by
+    refine hu _ (U.mem_boundary ?_ ⟨i, Or.inr ?_⟩)
+    · refine U.mem_vertices_add_zsmul hyv i (by positivity) ?_
+      rw [hyi]
+    · simp only [Pi.add_apply, Pi.smul_apply, unit_self, smul_eq_mul, mul_one, hyi]
+  rw [hzero, htop, sub_zero, mul_zero]
+
+/-- `(⟨F⟩_U)_i`, the mean of an edge field in direction `i` -/
+noncomputable def edgeMean (F : Site d → Fin d → ℝ) (i : Fin d) : ℝ :=
+  (∑ x ∈ U.edgeSet i, U.edgeWeight x i * F x i) / U.volume
+
+/-- `⟨∇u⟩_U = 0` for every zero-boundary potential -/
+theorem edgeMean_grad_eq_zero {u : Site d → ℝ} (hu : ∀ x ∈ U.boundary, u x = 0) (i : Fin d) :
+    U.edgeMean (grad u) i = 0 := by
+  unfold edgeMean
+  rw [U.sum_edgeSet_grad_eq_zero hu i, zero_div]
 
 end Box
 

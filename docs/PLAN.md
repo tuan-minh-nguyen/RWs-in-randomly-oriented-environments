@@ -201,10 +201,11 @@ the discrete gradient and the weighted adjoint of `(adjoint)`, the product rule
 stream operator `(stream)`. The two facts the rest of Section 2 rests on are
 proved: `⟨∇f, F⟩_U = ⟨f, ∇^*F⟩_U`, and the skew-symmetry of the stream form.
 
-It also has the first statement of Section 2.3: the solenoidal fields of a cell
-are exactly those the weighted adjoint annihilates,
-`L²_{sol,0}(U) = {g : ∇^*g = 0 on U}`, which is a direct consequence of the
-adjointness.
+It also has the two facts Section 2.3 opens with: the solenoidal fields of a
+cell are exactly those the weighted adjoint annihilates,
+`L²_{sol,0}(U) = {g : ∇^*g = 0 on U}`, and a zero-boundary potential has
+mean-zero gradient, `⟨∇u⟩_U = 0`, proved by reindexing each direction's edges
+by the lines of the cell and telescoping along them.
 
 It is the first piece of the definitional layer that Propositions `gluing` and
 `contract` need before they can even be stated.
