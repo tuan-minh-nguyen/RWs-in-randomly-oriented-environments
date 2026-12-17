@@ -8,6 +8,12 @@ A clean rebuild of the project's own 58 modules takes **109 s wall** (about
 200 s of CPU across the modules). Nothing in the library is pathological: the
 slowest module is 11 s and the median is under 3 s.
 
+Re-measured on 17 December 2026 after the discrete-calculus and variational
+layers were added: a clean rebuild of the 71 modules in a fresh clone takes
+**104 s wall** on the same two cores, so the thirteen new modules of
+`OrientedLines/{Discrete, Analysis}` cost no measurable time; the table below
+still describes where the time goes.
+
 | module | s |
 | --- | --- |
 | `Martingale.BoundedFreedmanExponential` | 11.0 |
