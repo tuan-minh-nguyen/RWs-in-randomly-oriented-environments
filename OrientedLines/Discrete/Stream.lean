@@ -147,6 +147,47 @@ theorem edgeInner_streamOp (κ : Site d → Fin d → Fin d → ℝ) (F Q : Site
   unfold faceA faceB
   ring
 
+/-! ### Linearity -/
+
+theorem streamNum_add (κ : Site d → Fin d → Fin d → ℝ) (Q Q' : Site d → Fin d → ℝ)
+    (e : Site d × Fin d) :
+    U.streamNum κ (Q + Q') e = U.streamNum κ Q e + U.streamNum κ Q' e := by
+  unfold streamNum
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  simp only [faceA, faceB, Pi.add_apply]
+  split_ifs <;> ring
+
+theorem streamNum_smul (κ : Site d → Fin d → Fin d → ℝ) (c : ℝ) (Q : Site d → Fin d → ℝ)
+    (e : Site d × Fin d) : U.streamNum κ (c • Q) e = c * U.streamNum κ Q e := by
+  unfold streamNum
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  simp only [faceA, faceB, Pi.smul_apply, smul_eq_mul]
+  split_ifs <;> ring
+
+theorem streamOp_add (κ : Site d → Fin d → Fin d → ℝ) (Q Q' : Site d → Fin d → ℝ) :
+    U.streamOp κ (Q + Q') = U.streamOp κ Q + U.streamOp κ Q' := by
+  funext x i
+  simp only [streamOp, U.streamNum_add, Pi.add_apply]
+  ring
+
+theorem streamOp_smul (κ : Site d → Fin d → Fin d → ℝ) (c : ℝ) (Q : Site d → Fin d → ℝ) :
+    U.streamOp κ (c • Q) = c • U.streamOp κ Q := by
+  funext x i
+  simp only [streamOp, U.streamNum_smul, Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- the stream operator as a linear map -/
+noncomputable def streamHom (κ : Site d → Fin d → Fin d → ℝ) :
+    (Site d → Fin d → ℝ) →ₗ[ℝ] (Site d → Fin d → ℝ) where
+  toFun := U.streamOp κ
+  map_add' := U.streamOp_add κ
+  map_smul' c Q := U.streamOp_smul κ c Q
+
+@[simp] theorem streamHom_apply (κ : Site d → Fin d → Fin d → ℝ) (Q : Site d → Fin d → ℝ) :
+    U.streamHom κ Q = U.streamOp κ Q := rfl
+
 /-- `⟨F, κ_U F⟩_U = 0`: the stream operator is skew-symmetric, so it contributes nothing to
 the energy. -/
 @[simp] theorem edgeInner_streamOp_self (κ : Site d → Fin d → Fin d → ℝ)

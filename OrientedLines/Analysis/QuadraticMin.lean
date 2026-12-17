@@ -1,0 +1,110 @@
+module
+
+public import Mathlib.Data.Real.Basic
+public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.Tactic.Linarith
+
+/-!
+# Minimising a positive definite quadratic function
+
+On a finite-dimensional real vector space, a symmetric bilinear form `B` that is positive
+definite and a linear functional `L` give the quadratic function `w ↦ B w w + 2 L w`. It has
+exactly one minimiser, the solution of the Euler equation `B w₀ v + L v = 0`, and the
+function exceeds its minimum by exactly `B (w - w₀) (w - w₀)`.
+
+This is the elementary fact behind the variational problem `(energy)` of the manuscript: the
+energy of a cell is such a function on the finite-dimensional space of its potential and
+solenoidal fields, and the identity `quadratic_eq_add` is what turns the Euler equation into
+the gluing identity `(strict)`.
+-/
+
+@[expose] public section
+
+namespace OrientedLines.Analysis
+
+variable {W : Type*} [AddCommGroup W] [Module ℝ W]
+
+/-- the quadratic function `w ↦ B w w + 2 L w` -/
+def quadratic (B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ) (L : W →ₗ[ℝ] ℝ) (w : W) : ℝ := B w w + 2 * L w
+
+variable {B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ} {L : W →ₗ[ℝ] ℝ}
+
+/-- a positive definite form is injective as a map to the dual space -/
+theorem injective_of_posDef (hpos : ∀ w : W, w ≠ 0 → 0 < B w w) : Function.Injective B := by
+  intro w₁ w₂ h
+  by_contra hne
+  have hB : B (w₁ - w₂) = 0 := by rw [map_sub, h, sub_self]
+  have hzero : B (w₁ - w₂) (w₁ - w₂) = 0 := by rw [hB]; simp
+  exact absurd hzero (ne_of_gt (hpos _ (sub_ne_zero.2 hne)))
+
+/-- **the Euler equation is solvable**: on a finite-dimensional space a positive definite
+form represents every linear functional. -/
+theorem exists_forall_apply_eq [FiniteDimensional ℝ W] (hpos : ∀ w : W, w ≠ 0 → 0 < B w w)
+    (L : W →ₗ[ℝ] ℝ) : ∃ w₀ : W, ∀ v : W, B w₀ v + L v = 0 := by
+  have hrank : Module.finrank ℝ W = Module.finrank ℝ (Module.Dual ℝ W) :=
+    Subspace.dual_finrank_eq.symm
+  obtain ⟨w, hw⟩ :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hrank).1
+      (injective_of_posDef hpos) (-L)
+  refine ⟨w, fun v => ?_⟩
+  have := congrFun (congrArg (fun f : W →ₗ[ℝ] ℝ => (f : W → ℝ)) hw) v
+  simp only [LinearMap.neg_apply] at this
+  rw [this]
+  ring
+
+/-- **the excess over the minimum is the energy of the difference.** -/
+theorem quadratic_eq_add (hsymm : ∀ v w : W, B v w = B w v) {w₀ : W}
+    (h : ∀ v : W, B w₀ v + L v = 0) (w : W) :
+    quadratic B L w = quadratic B L w₀ + B (w - w₀) (w - w₀) := by
+  have hw : w = w₀ + (w - w₀) := by abel
+  have hB : B w w = B w₀ w₀ + 2 * B w₀ (w - w₀) + B (w - w₀) (w - w₀) := by
+    conv_lhs => rw [hw]
+    simp only [map_add, LinearMap.add_apply]
+    rw [hsymm (w - w₀) w₀]
+    ring
+  have hL : L w = L w₀ + L (w - w₀) := by
+    conv_lhs => rw [hw]
+    rw [map_add]
+  have heuler := h (w - w₀)
+  unfold quadratic
+  rw [hB, hL]
+  linarith
+
+/-- the solution of the Euler equation minimises the quadratic function -/
+theorem quadratic_le (hsymm : ∀ v w : W, B v w = B w v) (hpos : ∀ w : W, w ≠ 0 → 0 < B w w)
+    {w₀ : W} (h : ∀ v : W, B w₀ v + L v = 0) (w : W) :
+    quadratic B L w₀ ≤ quadratic B L w := by
+  rw [quadratic_eq_add hsymm h w]
+  rcases eq_or_ne w w₀ with rfl | hne
+  · simp
+  · exact le_add_of_nonneg_right (le_of_lt (hpos _ (sub_ne_zero.2 hne)))
+
+/-- it is the only minimiser -/
+theorem eq_of_quadratic_le (hsymm : ∀ v w : W, B v w = B w v)
+    (hpos : ∀ w : W, w ≠ 0 → 0 < B w w) {w₀ w : W} (h : ∀ v : W, B w₀ v + L v = 0)
+    (hle : quadratic B L w ≤ quadratic B L w₀) : w = w₀ := by
+  by_contra hne
+  have hlt : quadratic B L w₀ < quadratic B L w := by
+    rw [quadratic_eq_add hsymm h w]
+    exact lt_add_of_pos_right _ (hpos _ (sub_ne_zero.2 hne))
+  exact absurd hle (not_le.2 hlt)
+
+/-- the solution of the Euler equation is unique -/
+theorem eq_of_forall_apply_eq (hpos : ∀ w : W, w ≠ 0 → 0 < B w w) {w₀ w₁ : W}
+    (h₀ : ∀ v : W, B w₀ v + L v = 0) (h₁ : ∀ v : W, B w₁ v + L v = 0) : w₀ = w₁ := by
+  refine injective_of_posDef hpos (LinearMap.ext fun v => ?_)
+  have := h₀ v
+  have := h₁ v
+  linarith
+
+/-- **the variational problem has exactly one solution**, which is the solution of the Euler
+equation. -/
+theorem existsUnique_quadratic_min [FiniteDimensional ℝ W] (hsymm : ∀ v w : W, B v w = B w v)
+    (hpos : ∀ w : W, w ≠ 0 → 0 < B w w) (L : W →ₗ[ℝ] ℝ) :
+    ∃! w₀ : W, ∀ w : W, quadratic B L w₀ ≤ quadratic B L w := by
+  obtain ⟨w₀, hw₀⟩ := exists_forall_apply_eq hpos L
+  refine ⟨w₀, fun w => quadratic_le hsymm hpos hw₀ w, fun w hw => ?_⟩
+  exact eq_of_quadratic_le hsymm hpos hw₀ (hw w₀)
+
+end OrientedLines.Analysis

@@ -1,6 +1,8 @@
 module
 
+public import OrientedLines.Analysis.QuadraticMin
 public import OrientedLines.Discrete.Box
+public import OrientedLines.Discrete.Energy
 public import OrientedLines.Discrete.Stream
 public import OrientedLines.Discrete.Subspaces
 public import OrientedLines.Martingale.BoundedFreedmanRunningMaximum

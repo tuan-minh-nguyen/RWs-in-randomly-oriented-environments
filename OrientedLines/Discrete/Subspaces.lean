@@ -74,6 +74,31 @@ theorem edgeInner_smul_left (c : ℝ) (F Q : Site d → Fin d → ℝ) :
 @[simp] theorem edgeInner_zero_left (Q : Site d → Fin d → ℝ) : U.edgeInner 0 Q = 0 := by
   unfold edgeInner; simp
 
+theorem edgeInner_add_right (F Q Q' : Site d → Fin d → ℝ) :
+    U.edgeInner F (Q + Q') = U.edgeInner F Q + U.edgeInner F Q' := by
+  rw [U.edgeInner_comm, U.edgeInner_add_left, U.edgeInner_comm Q, U.edgeInner_comm Q']
+
+theorem edgeInner_smul_right (c : ℝ) (F Q : Site d → Fin d → ℝ) :
+    U.edgeInner F (c • Q) = c * U.edgeInner F Q := by
+  rw [U.edgeInner_comm, U.edgeInner_smul_left, U.edgeInner_comm Q]
+
+/-- the weighted edge inner product as a bilinear map -/
+noncomputable def edgeInnerBil :
+    (Site d → Fin d → ℝ) →ₗ[ℝ] (Site d → Fin d → ℝ) →ₗ[ℝ] ℝ where
+  toFun F :=
+    { toFun := fun Q => U.edgeInner F Q
+      map_add' := U.edgeInner_add_right F
+      map_smul' := fun c Q => U.edgeInner_smul_right c F Q }
+  map_add' F F' := by
+    ext Q
+    exact U.edgeInner_add_left F F' Q
+  map_smul' c F := by
+    ext Q
+    exact U.edgeInner_smul_left c F Q
+
+@[simp] theorem edgeInnerBil_apply (F Q : Site d → Fin d → ℝ) :
+    U.edgeInnerBil F Q = U.edgeInner F Q := rfl
+
 /-! ### Interior and boundary -/
 
 theorem notMem_interior_of_mem_boundary {x : Site d} (hx : x ∈ U.boundary) :
