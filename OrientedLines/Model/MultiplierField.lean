@@ -31,6 +31,7 @@ of a multiplier index the lines of the axis `i` directly.
   field of a multiplier of the axis `i` is invariant along `i`.
 * `OrientedLines.sum_fieldGradStar_cutLp`: the first identity of `(rep)` for the cut-off
   multipliers of `(fourier)`, in the manuscript's own form `-(φ_i - v_i)`.
+* `OrientedLines.inner_lineDrift_translate`: the covariance `𝐄[φ_i (φ_j ∘ τ_x)]` of §2.4.
 -/
 
 @[expose] public section
@@ -368,5 +369,19 @@ theorem sum_fieldGradStar_cutLp_sub (σ : {l : Axis // l ≠ i.1} → ℝ) (K : 
     ← multiplierField_torusCharLp_zero (T := T) (i := i), ← multiplierField_sub]
   congr 2
   abel
+
+theorem planeShift_transverseZero (i : Axis) (x : Lattice) :
+    planeShift i x (transverseZero i) = transverse i x := by
+  refine Subtype.ext (funext fun j => ?_)
+  simp [planeShift, transverseZero, transverse]
+
+/-- **the covariance of the drifts under a translation**: the computation
+`𝐄[φ_i (φ_j ∘ τ_x)] = 1_{i = j, x - x_i e_i = 0}` of §2.4. -/
+theorem inner_lineDrift_translate (i j : OrientedAxis dfix) (x : Lattice) :
+    inner ℂ (lineDrift i) (translateLpC x (lineDrift j))
+      = if (⟨i, transverseZero i.1⟩ : LineIndex dfix)
+          = ⟨j, transverse j.1 x⟩ then (1 : ℂ) else 0 := by
+  classical
+  rw [lineDrift, lineDrift, translateLpC_lineLpC, planeShift_transverseZero, inner_lineLpC]
 
 end OrientedLines
