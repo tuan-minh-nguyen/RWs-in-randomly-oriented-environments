@@ -1,5 +1,6 @@
 module
 
+public import OrientedLines.Analysis.CutoffMultiplier
 public import OrientedLines.Analysis.TorusFourier
 public import OrientedLines.Model.LineVariables
 public import OrientedLines.Model.Translation
@@ -28,6 +29,8 @@ of a multiplier index the lines of the axis `i` directly.
   discrete derivatives of its fields into factors `e^{iθ_j} - 1`.
 * `OrientedLines.fieldGrad_self_multiplierField`: the manuscript's `∇_i U_{i,j} = 0`, the
   field of a multiplier of the axis `i` is invariant along `i`.
+* `OrientedLines.sum_fieldGradStar_cutLp`: the first identity of `(rep)` for the cut-off
+  multipliers of `(fourier)`.
 -/
 
 @[expose] public section
@@ -312,5 +315,14 @@ theorem sum_fieldGradStar_multiplierField
   rw [Finset.sum_congr rfl fun j _ => hterm j, ← multiplierField_sum, hu,
     show -m = (-1 : ℂ) • m by simp, multiplierField_smul]
   simp
+
+/-- **the first identity of `(rep)`**: for the multipliers of `(fourier)` cut off to a set
+where the symbol of the homogenised Laplacian is bounded below, the sum of the adjoint
+discrete derivatives of their fields is minus the field of the cut-off, which is the
+manuscript's `φ_i - v_i`. -/
+theorem sum_fieldGradStar_cutLp (σ : {l : Axis // l ≠ i.1} → ℝ) (K : Cutoff σ T) :
+    ∑ j : {l : Axis // l ≠ i.1}, fieldGradStar j.1 (multiplierField i (cutLp K j))
+      = -multiplierField i (indicatorLp K) :=
+  sum_fieldGradStar_multiplierField _ _ (sum_charMul_cutLp K)
 
 end OrientedLines

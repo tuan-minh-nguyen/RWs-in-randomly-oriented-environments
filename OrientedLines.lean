@@ -1,4 +1,5 @@
 module
+public import OrientedLines.Analysis.CutoffMultiplier
 public import OrientedLines.Analysis.QuadraticMin
 public import OrientedLines.Analysis.TorusFourier
 public import OrientedLines.Discrete.BlockOperator
