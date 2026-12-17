@@ -15,7 +15,8 @@ place.
 
 | guard | what it checks |
 | --- | --- |
-| `scripts/check_frozen_anchors.py --root . --manifest frozen-manifest.json` | the anchor is a module with exactly one public declaration, named `OrientedLines.invariance_principle`; its bytes before and after the proof body match the recorded hashes; the body is exactly `by sorry`; the anchor and its provider are imported by nothing else, and the export is named nowhere else; there is no other `sorry`, `admit`, `axiom` or `constant` anywhere in the project |
+| `scripts/check_frozen_statement.py` | the anchor is a module with exactly one public declaration, named `OrientedLines.invariance_principle`; its bytes before and after the proof body match the recorded hashes; the body is exactly `by sorry`; the anchor and its provider are imported by nothing else, and the export is named nowhere else; there is no other `sorry`, `admit`, `axiom` or `constant` anywhere in the project |
+| `scripts/test_frozen_statement_guard.sh` | that the guard above actually fails on each thing it claims to catch: a reordered binder, a different proof body, a second declaration in the anchor file, another file importing or naming the anchor or its provider, a stray `sorry` or `admit`, a project-owned `axiom` |
 | `scripts/check_definition_drift.py` | every project file the statement's own imports reach, transitively, still has the hash recorded below |
 | `lake build` | builds the library alone — the default target excludes `Frozen`, so the library stays free of `sorry` |
 | `lake build Frozen` | elaborates the anchor; the one expected diagnostic is `declaration uses 'sorry'` |
@@ -62,3 +63,11 @@ had when the statement was frozen:
 | `OrientedLines/Model/JumpChainKernel.lean` | `a18b49714f7add666f982f2847b58942d28a9f1b752a6982419e7434bb78b42a` |
 | `OrientedLines/Model/Walk.lean` | `2b981ff894a75ab7c84851ec0c98749efd963d60d8c4bbb66f717e16b0854b1a` |
 | `OrientedLines/Model/ScaledPath.lean` | `e1f9a50d456d82028834bd9b551188489eeb04cfc34a0e4ebd3135491224e3ad` |
+
+## Running the guards
+
+```
+bash scripts/check_all.sh
+```
+
+runs all of them, with the build and the axiom scan.

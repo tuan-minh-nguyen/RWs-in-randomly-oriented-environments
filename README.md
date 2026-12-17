@@ -11,6 +11,8 @@ This repository holds the manuscript and a Lean 4 formalisation of its main resu
 | `docs/STATEMENT.md` | the statement, its correspondence with the manuscript, and the audit |
 | `docs/PLAN.md` | the layers of the proof and what each still needs |
 | `docs/REUSE.md` | what was reused from `RWs-in-square-ice` |
+| `docs/PERFORMANCE.md` | the measured build baseline |
+| `scripts/` | the guards, and `check_all.sh` to run them all |
 
 ## Status
 
@@ -82,9 +84,7 @@ two cores once Mathlib is built.
 the frozen statement and the library stays free of `sorry`. To elaborate it:
 
 ```
-lake build Frozen                 # the one expected diagnostic is `declaration uses 'sorry'`
-python3 scripts/check_frozen_anchors.py --root . --manifest frozen-manifest.json
-python3 scripts/check_definition_drift.py
+bash scripts/check_all.sh         # build, both targets, every guard, the axiom scan
 ```
 
 ## License
