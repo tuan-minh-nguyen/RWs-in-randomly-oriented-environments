@@ -26,6 +26,8 @@ there is a separate, quantitative statement about the torus and is not proved he
   transfer to the random fields consumes.
 * `OrientedLines.Analysis.Cutoff.ofIsCompact`: any compact set avoiding the origin is such a
   cut-off, since the symbol is continuous and vanishes only at the origin.
+* `OrientedLines.Analysis.ballComplCutoff`: the cut-off of the manuscript, the complement of a
+  ball `‖θ‖ < R⁻¹` around the origin.
 -/
 
 @[expose] public section
@@ -249,5 +251,16 @@ noncomputable def Cutoff.ofIsCompact (hσ : ∀ j, 0 < σ j) {S : Set (ι → Ad
     (Cutoff.ofIsCompact hσ hS hmeas h0).set = S := by
   rw [Cutoff.ofIsCompact]
   split <;> rfl
+
+/-- the cut-off of the manuscript: the complement of a ball around the origin -/
+noncomputable def ballComplCutoff (hσ : ∀ j, 0 < σ j) {r : ℝ} (hr : 0 < r) : Cutoff σ T :=
+  Cutoff.ofIsCompact (S := {θ : ι → AddCircle T | r ≤ ‖θ‖}) hσ
+    (IsClosed.isCompact (isClosed_le continuous_const continuous_norm))
+    (IsClosed.measurableSet (isClosed_le continuous_const continuous_norm))
+    (by simpa using hr.not_ge)
+
+@[simp] theorem ballComplCutoff_set (hσ : ∀ j, 0 < σ j) {r : ℝ} (hr : 0 < r) :
+    (ballComplCutoff (T := T) hσ hr).set = {θ : ι → AddCircle T | r ≤ ‖θ‖} := by
+  rw [ballComplCutoff, Cutoff.ofIsCompact_set]
 
 end OrientedLines.Analysis
