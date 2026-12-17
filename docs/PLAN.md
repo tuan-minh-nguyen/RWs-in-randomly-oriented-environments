@@ -108,7 +108,13 @@ parts with `s_k = 1/2` and `v_{(i,±)} = ±φ_i/2`, the uniform ellipticity and
 centring `(ell)` with `s_* = 1/2`, and the flow relations `(flow)`. Together
 with `measurePreserving_translate`, the ergodicity of the translation action and
 `integral_drift`, the line environments are an instance of the framework the
-rest of the manuscript is built on.
+rest of the manuscript is built on. The adjoint `G*` of the generator and the
+duality `⟨f, Gg⟩ = ⟨G*f, g⟩` of the display `(Ggen)` are proved in
+`Model/AdjointGenerator.lean`: changing variables by `τ_{-k}` in the terms
+containing `τ_k g` uses the invariance of `ℙ`, and the remaining terms cancel by
+the doubly stochastic condition. The ergodicity of the environment process is
+also recorded in the form the manuscript uses,
+`𝒢f = 0 ⟹ f` constant (`ae_eq_const_of_envGenerator_eq_zero`).
 
 The walk has mean zero under the annealed law (`integral_annealed_walkState`,
 layer A): conditionally on the past, the mean displacement of a move from `x`

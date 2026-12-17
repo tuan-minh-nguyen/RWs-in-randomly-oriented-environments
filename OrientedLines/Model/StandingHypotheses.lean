@@ -53,6 +53,16 @@ def flipChoice (c : Choice) : Choice := (c.1, !c.2)
 
 @[simp] theorem flipChoice_fst (c : Choice) : (flipChoice c).1 = c.1 := rfl
 
+@[simp] theorem flipChoice_flipChoice (c : Choice) : flipChoice (flipChoice c) = c := by
+  rcases c with ⟨i, b⟩; cases b <;> rfl
+
+/-- the opposite move, as an involution of the moves -/
+def flipEquiv : Choice ≃ Choice where
+  toFun := flipChoice
+  invFun := flipChoice
+  left_inv := flipChoice_flipChoice
+  right_inv := flipChoice_flipChoice
+
 @[simp] theorem spatialJump_flipChoice (c : Choice) :
     spatialJump (flipChoice c) = -spatialJump c := by
   rcases c with ⟨i, b⟩
@@ -67,6 +77,14 @@ theorem jumpRate_flip_translate (ω : Environment dfix) (c : Choice) :
   have hd : drift ω (spatialJump (i, b)) i = drift ω 0 i := by
     simpa [spatialJump] using drift_add_zsmul_unitVec ω 0 i (sgn b)
   cases b <;> simp [jumpRate, flipChoice, sgn, hd]
+  ring
+
+/-- for the line environments the rate `p_{-k} ∘ τ_k` is the rate of the opposite move -/
+theorem jumpRate_flip_translate_eq (ω : Environment dfix) (c : Choice) :
+    jumpRate (translate (spatialJump c) ω) 0 (flipChoice c) = jumpRate ω 0 (flipChoice c) := by
+  rw [jumpRate_flip_translate]
+  rcases c with ⟨i, b⟩
+  cases b <;> simp [jumpRate, flipChoice, sgn]
   ring
 
 /-- the symmetric part `s_k` of the jump rates -/

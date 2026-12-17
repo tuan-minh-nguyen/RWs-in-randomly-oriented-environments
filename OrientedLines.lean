@@ -1,6 +1,7 @@
 module
 
 public import OrientedLines.Martingale.BoundedFreedmanRunningMaximum
+public import OrientedLines.Model.AdjointGenerator
 public import OrientedLines.Model.BrownianBasic
 public import OrientedLines.Model.BrownianExistence
 public import OrientedLines.Model.Cases

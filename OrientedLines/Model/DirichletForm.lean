@@ -365,6 +365,22 @@ theorem ae_eq_const_of_integral_mul_envGenerator_eq_zero {f : Environment dfix �
   exists_ae_eq_const_of_ae_translationInvariant hf
     (ae_eq_comp_translate_of_integral_mul_envGenerator_eq_zero hf hC h)
 
+/-- **A bounded measurable function annihilated by the generator is almost everywhere
+constant.** This is the form in which Section 2.1 of the manuscript concludes the ergodicity
+of the stationary environment process: a fixed point of the semigroup satisfies `𝒢f = 0`, and
+then the Dirichlet form forces `f` to be constant. -/
+theorem ae_eq_const_of_envGenerator_eq_zero {f : Environment dfix → ℝ} {C : ℝ}
+    (hf : Measurable f) (hC : ∀ ω, |f ω| ≤ C)
+    (h : envGenerator f =ᵐ[environmentLaw dfix] 0) :
+    ∃ c : ℝ, f =ᵐ[environmentLaw dfix] Function.const (Environment dfix) c := by
+  refine ae_eq_const_of_integral_mul_envGenerator_eq_zero hf hC ?_
+  have hzero : (fun ω => f ω * envGenerator f ω) =ᵐ[environmentLaw dfix] 0 := by
+    refine h.mono fun ω hω => ?_
+    show f ω * envGenerator f ω = 0
+    rw [show envGenerator f ω = 0 from hω, mul_zero]
+  rw [integral_congr_ae hzero]
+  simp
+
 end
 
 end OrientedLines
