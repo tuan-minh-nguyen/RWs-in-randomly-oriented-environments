@@ -122,6 +122,64 @@ theorem dualForm_comm (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
     U.dualForm hsize hU hσ κ P P' = U.dualForm hsize hU hσ κ P' P :=
   U.invForm_comm hsize hU hσ κ _ _
 
+/-! ### The blocks of the coarse-grained matrix -/
+
+/-- the block `𝐛(U) = (A(U))_pp` of the manuscript -/
+noncomputable def bmatForm (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ) (p p' : Fin d → ℝ) : ℝ :=
+  U.coarseBil hU hσ κ (p, 0) (p', 0)
+
+/-- the block `σ_*⁻¹(U) = (A(U))_qq` of the manuscript -/
+noncomputable def sinvForm (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ) (q q' : Fin d → ℝ) : ℝ :=
+  U.coarseBil hU hσ κ (0, q) (0, q')
+
+/-- the mixed block of the manuscript -/
+noncomputable def mixedForm (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ) (p q : Fin d → ℝ) : ℝ :=
+  U.coarseBil hU hσ κ (p, 0) (0, q)
+
+/-- **the coarse-grained form in blocks.** -/
+theorem coarseBil_eq_blocks (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ) (P P' : Datum d) :
+    U.coarseBil hU hσ κ P P'
+      = U.bmatForm hU hσ κ P.1 P'.1 + U.mixedForm hU hσ κ P.1 P'.2
+        + U.mixedForm hU hσ κ P'.1 P.2 + U.sinvForm hU hσ κ P.2 P'.2 := by
+  have hP : P = (P.1, 0) + (0, P.2) := by
+    refine Prod.ext ?_ ?_ <;> simp
+  have hP' : P' = (P'.1, 0) + (0, P'.2) := by
+    refine Prod.ext ?_ ?_ <;> simp
+  conv_lhs => rw [hP, hP']
+  simp only [map_add, LinearMap.add_apply]
+  unfold bmatForm mixedForm sinvForm
+  rw [U.coarseBil_comm hU hσ κ ((0 : Fin d → ℝ), P.2) (P'.1, 0)]
+  ring
+
+theorem bmatForm_comm (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ) (p p' : Fin d → ℝ) :
+    U.bmatForm hU hσ κ p p' = U.bmatForm hU hσ κ p' p :=
+  U.coarseBil_comm hU hσ κ _ _
+
+theorem sinvForm_comm (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ) (q q' : Fin d → ℝ) :
+    U.sinvForm hU hσ κ q q' = U.sinvForm hU hσ κ q' q :=
+  U.coarseBil_comm hU hσ κ _ _
+
+/-- the blocks are positive definite -/
+theorem bmatForm_pos (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ)
+    {p : Fin d → ℝ} (hp : p ≠ 0) : 0 < U.bmatForm hU hσ κ p p := by
+  refine U.coarseBil_pos hsize hU hσ κ (p, 0) fun h => hp ?_
+  have := congrArg Prod.fst h
+  simpa using this
+
+theorem sinvForm_pos (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ)
+    {q : Fin d → ℝ} (hq : q ≠ 0) : 0 < U.sinvForm hU hσ κ q q := by
+  refine U.coarseBil_pos hsize hU hσ κ (0, q) fun h => hq ?_
+  have := congrArg Prod.snd h
+  simpa using this
+
 /-! ### The dual variational formula -/
 
 /-- the admissible class of the display `(freevar)`: `F = ∇f` on the cell with mean `p`,
