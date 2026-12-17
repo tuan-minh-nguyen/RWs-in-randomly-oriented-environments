@@ -69,6 +69,13 @@ covariance matrix to that of the limit.
 | "The same convergences hold under the annealed law" (132) | second part of the conclusion | — |
 | "the annealed covariance matrix of the rescaled position at time one converges to the covariance matrix of the corresponding Brownian limit" (132) | third and fourth parts of the conclusion | — |
 
+## What of the statement is proved
+
+The third of the four parts of the conclusion, square integrability of the
+rescaled position at time one under the annealed law, is proved
+(`memLp_two_scaledPath_statement`). The two convergence statements and the
+convergence of the covariance matrix are not.
+
 ## Points for the author's ruling
 
 1. **Definition of `P_ω`.** The manuscript defines `P_ω` as the law of the
@@ -161,8 +168,9 @@ Found while transcribing; to be confirmed by the author.
 | `envGenerator_eq`, `integral_envGenerator_eq_zero` | `Model/EnvironmentProcess.lean` | The generator of the environment seen from the walker, the identity `(envgen)` of line 482, and the invariance of `ℙ` for the environment process (line 485). |
 | `integral_drift_mul_drift` | `Model/DriftCovariance.lean` | The covariance of the drifts (line 487). |
 | `measurable_continuousPath`, `measurable_scaledPath_eval`, `abs_continuousPath_le` | `Model/PathMeasurability.lean` | The position of the walk at a fixed time is measurable, and each of its coordinates is bounded by the number of jumps by that time. |
+| `memLp_two_scaledPath_statement` | `Model/PathMoments.lean` | **The third part of the conclusion of Theorem 1.1**: for each of the three models and every time scale, every coordinate of the rescaled position at time one is square integrable under the annealed law. |
 
 Checked on 17 December 2026 after a rebuild of the project from a clean state:
-no error, no warning, no `sorry`; of the 975 declarations under the
-`OrientedLines` namespace, 772 of them theorems, none uses an axiom other than
+no error, no warning, no `sorry`; of the 991 declarations under the
+`OrientedLines` namespace, 788 of them theorems, none uses an axiom other than
 `propext`, `Classical.choice` and `Quot.sound`.

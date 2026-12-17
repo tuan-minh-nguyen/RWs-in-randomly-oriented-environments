@@ -56,6 +56,13 @@ Already available for layers A and B (compiled, no `sorry`):
   that is `𝔼[𝒢 f] = 0` for bounded measurable `f` (`(dirform)`, line 485); the
   covariance of the drifts (`integral_drift_mul_drift`, line 487).
 
+The third part of the conclusion of Theorem 1.1, square integrability of the
+rescaled position at time one under the annealed law, is proved
+(`memLp_two_scaledPath_statement`, layer A): more than `n` jumps by time `t`
+forces the first `n + 1` holding times to be at most `t`, so the number of
+jumps by time `t` has a geometric tail and a finite second moment, and the walk
+moves by one unit per jump.
+
 Layer B has the measurability of the walk at a fixed time
 (`measurable_continuousPath`, `measurable_scaledPath_eval`) and the pathwise
 bound of each coordinate by the number of jumps (`abs_continuousPath_le`). It
@@ -81,7 +88,7 @@ is about 80,000 lines; the two other cases add about 140,000.
 ## Resources
 
 The workspace used so far has two cores and 7 GB of memory. It compiles the
-present library (47 files, 10,754 lines) from a clean state in 1 minute
+present library (48 files, 10,948 lines) from a clean state in 1 minute
 47 seconds and is sufficient for the statement, the graph
 and single proof packets. It is not sufficient for the whole proof in
 reasonable time. The corresponding parts of the square-ice formalisation
