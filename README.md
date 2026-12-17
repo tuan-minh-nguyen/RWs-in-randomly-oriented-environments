@@ -1,1 +1,75 @@
 # Superdiffusive invariance principles for the three-dimensional Manhattan walk and Matheron-de Marsily model
+
+This repository holds the manuscript and a Lean 4 formalisation of its main result.
+
+| | |
+| --- | --- |
+| `paper/main.tex`, `paper/main.pdf` | the manuscript (59 pages) |
+| `OrientedLines/` | the Lean library |
+| `approval/InvariancePrinciple.lean` | the candidate Lean statement of Theorem 1.1, **not** part of the build |
+| `docs/STATEMENT.md` | the statement, its correspondence with the manuscript, and the audit |
+| `docs/PLAN.md` | the layers of the proof and what each still needs |
+| `docs/REUSE.md` | what was reused from `RWs-in-square-ice` |
+
+## Status
+
+The library builds with no errors and no warnings, contains no `sorry`, `admit`,
+custom axiom, `native_decide`, heartbeat override or `unsafe`, and every one of
+its constants uses only the three standard axioms of Lean.
+
+The **statement** of Theorem 1.1 is written in Lean and audited against the
+manuscript, but it is not yet frozen: it lives in `approval/`, outside the
+library, with the body `by sorry`, and is waiting for the author's approval.
+The library compiles without it.
+
+The **proof** is not complete. What is proved is the whole of the setting of
+Section 2.1 together with the third conclusion of Theorem 1.1:
+
+* the model: the environment, the jump rates, the quenched and annealed laws of
+  the walk, the Skorokhod space, the normalisations of the three cases, and the
+  existence of a standard Brownian motion in `ℝ³`;
+* the standing hypotheses of Section 2.1 for the line environments — the doubly
+  stochastic condition `(ds)`, the decomposition `(sv)` of the rates into their
+  symmetric and antisymmetric parts, the uniform ellipticity and centring
+  `(ell)`, and the flow relations `(flow)`;
+* the translations preserve the law of the environment and act ergodically, in
+  both the exact and the almost-sure form;
+* the generator `G` of the environment process, its adjoint `G*`, the identity
+  `(envgen)`, the duality `(Ggen)`, and both halves of `(dirform)`: `𝔼[Gf] = 0`
+  and the Dirichlet form `-⟨f, Gf⟩ = ½ ∑ᵢ 𝔼|∇ᵢf|²`;
+* the ergodicity of the environment process: a bounded measurable `f` with
+  `Gf = 0` is almost everywhere constant;
+* the stationarity of the environment seen from the walker: `𝐄[g(τ_{X_k}ω)] =
+  𝔼_ℙ[g]` for every bounded measurable `g` and every number `k` of jumps;
+* the walk has mean zero, `𝐄[X_i(t)] = 0`, at every time;
+* the third conclusion of Theorem 1.1: every coordinate of the rescaled
+  position at time one is square integrable under the annealed law;
+* the martingale central limit theorem and the functional central limit theorem
+  for martingale difference arrays, and Freedman's inequality, ported unchanged
+  from [`RWs-in-square-ice`](https://github.com/tuan-minh-nguyen/RWs-in-square-ice).
+
+The two convergence statements and the convergence of the covariance matrix —
+the remaining content of Theorem 1.1 — are not proved. `docs/PLAN.md` sets out
+the layers they need.
+
+## Building
+
+```
+lake exe cache get   # optional, if a Mathlib cache is reachable
+lake build
+```
+
+The toolchain is `leanprover/lean4:v4.33.1` and Mathlib is pinned in
+`lake-manifest.json`. A clean rebuild of the library takes about two minutes on
+two cores once Mathlib is built.
+
+`approval/InvariancePrinciple.lean` is deliberately outside the library globs,
+so `lake build` never elaborates it; check it by hand with
+`lake env lean approval/InvariancePrinciple.lean`.
+
+## License
+
+Apache License 2.0, as in
+[`RWs-in-square-ice`](https://github.com/tuan-minh-nguyen/RWs-in-square-ice),
+from which parts of this library are adapted. Third-party components retain
+their own licences; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
