@@ -35,10 +35,20 @@ the energy is continuous, so the infimum is attained along a countable dense fam
   measurable too, by the Legendre transform.
 * `OrientedLines.Discrete.Box.integral_dualForm_le`: the expectation of `(dual)`, the
   manuscript's `𝐄 S 𝐀(U)⁻¹ S ≤ 𝐄 𝐀(U)`.
+* `OrientedLines.Discrete.Box.legendre_mean_le_integral_invForm`: Jensen's inequality for
+  matrix inversion, `(𝐄 𝐀)⁻¹ ≤ 𝐄 𝐀⁻¹`, proved from the Legendre transform rather than from
+  operator convexity.
+* `OrientedLines.Discrete.Box.legendre_mean_le_meanCoarseBil`: the two together, which give
+  the expected matrix the duality property `𝐄 𝐀 ≥ S (𝐄 𝐀)⁻¹ S` that `(matlower)` consumes.
 * `OrientedLines.Discrete.Box.measurable_invForm`: the inverse of the coarse-grained form is
   measurable too, by the Legendre transform.
 * `OrientedLines.Discrete.Box.integral_dualForm_le`: the expectation of `(dual)`, the
   manuscript's `𝐄 S 𝐀(U)⁻¹ S ≤ 𝐄 𝐀(U)`.
+* `OrientedLines.Discrete.Box.legendre_mean_le_integral_invForm`: Jensen's inequality for
+  matrix inversion, `(𝐄 𝐀)⁻¹ ≤ 𝐄 𝐀⁻¹`, proved from the Legendre transform rather than from
+  operator convexity.
+* `OrientedLines.Discrete.Box.legendre_mean_le_meanCoarseBil`: the two together, which give
+  the expected matrix the duality property `𝐄 𝐀 ≥ S (𝐄 𝐀)⁻¹ S` that `(matlower)` consumes.
 -/
 
 @[expose] public section
@@ -542,6 +552,62 @@ theorem integral_dualForm_le (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
   refine integral_mono (U.integrable_dualForm hsize hU hσ hκm hκ P)
     (U.integrable_coarseForm (fun x i => (hσ x i).le) hκm hκ P) fun ω => ?_
   exact U.dualForm_le_coarseForm hsize hU hσ (κ ω) P
+
+theorem integrable_invForm (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P : Datum d) :
+    Integrable (fun ω => U.invForm hsize hU hσ (κ ω) P P) μ := by
+  have h : ∀ ω : Ω, U.invForm hsize hU hσ (κ ω) P P
+      = U.dualForm hsize hU hσ (κ ω) (swapPair P) (swapPair P) := by
+    intro ω
+    rw [dualForm, swapPair_swapPair]
+  simp only [h]
+  exact U.integrable_dualForm hsize hU hσ hκm hκ (swapPair P)
+
+/-! ### Jensen's inequality for the inverse -/
+
+/-- **Jensen's inequality for matrix inversion**: the Legendre transform of the expected
+matrix is at most the expectation of the Legendre transforms, because a supremum of
+expectations is at most the expectation of the supremum. This replaces the operator convexity
+of inversion that the manuscript appeals to. -/
+theorem legendre_mean_le_integral_invForm [IsProbabilityMeasure μ]
+    (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P : Datum d) :
+    (⨆ R : Datum d, (2 * datumDotHom P R - U.meanCoarseBil μ hU hσ κ R R))
+      ≤ ∫ ω, U.invForm hsize hU hσ (κ ω) P P ∂μ := by
+  refine ciSup_le fun R => ?_
+  have hmean : U.meanCoarseBil μ hU hσ κ R R = ∫ ω, U.coarseBil hU hσ (κ ω) R R ∂μ := rfl
+  have hconst : (2 : ℝ) * datumDotHom P R
+      = ∫ _ω : Ω, (2 : ℝ) * datumDotHom P R ∂μ := by
+    rw [integral_const]
+    simp
+  have hsplit : 2 * datumDotHom P R - U.meanCoarseBil μ hU hσ κ R R
+      = ∫ ω, (2 * datumDotHom P R - U.coarseBil hU hσ (κ ω) R R) ∂μ := by
+    rw [hmean]
+    conv_lhs => rw [hconst]
+    rw [← integral_sub (integrable_const _) (U.integrable_coarseBil hU hσ hκm hκ R R)]
+  rw [hsplit]
+  refine integral_mono ((integrable_const _).sub
+    (U.integrable_coarseBil hU hσ hκm hκ R R))
+    (U.integrable_invForm hsize hU hσ hκm hκ P) fun ω => ?_
+  exact U.le_invForm hsize hU hσ (κ ω) P R
+
+/-- **the expected matrix satisfies the duality property** `𝐄 𝐀 ≥ S (𝐄 𝐀)⁻¹ S`, which is the
+hypothesis the comparison `(matlower)` consumes. -/
+theorem legendre_mean_le_meanCoarseBil [IsProbabilityMeasure μ]
+    (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P : Datum d) :
+    (⨆ R : Datum d,
+        (2 * datumDotHom (swapPair P) R - U.meanCoarseBil μ hU hσ κ R R))
+      ≤ U.meanCoarseBil μ hU hσ κ P P := by
+  refine le_trans (U.legendre_mean_le_integral_invForm hsize hU hσ hκm hκ (swapPair P)) ?_
+  exact U.integral_dualForm_le hsize hU hσ hκm hκ P
 
 end Box
 
