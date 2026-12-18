@@ -25,6 +25,11 @@ the display `(stable)` of the manuscript before its moments are taken.
 * `OrientedLines.Analysis.shearOp`: the map `I + B`.
 * `OrientedLines.Analysis.norm_le_of_euler`: the bound on the correction `z`.
 * `OrientedLines.Analysis.norm_sub_le_of_euler`: the bound on the change of the minimiser.
+* `OrientedLines.Analysis.shearOp_apply_sub` and `OrientedLines.Analysis.sub_shearOp_apply`:
+  the inverse of `I + B` is `I - B`, which is the identity `(I + sL_b)^{-1} = I - sL_b` of
+  `(Lb)`.
+* `OrientedLines.Analysis.blockLower_apply_self`: the operators of `(Lb)` are nilpotent,
+  being strictly block lower triangular.
 -/
 
 @[expose] public section
@@ -138,5 +143,48 @@ theorem norm_sub_le_of_euler (hB : ∀ x, B (B x) = 0)
           nlinarith [pow_nonneg hBnn 2, pow_nonneg hBnn 3, pow_nonneg hBnn 4,
             pow_nonneg hBnn 5, hBnn]
         nlinarith [hcoef, hYnn]
+
+/-! ### The inverse of a shear, and where the nilpotency comes from -/
+
+section Inverse
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- **the inverse of `I + B` is `I - B`** when `B² = 0`. -/
+theorem shearOp_apply_sub {B : H →L[ℝ] H} (hB : ∀ x, B (B x) = 0) (x : H) :
+    shearOp B (x - B x) = x := by
+  rw [shearOp]
+  simp only [add_apply, ContinuousLinearMap.id_apply, map_sub, hB x]
+  abel
+
+/-- and on the other side. -/
+theorem sub_shearOp_apply {B : H →L[ℝ] H} (hB : ∀ x, B (B x) = 0) (x : H) :
+    shearOp B x - B (shearOp B x) = x := by
+  rw [shearOp]
+  simp only [add_apply, ContinuousLinearMap.id_apply, map_add, hB x]
+  abel
+
+end Inverse
+
+section Block
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup W] [NormedSpace ℝ W]
+
+/-- the strictly block lower triangular map `(x, y) ↦ (0, A x)`, the shape of the operators
+`L_b` of `(Lb)`. -/
+noncomputable def blockLower (A : V →L[ℝ] W) : (V × W) →L[ℝ] (V × W) :=
+  (ContinuousLinearMap.inr ℝ V W).comp (A.comp (ContinuousLinearMap.fst ℝ V W))
+
+@[simp] theorem blockLower_apply (A : V →L[ℝ] W) (p : V × W) :
+    blockLower A p = (0, A p.1) := rfl
+
+/-- **such an operator is nilpotent**, which is the hypothesis `L_bL_c = 0` of `(Lb)` in the
+case `b = c`. -/
+theorem blockLower_apply_self (A : V →L[ℝ] W) (p : V × W) :
+    blockLower A (blockLower A p) = 0 := by
+  simp
+
+end Block
 
 end OrientedLines.Analysis
