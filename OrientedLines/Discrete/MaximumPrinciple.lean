@@ -29,6 +29,8 @@ geometric hypothesis `Reaches` is exactly what the quoted sentence supplies for 
 * `OrientedLines.Discrete.eq_of_reaches`: and hence along a chain.
 * `OrientedLines.Discrete.eq_zero_of_dirichlet`: uniqueness for the Dirichlet problem.
 * `OrientedLines.Discrete.injective_of_dirichlet`: the same statement as injectivity.
+* `OrientedLines.Discrete.eq_zero_of_jumpDirichlet_eq_zero`: the symmetric Dirichlet form is
+  positive definite on zero-boundary functions, even if some rates vanish.
 -/
 
 @[expose] public section
@@ -48,6 +50,14 @@ theorem Reaches.refl {c : V → V → ℝ} {A : Finset V} (x : V) : Reaches c A 
 theorem Reaches.tail {c : V → V → ℝ} {A : Finset V} {x y z : V} (h : Reaches c A x y)
     (hy : y ∈ A) (hyz : 0 < c y z) : Reaches c A x z :=
   Relation.ReflTransGen.tail h ⟨hy, hyz⟩
+
+/-- a function constant across every edge of positive rate is constant along every chain of
+them. -/
+theorem eq_of_reaches_of_edge {c : V → V → ℝ} {A : Finset V} {f : V → ℝ}
+    (hedge : ∀ u v, 0 < c u v → f v = f u) {x y : V} (h : Reaches c A x y) : f y = f x := by
+  induction h with
+  | refl => rfl
+  | tail _ hstep ih => rename_i b z _; exact (hedge b z hstep.2).trans ih
 
 variable [Fintype V]
 
@@ -132,5 +142,36 @@ theorem injective_of_dirichlet [Nonempty V] {c : V → V → ℝ} {A : Finset V}
     rw [this, hf x hx, hg x hx, sub_zero]
   have := eq_zero_of_dirichlet hc hdiff (fun x hx => by rw [hbd x hx, sub_self]) hreach
   exact fun x => by linarith [this x]
+
+/-- **the symmetric Dirichlet form is positive definite**, which is the manuscript's reason for
+invertibility: a zero-boundary function of vanishing energy is constant across every edge of
+positive rate, hence equal to its value at the end of a chain reaching the boundary. Note that
+no rate is required to be positive; only the reaching hypothesis is. -/
+theorem eq_zero_of_jumpDirichlet_eq_zero {m : V → ℝ} {c : V → V → ℝ} {A : Finset V} {f : V → ℝ}
+    (hm : ∀ x, 0 < m x) (hc : ∀ u v, 0 ≤ c u v) (hD : jumpDirichlet m c f = 0)
+    (hbd : ∀ x, x ∉ A → f x = 0) (hreach : ∀ x ∈ A, ∃ b, b ∉ A ∧ Reaches c A x b) :
+    ∀ x, f x = 0 := by
+  have hnonneg : ∀ x ∈ Finset.univ, (0:ℝ) ≤ ∑ y, m x * c x y * (f y - f x) ^ 2 := fun x _ =>
+    Finset.sum_nonneg fun y _ =>
+      mul_nonneg (mul_nonneg (hm x).le (hc x y)) (sq_nonneg _)
+  have houter := (Finset.sum_eq_zero_iff_of_nonneg hnonneg).1 (by rw [← jumpDirichlet]; exact hD)
+  have hedge : ∀ u v, 0 < c u v → f v = f u := by
+    intro u v huv
+    have hinner := (Finset.sum_eq_zero_iff_of_nonneg
+      (fun y (_ : y ∈ Finset.univ) =>
+        mul_nonneg (mul_nonneg (hm u).le (hc u y)) (sq_nonneg (f y - f u)))).1
+      (houter u (Finset.mem_univ u)) v (Finset.mem_univ v)
+    have hpos : 0 < m u * c u v := mul_pos (hm u) huv
+    have hsq : (f v - f u) ^ 2 = 0 := by
+      rcases mul_eq_zero.1 hinner with h | h
+      · exact absurd h (ne_of_gt hpos)
+      · exact h
+    have := pow_eq_zero_iff (n := 2) (by norm_num) |>.1 hsq
+    linarith [sub_eq_zero.1 this]
+  intro x
+  by_cases hmem : x ∈ A
+  · obtain ⟨b, hbA, hb⟩ := hreach x hmem
+    rw [← eq_of_reaches_of_edge hedge hb, hbd b hbA]
+  · exact hbd x hmem
 
 end OrientedLines.Discrete
