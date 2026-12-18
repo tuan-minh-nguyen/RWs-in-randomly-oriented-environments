@@ -29,7 +29,10 @@ one at `x - e_i` for the backward ones. With `(curl)` as a hypothesis this is th
 
 `∇^*κ∇h(x) = -2 ∑_k v_k(τ_x ω)[h(x+k) - h(x)]`,
 
-the two halves of the sum over `𝓔` appearing as the forward and backward families.
+the two halves of the sum over `𝓔` appearing as the forward and backward families. When the
+drift is constant along its own direction — which is what `∇_i U_{i,j} = 0` gives for the
+multipliers of `(fourier)` — the two families join, and adding the symmetric part `ν I` gives
+the representation `(cutgen)`.
 
 ## Main results
 
@@ -38,6 +41,8 @@ the two halves of the sum over `𝓔` appearing as the forward and backward fami
 * `OrientedLines.Discrete.adjDivFull_streamFull_grad_sub`: the divergence, in terms of those
   differences.
 * `OrientedLines.Discrete.adjDivFull_streamFull_grad_of_curl`: the display `(divform)`.
+* `OrientedLines.Discrete.adjDivFull_alpha`: the representation `(cutgen)`, for a drift that
+  is constant along its own direction, as the multipliers of `(fourier)` make it.
 -/
 
 @[expose] public section
@@ -462,5 +467,49 @@ theorem sum_mul_streamFull_plaquette (κ : Site d → Fin d → Fin d → ℝ)
     exact Finset.sum_congr rfl fun j _ => by ring
   rw [hsplit, sum_mul_faceB_faceA κ hκ F Q x] at h2
   linarith [h2]
+
+/-! ### The representation `(cutgen)` -/
+
+theorem adjDivFull_add (F G : Site d → Fin d → ℝ) (x : Site d) :
+    adjDivFull (fun y i => F y i + G y i) x = adjDivFull F x + adjDivFull G x := by
+  rw [adjDivFull, adjDivFull, adjDivFull, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+theorem adjDivFull_smul_grad (ν : ℝ) (f : Site d → ℝ) (x : Site d) :
+    adjDivFull (fun y i => ν * grad f y i) x
+      = -ν * ∑ i, (f (x + unit i) + f (x - unit i) - 2 * f x) := by
+  rw [adjDivFull, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [grad, grad, show x - unit i + unit i = x from by abel]
+  ring
+
+/-- **the representation `(cutgen)`**: for a symmetric part `ν I` and a stream whose plaquette
+coefficients satisfy `(curl)` with a drift constant along its own direction, the divergence
+form of `α = ν I + κ` is the symmetric generator with the drift left explicit. -/
+theorem adjDivFull_alpha (κ : Site d → Fin d → Fin d → ℝ) (hκ : ∀ y i j, κ y i j = -κ y j i)
+    (v : Site d → Fin d → ℝ) (hv : ∀ y i, v (y + unit i) i = v y i)
+    (hcurl : ∀ y i, (∑ j, (κ y i j - κ (y - unit j) i j)) = -4 * v y i)
+    (ν : ℝ) (f : Site d → ℝ) (x : Site d) :
+    -(1 / 2) * adjDivFull (fun y i => ν * grad f y i + streamFull κ (grad f) y i) x
+      = ν / 2 * (∑ i, (f (x + unit i) + f (x - unit i) - 2 * f x))
+        + ∑ i, v x i * (f (x + unit i) - f (x - unit i)) := by
+  have hback : ∀ k : Fin d, v (x - unit k) k = v x k := by
+    intro k
+    have h := hv (x - unit k) k
+    rw [show x - unit k + unit k = x from by abel] at h
+    exact h.symm
+  have hcollect : (-2 * ∑ k, v x k * (f (x + unit k) - f x)
+        + 2 * ∑ k, v (x - unit k) k * (f (x - unit k) - f x))
+      = -2 * ∑ k, v x k * (f (x + unit k) - f (x - unit k)) := by
+    have hsum : (∑ k, v (x - unit k) k * (f (x - unit k) - f x))
+        = ∑ k, v x k * (f (x - unit k) - f x) :=
+      Finset.sum_congr rfl fun k _ => by rw [hback k]
+    rw [hsum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun k _ => by ring
+  rw [adjDivFull_add, adjDivFull_smul_grad,
+    adjDivFull_streamFull_grad_of_curl κ hκ v hcurl f x, hcollect, Finset.mul_sum,
+    Finset.mul_sum, ← Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum,
+    ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun i _ => by ring
 
 end OrientedLines.Discrete
