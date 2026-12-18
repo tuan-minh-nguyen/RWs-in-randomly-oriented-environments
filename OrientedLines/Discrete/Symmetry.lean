@@ -1,5 +1,6 @@
 module
 
+public import OrientedLines.Discrete.Corrector
 public import OrientedLines.Discrete.Measurability
 
 /-!
@@ -21,6 +22,8 @@ coarse-grained forms.
 * `OrientedLines.Discrete.Box.meanCoarseBil_mixed_eq_zero`: the expected mixed blocks of
   the manuscript vanish, for an environment whose law is preserved by a reversal of the
   stream.
+* `OrientedLines.Discrete.Box.coarseForm_eq_of_euler`: a critical admissible pair is the
+  minimiser, which is how the manuscript identifies the free directions.
 -/
 
 @[expose] public section
@@ -113,6 +116,78 @@ theorem coarseForm_neg_snd_of_neg_stream {σ : Site d → Fin d → ℝ}
     simp only [Pi.neg_apply]
     congr 1
     exact Finset.sum_congr rfl fun e _ => by ring
+
+/-! ### Critical pairs -/
+
+/-- **a critical admissible pair is the minimiser**: if an admissible pair is orthogonal to
+every variation for the energy form, the coarse-grained form is its energy. This is how the
+manuscript identifies the minimiser in a free direction. -/
+theorem coarseForm_eq_of_euler {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) {κ : Site d → Fin d → Fin d → ℝ} {P : Datum d} {z : EdgePair d}
+    (hadm : U.IsAdmissible P.1 P.2 z)
+    (heuler : ∀ v : U.variations, U.energyBil σ κ z (U.varIncl v) = 0) :
+    U.coarseForm σ κ P.1 P.2 = U.energy σ κ z := by
+  refine U.coarseForm_eq_of_isMin (fun x i => (hσ x i).le) hadm fun z' hz' => ?_
+  rw [U.energy_eq_add_of_euler hadm heuler hz']
+  have hnn : 0 ≤ U.energyBil σ κ (z' - z) (z' - z) := by
+    rw [← energy]
+    exact U.energy_nonneg (fun x i => (hσ x i).le) κ _
+  linarith
+
+/-- **the minimiser in a free direction**: if the constant flux `q` is orthogonal to the
+solenoidal fields and its stream has no potential component, the coarse-grained form at the
+pure flux datum is `⟨q, σ⁻¹ q⟩_U`, the manuscript's `σ_*⁻¹(U) e_j = ν⁻¹ e_j`. -/
+theorem coarseForm_pure_flux_eq {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (κ : Site d → Fin d → Fin d → ℝ) (q : Fin d → ℝ)
+    (hsol : ∀ G ∈ U.solZero,
+      U.edgeInner (constField q) (mulHom (fun x i => (σ x i)⁻¹) G) = 0)
+    (hpot : ∀ F ∈ U.potZero,
+      U.edgeInner (constField q) (mulHom (fun x i => (σ x i)⁻¹) (U.streamOp κ F)) = 0) :
+    U.coarseForm σ κ 0 q
+      = U.edgeInner (constField q) (mulHom (fun x i => (σ x i)⁻¹) (constField q)) := by
+  classical
+  set z : EdgePair d := ((0 : Site d → Fin d → ℝ), constField q) with hz
+  have hzero : U.streamOp κ (0 : Site d → Fin d → ℝ) = 0 := map_zero (U.streamHom κ)
+  have hadm : U.IsAdmissible (0 : Fin d → ℝ) q z := by
+    constructor
+    · have : z.1 - constField (0 : Fin d → ℝ) = 0 := by
+        funext x i
+        simp [hz, constField]
+      rw [this]
+      exact U.potZero.zero_mem
+    · have : z.2 - constField q = 0 := by
+        funext x i
+        simp [hz]
+      rw [this]
+      exact U.solZero.zero_mem
+  have heuler : ∀ v : U.variations, U.energyBil σ κ z (U.varIncl v) = 0 := by
+    intro v
+    rw [energyBil_apply]
+    have h1 : U.edgeInner z.1 (mulHom σ (U.varIncl v).1) = 0 := by
+      have : z.1 = (0 : Site d → Fin d → ℝ) := rfl
+      rw [this]
+      unfold edgeInner
+      simp
+    have h2 : z.2 - U.streamOp κ z.1 = constField q := by
+      have : z.1 = (0 : Site d → Fin d → ℝ) := rfl
+      rw [this, hzero]
+      funext x i
+      simp [hz]
+    rw [h1, h2, zero_add, map_sub, U.edgeInner_sub_right]
+    simp only [varIncl_apply]
+    rw [hsol _ v.2.2, hpot _ v.1.2, sub_zero]
+  rw [U.coarseForm_eq_of_euler (P := ((0 : Fin d → ℝ), q)) hσ hadm heuler, energy_eq]
+  have h1 : U.edgeInner z.1 (mulHom σ z.1) = 0 := by
+    have : z.1 = (0 : Site d → Fin d → ℝ) := rfl
+    rw [this]
+    unfold edgeInner
+    simp
+  have h2 : z.2 - U.streamOp κ z.1 = constField q := by
+    have : z.1 = (0 : Site d → Fin d → ℝ) := rfl
+    rw [this, hzero]
+    funext x i
+    simp [hz]
+  rw [h1, h2, zero_add]
 
 /-! ### The expected mixed block -/
 
