@@ -72,6 +72,33 @@ theorem sum_ratio_le {L : ℝ} (hL : 0 < L) (n : ℕ) :
   norm_num at h
   linarith
 
+/-- **`∑_{ρ ≤ R} √(ρ/R) ≤ 2 + √2`** over the dyadic scales `ρ = R/2^k`: the sum of
+`√(ρ/R)` over the bands of `(bdry)` is bounded uniformly in the number of bands. -/
+theorem sum_sqrt_ratio_le {R : ℝ} (hR : 0 < R) (n : ℕ) :
+    ∑ k ∈ range n, Real.sqrt ((R / 2 ^ k) / R) ≤ 2 + Real.sqrt 2 := by
+  have hs2 : (0:ℝ) < Real.sqrt 2 := Real.sqrt_pos.2 (by norm_num)
+  have hs2sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hratio : (1:ℝ) / Real.sqrt 2 < 1 := by
+    rw [div_lt_one hs2]
+    nlinarith [hs2, hs2sq]
+  have hterm : ∀ k ∈ range n, Real.sqrt ((R / 2 ^ k) / R) = (1 / Real.sqrt 2) ^ k := by
+    intro k _
+    have hpow : (0:ℝ) < 2 ^ k := by positivity
+    have : (R / 2 ^ k) / R = (1 / 2) ^ k := by
+      rw [div_pow, one_pow]
+      field_simp
+    rw [this, div_pow, one_pow, Real.sqrt_div' _ (by positivity), Real.sqrt_one,
+      sqrt_two_pow, div_pow, one_pow]
+  rw [Finset.sum_congr rfl hterm]
+  have := sum_geometric_le (le_of_lt (by positivity : (0:ℝ) < 1 / Real.sqrt 2)) hratio n
+  have hden : 1 - 1 / Real.sqrt 2 > 0 := by linarith
+  have hval : 1 / (1 - 1 / Real.sqrt 2) = 2 + Real.sqrt 2 := by
+    rw [eq_comm, eq_div_iff (ne_of_gt hden)]
+    field_simp
+    nlinarith [hs2, hs2sq]
+  calc ∑ k ∈ range n, (1 / Real.sqrt 2) ^ k ≤ 1 / (1 - 1 / Real.sqrt 2) := this
+    _ = 2 + Real.sqrt 2 := hval
+
 /-- **`∑_r (r/L)√(β/r) ≤ (2+√2)√(β/L)`** over the dyadic scales `r = L/2^k`. -/
 theorem sum_ratio_mul_sqrt_le {L β : ℝ} (hL : 0 < L) (_hβ : 0 ≤ β) (n : ℕ) :
     ∑ k ∈ range n, ((L / 2 ^ k) / L) * Real.sqrt (β / (L / 2 ^ k))

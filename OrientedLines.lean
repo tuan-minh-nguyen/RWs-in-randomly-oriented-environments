@@ -8,6 +8,7 @@ public import OrientedLines.Analysis.IntegralCauchySchwarz
 public import OrientedLines.Analysis.Iteration
 public import OrientedLines.Analysis.LoomisWhitney
 public import OrientedLines.Analysis.MatrixLower
+public import OrientedLines.Analysis.MinkowskiEnvironment
 public import OrientedLines.Analysis.MoserConvexity
 public import OrientedLines.Analysis.MoserIteration
 public import OrientedLines.Analysis.NeumannCosine
