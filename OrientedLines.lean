@@ -44,6 +44,7 @@ public import OrientedLines.Model.EnvironmentProcess
 public import OrientedLines.Model.Ergodicity
 public import OrientedLines.Model.JumpChainStep
 public import OrientedLines.Model.LaplacianL2
+public import OrientedLines.Model.LineSymmetry
 public import OrientedLines.Model.LineVariables
 public import OrientedLines.Model.MarkovProperty
 public import OrientedLines.Model.MultiplierField
