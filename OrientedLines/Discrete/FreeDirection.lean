@@ -1,5 +1,6 @@
 module
 
+public import OrientedLines.Discrete.DivForm
 public import OrientedLines.Discrete.Symmetry
 
 /-!
@@ -29,6 +30,8 @@ vanish there.
   orthogonal to the constant fields.
 * `OrientedLines.Discrete.Box.coarseForm_pure_flux_eq_of_const`: the minimum at a pure flux
   datum for a coefficient field constant in each direction, given `∇^*κ_U q = 0`.
+* `OrientedLines.Discrete.Box.streamForm_constField_grad`: the plaquette expansion of the
+  stream form on a constant field and a gradient.
 * `OrientedLines.Discrete.Box.edgeInner_grad_eq_zero_of_const_along`: a field constant along
   its own direction at the interior vertices satisfies that condition. Only the interior is
   asked about, since off the edges the stream of a field vanishes and the two sides would
@@ -66,6 +69,14 @@ theorem constField_eq_grad (a : Fin d → ℝ) :
       ring
   rw [Finset.sum_congr rfl key]
   simp
+
+/-- the linear function whose gradient is the constant field `a` grows by `a k` along a step
+in the direction `k`. -/
+theorem linForm_add_unit (a : Fin d → ℝ) (y : Site d) (k : Fin d) :
+    (∑ i, a i * (((y + unit k) i : ℤ) : ℝ)) = (∑ i, a i * ((y i : ℤ) : ℝ)) + a k := by
+  have h := congrFun (congrFun (constField_eq_grad a) y) k
+  simp only [constField, grad] at h
+  linarith
 
 namespace Box
 
@@ -137,6 +148,30 @@ theorem coarseForm_pure_flux_eq_of_const {σ : Site d → Fin d → ℝ} (hσpos
   exact U.coarseForm_pure_flux_eq hσpos κ q
     (fun _ hG => U.edgeInner_constField_mulHom_solZero hc q hG)
     (fun _ hF => U.edgeInner_constField_mulHom_streamOp hc q κ hκ hF)
+
+/-- **the stream form of a cell on a constant field and a gradient**: the constant field is
+the gradient of a linear function, so the plaquette expansion of `(divform)` applies, and the
+corner differences of that function are read off from the entries of the constant. This is
+the shape in which the free-direction hypothesis `∇^*κ_U q = 0` has to be checked. -/
+theorem streamForm_constField_grad (κ : Site d → Fin d → Fin d → ℝ) (a : Fin d → ℝ)
+    (u : Site d → ℝ) :
+    U.streamForm κ (constField a) (grad u)
+      = (∑ p ∈ U.plaquettes, U.plaquetteWeight p.1 p.2.1 p.2.2 * κ p.1 p.2.1 p.2.2 *
+          ((a p.2.1 - a p.2.2) * (u (p.1 + unit p.2.1 + unit p.2.2) - u p.1)
+            - (a p.2.1 + a p.2.2) * (u (p.1 + unit p.2.1) - u (p.1 + unit p.2.2))) / 2)
+        / U.volume := by
+  rw [constField_eq_grad a, U.streamForm_grad]
+  congr 1
+  refine Finset.sum_congr rfl fun p _ => ?_
+  have h1 : (∑ i, a i * (((p.1 + unit p.2.1) i : ℤ) : ℝ))
+      = (∑ i, a i * ((p.1 i : ℤ) : ℝ)) + a p.2.1 := linForm_add_unit a p.1 p.2.1
+  have h2 : (∑ i, a i * (((p.1 + unit p.2.2) i : ℤ) : ℝ))
+      = (∑ i, a i * ((p.1 i : ℤ) : ℝ)) + a p.2.2 := linForm_add_unit a p.1 p.2.2
+  have h3 : (∑ i, a i * (((p.1 + unit p.2.1 + unit p.2.2) i : ℤ) : ℝ))
+      = (∑ i, a i * ((p.1 i : ℤ) : ℝ)) + a p.2.1 + a p.2.2 := by
+    rw [linForm_add_unit a (p.1 + unit p.2.1) p.2.2, h1]
+  rw [h1, h2, h3]
+  ring
 
 /-! ### Fields constant along their own direction -/
 
