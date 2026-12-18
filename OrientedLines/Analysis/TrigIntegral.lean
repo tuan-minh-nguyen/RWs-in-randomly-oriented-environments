@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Complex.Poisson
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import OrientedLines.Analysis.Renormalisation
 
 /-!
 # The elementary integral of a trigonometric quadratic
@@ -24,6 +25,12 @@ Every quadratic `A + B cos θ` with `A > |B|` is a positive multiple of one of t
 * `OrientedLines.integral_inv_one_sub_two_mul_cos`: the Poisson case.
 * `OrientedLines.integral_inv_add_mul_cos`: the general linear-in-`cos` case.
 * `OrientedLines.integral_inv_trig_quadratic`: the integral the manuscript calls elementary.
+* `OrientedLines.hasDerivAt_integral_inv_linear`: differentiation under the integral sign for a
+  denominator affine in the parameter.
+* `OrientedLines.integral_cos_sq_div_sq` and `OrientedLines.integral_sin_sq_div_sq`: the two
+  transverse integrals of Lemma `reference`.
+* `OrientedLines.integral_inv_trig_quadratic_sq`: their sum, which is what the manuscript
+  records.
 -/
 
 @[expose] public section
@@ -188,5 +195,209 @@ theorem integral_inv_trig_quadratic {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
   have hab : A ^ 2 - B ^ 2 = a * b := by rw [hAdef, hBdef]; ring
   rw [hstep1, hstep2, hsplit, hval, hab, smul_eq_mul]
   field_simp
+
+/-- **differentiation under the integral sign** for a denominator affine in the parameter and
+bounded below on a ball. The bound on the derivative is uniform, so dominated convergence
+applies with a constant dominating function. -/
+
+theorem hasDerivAt_integral_inv_linear {c d : ℝ → ℝ} (hc : Continuous c) (hd : Continuous d)
+    {x₀ ε m : ℝ} (hε : 0 < ε) (hm : 0 < m)
+    (hlow : ∀ x ∈ Metric.ball x₀ ε, ∀ t, m ≤ x * c t + d t)
+    (hcb : ∀ t, |c t| ≤ 1) :
+    HasDerivAt (fun x : ℝ => ∫ t in (0:ℝ)..(2 * π), (x * c t + d t)⁻¹)
+      (∫ t in (0:ℝ)..(2 * π), -c t / (x₀ * c t + d t) ^ 2) x₀ := by
+  have hx₀ : x₀ ∈ Metric.ball x₀ ε := Metric.mem_ball_self hε
+  have hne : ∀ x ∈ Metric.ball x₀ ε, ∀ t, x * c t + d t ≠ 0 := fun x hx t =>
+    ne_of_gt (lt_of_lt_of_le hm (hlow x hx t))
+  have hcontF : ∀ x ∈ Metric.ball x₀ ε, Continuous (fun t => (x * c t + d t)⁻¹) := fun x hx =>
+    ((continuous_const.mul hc).add hd).inv₀ (hne x hx)
+  have hcontF' : Continuous (fun t => -c t / (x₀ * c t + d t) ^ 2) :=
+    hc.neg.div (((continuous_const.mul hc).add hd).pow 2)
+      (fun t => pow_ne_zero 2 (hne x₀ hx₀ t))
+  refine (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (F := fun x t => (x * c t + d t)⁻¹) (F' := fun x t => -c t / (x * c t + d t) ^ 2)
+    (s := Metric.ball x₀ ε) (bound := fun _ => m⁻¹ ^ 2) (a := 0) (b := 2 * π)
+    (Metric.ball_mem_nhds x₀ hε)
+    (Filter.eventually_of_mem (Metric.ball_mem_nhds x₀ hε)
+      fun x hx => (hcontF x hx).aestronglyMeasurable)
+    ((hcontF x₀ hx₀).intervalIntegrable _ _)
+    hcontF'.aestronglyMeasurable ?_ (intervalIntegrable_const) ?_).2
+  · refine Filter.Eventually.of_forall fun t _ x hx => ?_
+    have hd2 : m ^ 2 ≤ (x * c t + d t) ^ 2 := by
+      have := hlow x hx t
+      nlinarith [hm]
+    rw [Real.norm_eq_abs, abs_div, abs_neg, abs_of_nonneg (sq_nonneg (x * c t + d t))]
+    rw [div_le_iff₀ (by nlinarith [hm] : (0:ℝ) < (x * c t + d t) ^ 2)]
+    have hminv : m⁻¹ ^ 2 * m ^ 2 = 1 := by field_simp
+    nlinarith [hcb t, abs_nonneg (c t), sq_nonneg (x * c t + d t), hd2,
+      mul_pos (pow_pos (inv_pos.2 hm) 2) (pow_pos hm 2)]
+  · refine Filter.Eventually.of_forall fun t _ x hx => ?_
+    have h1 : HasDerivAt (fun y : ℝ => y * c t + d t) (c t) x := by
+      simpa using ((hasDerivAt_id x).mul_const (c t)).add_const (d t)
+    exact h1.inv (hne x hx t)
+
+/-- the lower bound a positive combination of `cos²` and `sin²` obeys -/
+theorem min_le_mul_cos_sq_add_mul_sin_sq {p q : ℝ} (_hp : 0 ≤ p) (_hq : 0 ≤ q) (t : ℝ) :
+    min p q ≤ p * Real.cos t ^ 2 + q * Real.sin t ^ 2 := by
+  have h := Real.sin_sq_add_cos_sq t
+  have h1 : min p q * Real.cos t ^ 2 ≤ p * Real.cos t ^ 2 :=
+    mul_le_mul_of_nonneg_right (min_le_left p q) (sq_nonneg _)
+  have h2 : min p q * Real.sin t ^ 2 ≤ q * Real.sin t ^ 2 :=
+    mul_le_mul_of_nonneg_right (min_le_right p q) (sq_nonneg _)
+  have h3 : min p q * Real.cos t ^ 2 + min p q * Real.sin t ^ 2 = min p q := by
+    rw [show min p q * Real.cos t ^ 2 + min p q * Real.sin t ^ 2
+        = min p q * (Real.sin t ^ 2 + Real.cos t ^ 2) from by ring, h, mul_one]
+  linarith [h1, h2, h3]
+
+/-- **the first transverse integral of Lemma `reference`**, by differentiating the elementary
+integral in `a`. -/
+theorem integral_cos_sq_div_sq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    ∫ t in (0:ℝ)..(2 * π), Real.cos t ^ 2 / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2
+      = π / (a * Real.sqrt a * Real.sqrt b) := by
+  have hsa : 0 < Real.sqrt a := Real.sqrt_pos.2 ha
+  have hsb : 0 < Real.sqrt b := Real.sqrt_pos.2 hb
+  have hsa2 : Real.sqrt a ^ 2 = a := Real.sq_sqrt ha.le
+  set m : ℝ := min (a / 2) b with hmdef
+  have hm : 0 < m := lt_min (by linarith) hb
+  have hlow : ∀ x ∈ Metric.ball a (a / 2), ∀ t : ℝ,
+      m ≤ x * Real.cos t ^ 2 + b * Real.sin t ^ 2 := by
+    intro x hx t
+    rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hx
+    have hx2 : a / 2 ≤ x := by linarith [hx.1]
+    have hmin := min_le_mul_cos_sq_add_mul_sin_sq (by linarith : (0:ℝ) ≤ a / 2) hb.le t
+    linarith [hmin, mul_le_mul_of_nonneg_right hx2 (sq_nonneg (Real.cos t))]
+  have hcb : ∀ t : ℝ, |Real.cos t ^ 2| ≤ 1 := by
+    intro t
+    rw [abs_of_nonneg (sq_nonneg _)]
+    nlinarith [Real.sin_sq_add_cos_sq t, sq_nonneg (Real.sin t)]
+  have hderiv := hasDerivAt_integral_inv_linear
+    (c := fun t => Real.cos t ^ 2) (d := fun t => b * Real.sin t ^ 2)
+    (Real.continuous_cos.pow 2) (continuous_const.mul (Real.continuous_sin.pow 2))
+    (x₀ := a) (ε := a / 2) (m := m) (by linarith) hm hlow hcb
+  -- the integral is known on the positive half-line
+  have hEq : (fun x : ℝ => ∫ t in (0:ℝ)..(2 * π), (x * Real.cos t ^ 2 + b * Real.sin t ^ 2)⁻¹)
+      =ᶠ[nhds a] fun y : ℝ => 2 * π / Real.sqrt b * (Real.sqrt y)⁻¹ := by
+    refine (lt_mem_nhds ha).mono fun x hx => ?_
+    dsimp only
+    rw [integral_inv_trig_quadratic hx hb, Real.sqrt_mul (le_of_lt hx) b]
+    field_simp
+  have hsqrt : HasDerivAt Real.sqrt (1 / (2 * Real.sqrt a)) a :=
+    Real.hasDerivAt_sqrt (ne_of_gt ha)
+  have hinv : HasDerivAt (fun y : ℝ => (Real.sqrt y)⁻¹)
+      (-(1 / (2 * Real.sqrt a)) / Real.sqrt a ^ 2) a := hsqrt.inv (ne_of_gt hsa)
+  have hf : HasDerivAt (fun y : ℝ => 2 * π / Real.sqrt b * (Real.sqrt y)⁻¹)
+      (2 * π / Real.sqrt b * (-(1 / (2 * Real.sqrt a)) / Real.sqrt a ^ 2)) a :=
+    hinv.const_mul _
+  have hf' := hf.congr_of_eventuallyEq hEq
+  have huniq := hderiv.unique hf'
+  have hval : 2 * π / Real.sqrt b * (-(1 / (2 * Real.sqrt a)) / Real.sqrt a ^ 2)
+      = -(π / (a * Real.sqrt a * Real.sqrt b)) := by
+    rw [hsa2]
+    field_simp
+  rw [hval] at huniq
+  have hneg : (∫ t in (0:ℝ)..(2 * π),
+      -Real.cos t ^ 2 / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2)
+      = -∫ t in (0:ℝ)..(2 * π),
+        Real.cos t ^ 2 / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2 := by
+    rw [← intervalIntegral.integral_neg]
+    exact intervalIntegral.integral_congr fun t _ => by rw [neg_div]
+  rw [hneg] at huniq
+  linarith [huniq]
+
+/-- **the second transverse integral**, by differentiating in `b` instead. -/
+theorem integral_sin_sq_div_sq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    ∫ t in (0:ℝ)..(2 * π), Real.sin t ^ 2 / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2
+      = π / (Real.sqrt a * (b * Real.sqrt b)) := by
+  have hsa : 0 < Real.sqrt a := Real.sqrt_pos.2 ha
+  have hsb : 0 < Real.sqrt b := Real.sqrt_pos.2 hb
+  have hsb2 : Real.sqrt b ^ 2 = b := Real.sq_sqrt hb.le
+  set m : ℝ := min (b / 2) a with hmdef
+  have hm : 0 < m := lt_min (by linarith) ha
+  have hlow : ∀ x ∈ Metric.ball b (b / 2), ∀ t : ℝ,
+      m ≤ x * Real.sin t ^ 2 + a * Real.cos t ^ 2 := by
+    intro x hx t
+    rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hx
+    have hx2 : b / 2 ≤ x := by linarith [hx.1]
+    have hmin := min_le_mul_cos_sq_add_mul_sin_sq ha.le (by linarith : (0:ℝ) ≤ b / 2) t
+    rw [hmdef, min_comm]
+    linarith [hmin, mul_le_mul_of_nonneg_right hx2 (sq_nonneg (Real.sin t))]
+  have hcb : ∀ t : ℝ, |Real.sin t ^ 2| ≤ 1 := by
+    intro t
+    rw [abs_of_nonneg (sq_nonneg _)]
+    nlinarith [Real.sin_sq_add_cos_sq t, sq_nonneg (Real.cos t)]
+  have hderiv := hasDerivAt_integral_inv_linear
+    (c := fun t => Real.sin t ^ 2) (d := fun t => a * Real.cos t ^ 2)
+    (Real.continuous_sin.pow 2) (continuous_const.mul (Real.continuous_cos.pow 2))
+    (x₀ := b) (ε := b / 2) (m := m) (by linarith) hm hlow hcb
+  have hEq : (fun x : ℝ => ∫ t in (0:ℝ)..(2 * π), (x * Real.sin t ^ 2 + a * Real.cos t ^ 2)⁻¹)
+      =ᶠ[nhds b] fun y : ℝ => 2 * π / Real.sqrt a * (Real.sqrt y)⁻¹ := by
+    refine (lt_mem_nhds hb).mono fun x hx => ?_
+    dsimp only
+    rw [show (fun t : ℝ => (x * Real.sin t ^ 2 + a * Real.cos t ^ 2)⁻¹)
+        = fun t : ℝ => (a * Real.cos t ^ 2 + x * Real.sin t ^ 2)⁻¹ from by
+      funext t; rw [add_comm]]
+    rw [integral_inv_trig_quadratic ha hx, Real.sqrt_mul ha.le x]
+    field_simp
+  have hsqrt : HasDerivAt Real.sqrt (1 / (2 * Real.sqrt b)) b :=
+    Real.hasDerivAt_sqrt (ne_of_gt hb)
+  have hinv : HasDerivAt (fun y : ℝ => (Real.sqrt y)⁻¹)
+      (-(1 / (2 * Real.sqrt b)) / Real.sqrt b ^ 2) b := hsqrt.inv (ne_of_gt hsb)
+  have hf : HasDerivAt (fun y : ℝ => 2 * π / Real.sqrt a * (Real.sqrt y)⁻¹)
+      (2 * π / Real.sqrt a * (-(1 / (2 * Real.sqrt b)) / Real.sqrt b ^ 2)) b :=
+    hinv.const_mul _
+  have huniq := hderiv.unique (hf.congr_of_eventuallyEq hEq)
+  have hval : 2 * π / Real.sqrt a * (-(1 / (2 * Real.sqrt b)) / Real.sqrt b ^ 2)
+      = -(π / (Real.sqrt a * (b * Real.sqrt b))) := by
+    rw [hsb2]
+    field_simp
+  rw [hval] at huniq
+  have hswap : (∫ t in (0:ℝ)..(2 * π),
+      -Real.sin t ^ 2 / (b * Real.sin t ^ 2 + a * Real.cos t ^ 2) ^ 2)
+      = -∫ t in (0:ℝ)..(2 * π),
+        Real.sin t ^ 2 / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2 := by
+    rw [← intervalIntegral.integral_neg]
+    exact intervalIntegral.integral_congr fun t _ => by rw [neg_div, add_comm]
+  rw [hswap] at huniq
+  linarith [huniq]
+
+/-- **the sum of the two transverse integrals**, which is the quantity Lemma `reference`
+records: `∫₀^{2π} dt/(a cos²t + b sin²t)² = π(a+b)/(ab)^{3/2}`. -/
+theorem integral_inv_trig_quadratic_sq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    ∫ t in (0:ℝ)..(2 * π), ((a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2)⁻¹
+      = π * (a + b) / (a * b * (Real.sqrt a * Real.sqrt b)) := by
+  have hne : ∀ t : ℝ, (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2 ≠ 0 := by
+    intro t
+    refine pow_ne_zero 2 (ne_of_gt (lt_of_lt_of_le ?_ (min_le_mul_cos_sq_add_mul_sin_sq
+      ha.le hb.le t)))
+    exact lt_min ha hb
+  have hcont : Continuous
+      fun t : ℝ => ((a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2)⁻¹ :=
+    (((continuous_const.mul (Real.continuous_cos.pow 2)).add
+      (continuous_const.mul (Real.continuous_sin.pow 2))).pow 2).inv₀ hne
+  have hc : Continuous
+      fun t : ℝ => Real.cos t ^ 2 / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2 :=
+    (Real.continuous_cos.pow 2).div
+      (((continuous_const.mul (Real.continuous_cos.pow 2)).add
+        (continuous_const.mul (Real.continuous_sin.pow 2))).pow 2) hne
+  have hs : Continuous
+      fun t : ℝ => Real.sin t ^ 2 / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2 :=
+    (Real.continuous_sin.pow 2).div
+      (((continuous_const.mul (Real.continuous_cos.pow 2)).add
+        (continuous_const.mul (Real.continuous_sin.pow 2))).pow 2) hne
+  have hsplit : (∫ t in (0:ℝ)..(2 * π), ((a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2)⁻¹)
+      = (∫ t in (0:ℝ)..(2 * π),
+          Real.cos t ^ 2 / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2)
+        + ∫ t in (0:ℝ)..(2 * π),
+          Real.sin t ^ 2 / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2 := by
+    rw [← intervalIntegral.integral_add (hc.intervalIntegrable _ _) (hs.intervalIntegrable _ _)]
+    refine intervalIntegral.integral_congr fun t _ => ?_
+    have hone : Real.cos t ^ 2 + Real.sin t ^ 2 = 1 := by
+      linarith [Real.sin_sq_add_cos_sq t]
+    rw [show Real.cos t ^ 2 / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2
+        + Real.sin t ^ 2 / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2
+        = (Real.cos t ^ 2 + Real.sin t ^ 2) / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2
+      from by ring, hone, one_div]
+  rw [hsplit, integral_cos_sq_div_sq ha hb, integral_sin_sq_div_sq ha hb,
+    transverse_integral_sum a b ha hb]
 
 end OrientedLines
