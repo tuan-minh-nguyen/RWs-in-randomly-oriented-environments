@@ -4,6 +4,7 @@ public import OrientedLines.Analysis.CutoffMultiplier
 public import OrientedLines.Analysis.MatrixLower
 public import OrientedLines.Analysis.MoserConvexity
 public import OrientedLines.Analysis.MoserIteration
+public import OrientedLines.Analysis.NeumannCosine
 public import OrientedLines.Analysis.QuadraticMin
 public import OrientedLines.Analysis.ReplacementStep
 public import OrientedLines.Analysis.ShearStability
