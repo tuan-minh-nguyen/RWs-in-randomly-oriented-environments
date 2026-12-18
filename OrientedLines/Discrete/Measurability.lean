@@ -665,6 +665,78 @@ theorem mul_datumDot_le_meanCoarseBil [IsProbabilityMeasure μ]
   rw [hdot] at hterm
   linarith [hterm, hdual, hupper]
 
+/-! ### The expected matrix as a bilinear form -/
+
+theorem meanCoarseBil_add_left (μ : Measure Ω) [IsFiniteMeasure μ] (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P P' P'' : Datum d) :
+    U.meanCoarseBil μ hU hσ κ (P + P') P''
+      = U.meanCoarseBil μ hU hσ κ P P'' + U.meanCoarseBil μ hU hσ κ P' P'' := by
+  rw [U.meanCoarseBil_comm μ hU hσ κ (P + P') P'',
+    U.meanCoarseBil_add_right μ hU hσ hκm hκ P'' P P',
+    U.meanCoarseBil_comm μ hU hσ κ P'' P, U.meanCoarseBil_comm μ hU hσ κ P'' P']
+
+theorem meanCoarseBil_smul_left (μ : Measure Ω) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (κ : Ω → Site d → Fin d → Fin d → ℝ) (c : ℝ) (P P' : Datum d) :
+    U.meanCoarseBil μ hU hσ κ (c • P) P' = c * U.meanCoarseBil μ hU hσ κ P P' := by
+  rw [U.meanCoarseBil_comm μ hU hσ κ (c • P) P',
+    U.meanCoarseBil_smul_right μ hU hσ κ c P' P, U.meanCoarseBil_comm μ hU hσ κ P' P]
+
+/-- **the expected coarse-grained matrix as a bilinear form** on the data -/
+noncomputable def meanCoarseBilHom (μ : Measure Ω) [IsFiniteMeasure μ] (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) :
+    Datum d →ₗ[ℝ] Datum d →ₗ[ℝ] ℝ where
+  toFun P :=
+    { toFun := fun P' => U.meanCoarseBil μ hU hσ κ P P'
+      map_add' := U.meanCoarseBil_add_right μ hU hσ hκm hκ P
+      map_smul' := fun c P' => by
+        simpa using U.meanCoarseBil_smul_right μ hU hσ κ c P P' }
+  map_add' P P' := LinearMap.ext fun P'' =>
+    U.meanCoarseBil_add_left μ hU hσ hκm hκ P P' P''
+  map_smul' c P := LinearMap.ext fun P' => by
+    simpa using U.meanCoarseBil_smul_left μ hU hσ κ c P P'
+
+@[simp] theorem meanCoarseBilHom_apply (μ : Measure Ω) [IsFiniteMeasure μ]
+    (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P P' : Datum d) :
+    U.meanCoarseBilHom μ hU hσ hκm hκ P P' = U.meanCoarseBil μ hU hσ κ P P' :=
+  rfl
+
+/-- the pure flux block of the expected matrix, as a form on the fluxes -/
+noncomputable def meanFluxForm (μ : Measure Ω) [IsFiniteMeasure μ] (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) :
+    (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ) →ₗ[ℝ] ℝ :=
+  (U.meanCoarseBilHom μ hU hσ hκm hκ).compl₁₂
+    (LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ))
+    (LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ))
+
+@[simp] theorem meanFluxForm_apply (μ : Measure Ω) [IsFiniteMeasure μ] (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (q q' : Fin d → ℝ) :
+    U.meanFluxForm μ hU hσ hκm hκ q q' = U.meanCoarseBil μ hU hσ κ (0, q) (0, q') :=
+  rfl
+
+theorem meanFluxForm_comm (μ : Measure Ω) [IsFiniteMeasure μ] (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (q q' : Fin d → ℝ) :
+    U.meanFluxForm μ hU hσ hκm hκ q q' = U.meanFluxForm μ hU hσ hκm hκ q' q :=
+  U.meanCoarseBil_comm μ hU hσ κ (0, q) (0, q')
+
 end Box
 
 end OrientedLines.Discrete

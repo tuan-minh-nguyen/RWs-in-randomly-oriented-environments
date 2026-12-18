@@ -1,5 +1,6 @@
 module
 
+public import OrientedLines.Analysis.BlockSymmetry
 public import OrientedLines.Discrete.Corrector
 public import OrientedLines.Discrete.Measurability
 
@@ -24,6 +25,9 @@ coarse-grained forms.
   stream.
 * `OrientedLines.Discrete.Box.coarseForm_eq_of_euler`: a critical admissible pair is the
   minimiser, which is how the manuscript identifies the free directions.
+* `OrientedLines.Discrete.Box.meanFluxForm_single_eq_zero` and
+  `OrientedLines.Discrete.Box.meanFluxForm_single_eq`: the shape of the expected flux block
+  under the reflection and permutation invariances of Proposition 2.2.
 -/
 
 @[expose] public section
@@ -246,6 +250,36 @@ theorem meanCoarseBil_mixed_eq_zero (hU : 0 < U.volume) {σ : Site d → Fin d �
     rw [integral_congr_ae (Filter.Eventually.of_forall hsym), hinv]
   rw [hsame] at hmix
   linarith [hmix]
+
+/-! ### The shape of the expected flux block -/
+
+/-- **the expected flux block has no entries off the diagonal** when it is invariant under
+the reflection of one coordinate: the manuscript's argument with the reflection matrices
+`O e_i = -e_i`, `O e_j = e_j`. -/
+theorem meanFluxForm_single_eq_zero (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) {i j : Fin d}
+    (hinv : ∀ q : Fin d → ℝ,
+      U.meanFluxForm μ hU hσ hκm hκ (Analysis.signFlip i q) (Analysis.signFlip i q)
+        = U.meanFluxForm μ hU hσ hκm hκ q q)
+    (hij : j ≠ i) :
+    U.meanFluxForm μ hU hσ hκm hκ (Pi.single i 1) (Pi.single j 1) = 0 :=
+  Analysis.apply_single_eq_zero_of_signFlip (U.meanFluxForm_comm μ hU hσ hκm hκ) hinv hij
+
+/-- **the diagonal entries of the expected flux block agree** when it is invariant under a
+permutation exchanging the two coordinates. -/
+theorem meanFluxForm_single_eq (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) {τ : Equiv.Perm (Fin d)} {i j : Fin d}
+    (hinv : ∀ q : Fin d → ℝ,
+      U.meanFluxForm μ hU hσ hκm hκ (Analysis.permAct τ q) (Analysis.permAct τ q)
+        = U.meanFluxForm μ hU hσ hκm hκ q q)
+    (hτ : τ j = i) :
+    U.meanFluxForm μ hU hσ hκm hκ (Pi.single i 1) (Pi.single i 1)
+      = U.meanFluxForm μ hU hσ hκm hκ (Pi.single j 1) (Pi.single j 1) :=
+  Analysis.apply_single_eq_of_permAct hinv hτ
 
 end Box
 
