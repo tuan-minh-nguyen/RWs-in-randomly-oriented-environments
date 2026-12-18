@@ -21,6 +21,7 @@ equally and is exactly `-2H`.
 ## Main results
 
 * `OrientedLines.jumpRate_add_flipChoice`: a move and its reverse have rates summing to one.
+* `OrientedLines.jumpRate_eq_symm_add_antisymm`: the split `(linesv)` of the rates.
 * `OrientedLines.envGenerator_add_adjEnvGenerator`: the identity `G + G* = -2H`.
 -/
 
@@ -38,6 +39,25 @@ theorem jumpRate_add_flipChoice (ω : Environment dfix) (x : Lattice) (c : Choic
     jumpRate ω x c + jumpRate ω x (flipChoice c) = 1 := by
   unfold jumpRate flipChoice sgn
   cases c.2 <;> simp <;> ring
+
+/-- the symmetric part of the rates of `(linesv)`: at `ν = 1` it is `1/2` on every move. -/
+theorem jumpRate_symm_part (ω : Environment dfix) (x : Lattice) (c : Choice) :
+    (jumpRate ω x c + jumpRate ω x (flipChoice c)) / 2 = 1 / 2 := by
+  rw [jumpRate_add_flipChoice]
+
+/-- the antisymmetric part of the rates of `(linesv)`: it changes sign with the move, which is
+the manuscript's `v_{±e_i} = ±φ_i/2`. -/
+theorem jumpRate_antisymm_part (ω : Environment dfix) (x : Lattice) (c : Choice) :
+    (jumpRate ω x c - jumpRate ω x (flipChoice c)) / 2
+      = -((jumpRate ω x (flipChoice c) - jumpRate ω x c) / 2) := by
+  ring
+
+/-- the rates split into those two parts, which is `(linesv)` at `ν = 1`. -/
+theorem jumpRate_eq_symm_add_antisymm (ω : Environment dfix) (x : Lattice) (c : Choice) :
+    jumpRate ω x c
+      = (jumpRate ω x c + jumpRate ω x (flipChoice c)) / 2
+        + (jumpRate ω x c - jumpRate ω x (flipChoice c)) / 2 := by
+  ring
 
 /-- **the symmetric part of the generator**, the second identity of `(envgen)` at `ν = 1`: the
 antisymmetric part cancels against its adjoint, leaving twice the Laplacian. -/

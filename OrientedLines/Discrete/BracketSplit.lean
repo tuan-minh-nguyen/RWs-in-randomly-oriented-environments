@@ -20,6 +20,8 @@ direction.
 * `OrientedLines.Discrete.bracketDensity`: the density `(qdef)`.
 * `OrientedLines.Discrete.vertexAverage`: the vertex function associated with an edge field.
 * `OrientedLines.Discrete.bracketDensity_eq`: the split of `(qdef)`.
+* `OrientedLines.Discrete.adjDivFull_driftCurrent`: the drift of `(envgen)` as a divergence,
+  which is the identity `(cross)` and the second current of `(equation)`.
 -/
 
 @[expose] public section
@@ -65,5 +67,34 @@ theorem bracketDensity_eq (φ F : Site d → Fin d → ℝ)
   rw [bracketDensity, vertexAverage, adjDivFull, Finset.sum_div, Finset.sum_div,
     ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun j _ => key j
+
+/-! ### The drift of `(envgen)` as a divergence -/
+
+/-- the current `c_{i,j} = -½ v_j(u + u∘τ_{e_j})` of `(equation)`. -/
+noncomputable def driftCurrent (v : Site d → Fin d → ℝ) (u : Site d → ℝ)
+    (x : Site d) (j : Fin d) : ℝ :=
+  -(v x j * (u x + u (x + unit j))) / 2
+
+/-- **the drift is a divergence**: for a multiplier constant along its own direction, the
+centred difference `½∑_j v_j(τ_{e_j} - τ_{-e_j})u` is the divergence of the current
+`-½ v_j(u + u∘τ_{e_j})`.  This is the identity `(cross)` of Section 6.2, and the second
+current of `(equation)`. -/
+theorem adjDivFull_driftCurrent (v : Site d → Fin d → ℝ) (u : Site d → ℝ)
+    (hv : ∀ (y : Site d) (j : Fin d), v (y + unit j) j = v y j) (x : Site d) :
+    adjDivFull (driftCurrent v u) x
+      = (∑ j, v x j * (u (x + unit j) - u (x - unit j))) / 2 := by
+  have hshift : ∀ j : Fin d, v (x - unit j) j = v x j := by
+    intro j
+    have := hv (x - unit j) j
+    rw [sub_add_cancel] at this
+    exact this.symm
+  have hterm : ∀ j : Fin d,
+      driftCurrent v u (x - unit j) j - driftCurrent v u x j
+        = v x j * (u (x + unit j) - u (x - unit j)) / 2 := by
+    intro j
+    rw [driftCurrent, driftCurrent, hshift j, sub_add_cancel]
+    ring
+  rw [adjDivFull, Finset.sum_div]
+  exact Finset.sum_congr rfl fun j _ => hterm j
 
 end OrientedLines.Discrete
