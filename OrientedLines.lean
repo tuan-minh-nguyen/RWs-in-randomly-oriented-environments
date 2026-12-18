@@ -21,6 +21,7 @@ public import OrientedLines.Analysis.ProductOscillation
 public import OrientedLines.Analysis.QuadraticMin
 public import OrientedLines.Analysis.QuadraticPerturbation
 public import OrientedLines.Analysis.RateComparison
+public import OrientedLines.Analysis.ReferenceMatrix
 public import OrientedLines.Analysis.Renormalisation
 public import OrientedLines.Analysis.ReplacementStep
 public import OrientedLines.Analysis.ShearStability
