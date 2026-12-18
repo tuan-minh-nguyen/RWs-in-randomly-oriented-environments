@@ -1,7 +1,7 @@
 # Plan of the formalisation of Theorem 1.1
 
 Source: `paper/main.tex` at commit `3f0ec70` (59 pages). Statement numbers and
-line ranges refer to this file. Status of 17 December 2026.
+line ranges refer to this file. Status of 18 December 2026.
 
 ```text
 DRAFT_ANCHORS: 1 (Frozen/InvariancePrinciple.lean, theorem-1.1-invariance-principle)
@@ -358,4 +358,65 @@ Proved, compiled and free of `sorry`:
 Still open: the reflection and permutation symmetries of the lattice and of the
 line environments, which the transfer mechanism of Layer G is waiting for; the
 extension of the exponential bound to square-summable arrays by Fatou, and the
-moment bounds of `(signmom)` that follow from it; and all of Sections 4 to 6.
+moment bounds of `(signmom)` that follow from it; see the next section for Sections 4 to 6.
+
+## Sections 4 to 6, as they stand
+
+The three later sections are not formalised as wholes. What is proved of them
+are the steps that carry no estimate, or that are self-contained analysis;
+each is compiled and free of `sorry`. The status table of `README.md` says
+which result each belongs to.
+
+Of Section 2.2 and Section 2.4, which Sections 4 and 5 rest on:
+
+* the coefficient collection behind `(divform)` on the full lattice, the proof
+  that the operator of the plaquette sum *is* the manuscript's `(stream)`, the
+  representation `(cutgen)` and the first identity of `(rep)`
+  (`OrientedLines/Discrete/StreamDivergence.lean`);
+* summation by parts, and the display `(proj)` of Lemma 4.4: the stream of a
+  gradient pairs with another gradient leaving only the drift (the same file);
+* the constant trial bound of Proposition 2.2 and its pure-flux case
+  (`OrientedLines/Discrete/TrialBound.lean`).
+
+Of Section 4:
+
+* the spectrum of Step 1 of Proposition 4.1: the half-shifted cosine satisfies
+  the Neumann condition at both ends with no condition on the frequency, the
+  discrete Laplacian multiplies it by `4 sin²(π n / 2N)`, and the product over
+  the coordinates is an eigenfunction of the weighted Laplacian
+  (`OrientedLines/Analysis/NeumannCosine.lean`);
+* the closing steps of Lemma 4.5: polarisation on the coordinate data and
+  their pairwise sums bounds every entry, and hence the form
+  (`OrientedLines/Analysis/Polarisation.lean`); and the case `B = I` of
+  `(matlower)`, which turns `M ≤ (1+ε)I` into `‖M - I‖ ≤ ε`
+  (`OrientedLines/Analysis/MatrixLower.lean`);
+* the change of normalisation `(renorm)` of Lemma 4.6, in both forms, the
+  expansion of `(1+b)⁻¹`, and the sum of the two transverse integrals of
+  Lemma 4.7 (`OrientedLines/Analysis/Renormalisation.lean`).
+
+Of Section 5:
+
+* the discrete Sobolev inequality that Step 3 of Proposition 5.1 feeds to the
+  Moser iteration, in both forms: the Gagliardo–Nirenberg form on a box of
+  `ℤ³`, from the three-dimensional Loomis–Whitney inequality and the line
+  bound, and the `L⁶` form `∑|f|⁶ ≤ 4096 ∏ᵢ ∑|∇ᵢf|²` that follows by applying
+  it to `f⁴` (`OrientedLines/Analysis/LoomisWhitney.lean`);
+* the two identities behind the derivative of a quadratic minimum, which is how
+  the same step reaches the response quantities
+  (`OrientedLines/Analysis/QuadraticPerturbation.lean`);
+* of Proposition 5.3: the transport identity its proof verifies by collecting
+  the endpoints of each edge
+  (`OrientedLines/Discrete/TransportPairing.lean`), and the maximum principle
+  and the positive definiteness of the symmetric Dirichlet form that its first
+  paragraph uses (`OrientedLines/Discrete/MaximumPrinciple.lean`).
+
+Of Section 6:
+
+* the three summability checks of Lemma 6.1
+  (`OrientedLines/Analysis/Summability.lean`).
+
+Still open in these sections: every statement that carries an estimate, which
+is to say Propositions 4.1, 4.2, 4.9, 5.1 to 5.3, Lemmas 4.3 to 4.8, 4.10,
+4.11, 6.1 and 6.2 as stated; the transfer of the symmetries through `κ_R` in
+Proposition 2.2; and the interpolation of Proposition 3.1 and the concentration
+statement of Proposition 3.2.
