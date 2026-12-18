@@ -40,6 +40,8 @@ the energy is continuous, so the infimum is attained along a countable dense fam
   operator convexity.
 * `OrientedLines.Discrete.Box.legendre_mean_le_meanCoarseBil`: the two together, which give
   the expected matrix the duality property `𝐄 𝐀 ≥ S (𝐄 𝐀)⁻¹ S` that `(matlower)` consumes.
+* `OrientedLines.Discrete.Box.mul_datumDot_le_meanCoarseBil`: the case `B = I` of
+  `(matlower)` for the expected matrix, `𝐄 𝐀 ≤ c I` implies `𝐄 𝐀 ≥ c⁻¹ I`.
 * `OrientedLines.Discrete.Box.measurable_invForm`: the inverse of the coarse-grained form is
   measurable too, by the Legendre transform.
 * `OrientedLines.Discrete.Box.integral_dualForm_le`: the expectation of `(dual)`, the
@@ -49,6 +51,8 @@ the energy is continuous, so the infimum is attained along a countable dense fam
   operator convexity.
 * `OrientedLines.Discrete.Box.legendre_mean_le_meanCoarseBil`: the two together, which give
   the expected matrix the duality property `𝐄 𝐀 ≥ S (𝐄 𝐀)⁻¹ S` that `(matlower)` consumes.
+* `OrientedLines.Discrete.Box.mul_datumDot_le_meanCoarseBil`: the case `B = I` of
+  `(matlower)` for the expected matrix, `𝐄 𝐀 ≤ c I` implies `𝐄 𝐀 ≥ c⁻¹ I`.
 -/
 
 @[expose] public section
@@ -572,14 +576,13 @@ theorem integrable_invForm (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
 matrix is at most the expectation of the Legendre transforms, because a supremum of
 expectations is at most the expectation of the supremum. This replaces the operator convexity
 of inversion that the manuscript appeals to. -/
-theorem legendre_mean_le_integral_invForm [IsProbabilityMeasure μ]
+theorem sub_meanCoarseBil_le_integral_invForm [IsProbabilityMeasure μ]
     (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
     (hσ : ∀ x i, 0 < σ x i) {κ : Ω → Site d → Fin d → Fin d → ℝ}
     (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
-    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P : Datum d) :
-    (⨆ R : Datum d, (2 * datumDotHom P R - U.meanCoarseBil μ hU hσ κ R R))
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P R : Datum d) :
+    2 * datumDotHom P R - U.meanCoarseBil μ hU hσ κ R R
       ≤ ∫ ω, U.invForm hsize hU hσ (κ ω) P P ∂μ := by
-  refine ciSup_le fun R => ?_
   have hmean : U.meanCoarseBil μ hU hσ κ R R = ∫ ω, U.coarseBil hU hσ (κ ω) R R ∂μ := rfl
   have hconst : (2 : ℝ) * datumDotHom P R
       = ∫ _ω : Ω, (2 : ℝ) * datumDotHom P R ∂μ := by
@@ -596,6 +599,26 @@ theorem legendre_mean_le_integral_invForm [IsProbabilityMeasure μ]
     (U.integrable_invForm hsize hU hσ hκm hκ P) fun ω => ?_
   exact U.le_invForm hsize hU hσ (κ ω) P R
 
+theorem bddAbove_legendre_mean [IsProbabilityMeasure μ]
+    (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P : Datum d) :
+    BddAbove (Set.range fun R : Datum d =>
+      2 * datumDotHom P R - U.meanCoarseBil μ hU hσ κ R R) := by
+  refine ⟨∫ ω, U.invForm hsize hU hσ (κ ω) P P ∂μ, ?_⟩
+  rintro _ ⟨R, rfl⟩
+  exact U.sub_meanCoarseBil_le_integral_invForm hsize hU hσ hκm hκ P R
+
+theorem legendre_mean_le_integral_invForm [IsProbabilityMeasure μ]
+    (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P : Datum d) :
+    (⨆ R : Datum d, (2 * datumDotHom P R - U.meanCoarseBil μ hU hσ κ R R))
+      ≤ ∫ ω, U.invForm hsize hU hσ (κ ω) P P ∂μ :=
+  ciSup_le fun R => U.sub_meanCoarseBil_le_integral_invForm hsize hU hσ hκm hκ P R
+
 /-- **the expected matrix satisfies the duality property** `𝐄 𝐀 ≥ S (𝐄 𝐀)⁻¹ S`, which is the
 hypothesis the comparison `(matlower)` consumes. -/
 theorem legendre_mean_le_meanCoarseBil [IsProbabilityMeasure μ]
@@ -608,6 +631,39 @@ theorem legendre_mean_le_meanCoarseBil [IsProbabilityMeasure μ]
       ≤ U.meanCoarseBil μ hU hσ κ P P := by
   refine le_trans (U.legendre_mean_le_integral_invForm hsize hU hσ hκm hκ (swapPair P)) ?_
   exact U.integral_dualForm_le hsize hU hσ hκm hκ P
+
+/-- **the comparison `(matlower)` for the expected matrix**: an upper bound `𝐄 𝐀 ≤ c I`
+gives the lower bound `𝐄 𝐀 ≥ c⁻¹ I`. The proof tests the duality property at the single
+datum `c⁻¹ S P`, so it needs neither the Riesz map of the expected matrix nor its positive
+definiteness. -/
+theorem mul_datumDot_le_meanCoarseBil [IsProbabilityMeasure μ]
+    (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) {c : ℝ} (hc : 0 < c)
+    (hub : ∀ R : Datum d, U.meanCoarseBil μ hU hσ κ R R ≤ c * datumDot R R) (P : Datum d) :
+    c⁻¹ * datumDot P P ≤ U.meanCoarseBil μ hU hσ κ P P := by
+  set R₀ : Datum d := c⁻¹ • swapPair P with hR₀
+  have hdot : datumDotHom (swapPair P) R₀ = c⁻¹ * datumDot P P := by
+    rw [hR₀, map_smul, smul_eq_mul]
+    congr 1
+    exact datumDot_swapPair P
+  have hdotR : datumDot R₀ R₀ = c⁻¹ * c⁻¹ * datumDot P P := by
+    have hbil : datumDot R₀ R₀ = datumDotBil d R₀ R₀ := rfl
+    rw [hbil, hR₀]
+    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+    rw [show datumDotBil d (swapPair P) (swapPair P)
+        = datumDot (swapPair P) (swapPair P) from rfl, datumDot_swapPair]
+    ring
+  have hterm := le_ciSup (U.bddAbove_legendre_mean hsize hU hσ hκm hκ (swapPair P)) R₀
+  have hdual := U.legendre_mean_le_meanCoarseBil hsize hU hσ hκm hκ P
+  have hupper : U.meanCoarseBil μ hU hσ κ R₀ R₀ ≤ c⁻¹ * datumDot P P := by
+    refine le_trans (hub R₀) ?_
+    rw [hdotR]
+    rw [show c * (c⁻¹ * c⁻¹ * datumDot P P) = c⁻¹ * datumDot P P * (c * c⁻¹) by ring,
+      mul_inv_cancel₀ hc.ne', mul_one]
+  rw [hdot] at hterm
+  linarith [hterm, hdual, hupper]
 
 end Box
 
