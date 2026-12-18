@@ -131,4 +131,24 @@ theorem sum_ratio_mul_sqrt_le {L β : ℝ} (hL : 0 < L) (_hβ : 0 ≤ β) (n : �
   rw [hconst] at hgeo
   exact mul_le_mul_of_nonneg_right hgeo (Real.sqrt_nonneg _)
 
+/-- **`∑_{ρ ≥ R} (R/ρ)²(ρ/L) ≤ 2R/L`** over the dyadic scales `ρ = 2^kR`: the centred
+variance of `(cutosc)` carries the extra factor `(R/ρ)²` against the boundary fraction
+`ρ/L`, and the two together telescope to the stated multiple of `R/L`. -/
+theorem sum_sq_ratio_mul_ratio_le {R L : ℝ} (hR : 0 < R) (hL : 0 < L) (n : ℕ) :
+    ∑ k ∈ range n, (R / (2 ^ k * R)) ^ 2 * ((2 ^ k * R) / L) ≤ 2 * R / L := by
+  have hterm : ∀ k ∈ range n, (R / (2 ^ k * R)) ^ 2 * ((2 ^ k * R) / L)
+      = R / L * (1 / 2) ^ k := by
+    intro k _
+    have hpow : (0:ℝ) < 2 ^ k := by positivity
+    rw [show ((1:ℝ) / 2) ^ k = 1 / 2 ^ k from by rw [div_pow, one_pow]]
+    field_simp
+  rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum]
+  have hgeo := sum_geometric_le (x := (1:ℝ) / 2) (by norm_num) (by norm_num) n
+  have hval : (1:ℝ) / (1 - 1 / 2) = 2 := by norm_num
+  rw [hval] at hgeo
+  have hRL : 0 ≤ R / L := by positivity
+  calc R / L * ∑ k ∈ range n, ((1:ℝ) / 2) ^ k ≤ R / L * 2 :=
+        mul_le_mul_of_nonneg_left hgeo hRL
+    _ = 2 * R / L := by ring
+
 end OrientedLines
