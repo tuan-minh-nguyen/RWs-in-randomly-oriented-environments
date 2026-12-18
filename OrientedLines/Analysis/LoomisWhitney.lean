@@ -48,6 +48,51 @@ theorem sum_sqrt_mul_sqrt_le {ι : Type*} (s : Finset ι) (f g : ι → ℝ)
   have hsq := Real.sqrt_le_sqrt hcs
   rwa [Real.sqrt_sq hnn, Real.sqrt_mul (Finset.sum_nonneg hf)] at hsq
 
+/-- the increment of a sequence between two points of `[0,n]` is at most its total
+variation. -/
+theorem abs_sub_le_sum_abs_sub {n : ℕ} (u : ℕ → ℝ) {j k : ℕ} (hj : j ≤ n) (hk : k ≤ n) :
+    |u k - u j| ≤ ∑ t ∈ Finset.range n, |u (t + 1) - u t| := by
+  have step : ∀ a b : ℕ, a ≤ b → b ≤ n →
+      |u b - u a| ≤ ∑ t ∈ Finset.range n, |u (t + 1) - u t| := by
+    intro a b hab hbn
+    have htel : (∑ t ∈ Finset.Ico a b, (u (t + 1) - u t)) = u b - u a := by
+      rw [Finset.sum_Ico_eq_sub _ hab, Finset.sum_range_sub, Finset.sum_range_sub]
+      ring
+    calc |u b - u a| = |∑ t ∈ Finset.Ico a b, (u (t + 1) - u t)| := by rw [htel]
+      _ ≤ ∑ t ∈ Finset.Ico a b, |u (t + 1) - u t| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ t ∈ Finset.range n, |u (t + 1) - u t| :=
+          Finset.sum_le_sum_of_subset_of_nonneg
+            (fun t ht => Finset.mem_range.2
+              (lt_of_lt_of_le (Finset.mem_Ico.1 ht).2 hbn))
+            (fun _ _ _ => abs_nonneg _)
+  rcases le_total j k with h | h
+  · exact step j k h hk
+  · rw [abs_sub_comm]
+    exact step k j h hj
+
+/-- **the line bound without vanishing endpoints**: a value of a sequence on `[0,n]` is at most
+its mean plus its total variation.  Replacing the vanishing endpoints by this bound is what
+produces the extra `‖z‖₂` term in the manuscript's application of the Sobolev inequality to a
+function that does not vanish on the boundary. -/
+theorem abs_le_mean_add_variation {n : ℕ} (u : ℕ → ℝ) {k : ℕ} (hk : k ≤ n) :
+    |u k| ≤ (∑ j ∈ Finset.range (n + 1), |u j|) / (n + 1)
+      + ∑ t ∈ Finset.range n, |u (t + 1) - u t| := by
+  have hpos : (0:ℝ) < (n : ℝ) + 1 := by positivity
+  have hpt : ∀ j ∈ Finset.range (n + 1),
+      |u k| ≤ |u j| + ∑ t ∈ Finset.range n, |u (t + 1) - u t| := by
+    intro j hj
+    have hjn : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+    calc |u k| = |u j + (u k - u j)| := by ring_nf
+      _ ≤ |u j| + |u k - u j| := abs_add_le _ _
+      _ ≤ |u j| + ∑ t ∈ Finset.range n, |u (t + 1) - u t| := by
+          linarith [abs_sub_le_sum_abs_sub u hjn hk]
+  have hsum := Finset.sum_le_sum hpt
+  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Finset.sum_add_distrib,
+    Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hsum
+  rw [div_add' _ _ _ (ne_of_gt hpos), le_div_iff₀ hpos]
+  push_cast at hsum ⊢
+  linarith
+
 /-- **the line bound**: a sequence vanishing at both ends of an interval is at most half the
 sum of the absolute increments, because it is both the sum of the increments before it and
 minus the sum of those after it. This is what makes each factor of the Loomis-Whitney product
