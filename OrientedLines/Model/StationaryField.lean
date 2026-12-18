@@ -2,6 +2,7 @@ module
 
 public import OrientedLines.Discrete.FreeDirection
 public import OrientedLines.Model.DiscreteGradient
+public import OrientedLines.Model.MultiplierField
 
 /-!
 # Stationary fields
@@ -32,13 +33,15 @@ model on `L²(ℙ)` and the cell on `Site d`, and what carries a statement acros
   hold only almost everywhere, which is how the identities of §2.4 come, being identities in
   `L²(ℙ)`. The lattice is countable and `ℙ` is translation invariant, so the exceptional sets
   of all the sites together are still null.
+* `OrientedLines.ae_edgeInner_grad_re_eq_zero`: the same taking the `L²` classes themselves,
+  through a real pointwise representative.
 -/
 
 @[expose] public section
 
 namespace OrientedLines
 
-open Discrete
+open Discrete MeasureTheory
 
 variable {dfix : ℕ}
 
@@ -131,6 +134,26 @@ theorem ae_forall_stationaryField_sub_unit_of_gradient {i : Axis} {g : Environme
   rw [hxx] at h
   linarith
 
+/-- the adjoint form, which is how §2.4 states its identities. -/
+theorem ae_forall_stationaryField_sub_unit_of_adjGradient {i : Axis}
+    {g : Environment dfix → ℝ}
+    (hg : ∀ᵐ ω ∂(environmentLaw dfix), adjGradient i g ω = 0) :
+    ∀ᵐ ω ∂(environmentLaw dfix), ∀ x : Site 3,
+      stationaryField g ω (x - unit i) = stationaryField g ω x := by
+  have hx : ∀ x : Site 3, ∀ᵐ ω ∂(environmentLaw dfix), adjGradient i g (translate x ω) = 0 :=
+    fun x => (measurePreserving_translate (dfix := dfix) x).quasiMeasurePreserving.ae hg
+  filter_upwards [MeasureTheory.ae_all_iff.2 hx] with ω hω x
+  have h := hω x
+  show g (translate (x - unit i) ω) = g (translate x ω)
+  rw [adjGradient, translate_translate] at h
+  have hxx : -unitVec i + x = x - unit i := by
+    funext j
+    show -unitVec i j + x j = x j - unit i j
+    simp [unit, unitVec]
+    ring
+  rw [hxx] at h
+  linarith
+
 /-- the almost everywhere form of `edgeInner_grad_stationaryField_eq_zero`. -/
 theorem ae_edgeInner_grad_stationaryField_eq_zero (U : Box 3)
     {c : Axis → Environment dfix → ℝ}
@@ -140,6 +163,42 @@ theorem ae_edgeInner_grad_stationaryField_eq_zero (U : Box 3)
   have hall : ∀ᵐ ω ∂(environmentLaw dfix), ∀ i : Axis, ∀ x : Site 3,
       stationaryField (c i) ω (x - unit i) = stationaryField (c i) ω x :=
     MeasureTheory.ae_all_iff.2 fun i => ae_forall_stationaryField_sub_unit_of_gradient (hc i)
+  filter_upwards [hall] with ω hω u hu
+  exact U.edgeInner_grad_eq_zero_of_const_along (fun x i => hω i x) hu
+
+/-! ### From the `L²` classes -/
+
+/-- translating an `L²` class is composing a representative with the translation. -/
+theorem coeFn_translateLpC (x : Lattice) (f : Lp ℂ 2 (environmentLaw dfix)) :
+    ⇑(translateLpC x f) =ᵐ[environmentLaw dfix] (⇑f) ∘ (translate x) :=
+  Lp.coeFn_compMeasurePreserving f (measurePreserving_translate x)
+
+/-- **a real representative of a class killed by `∇_i^*`** is killed by it pointwise almost
+everywhere. -/
+theorem ae_adjGradient_re_eq_zero {i : Axis} {f : Lp ℂ 2 (environmentLaw dfix)}
+    (hf : fieldGradStar i f = 0) :
+    ∀ᵐ ω ∂(environmentLaw dfix), adjGradient i (fun ω => (f ω).re) ω = 0 := by
+  have hfix : translateLpC (-unitVec i) f = f := by
+    rwa [fieldGradStar, sub_eq_zero] at hf
+  have h1 : ⇑(translateLpC (-unitVec i) f) =ᵐ[environmentLaw dfix] ⇑f := by rw [hfix]
+  filter_upwards [h1, coeFn_translateLpC (-unitVec i) f] with ω hω hω'
+  show (f (translate (-unitVec i) ω)).re - (f ω).re = 0
+  rw [← Function.comp_apply (f := ⇑f) (g := translate (-unitVec i)), ← hω', hω]
+  ring
+
+/-- **the free-direction hypothesis from the `L²` identities**: if every entry of a column is
+an `L²` class killed by `∇_i^*` in its own direction — which is what the free columns of
+`(rep)` supply — then its real representative gives, for almost every environment, an edge
+field orthogonal to the gradients of the zero-boundary potentials of a cell. -/
+theorem ae_edgeInner_grad_re_eq_zero (U : Box 3)
+    {f : Axis → Lp ℂ 2 (environmentLaw dfix)} (hf : ∀ i, fieldGradStar i (f i) = 0) :
+    ∀ᵐ ω ∂(environmentLaw dfix), ∀ u ∈ U.zeroBoundary,
+      U.edgeInner (fun x i => ((f i) (translate x ω)).re) (grad u) = 0 := by
+  have hall : ∀ᵐ ω ∂(environmentLaw dfix), ∀ i : Axis, ∀ x : Site 3,
+      stationaryField (fun ω => ((f i) ω).re) ω (x - unit i)
+        = stationaryField (fun ω => ((f i) ω).re) ω x :=
+    MeasureTheory.ae_all_iff.2 fun i =>
+      ae_forall_stationaryField_sub_unit_of_adjGradient (ae_adjGradient_re_eq_zero (hf i))
   filter_upwards [hall] with ω hω u hu
   exact U.edgeInner_grad_eq_zero_of_const_along (fun x i => hω i x) hu
 
