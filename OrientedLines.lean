@@ -4,6 +4,7 @@ public import OrientedLines.Analysis.CutoffMultiplier
 public import OrientedLines.Analysis.MatrixLower
 public import OrientedLines.Analysis.QuadraticMin
 public import OrientedLines.Analysis.ReplacementStep
+public import OrientedLines.Analysis.ShearStability
 public import OrientedLines.Analysis.SubgaussianMoments
 public import OrientedLines.Analysis.TaylorBound
 public import OrientedLines.Analysis.TorusFourier
