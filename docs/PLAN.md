@@ -1,7 +1,7 @@
 # Plan of the formalisation of Theorem 1.1
 
 Source: `paper/main.tex` at commit `3f0ec70` (59 pages). Statement numbers and
-line ranges refer to this file. Status of 18 December 2026.
+line ranges refer to this file. Status of 19 December 2026.
 
 ```text
 DRAFT_ANCHORS: 1 (Frozen/InvariancePrinciple.lean, theorem-1.1-invariance-principle)
@@ -355,10 +355,21 @@ Proved, compiled and free of `sorry`:
   squared coefficients, by Hoeffding's lemma, and satisfies the Gaussian tail
   bound (`OrientedLines/Model/SubGaussian.lean`).
 
-Still open: the reflection and permutation symmetries of the lattice and of the
-line environments, which the transfer mechanism of Layer G is waiting for; the
-extension of the exponential bound to square-summable arrays by Fatou, and the
-moment bounds of `(signmom)` that follow from it; see the next section for Sections 4 to 6.
+Since then the symmetries themselves have been proved: reflection in an axis
+and permutation of the axes preserve the law of the line environments, with
+their action on the drift (`OrientedLines/Model/Reflection.lean`,
+`OrientedLines/Model/LineSymmetry.lean`); the exponential bound passes to
+square-summable arrays by Fatou, and the moment bounds of `(signmom)` follow
+(`OrientedLines/Model/SubGaussian.lean`,
+`OrientedLines/Analysis/SubgaussianMoments.lean`); and the transfer mechanism
+of Layer G now has its conclusion, the shape `(canon)`
+(`OrientedLines/Analysis/CanonicalForm.lean`), together with the nonnegativity
+of the defect `δ_R` of `(delta)` that Proposition 2.2 closes with
+(`OrientedLines/Analysis/TraceDefect.lean`).
+
+Still open in Layer H: the transfer of those symmetries through `κ_R`, which is
+the one step of Proposition 2.2 that is about the model rather than about forms
+or matrices; see the next section for Sections 4 to 6.
 
 ## Sections 4 to 6, as they stand
 
@@ -393,6 +404,29 @@ Of Section 4:
 * the change of normalisation `(renorm)` of Lemma 4.6, in both forms, the
   expansion of `(1+b)⁻¹`, and the sum of the two transverse integrals of
   Lemma 4.7 (`OrientedLines/Analysis/Renormalisation.lean`).
+* the integral computations of Lemma 4.7 in full: the elementary integral
+  `∫₀^{2π} dt/(a cos²t + b sin²t) = 2π/√(ab)` by way of the Poisson integral
+  formula and a doubling of the angle, and both transverse integrals by
+  differentiation under the integral sign
+  (`OrientedLines/Analysis/TrigIntegral.lean`);
+* the two elementary steps of Lemma 4.10 and the power integral that closes
+  its Step 3 (`OrientedLines/Analysis/Iteration.lean`), the dyadic sums that
+  Sections 4.1 and 4.3 use (`OrientedLines/Analysis/DyadicSums.lean`), the
+  comparison of rates `(ratecomp)` (`OrientedLines/Analysis/RateComparison.lean`)
+  and the closing contraction (`OrientedLines/Analysis/Contraction.lean`);
+* the deterministic half of `(prodosc)`
+  (`OrientedLines/Analysis/ProductOscillation.lean`), and Cauchy–Schwarz for
+  the Bochner integral (`OrientedLines/Analysis/IntegralCauchySchwarz.lean`),
+  with Jensen for a time integral in the same file;
+* both steps of `(potprod)` from `(pot)`
+  (`OrientedLines/Analysis/PotentialProduct.lean`);
+* the second half of `(bdry)` from the first, by Minkowski over the bands
+  (`OrientedLines/Analysis/MinkowskiEnvironment.lean`);
+* the splitting of a weighted pairing into mean and centred parts, the
+  weighted Cauchy–Schwarz and the division that close Step 1 of
+  Proposition 4.1 (`OrientedLines/Discrete/MeanSplit.lean`);
+* the inverse of a shear and the nilpotency of `L_b` behind `(Lb)` and
+  `(perturb)` (`OrientedLines/Analysis/ShearStability.lean`).
 
 Of Section 5:
 
@@ -409,11 +443,25 @@ Of Section 5:
   (`OrientedLines/Discrete/TransportPairing.lean`), and the maximum principle
   and the positive definiteness of the symmetric Dirichlet form that its first
   paragraph uses (`OrientedLines/Discrete/MaximumPrinciple.lean`).
+* the curl identity behind `(comm)`, that the second differences of a function
+  commute, with the two shapes of bound the face sum is then read off by
+  Cauchy–Schwarz (`OrientedLines/Discrete/Commutator.lean`);
+* the deterministic half of `(grad4)`
+  (`OrientedLines/Analysis/FourthPower.lean`).
 
 Of Section 6:
 
 * the three summability checks of Lemma 6.1
-  (`OrientedLines/Analysis/Summability.lean`).
+  (`OrientedLines/Analysis/Summability.lean`);
+* the quadratic and cross variations of a discrete martingale, with the
+  polarisation `(cross)` uses
+  (`OrientedLines/Martingale/QuadraticVariation.lean`);
+* the drift identity behind the forward-backward decomposition `(fb)`
+  (`OrientedLines/Model/ForwardBackward.lean`);
+* of Section 6.3: the transverse symbol of `(onevar)`, its two-sided
+  comparison with `|ξ|²` on the torus, the quartic cost of replacing it by
+  `|ξ|²/2`, the radial integral that produces `log R`, and the arithmetic
+  giving the constant `2/π` (`OrientedLines/Analysis/TransverseSymbol.lean`).
 
 Still open in these sections: every statement that carries an estimate, which
 is to say Propositions 4.1, 4.2, 4.9, 5.1 to 5.3, Lemmas 4.3 to 4.8, 4.10,
