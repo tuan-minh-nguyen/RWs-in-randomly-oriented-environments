@@ -427,6 +427,24 @@ Of Section 4:
   Proposition 4.1 (`OrientedLines/Discrete/MeanSplit.lean`);
 * the inverse of a shear and the nilpotency of `L_b` behind `(Lb)` and
   `(perturb)` (`OrientedLines/Analysis/ShearStability.lean`).
+* the algebra of Step 1 of Proposition 3.1: the perturbing operator `D`, the identity
+  `⟨Y,D''Y⟩ = 2‖L_bY‖²`, the bound on `D(s)Y` and the resolvent identity
+  (`OrientedLines/Analysis/PerturbationCalculus.lean`);
+* the trial expansion `(trial)`, the oscillation of a character behind `(oscerr)`, and
+  Young's inequality, the step before `(matbounds)`
+  (`OrientedLines/Analysis/Oscillation.lean`);
+* the Taylor coefficients of `(profiles)` (`OrientedLines/Analysis/Profiles.lean`);
+* the reference matrix `(refmat)`: its flux block is the exact reciprocal of its gradient
+  block, and its trace defect `d·b²/(1+b)` is the first error term of `(referr)` in each
+  case (`OrientedLines/Analysis/ReferenceMatrix.lean`);
+* the two multipliers of `(gauge)` and the squaring step of `(gauge2)`
+  (`OrientedLines/Analysis/GaugeChange.lean`);
+* of Lemma 4.11: the right half-plane is preserved by inversion, with the two comparisons
+  the coercivity and boundedness of the complex rate form reduce to
+  (`OrientedLines/Analysis/ComplexRate.lean`);
+* of Lemma 4.10: the absorption of a lower power, the two-sided bound `(iterate)` gives for
+  `s̄^{3/2}`, and the limit `(asym)` that follows along a sequence whose `log R` tends to
+  infinity (`OrientedLines/Analysis/Iteration.lean`).
 
 Of Section 5:
 
@@ -448,6 +466,13 @@ Of Section 5:
   Cauchy–Schwarz (`OrientedLines/Discrete/Commutator.lean`);
 * the deterministic half of `(grad4)`
   (`OrientedLines/Analysis/FourthPower.lean`).
+* the Gagliardo–Nirenberg inequality without boundary conditions: the Loomis–Whitney step
+  needs only three nonnegative line bounds, and the line bound that replaces vanishing
+  endpoints by the mean plus the variation supplies them
+  (`OrientedLines/Analysis/LoomisWhitney.lean`);
+* the split of `(qdef)` into the vertex function of `|F|²` and a divergence, and the drift
+  of `(envgen)` written as a divergence, which is `(cross)` and the second current of
+  `(equation)` (`OrientedLines/Discrete/BracketSplit.lean`).
 
 Of Section 6:
 
@@ -462,6 +487,10 @@ Of Section 6:
   comparison with `|ξ|²` on the torus, the quartic cost of replacing it by
   `|ξ|²/2`, the radial integral that produces `log R`, and the arithmetic
   giving the constant `2/π` (`OrientedLines/Analysis/TransverseSymbol.lean`).
+* the resolvent splitting of `(maxadd)`, with the Dirichlet-form identity that names its
+  second term (`OrientedLines/Analysis/ResolventSplit.lean`);
+* the symmetric part of the generator, `G + G* = -2νH` of `(envgen)` at `ν = 1`, and the
+  split `(linesv)` of the rates (`OrientedLines/Model/SymmetricPart.lean`).
 
 Still open in these sections: every statement that carries an estimate, which
 is to say Propositions 4.1, 4.2, 4.9, 5.1 to 5.3, Lemmas 4.3 to 4.8, 4.10,
