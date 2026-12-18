@@ -25,6 +25,7 @@ public import OrientedLines.Analysis.RateComparison
 public import OrientedLines.Analysis.ReferenceMatrix
 public import OrientedLines.Analysis.Renormalisation
 public import OrientedLines.Analysis.ReplacementStep
+public import OrientedLines.Analysis.ResolventSplit
 public import OrientedLines.Analysis.ShearStability
 public import OrientedLines.Analysis.SubgaussianMoments
 public import OrientedLines.Analysis.Summability
