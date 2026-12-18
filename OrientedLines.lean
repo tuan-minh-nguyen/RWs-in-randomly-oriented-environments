@@ -20,6 +20,7 @@ public import OrientedLines.Analysis.PerturbationCalculus
 public import OrientedLines.Analysis.Polarisation
 public import OrientedLines.Analysis.PotentialProduct
 public import OrientedLines.Analysis.ProductOscillation
+public import OrientedLines.Analysis.Profiles
 public import OrientedLines.Analysis.QuadraticMin
 public import OrientedLines.Analysis.QuadraticPerturbation
 public import OrientedLines.Analysis.RateComparison
