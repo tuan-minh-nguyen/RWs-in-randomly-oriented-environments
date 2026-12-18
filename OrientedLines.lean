@@ -3,6 +3,7 @@ public import OrientedLines.Analysis.BlockSymmetry
 public import OrientedLines.Analysis.CanonicalForm
 public import OrientedLines.Analysis.ComplexRate
 public import OrientedLines.Analysis.Contraction
+public import OrientedLines.Analysis.Covariance
 public import OrientedLines.Analysis.CutoffMultiplier
 public import OrientedLines.Analysis.DyadicSums
 public import OrientedLines.Analysis.FourthPower
