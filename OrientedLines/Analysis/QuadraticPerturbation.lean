@@ -1,6 +1,9 @@
 module
 
 public import OrientedLines.Analysis.QuadraticMin
+public import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Add
 
 /-!
 # Perturbing a quadratic minimum
@@ -102,5 +105,29 @@ theorem abs_quadratic_min_perturb_eq (B P : W →ₗ[ℝ] W →ₗ[ℝ] ℝ) (L 
       = (B + t • P) (w₁ - w₀) (w₁ - w₀) := by
   rw [quadratic_min_perturb B P L t hsymm h₀ h₁, abs_neg,
     abs_of_nonneg (hpsd (w₁ - w₀))]
+
+/-! ### Differentiating in the datum -/
+
+/-- **the derivative of a quadratic form in its argument**: the directional derivative of
+`P ↦ A(P,P)` at `P` in the direction `W` is `2A(P,W)`.  This is how `(fluxder)` differentiates
+the minimum with respect to the constant gradient. -/
+theorem hasDerivAt_quadratic (A : W →ₗ[ℝ] W →ₗ[ℝ] ℝ) (hsymm : ∀ v w, A v w = A w v) (p w : W) :
+    HasDerivAt (fun t : ℝ => A (p + t • w) (p + t • w)) (2 * A p w) 0 := by
+  have key : (fun t : ℝ => A (p + t • w) (p + t • w))
+      = fun t : ℝ => A p p + (2 * A p w) * t + A w w * t ^ 2 := by
+    funext t
+    simp only [map_add, LinearMap.add_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    rw [hsymm w p]
+    ring
+  rw [key]
+  have d1 : HasDerivAt (fun t : ℝ => (2 * A p w) * t) (2 * A p w) 0 := by
+    simpa using (hasDerivAt_id (0 : ℝ)).const_mul (2 * A p w)
+  have d2 : HasDerivAt (fun t : ℝ => A w w * t ^ 2) 0 0 := by
+    simpa using (hasDerivAt_pow 2 (0 : ℝ)).const_mul (A w w)
+  have d0 : HasDerivAt (fun t : ℝ => A p p + (2 * A p w) * t) (2 * A p w) 0 :=
+    HasDerivAt.const_add (A p p) d1
+  have h : HasDerivAt (fun t : ℝ => A p p + (2 * A p w) * t + A w w * t ^ 2)
+      (2 * A p w + 0) 0 := HasDerivAt.add d0 d2
+  simpa only [add_zero] using h
 
 end OrientedLines.Analysis
