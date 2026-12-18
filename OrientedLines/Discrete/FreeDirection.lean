@@ -38,6 +38,13 @@ vanish there.
   edge, as a sum over the plaquettes carrying that edge.
 * `OrientedLines.Discrete.Box.mem_plaquettes_of_interior`: near an interior vertex every
   such plaquette lies in the cell.
+* `OrientedLines.Discrete.Box.streamOp_constField_sub_unit`: hence the stream of a constant
+  field does not change along the edge's own direction at an interior vertex, as soon as the
+  entries it meets do not.
+* `OrientedLines.Discrete.Box.edgeInner_grad_streamOp_constField_eq_zero`: which is the
+  manuscript's `∇^*κ_R e_j = 0`.
+* `OrientedLines.Discrete.Box.coarseForm_pure_flux_eq_of_stream`: the free-direction
+  computation with both Euler equations discharged.
 * `OrientedLines.Discrete.Box.edgeInner_grad_eq_zero_of_const_along`: a field constant along
   its own direction at the interior vertices satisfies that condition. Only the interior is
   asked about, since off the edges the stream of a field vanishes and the two sides would
@@ -95,6 +102,26 @@ theorem linForm_add_unit (a : Fin d → ℝ) (y : Site d) (k : Fin d) :
   rw [faceB]
   show (a l + a l) / 2 = a l
   ring
+
+theorem unit_bounds (i j : Fin d) : 0 ≤ unit i j ∧ unit i j ≤ 1 := by
+  rcases eq_or_ne j i with rfl | h
+  · rw [unit_self]; omega
+  · rw [unit_of_ne h]; omega
+
+theorem unit_add_unit_bounds {i l : Fin d} (h : i ≠ l) (j : Fin d) :
+    0 ≤ (unit i + unit l) j ∧ (unit i + unit l) j ≤ 1 := by
+  show 0 ≤ unit i j + unit l j ∧ unit i j + unit l j ≤ 1
+  rcases eq_or_ne j i with rfl | hji
+  · rw [unit_self, unit_of_ne h]; omega
+  · rw [unit_of_ne hji]
+    have := unit_bounds l j
+    omega
+
+theorem bounds_of_sub (x s : Site d) (hs : ∀ j, 0 ≤ s j ∧ s j ≤ 1) (j : Fin d) :
+    x j - 1 ≤ (x - s) j ∧ (x - s) j ≤ x j := by
+  have := hs j
+  show x j - 1 ≤ x j - s j ∧ x j - s j ≤ x j
+  omega
 
 namespace Box
 
@@ -404,6 +431,99 @@ theorem mem_plaquettes_of_interior {x : Site d} (hx : x ∈ U.interior) {k l : F
       · rw [unit_of_ne hjl]
         constructor <;> linarith
 
+/-! ### The stream of a constant field along its own direction -/
+
+/-- near an interior vertex the plaquettes whose first direction is `i` and whose base point
+stays within one step back are indexed exactly by the directions above `i`. -/
+theorem filter_plaquettes_fst {x : Site d} (hx : x ∈ U.interior) (i : Fin d)
+    (β : Fin d → Site d) (hβ : ∀ l, i < l → ∀ j, x j - 1 ≤ β l j ∧ β l j ≤ x j) :
+    Finset.univ.filter (fun l => (β l, i, l) ∈ U.plaquettes)
+      = Finset.univ.filter (fun l => i < l) := by
+  ext l
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  exact ⟨fun h => (U.mem_plaquettes.1 h).2.1,
+    fun h => U.mem_plaquettes_of_interior hx h (hβ l h)⟩
+
+/-- the same for the plaquettes whose second direction is `i`. -/
+theorem filter_plaquettes_snd {x : Site d} (hx : x ∈ U.interior) (i : Fin d)
+    (β : Fin d → Site d) (hβ : ∀ k, k < i → ∀ j, x j - 1 ≤ β k j ∧ β k j ≤ x j) :
+    Finset.univ.filter (fun k => (β k, k, i) ∈ U.plaquettes)
+      = Finset.univ.filter (fun k => k < i) := by
+  ext k
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  exact ⟨fun h => (U.mem_plaquettes.1 h).2.1,
+    fun h => U.mem_plaquettes_of_interior hx h (hβ k h)⟩
+
+/-- **the stream of a constant field does not change along the edge's own direction** at an
+interior vertex, as soon as the plaquette entries it meets do not. This is the manuscript's
+`∇^*κ_R e_j = 0` reduced to a condition on the entries `κ_{ij}`. -/
+theorem streamOp_constField_sub_unit {κ : Site d → Fin d → Fin d → ℝ} {a : Fin d → ℝ}
+    {x : Site d} (hx : x ∈ U.interior) (i : Fin d)
+    (h1 : ∀ (y : Site d) (l : Fin d), a l * κ (y - unit i) i l = a l * κ y i l)
+    (h2 : ∀ (y : Site d) (k : Fin d), a k * κ (y - unit i) k i = a k * κ y k i) :
+    U.streamOp κ (constField a) (x - unit i) i = U.streamOp κ (constField a) x i := by
+  classical
+  have hzero : ∀ j : Fin d, (0:ℤ) ≤ (0 : Site d) j ∧ (0 : Site d) j ≤ 1 := fun j => by
+    constructor <;> simp
+  have hb0 : ∀ (l : Fin d), ∀ j, x j - 1 ≤ x j ∧ x j ≤ x j := fun _ j => ⟨by omega, le_refl _⟩
+  have hbi : ∀ (l : Fin d), ∀ j, x j - 1 ≤ (x - unit i) j ∧ (x - unit i) j ≤ x j :=
+    fun _ => bounds_of_sub x (unit i) (unit_bounds i)
+  have hbl : ∀ l : Fin d, i < l → ∀ j, x j - 1 ≤ (x - unit l) j ∧ (x - unit l) j ≤ x j :=
+    fun l _ => bounds_of_sub x (unit l) (unit_bounds l)
+  have hbk : ∀ k : Fin d, k < i → ∀ j, x j - 1 ≤ (x - unit k) j ∧ (x - unit k) j ≤ x j :=
+    fun k _ => bounds_of_sub x (unit k) (unit_bounds k)
+  have hbil : ∀ l : Fin d, i < l → ∀ j,
+      x j - 1 ≤ (x - unit i - unit l) j ∧ (x - unit i - unit l) j ≤ x j := by
+    intro l hl j
+    rw [sub_sub]
+    exact bounds_of_sub x _ (unit_add_unit_bounds (ne_of_lt hl)) j
+  have hbki : ∀ k : Fin d, k < i → ∀ j,
+      x j - 1 ≤ (x - unit i - unit k) j ∧ (x - unit i - unit k) j ≤ x j := by
+    intro k hk j
+    rw [sub_sub]
+    exact bounds_of_sub x _ (unit_add_unit_bounds (Ne.symm (ne_of_lt hk))) j
+  rw [streamOp, streamOp, U.edgeWeight_sub_unit hx i, U.edgeWeight_interior hx i,
+    U.streamNum_constField, U.streamNum_constField,
+    U.filter_plaquettes_fst hx i (fun _ => x - unit i) (fun l _ => hbi l),
+    U.filter_plaquettes_fst hx i (fun l => x - unit i - unit l) hbil,
+    U.filter_plaquettes_snd hx i (fun _ => x - unit i) (fun k _ => hbi k),
+    U.filter_plaquettes_snd hx i (fun k => x - unit i - unit k) hbki,
+    U.filter_plaquettes_fst hx i (fun _ => x) (fun l _ => hb0 l),
+    U.filter_plaquettes_fst hx i (fun l => x - unit l) hbl,
+    U.filter_plaquettes_snd hx i (fun _ => x) (fun k _ => hb0 k),
+    U.filter_plaquettes_snd hx i (fun k => x - unit k) hbk]
+  have e1 : (∑ l ∈ Finset.univ.filter (fun l => i < l),
+        U.plaquetteWeight (x - unit i) i l * κ (x - unit i) i l * a l / 2)
+      = ∑ l ∈ Finset.univ.filter (fun l => i < l),
+        U.plaquetteWeight x i l * κ x i l * a l / 2 :=
+    Finset.sum_congr rfl fun l _ => by
+      rw [U.plaquetteWeight_sub_unit x (Or.inl rfl)]
+      linear_combination (U.plaquetteWeight x i l / 2) * h1 x l
+  have e2 : (∑ l ∈ Finset.univ.filter (fun l => i < l),
+        U.plaquetteWeight (x - unit i - unit l) i l * κ (x - unit i - unit l) i l * a l / 2)
+      = ∑ l ∈ Finset.univ.filter (fun l => i < l),
+        U.plaquetteWeight (x - unit l) i l * κ (x - unit l) i l * a l / 2 :=
+    Finset.sum_congr rfl fun l _ => by
+      rw [show x - unit i - unit l = (x - unit l) - unit i by abel,
+        U.plaquetteWeight_sub_unit (x - unit l) (Or.inl rfl)]
+      linear_combination (U.plaquetteWeight (x - unit l) i l / 2) * h1 (x - unit l) l
+  have e3 : (∑ k ∈ Finset.univ.filter (fun k => k < i),
+        U.plaquetteWeight (x - unit i) k i * κ (x - unit i) k i * a k / 2)
+      = ∑ k ∈ Finset.univ.filter (fun k => k < i),
+        U.plaquetteWeight x k i * κ x k i * a k / 2 :=
+    Finset.sum_congr rfl fun k _ => by
+      rw [U.plaquetteWeight_sub_unit x (Or.inr rfl)]
+      linear_combination (U.plaquetteWeight x k i / 2) * h2 x k
+  have e4 : (∑ k ∈ Finset.univ.filter (fun k => k < i),
+        U.plaquetteWeight (x - unit i - unit k) k i * κ (x - unit i - unit k) k i * a k / 2)
+      = ∑ k ∈ Finset.univ.filter (fun k => k < i),
+        U.plaquetteWeight (x - unit k) k i * κ (x - unit k) k i * a k / 2 :=
+    Finset.sum_congr rfl fun k _ => by
+      rw [show x - unit i - unit k = (x - unit k) - unit i by abel,
+        U.plaquetteWeight_sub_unit (x - unit k) (Or.inr rfl)]
+      linear_combination (U.plaquetteWeight (x - unit k) k i / 2) * h2 (x - unit k) k
+  rw [e1, e2, e3, e4]
+
 /-! ### Fields constant along their own direction -/
 
 /-- the converse of `adjDiv_eq_zero_of_forall_zeroBoundary`: a field whose divergence
@@ -439,6 +559,39 @@ theorem edgeInner_grad_eq_zero_of_const_along {G : Site d → Fin d → ℝ}
     U.edgeInner G (grad u) = 0 :=
   U.edgeInner_grad_eq_zero_of_adjDiv_interior
     (fun _ hx => U.adjDiv_eq_zero_of_const_along hG hx) hu
+
+/-- **the free-direction hypothesis for a stream**: if the plaquette entries that the edge
+`(x,i)` meets do not change along `i` wherever `a` is nonzero, the stream of the constant
+field `a` is orthogonal to the gradients of the zero-boundary potentials. This is the
+manuscript's `∇^*κ_R e_j = 0`, reduced to a condition on the entries of `κ`. -/
+theorem edgeInner_grad_streamOp_constField_eq_zero {κ : Site d → Fin d → Fin d → ℝ}
+    {a : Fin d → ℝ}
+    (h1 : ∀ (y : Site d) (i l : Fin d), a l * κ (y - unit i) i l = a l * κ y i l)
+    (h2 : ∀ (y : Site d) (i k : Fin d), a k * κ (y - unit i) k i = a k * κ y k i)
+    {u : Site d → ℝ} (hu : u ∈ U.zeroBoundary) :
+    U.edgeInner (U.streamOp κ (constField a)) (grad u) = 0 :=
+  U.edgeInner_grad_eq_zero_of_const_along
+    (fun _ hx i => U.streamOp_constField_sub_unit hx i (fun y l => h1 y i l)
+      (fun y k => h2 y i k)) hu
+
+/-- **the minimiser in a free direction, in full**: for a coefficient field constant in each
+direction and a plaquette field whose entries do not change along the directions they are
+paired with, the coarse-grained form at the pure flux datum `q` is `⟨q, σ^{-1} q⟩_U`. This is
+the manuscript's `σ_{R,*}^{-1}(U) e_j = ν^{-1} e_j`: both Euler equations are now discharged
+from the structure of the problem, the flux one because a constant field is a gradient, the
+potential one because the stream of a constant field does not change along the edge's own
+direction. -/
+theorem coarseForm_pure_flux_eq_of_stream {σ : Site d → Fin d → ℝ} (hσpos : ∀ x i, 0 < σ x i)
+    {s : Fin d → ℝ} (hσ : ∀ x i, σ x i = s i) (κ : Site d → Fin d → Fin d → ℝ)
+    (q : Fin d → ℝ)
+    (h1 : ∀ (y : Site d) (i l : Fin d),
+      q l * (s l)⁻¹ * κ (y - unit i) i l = q l * (s l)⁻¹ * κ y i l)
+    (h2 : ∀ (y : Site d) (i k : Fin d),
+      q k * (s k)⁻¹ * κ (y - unit i) k i = q k * (s k)⁻¹ * κ y k i) :
+    U.coarseForm σ κ 0 q
+      = U.edgeInner (constField q) (mulHom (fun x i => (σ x i)⁻¹) (constField q)) :=
+  U.coarseForm_pure_flux_eq_of_const hσpos hσ κ q
+    (fun _ hu => U.edgeInner_grad_streamOp_constField_eq_zero h1 h2 hu)
 
 end Box
 
