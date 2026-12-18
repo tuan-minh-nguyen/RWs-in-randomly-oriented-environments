@@ -491,6 +491,11 @@ Of Section 6:
   second term (`OrientedLines/Analysis/ResolventSplit.lean`);
 * the symmetric part of the generator, `G + G* = -2νH` of `(envgen)` at `ν = 1`, and the
   split `(linesv)` of the rates (`OrientedLines/Model/SymmetricPart.lean`).
+* the union bound of `(spmax)` and `(onespmax)`, the two-sided tail it is applied to,
+  Chebyshev at a fixed moment, and the step `(exitbound)` takes
+  (`OrientedLines/Analysis/UnionBound.lean`);
+* the step from `(asym)` to `(covlim)`, with the two constants of `Σ` it produces, and the
+  second relation of `(scales)` (`OrientedLines/Analysis/Covariance.lean`).
 
 Still open in these sections: every statement that carries an estimate, which
 is to say Propositions 4.1, 4.2, 4.9, 5.1 to 5.3, Lemmas 4.3 to 4.8, 4.10,
