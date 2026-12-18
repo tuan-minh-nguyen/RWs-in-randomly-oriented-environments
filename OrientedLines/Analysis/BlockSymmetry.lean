@@ -15,6 +15,7 @@ those invariances, whatever the invariances come from.
 
 ## Main results
 
+* `OrientedLines.Analysis.two_mul_apply_eq_quadratic`: polarisation.
 * `OrientedLines.Analysis.apply_eq_of_quadratic_invariant`: a quadratic invariance is a
   bilinear one, by polarisation.
 * `OrientedLines.Analysis.apply_single_eq_zero_of_signFlip`: the entries off the diagonal
@@ -57,15 +58,20 @@ def permAct (τ : Equiv.Perm (Fin d)) : (Fin d → ℝ) →ₗ[ℝ] (Fin d → �
 
 variable {M : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ) →ₗ[ℝ] ℝ}
 
+/-- **polarisation**: a symmetric bilinear form is recovered from its quadratic form.  This is
+the step the manuscript takes when it polarises `(comm)` for two gradients. -/
+theorem two_mul_apply_eq_quadratic (hsymm : ∀ v w, M v w = M w v) (a b : Fin d → ℝ) :
+    2 * M a b = M (a + b) (a + b) - M a a - M b b := by
+  simp only [map_add, LinearMap.add_apply]
+  rw [hsymm b a]
+  ring
+
 /-- **a quadratic invariance is a bilinear one**, by polarisation. -/
 theorem apply_eq_of_quadratic_invariant (hsymm : ∀ v w, M v w = M w v)
     {F : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ)} (hinv : ∀ v, M (F v) (F v) = M v v)
     (v w : Fin d → ℝ) : M (F v) (F w) = M v w := by
-  have hpol : ∀ a b : Fin d → ℝ, 2 * M a b = M (a + b) (a + b) - M a a - M b b := by
-    intro a b
-    simp only [map_add, LinearMap.add_apply]
-    rw [hsymm b a]
-    ring
+  have hpol : ∀ a b : Fin d → ℝ, 2 * M a b = M (a + b) (a + b) - M a a - M b b :=
+    two_mul_apply_eq_quadratic hsymm
   have h1 := hpol (F v) (F w)
   have h2 := hpol v w
   rw [← map_add, hinv (v + w), hinv v, hinv w] at h1
