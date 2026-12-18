@@ -1,6 +1,8 @@
 module
 
 public import Mathlib.MeasureTheory.Measure.Real
+public import Mathlib.Order.LiminfLimsup
+import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # The union bound of `(spmax)` and `(onespmax)`
@@ -17,6 +19,7 @@ reaches by applying its one-sided bound to the field and to its negative.
 
 * `OrientedLines.Analysis.measureReal_biUnion_le_card_mul`: the union bound.
 * `OrientedLines.Analysis.measureReal_abs_gt_le`: the two-sided tail from the one-sided one.
+* `OrientedLines.Analysis.limsup_measureReal_le_of_subset`: the step `(exitbound)` takes.
 -/
 
 @[expose] public section
@@ -51,5 +54,20 @@ theorem measureReal_abs_gt_le [IsFiniteMeasure μ] {X : Ω → ℝ} {z b : ℝ}
   refine (measureReal_mono hsub).trans ?_
   refine (measureReal_union_le _ _).trans ?_
   linarith
+
+/-! ### The exit bound `(exitbound)` -/
+
+/-- **`(exitbound)`**: an inclusion of events at every scale passes to the upper limits of
+their probabilities, which is the step by which the exit time of the walk is controlled by the
+maximum of the martingale. -/
+theorem limsup_measureReal_le_of_subset [IsProbabilityMeasure μ] {A B : ℕ → Set Ω}
+    (h : ∀ n, A n ⊆ B n) :
+    Filter.limsup (fun n => μ.real (A n)) Filter.atTop
+      ≤ Filter.limsup (fun n => μ.real (B n)) Filter.atTop := by
+  refine Filter.limsup_le_limsup (Filter.Eventually.of_forall fun n => measureReal_mono (h n))
+    ?_ ?_
+  · exact Filter.isCoboundedUnder_le_of_le Filter.atTop (x := 0)
+      (fun _ => measureReal_nonneg)
+  · exact Filter.isBoundedUnder_of ⟨1, fun n => measureReal_le_one⟩
 
 end OrientedLines.Analysis
