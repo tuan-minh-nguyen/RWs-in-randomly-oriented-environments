@@ -34,12 +34,16 @@ namespace OrientedLines
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
 
-/-- a bounded continuous function of a bounded variable is integrable. -/
+/-- a function continuous on `[-1,1]` is integrable against a variable supported there: it is
+bounded on the interval, and measurable along the variable through the restriction. -/
 theorem integrable_comp_of_abs_le {ξ : Ω → ℝ} (hξ : Measurable ξ) (hb : ∀ ω, |ξ ω| ≤ 1)
-    {F : ℝ → ℝ} (hF : Continuous F) : Integrable (fun ω => F (ξ ω)) μ := by
-  obtain ⟨C, hC⟩ :=
-    (isCompact_Icc (a := (-1:ℝ)) (b := 1)).exists_bound_of_continuousOn hF.continuousOn
-  exact Integrable.of_bound ((hF.measurable.comp hξ).aestronglyMeasurable) C
+    {F : ℝ → ℝ} (hF : ContinuousOn F (Icc (-1:ℝ) 1)) :
+    Integrable (fun ω => F (ξ ω)) μ := by
+  obtain ⟨C, hC⟩ := (isCompact_Icc (a := (-1:ℝ)) (b := 1)).exists_bound_of_continuousOn hF
+  have hr : Continuous ((Icc (-1:ℝ) 1).domRestrict F) :=
+    continuousOn_iff_continuous_domRestrict.1 hF
+  have hcod : Measurable fun ω => (⟨ξ ω, abs_le.1 (hb ω)⟩ : Icc (-1:ℝ) 1) := hξ.subtype_mk
+  exact Integrable.of_bound ((hr.measurable.comp hcod).aestronglyMeasurable) C
     (Filter.Eventually.of_forall fun ω => hC _ (abs_le.1 (hb ω)))
 
 /-- the square of the second moment is at most the fourth moment: the nonnegativity of the
@@ -65,38 +69,45 @@ theorem sq_integral_sq_le_integral_pow_four {ξ : Ω → ℝ} (hξ : Measurable 
 theorem abs_integral_mul_sub_le {ξ : Ω → ℝ} (hξ : Measurable ξ) (hb : ∀ ω, |ξ ω| ≤ 1)
     (hodd1 : ∫ ω, ξ ω ∂μ = 0) (hodd3 : ∫ ω, ξ ω ^ 3 ∂μ = 0)
     {a a₁ a₂ a₃ : ℝ → ℝ} {M : ℝ}
-    (h1 : ∀ x, HasDerivAt a (a₁ x) x) (h2 : ∀ x, HasDerivAt a₁ (a₂ x) x)
-    (h3 : ∀ x, HasDerivAt a₂ (a₃ x) x) (hM : ∀ x ∈ Icc (-1:ℝ) 1, |a₃ x| ≤ M) :
+    (h1 : ∀ x ∈ Icc (-1:ℝ) 1, HasDerivAt a (a₁ x) x)
+    (h2 : ∀ x ∈ Icc (-1:ℝ) 1, HasDerivAt a₁ (a₂ x) x)
+    (h3 : ∀ x ∈ Icc (-1:ℝ) 1, HasDerivAt a₂ (a₃ x) x)
+    (hM : ∀ x ∈ Icc (-1:ℝ) 1, |a₃ x| ≤ M) :
     |(∫ ω, ξ ω * a (ξ ω) ∂μ) - (∫ ω, ξ ω ^ 2 ∂μ) * ∫ ω, a₁ (ξ ω) ∂μ|
       ≤ 2 / 3 * (∫ ω, ξ ω ^ 4 ∂μ) * M := by
   have hM0 : 0 ≤ M := le_trans (abs_nonneg _) (hM 0 (by norm_num))
   have hmem : ∀ ω, ξ ω ∈ Icc (-1:ℝ) 1 := fun ω => abs_le.1 (hb ω)
-  have hca : Continuous a := Differentiable.continuous fun x => (h1 x).differentiableAt
-  have hca1 : Continuous a₁ := Differentiable.continuous fun x => (h2 x).differentiableAt
+  have hca : ContinuousOn a (Icc (-1:ℝ) 1) :=
+    fun x hx => ((h1 x hx).differentiableAt.continuousAt).continuousWithinAt
+  have hca1 : ContinuousOn a₁ (Icc (-1:ℝ) 1) :=
+    fun x hx => ((h2 x hx).differentiableAt.continuousAt).continuousWithinAt
   set T : ℝ → ℝ := fun x => a 0 + a₁ 0 * x + a₂ 0 * x ^ 2 / 2 with hT
   set R : ℝ → ℝ := fun x => a x - T x with hR
   set R₁ : ℝ → ℝ := fun x => a₁ x - (a₁ 0 + a₂ 0 * x) with hR₁
-  have hcR : Continuous R := by
+  have hcR : ContinuousOn R (Icc (-1:ℝ) 1) := by
     rw [hR, hT]
-    fun_prop
-  have hcR₁ : Continuous R₁ := by
+    exact hca.sub (Continuous.continuousOn (by fun_prop))
+  have hcR₁ : ContinuousOn R₁ (Icc (-1:ℝ) 1) := by
     rw [hR₁]
-    fun_prop
+    exact hca1.sub (Continuous.continuousOn (by fun_prop))
   have hTay : ∀ x ∈ Icc (-1:ℝ) 1, |R x| ≤ M * |x| ^ 3 / 6 := abs_sub_taylor_le h1 h2 h3 hM
   have hTay₁ : ∀ x ∈ Icc (-1:ℝ) 1, |R₁ x| ≤ M * x ^ 2 / 2 := abs_sub_taylor_one_le h2 h3 hM
   -- integrability of every integrand in play
-  have iξ : Integrable (fun ω => ξ ω) μ := integrable_comp_of_abs_le hξ hb continuous_id
+  have iξ : Integrable (fun ω => ξ ω) μ :=
+    integrable_comp_of_abs_le hξ hb continuous_id.continuousOn
   have iξ2 : Integrable (fun ω => ξ ω ^ 2) μ :=
-    integrable_comp_of_abs_le hξ hb (continuous_pow 2)
+    integrable_comp_of_abs_le hξ hb (continuous_pow 2).continuousOn
   have iξ3 : Integrable (fun ω => ξ ω ^ 3) μ :=
-    integrable_comp_of_abs_le hξ hb (continuous_pow 3)
+    integrable_comp_of_abs_le hξ hb (continuous_pow 3).continuousOn
   have iξ4 : Integrable (fun ω => ξ ω ^ 4) μ :=
-    integrable_comp_of_abs_le hξ hb (continuous_pow 4)
+    integrable_comp_of_abs_le hξ hb (continuous_pow 4).continuousOn
   have iR : Integrable (fun ω => ξ ω * R (ξ ω)) μ :=
-    integrable_comp_of_abs_le (F := fun x => x * R x) hξ hb (continuous_id.mul hcR)
+    integrable_comp_of_abs_le (F := fun x => x * R x) hξ hb
+      (continuousOn_id.mul hcR)
   have iR₁ : Integrable (fun ω => R₁ (ξ ω)) μ := integrable_comp_of_abs_le hξ hb hcR₁
   have ia : Integrable (fun ω => ξ ω * a (ξ ω)) μ :=
-    integrable_comp_of_abs_le (F := fun x => x * a x) hξ hb (continuous_id.mul hca)
+    integrable_comp_of_abs_le (F := fun x => x * a x) hξ hb
+      (continuousOn_id.mul hca)
   have ia1 : Integrable (fun ω => a₁ (ξ ω)) μ := integrable_comp_of_abs_le hξ hb hca1
   -- the first expansion
   have hsplit : (∫ ω, ξ ω * a (ξ ω) ∂μ)

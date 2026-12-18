@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.MeanValue
 The replacement argument of Proposition 3.1 rests on the elementary estimate `(ibp)`, whose
 proof expands a function of a bounded symmetric variable to third order about the origin.
 Mathlib's Taylor bounds expand about the left endpoint of an interval, so this module proves
-the bound about an interior point, on `[-1,1]`, by three applications of the mean value
+the bound about an interior point, on `[-1,1]`, asking for the derivatives only there, by three applications of the mean value
 inequality with a variable boundary.
 
 The ladder is the usual one: a function vanishing at the origin whose derivative is at most
@@ -33,7 +33,7 @@ namespace OrientedLines
 /-- one rung of the ladder: a function vanishing at the origin whose derivative is at most
 `A |x|^n` on `[-1,1]` is there at most `A |x|^(n+1) / (n+1)`. -/
 theorem abs_le_of_abs_deriv_le_pow {g g' : ℝ → ℝ} {A : ℝ} {n : ℕ}
-    (hg : ∀ x, HasDerivAt g (g' x) x) (hg0 : g 0 = 0)
+    (hg : ∀ x ∈ Icc (-1:ℝ) 1, HasDerivAt g (g' x) x) (hg0 : g 0 = 0)
     (hbd : ∀ x ∈ Icc (-1:ℝ) 1, |g' x| ≤ A * |x| ^ n) :
     ∀ x ∈ Icc (-1:ℝ) 1, |g x| ≤ A * |x| ^ (n + 1) / (n + 1) := by
   have hn1 : (0:ℝ) < n + 1 := by positivity
@@ -50,14 +50,15 @@ theorem abs_le_of_abs_deriv_le_pow {g g' : ℝ → ℝ} {A : ℝ} {n : ℕ}
     rw [heq] at h2
     exact h2
   -- the statement on the right half, for any `g` satisfying the hypotheses there
-  have key : ∀ (h h' : ℝ → ℝ), (∀ x, HasDerivAt h (h' x) x) → h 0 = 0 →
+  have key : ∀ (h h' : ℝ → ℝ), (∀ x ∈ Icc (0:ℝ) 1, HasDerivAt h (h' x) x) → h 0 = 0 →
       (∀ x ∈ Icc (0:ℝ) 1, |h' x| ≤ A * x ^ n) →
       ∀ x ∈ Icc (0:ℝ) 1, |h x| ≤ A * x ^ (n + 1) / (n + 1) := by
     intro h h' hh hh0 hhbd x hx
     have hcont : ContinuousOn h (Icc (0:ℝ) 1) :=
-      (Differentiable.continuous (fun y => (hh y).differentiableAt)).continuousOn
+      fun y hy => ((hh y hy).differentiableAt.continuousAt).continuousWithinAt
     have := image_norm_le_of_norm_deriv_right_le_deriv_boundary (f := h) (f' := h')
-      (a := 0) (b := 1) hcont (fun y _ => (hh y).hasDerivWithinAt)
+      (a := 0) (b := 1) hcont
+      (fun y hy => (hh y ⟨hy.1, hy.2.le⟩).hasDerivWithinAt)
       (B := B) (B' := fun y => A * y ^ n)
       (by simp [hB, hh0]) (fun y => hB' y)
       (fun y hy => by simpa using hhbd y ⟨hy.1, hy.2.le⟩) hx
@@ -68,12 +69,12 @@ theorem abs_le_of_abs_deriv_le_pow {g g' : ℝ → ℝ} {A : ℝ} {n : ℕ}
       intro y hy
       have := hbd y ⟨by linarith [hy.1], hy.2⟩
       rwa [abs_of_nonneg hy.1] at this
-    have := key g g' hg hg0 hbd' x ⟨hx0, hx.2⟩
+    have := key g g' (fun y hy => hg y ⟨by linarith [hy.1], hy.2⟩) hg0 hbd' x ⟨hx0, hx.2⟩
     rwa [abs_of_nonneg hx0]
   · -- reflect
-    have hh : ∀ y : ℝ, HasDerivAt (fun y => g (-y)) (-g' (-y)) y := by
-      intro y
-      have := (hg (-y)).comp y (hasDerivAt_neg y)
+    have hh : ∀ y ∈ Icc (0:ℝ) 1, HasDerivAt (fun y => g (-y)) (-g' (-y)) y := by
+      intro y hy
+      have := (hg (-y) ⟨by linarith [hy.2], by linarith [hy.1]⟩).comp y (hasDerivAt_neg y)
       simpa [Function.comp_def, mul_comm] using this
     have hbd' : ∀ y ∈ Icc (0:ℝ) 1, |(-g' (-y))| ≤ A * y ^ n := by
       intro y hy
@@ -87,8 +88,9 @@ theorem abs_le_of_abs_deriv_le_pow {g g' : ℝ → ℝ} {A : ℝ} {n : ℕ}
 variable {f f₁ f₂ f₃ : ℝ → ℝ} {M : ℝ}
 
 /-- the linear Taylor error of the first derivative is at most `M x² / 2`. -/
-theorem abs_sub_taylor_one_le (h2 : ∀ x, HasDerivAt f₁ (f₂ x) x)
-    (h3 : ∀ x, HasDerivAt f₂ (f₃ x) x) (hM : ∀ x ∈ Icc (-1:ℝ) 1, |f₃ x| ≤ M) :
+theorem abs_sub_taylor_one_le (h2 : ∀ x ∈ Icc (-1:ℝ) 1, HasDerivAt f₁ (f₂ x) x)
+    (h3 : ∀ x ∈ Icc (-1:ℝ) 1, HasDerivAt f₂ (f₃ x) x)
+    (hM : ∀ x ∈ Icc (-1:ℝ) 1, |f₃ x| ≤ M) :
     ∀ x ∈ Icc (-1:ℝ) 1, |f₁ x - (f₁ 0 + f₂ 0 * x)| ≤ M * x ^ 2 / 2 := by
   have hM0 : 0 ≤ M := le_trans (abs_nonneg _) (hM 0 (by norm_num))
   -- the constant error of the second derivative
@@ -96,17 +98,17 @@ theorem abs_sub_taylor_one_le (h2 : ∀ x, HasDerivAt f₁ (f₂ x) x)
     intro x hx
     have := abs_le_of_abs_deriv_le_pow (n := 0) (A := M)
       (g := fun x => f₂ x - f₂ 0) (g' := f₃)
-      (fun x => (h3 x).sub_const _) (sub_self _)
+      (fun x hx => (h3 x hx).sub_const _) (sub_self _)
       (fun x hx => by rw [pow_zero, mul_one]; exact hM x hx) x hx
     simpa using this
   -- the linear error of the first derivative
   have step1 := abs_le_of_abs_deriv_le_pow (n := 1) (A := M)
       (g := fun x => f₁ x - (f₁ 0 + f₂ 0 * x)) (g' := fun x => f₂ x - f₂ 0)
-      (fun x => by
+      (fun x hx => by
         have hq : HasDerivAt (fun x : ℝ => f₁ 0 + f₂ 0 * x) (f₂ 0) x := by
           have := ((hasDerivAt_id x).const_mul (f₂ 0)).const_add (f₁ 0)
           simpa using this
-        exact (h2 x).sub hq)
+        exact (h2 x hx).sub hq)
       (by simp) (fun x hx => by simpa using step2 x hx)
   intro x hx
   have h := step1 x hx
@@ -117,8 +119,9 @@ theorem abs_sub_taylor_one_le (h2 : ∀ x, HasDerivAt f₁ (f₂ x) x)
 
 /-- **the two-sided Taylor bound**: the cubic error of a function with three derivatives,
 the third at most `M` on `[-1,1]`, is at most `M |x|³ / 6` there. -/
-theorem abs_sub_taylor_le (h1 : ∀ x, HasDerivAt f (f₁ x) x)
-    (h2 : ∀ x, HasDerivAt f₁ (f₂ x) x) (h3 : ∀ x, HasDerivAt f₂ (f₃ x) x)
+theorem abs_sub_taylor_le (h1 : ∀ x ∈ Icc (-1:ℝ) 1, HasDerivAt f (f₁ x) x)
+    (h2 : ∀ x ∈ Icc (-1:ℝ) 1, HasDerivAt f₁ (f₂ x) x)
+    (h3 : ∀ x ∈ Icc (-1:ℝ) 1, HasDerivAt f₂ (f₃ x) x)
     (hM : ∀ x ∈ Icc (-1:ℝ) 1, |f₃ x| ≤ M) :
     ∀ x ∈ Icc (-1:ℝ) 1, |f x - (f 0 + f₁ 0 * x + f₂ 0 * x ^ 2 / 2)| ≤ M * |x| ^ 3 / 6 := by
   have hM0 : 0 ≤ M := le_trans (abs_nonneg _) (hM 0 (by norm_num))
@@ -126,7 +129,7 @@ theorem abs_sub_taylor_le (h1 : ∀ x, HasDerivAt f (f₁ x) x)
   have step0 := abs_le_of_abs_deriv_le_pow (n := 2) (A := M / 2)
       (g := fun x => f x - (f 0 + f₁ 0 * x + f₂ 0 * x ^ 2 / 2))
       (g' := fun x => f₁ x - (f₁ 0 + f₂ 0 * x))
-      (fun x => by
+      (fun x hx => by
         have hq : HasDerivAt (fun x : ℝ => f 0 + f₁ 0 * x + f₂ 0 * x ^ 2 / 2)
             (f₁ 0 + f₂ 0 * x) x := by
           have ha : HasDerivAt (fun x : ℝ => f 0 + f₁ 0 * x) (f₁ 0) x := by
@@ -141,7 +144,7 @@ theorem abs_sub_taylor_le (h1 : ∀ x, HasDerivAt f (f₁ x) x)
             rw [heq] at h2'
             exact h2'
           exact ha.add hb
-        exact (h1 x).sub hq)
+        exact (h1 x hx).sub hq)
       (by simp)
       (fun x hx => by
         have := step1 x hx

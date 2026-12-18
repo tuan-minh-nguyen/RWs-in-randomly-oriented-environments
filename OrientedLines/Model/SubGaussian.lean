@@ -299,8 +299,10 @@ theorem integral_lineVar_sq (k : LineIndex dfix) :
 its second and fourth moments are one and the estimate of Proposition 3.1 reads
 `|𝐄[ξ a(ξ)] - 𝐄[a'(ξ)]| ≤ (2/3) ‖a'''‖_∞`. -/
 theorem abs_integral_lineVar_mul_sub_le (k : LineIndex dfix) {a a₁ a₂ a₃ : ℝ → ℝ} {M : ℝ}
-    (h1 : ∀ x, HasDerivAt a (a₁ x) x) (h2 : ∀ x, HasDerivAt a₁ (a₂ x) x)
-    (h3 : ∀ x, HasDerivAt a₂ (a₃ x) x) (hM : ∀ x ∈ Set.Icc (-1:ℝ) 1, |a₃ x| ≤ M) :
+    (h1 : ∀ x ∈ Set.Icc (-1:ℝ) 1, HasDerivAt a (a₁ x) x)
+    (h2 : ∀ x ∈ Set.Icc (-1:ℝ) 1, HasDerivAt a₁ (a₂ x) x)
+    (h3 : ∀ x ∈ Set.Icc (-1:ℝ) 1, HasDerivAt a₂ (a₃ x) x)
+    (hM : ∀ x ∈ Set.Icc (-1:ℝ) 1, |a₃ x| ≤ M) :
     |(∫ ω, lineVar k ω * a (lineVar k ω) ∂(environmentLaw dfix))
         - ∫ ω, a₁ (lineVar k ω) ∂(environmentLaw dfix)| ≤ 2 / 3 * M := by
   have h := abs_integral_mul_sub_le (μ := environmentLaw dfix) (ξ := lineVar k)
