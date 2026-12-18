@@ -25,6 +25,10 @@ either sign.
 * `OrientedLines.neg_sum_mul_jumpGenerator`: the identity.
 * `OrientedLines.dirichletPsi_le`: `∑ m c |Ψ(f(y)) - Ψ(f(x))|² ≤ 1024k · (-⟨Φ'(f), Lf⟩)`.
 * `OrientedLines.le_dirichletPsi`: `-⟨Φ'(f), Lf⟩ ≤ 8k³ · ∑ m c |Ψ(f(y)) - Ψ(f(x))|²`.
+* `OrientedLines.dirichletWpow_le`: the form of `W(f)^{k/2}` is at most `k²/4` times that of
+  `Ψ(f)`.
+* `OrientedLines.dirichletPsi_le_of_small`: the absorption step, for a perturbation of the
+  rates whose size is `ε` times the symmetric edge weight.
 -/
 
 @[expose] public section
@@ -117,5 +121,112 @@ theorem le_dirichletPsi {a : ℝ} (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ k) {m : V
       ≤ m x * c x y * (8 * k ^ 3
           * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2) := mul_le_mul_of_nonneg_left h (hmc x y)
     _ = 8 * k ^ 3 * (m x * c x y * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2) := by ring
+
+/-- the Dirichlet form of `W(f)^{k/2}` is at most `k²/4` times that of `Ψ(f)`: the second
+difference inequality, summed over the edges. -/
+theorem dirichletWpow_le {a : ℝ} (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ k) {m : V → ℝ} {c : V → V → ℝ}
+    (hmc : ∀ x y, 0 ≤ m x * c x y) (f : V → ℝ) :
+    jumpDirichlet m c (fun x => moserW a (f x) ^ (k / 2))
+      ≤ k ^ 2 / 4 * jumpDirichlet m c (fun x => moserPsi k a (f x)) := by
+  rw [jumpDirichlet, jumpDirichlet, Finset.mul_sum]
+  refine Finset.sum_le_sum fun x _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun y _ => ?_
+  have h := abs_moserWpow_sub_le ha hk (f x) (f y)
+  have hsq : (moserW a (f y) ^ (k / 2) - moserW a (f x) ^ (k / 2)) ^ 2
+      ≤ k ^ 2 / 4 * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2 := by
+    have h1 := abs_nonneg (moserW a (f y) ^ (k / 2) - moserW a (f x) ^ (k / 2))
+    have h2 : (0:ℝ) ≤ k / 2 * |moserPsi k a (f y) - moserPsi k a (f x)| :=
+      mul_nonneg (by linarith) (abs_nonneg _)
+    have h3 := mul_self_le_mul_self h1 h
+    rw [abs_mul_abs_self] at h3
+    nlinarith [h3, sq_abs (moserPsi k a (f y) - moserPsi k a (f x))]
+  calc m x * c x y * (moserW a (f y) ^ (k / 2) - moserW a (f x) ^ (k / 2)) ^ 2
+      ≤ m x * c x y * (k ^ 2 / 4 * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2) :=
+        mul_le_mul_of_nonneg_left hsq (hmc x y)
+    _ = k ^ 2 / 4 * (m x * c x y * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2) := by ring
+
+/-- the Dirichlet form in terms of the symmetric edge weight `w(e) = m(x)c(x,y) + m(y)c(y,x)`
+of the manuscript. -/
+theorem jumpDirichlet_eq_half {m : V → ℝ} {c w : V → V → ℝ}
+    (hw : ∀ x y, m x * c x y + m y * c y x = w x y) (g : V → ℝ) :
+    jumpDirichlet m c g = 1 / 2 * ∑ x, ∑ y, w x y * (g y - g x) ^ 2 := by
+  have hswap : ∑ x, ∑ y, m y * c y x * (g y - g x) ^ 2
+      = ∑ x, ∑ y, m x * c x y * (g y - g x) ^ 2 := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+  have hadd : ∑ x, ∑ y, w x y * (g y - g x) ^ 2
+      = (∑ x, ∑ y, m x * c x y * (g y - g x) ^ 2)
+        + ∑ x, ∑ y, m y * c y x * (g y - g x) ^ 2 := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun y _ => by rw [← hw x y]; ring
+  rw [jumpDirichlet, hadd, hswap]
+  ring
+
+/-- **the perturbing generator**: rates whose size is `ε` times a symmetric weight move the
+test `⟨Φ'(f), Lf⟩` by at most `8k³ ε` times the corresponding form of `Ψ(f)`. The rates are
+not assumed nonnegative, as the manuscript applies this to a difference of two generators. -/
+theorem abs_sum_mul_jumpGenerator_le {a : ℝ} (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ k) {m : V → ℝ}
+    {c w : V → V → ℝ} {ε : ℝ} (hm : IsStationaryRate m c)
+    (hb : ∀ x y, |m x * c x y| ≤ ε * w x y) (f : V → ℝ) :
+    |∑ x, m x * moserPhi' k a (f x) * jumpGenerator c f x|
+      ≤ 8 * k ^ 3 * ε
+        * ∑ x, ∑ y, w x y * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2 := by
+  have hid := neg_sum_mul_jumpGenerator hm (moserPhi k a) (moserPhi' k a) f
+  rw [← abs_neg, hid, Finset.mul_sum]
+  refine le_trans (Finset.abs_sum_le_sum_abs _ _) (Finset.sum_le_sum fun x _ => ?_)
+  rw [Finset.mul_sum]
+  refine le_trans (Finset.abs_sum_le_sum_abs _ _) (Finset.sum_le_sum fun y _ => ?_)
+  have hD := moserTaylor_nonneg' ha hk (f x) (f y)
+  have hDle := moserTaylor_le ha hk (f x) (f y)
+  rw [abs_mul, abs_of_nonneg hD]
+  calc |m x * c x y| * (moserPhi k a (f y) - moserPhi k a (f x)
+        - moserPhi' k a (f x) * (f y - f x))
+      ≤ (ε * w x y) * (8 * k ^ 3 * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2) :=
+        mul_le_mul (hb x y) hDle hD (le_trans (abs_nonneg _) (hb x y))
+    _ = 8 * k ^ 3 * ε * (w x y * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2) := by ring
+
+/-- **the absorption step of the Moser iteration**: when the perturbing rates are small enough,
+half of the lower bound survives. -/
+theorem dirichletPsi_le_of_small {a : ℝ} (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ k) {m : V → ℝ}
+    {c c' w : V → V → ℝ} {ε : ℝ} (hm : IsStationaryRate m c) (hm' : IsStationaryRate m c')
+    (hmc : ∀ x y, 0 ≤ m x * c x y) (hwdef : ∀ x y, m x * c x y + m y * c y x = w x y)
+    (hb : ∀ x y, |m x * c' x y| ≤ ε * w x y) (hsmall : 32768 * k ^ 4 * ε ≤ 1) (f : V → ℝ) :
+    jumpDirichlet m c (fun x => moserPsi k a (f x))
+      ≤ 2048 * k * -∑ x, m x * moserPhi' k a (f x)
+          * (jumpGenerator c f x + jumpGenerator c' f x) := by
+  have hk0 : (0:ℝ) < k := by linarith
+  have hE := dirichletPsi_le ha hk hm hmc f
+  have hpert := abs_sum_mul_jumpGenerator_le ha hk hm' hb f
+  have hhalf := jumpDirichlet_eq_half hwdef (fun x => moserPsi k a (f x))
+  have hsum : ∑ x, m x * moserPhi' k a (f x) * (jumpGenerator c f x + jumpGenerator c' f x)
+      = (∑ x, m x * moserPhi' k a (f x) * jumpGenerator c f x)
+        + ∑ x, m x * moserPhi' k a (f x) * jumpGenerator c' f x := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun x _ => by ring
+  have hEnn : 0 ≤ jumpDirichlet m c (fun x => moserPsi k a (f x)) := by
+    refine Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ => ?_
+    exact mul_nonneg (hmc x y) (sq_nonneg _)
+  have hbound : |∑ x, m x * moserPhi' k a (f x) * jumpGenerator c' f x|
+      ≤ 16 * k ^ 3 * ε * jumpDirichlet m c (fun x => moserPsi k a (f x)) := by
+    rw [hhalf]
+    linarith [hpert]
+  have hkey : 1024 * k * (16 * k ^ 3 * ε
+      * jumpDirichlet m c (fun x => moserPsi k a (f x)))
+      ≤ 1 / 2 * jumpDirichlet m c (fun x => moserPsi k a (f x)) := by
+    have h1 : 32768 * k ^ 4 * ε * jumpDirichlet m c (fun x => moserPsi k a (f x))
+        ≤ 1 * jumpDirichlet m c (fun x => moserPsi k a (f x)) :=
+      mul_le_mul_of_nonneg_right hsmall hEnn
+    nlinarith [h1]
+  have hS' : (∑ x, m x * moserPhi' k a (f x) * jumpGenerator c' f x)
+      ≤ 16 * k ^ 3 * ε * jumpDirichlet m c (fun x => moserPsi k a (f x)) :=
+    le_of_abs_le hbound
+  have hmulS' : 1024 * k * (∑ x, m x * moserPhi' k a (f x) * jumpGenerator c' f x)
+      ≤ 1024 * k * (16 * k ^ 3 * ε * jumpDirichlet m c (fun x => moserPsi k a (f x))) :=
+    mul_le_mul_of_nonneg_left hS' (by linarith)
+  rw [hsum]
+  linarith [hE, hkey, hmulS']
 
 end OrientedLines

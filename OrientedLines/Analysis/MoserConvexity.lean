@@ -30,7 +30,8 @@ least `|y-x| max(W(x), W(y))^{(k-2)/2} / (8k)`.
 * `OrientedLines.length_mul_rpow_le_moserPsi_sub`: the segment bound for the increment of `Ψ`.
 * `OrientedLines.abs_moserPhi'_sub_le`: `|Φ'(y) - Φ'(x)| ≤ k² M^{(k-2)/2} |Ψ(y) - Ψ(x)|`.
 * `OrientedLines.moserTaylor_le`: the Taylor error of `Φ` is at most `8k³ |Ψ(y) - Ψ(x)|²`.
-* `OrientedLines.moserTaylor_ge`: it is at least `(1024k)⁻¹ |Ψ(y) - Ψ(x)|²`.
+* `OrientedLines.moserTaylor_ge`: it is at least `(1024k)⁻¹ |Ψ(y) - Ψ(x)|²`, so in
+  particular (`OrientedLines.moserTaylor_nonneg'`) it is nonnegative in either order.
 * `OrientedLines.abs_moserWpow_sub_le`: `|W(y)^{k/2} - W(x)^{k/2}| ≤ (k/2) |Ψ(y) - Ψ(x)|`.
 
 For the lower bound the manuscript's segment argument alone is not enough, because the whole
@@ -1005,5 +1006,12 @@ theorem moserTaylor_ge (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ k) (x y : ℝ) :
     have e2 : -moserPhi' k a x * (-y - -x) = moserPhi' k a x * (y - x) := by ring
     rw [e1, e2] at h
     exact h
+
+/-- the Taylor error of `Φ` is nonnegative, in either order. -/
+theorem moserTaylor_nonneg' (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ k) (x y : ℝ) :
+    0 ≤ moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x) := by
+  have h := moserTaylor_ge ha hk x y
+  have hsq : (0:ℝ) ≤ (moserPsi k a y - moserPsi k a x) ^ 2 := sq_nonneg _
+  nlinarith [h, hsq, hk]
 
 end OrientedLines
