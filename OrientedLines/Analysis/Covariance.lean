@@ -23,6 +23,7 @@ Both the composition and the two constants are proved here.
 * `OrientedLines.Analysis.tendsto_div_rpow_of_tendsto`: the composition of limits.
 * `OrientedLines.Analysis.covlim_two`: the constant for two oriented directions.
 * `OrientedLines.Analysis.covlim_three`: the constant for three.
+* `OrientedLines.Analysis.sq_scale_comparable`: the second relation of `(scales)`.
 -/
 
 @[expose] public section
@@ -68,5 +69,30 @@ theorem covlim_three :
     Real.sqrt_div (by norm_num : (0:ℝ) ≤ 2) Real.pi]
   field_simp
   linarith [hs2sq]
+
+/-! ### The scales of `(scales)` -/
+
+/-- the logarithm of the time scale `T_n = 2^n`. -/
+theorem log_two_pow (n : ℕ) : Real.log (2 ^ n) = n * Real.log 2 := by
+  rw [Real.log_pow]
+
+/-- **the second relation of `(scales)`**: with `a_T = √(T(ₓlog T)^γ)` and `T = 2^n`, the ratio
+`a_T²/(Ts̄)` is pinned between two multiples of `(log 2)^γ` as soon as `s̄ ≍ n^γ`. -/
+theorem sq_scale_comparable {γ c C s : ℝ} (hc : 0 < c) (hC : 0 < C) {n : ℕ} (hn : 0 < n)
+    (hlow : c * (n : ℝ) ^ γ ≤ s) (hhigh : s ≤ C * (n : ℝ) ^ γ) :
+    Real.log 2 ^ γ / C ≤ Real.log ((2:ℝ) ^ n) ^ γ / s
+      ∧ Real.log ((2:ℝ) ^ n) ^ γ / s ≤ Real.log 2 ^ γ / c := by
+  have hn0 : (0:ℝ) < (n : ℝ) := by exact_mod_cast hn
+  have hl2 : (0:ℝ) < Real.log 2 := Real.log_pos (by norm_num)
+  have hnp : (0:ℝ) < (n : ℝ) ^ γ := Real.rpow_pos_of_pos hn0 γ
+  have hl2p : (0:ℝ) < Real.log 2 ^ γ := Real.rpow_pos_of_pos hl2 γ
+  have hspos : 0 < s := lt_of_lt_of_le (by positivity) hlow
+  have hsplit : Real.log ((2:ℝ) ^ n) ^ γ = (n : ℝ) ^ γ * Real.log 2 ^ γ := by
+    rw [log_two_pow, Real.mul_rpow hn0.le hl2.le]
+  constructor
+  · rw [hsplit, div_le_div_iff₀ hC hspos]
+    nlinarith [hhigh, hl2p, hnp]
+  · rw [hsplit, div_le_div_iff₀ hspos hc]
+    nlinarith [hlow, hl2p, hnp]
 
 end OrientedLines.Analysis
