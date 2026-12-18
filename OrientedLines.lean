@@ -2,6 +2,7 @@ module
 public import OrientedLines.Analysis.BlockSymmetry
 public import OrientedLines.Analysis.CutoffMultiplier
 public import OrientedLines.Analysis.MatrixLower
+public import OrientedLines.Analysis.MoserConvexity
 public import OrientedLines.Analysis.QuadraticMin
 public import OrientedLines.Analysis.ReplacementStep
 public import OrientedLines.Analysis.ShearStability
