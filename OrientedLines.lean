@@ -1,5 +1,6 @@
 module
 public import OrientedLines.Analysis.BlockSymmetry
+public import OrientedLines.Analysis.Contraction
 public import OrientedLines.Analysis.CutoffMultiplier
 public import OrientedLines.Analysis.Iteration
 public import OrientedLines.Analysis.LoomisWhitney
