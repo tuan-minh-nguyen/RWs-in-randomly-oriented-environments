@@ -29,6 +29,8 @@ the energy is continuous, so the infimum is attained along a countable dense fam
   plaquette coefficients are square integrable, which is the first step of Proposition 2.2.
 * `OrientedLines.Discrete.Box.sinvForm_le`: the manuscript's `q · σ_*⁻¹(U) q ≤ ν⁻¹ |q|²`,
   the constant trial at a pure flux datum.
+* `OrientedLines.Discrete.Box.meanCoarseBil`: the expected coarse-grained matrix
+  `𝐄 𝐀(U)`, a symmetric positive semidefinite bilinear form on the data.
 -/
 
 @[expose] public section
@@ -332,6 +334,78 @@ theorem integrable_coarseForm {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 
   refine Filter.Eventually.of_forall fun ω => ?_
   rw [Real.norm_eq_abs, abs_of_nonneg (U.coarseForm_nonneg hσ (κ ω) P.1 P.2)]
   exact U.coarseForm_le_constTrial hσ (κ ω) P
+
+/-! ### The expected coarse-grained matrix -/
+
+theorem coarseBil_polarization (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ) (P P' : Datum d) :
+    U.coarseBil hU hσ κ P P'
+      = (U.coarseForm σ κ (P + P').1 (P + P').2 - U.coarseForm σ κ P.1 P.2
+          - U.coarseForm σ κ P'.1 P'.2) / 2 := by
+  rw [U.coarseForm_eq_coarseBil hU hσ κ (P + P'), U.coarseForm_eq_coarseBil hU hσ κ P,
+    U.coarseForm_eq_coarseBil hU hσ κ P']
+  simp only [map_add, LinearMap.add_apply]
+  rw [U.coarseBil_comm hU hσ κ P' P]
+  ring
+
+theorem integrable_coarseBil (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P P' : Datum d) :
+    Integrable (fun ω => U.coarseBil hU hσ (κ ω) P P') μ := by
+  have hpol : (fun ω => U.coarseBil hU hσ (κ ω) P P')
+      = fun ω => (U.coarseForm σ (κ ω) (P + P').1 (P + P').2
+        - U.coarseForm σ (κ ω) P.1 P.2 - U.coarseForm σ (κ ω) P'.1 P'.2) / 2 :=
+    funext fun ω => U.coarseBil_polarization hU hσ (κ ω) P P'
+  rw [hpol]
+  refine Integrable.div_const ?_ 2
+  exact ((U.integrable_coarseForm (fun x i => (hσ x i).le) hκm hκ (P + P')).sub
+    (U.integrable_coarseForm (fun x i => (hσ x i).le) hκm hκ P)).sub
+      (U.integrable_coarseForm (fun x i => (hσ x i).le) hκm hκ P')
+
+/-- **the expected coarse-grained matrix `𝐄 𝐀(U)`** of the manuscript -/
+noncomputable def meanCoarseBil (μ : Measure Ω) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (κ : Ω → Site d → Fin d → Fin d → ℝ) (P P' : Datum d) : ℝ :=
+  ∫ ω, U.coarseBil hU hσ (κ ω) P P' ∂μ
+
+theorem meanCoarseBil_comm (μ : Measure Ω) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (κ : Ω → Site d → Fin d → Fin d → ℝ) (P P' : Datum d) :
+    U.meanCoarseBil μ hU hσ κ P P' = U.meanCoarseBil μ hU hσ κ P' P := by
+  unfold meanCoarseBil
+  exact integral_congr_ae (Filter.Eventually.of_forall fun ω =>
+    U.coarseBil_comm hU hσ (κ ω) P P')
+
+theorem meanCoarseBil_nonneg (μ : Measure Ω) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (κ : Ω → Site d → Fin d → Fin d → ℝ) (P : Datum d) :
+    0 ≤ U.meanCoarseBil μ hU hσ κ P P := by
+  refine integral_nonneg fun ω => ?_
+  rw [← U.coarseForm_eq_coarseBil hU hσ (κ ω) P]
+  exact U.coarseForm_nonneg (fun x i => (hσ x i).le) (κ ω) P.1 P.2
+
+theorem meanCoarseBil_add_right (μ : Measure Ω) [IsFiniteMeasure μ] (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P P' P'' : Datum d) :
+    U.meanCoarseBil μ hU hσ κ P (P' + P'')
+      = U.meanCoarseBil μ hU hσ κ P P' + U.meanCoarseBil μ hU hσ κ P P'' := by
+  unfold meanCoarseBil
+  rw [← integral_add (U.integrable_coarseBil hU hσ hκm hκ P P')
+    (U.integrable_coarseBil hU hσ hκm hκ P P'')]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
+  simp only [map_add]
+
+theorem meanCoarseBil_smul_right (μ : Measure Ω) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (κ : Ω → Site d → Fin d → Fin d → ℝ) (c : ℝ) (P P' : Datum d) :
+    U.meanCoarseBil μ hU hσ κ P (c • P') = c * U.meanCoarseBil μ hU hσ κ P P' := by
+  unfold meanCoarseBil
+  rw [← integral_const_mul]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
+  simp only [map_smul, smul_eq_mul]
 
 end Box
 
