@@ -18,7 +18,9 @@ not an extra assumption: a constant edge field is itself a gradient, of the line
 `x ↦ ∑_i a_i x_i`, and `L²_{sol,0}(U)` is orthogonal to every gradient by definition. The
 potential equation needs `⟨q, σ^{-1}κ_U ∇u⟩ = 0`, which the skewness of the stream turns
 into `⟨κ_U q, ∇u⟩ = 0`; so it holds as soon as the stream of the constant field is itself
-solenoidal, which is exactly `∇^*κ_R e_j = 0` in the interior.
+orthogonal to the gradients of the zero-boundary potentials, which is exactly
+`∇^*κ_R e_j = 0` in the interior — on the boundary nothing is asked, since the potentials
+vanish there.
 
 ## Main results
 
@@ -91,14 +93,16 @@ theorem edgeInner_constField_mulHom_solZero {c : Site d → Fin d → ℝ} {s : 
   rw [U.edgeInner_constField_mulHom hc q G]
   exact U.edgeInner_solZero_constField hG _
 
-/-- **the potential Euler equation at a pure flux datum**: if the stream of the constant
-field is solenoidal — the manuscript's `∇^*κ_U q = 0` — it holds. -/
+/-- **the potential Euler equation at a pure flux datum**: it holds as soon as the stream of
+the constant field is orthogonal to the gradients of the zero-boundary potentials, which is
+the manuscript's `∇^*κ_U q = 0` in the interior. -/
 theorem edgeInner_constField_mulHom_streamOp {c : Site d → Fin d → ℝ} {s : Fin d → ℝ}
     (hc : ∀ x i, c x i = s i) (q : Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
-    (hκ : U.streamOp κ (constField (fun i => q i * s i)) ∈ U.solZero)
+    (hκ : ∀ u ∈ U.zeroBoundary,
+      U.edgeInner (U.streamOp κ (constField (fun i => q i * s i))) (grad u) = 0)
     {F : Site d → Fin d → ℝ} (hF : F ∈ U.potZero) :
     U.edgeInner (constField q) (mulHom c (U.streamOp κ F)) = 0 := by
-  obtain ⟨u, _, rfl⟩ := hF
+  obtain ⟨u, hu, rfl⟩ := hF
   set a : Fin d → ℝ := fun i => q i * s i with ha
   calc U.edgeInner (constField q) (mulHom c (U.streamOp κ (grad u)))
       = U.edgeInner (U.streamOp κ (grad u)) (constField a) :=
@@ -110,7 +114,7 @@ theorem edgeInner_constField_mulHom_streamOp {c : Site d → Fin d → ℝ} {s :
         rw [U.edgeInner_streamOp κ (grad u) (constField a)]
     _ = -U.edgeInner (U.streamOp κ (constField a)) (grad u) := by
         rw [U.edgeInner_comm]
-    _ = 0 := by rw [hκ.2 u, neg_zero]
+    _ = 0 := by rw [hκ u hu, neg_zero]
 
 /-- **the minimiser in a free direction**, for a coefficient field constant in each
 direction: given `∇^*κ_U q = 0`, the coarse-grained form at the pure flux datum `q` is
@@ -119,7 +123,8 @@ only remaining input the vanishing divergence of the stream of the constant fiel
 theorem coarseForm_pure_flux_eq_of_const {σ : Site d → Fin d → ℝ} (hσpos : ∀ x i, 0 < σ x i)
     {s : Fin d → ℝ} (hσ : ∀ x i, σ x i = s i) (κ : Site d → Fin d → Fin d → ℝ)
     (q : Fin d → ℝ)
-    (hκ : U.streamOp κ (constField (fun i => q i * (s i)⁻¹)) ∈ U.solZero) :
+    (hκ : ∀ u ∈ U.zeroBoundary,
+      U.edgeInner (U.streamOp κ (constField (fun i => q i * (s i)⁻¹))) (grad u) = 0) :
     U.coarseForm σ κ 0 q
       = U.edgeInner (constField q) (mulHom (fun x i => (σ x i)⁻¹) (constField q)) := by
   have hc : ∀ x i, (fun x i => (σ x i)⁻¹) x i = (s i)⁻¹ := fun x i => by

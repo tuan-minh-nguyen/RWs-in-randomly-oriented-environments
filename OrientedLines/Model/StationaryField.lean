@@ -1,0 +1,89 @@
+module
+
+public import OrientedLines.Discrete.Subspaces
+public import OrientedLines.Model.DiscreteGradient
+
+/-!
+# Stationary fields
+
+The manuscript moves freely between two pictures of the same object: a function `g` of the
+environment, on which Section 2.2 acts by the difference operators `∇_i = τ_{e_i} - I` and
+`∇_i^* = τ_{-e_i} - I`, and the field `x ↦ g(τ_x ω)` on the lattice, on which Section 2.2
+acts by the discrete calculus of a cell. This module records the dictionary between them.
+
+It is the elementary half of the identification of the finite-cell plaquette field `κ_R`
+with the Fourier multipliers `U_{i,j}` of §2.4: the two sides are built separately, the
+model on `L²(ℙ)` and the cell on `Site d`, and what carries a statement across is that
+`grad` of a stationary field is the stationary field of `gradient`.
+
+## Main results
+
+* `OrientedLines.stationaryField`: the field `x ↦ g(τ_x ω)` of a function of the environment.
+* `OrientedLines.grad_stationaryField`: `∇` of a stationary field is the stationary field of
+  the environment gradient.
+* `OrientedLines.stationaryField_adjGradient`: the adjoint derivative is the backward
+  difference of the stationary field.
+* `OrientedLines.stationaryField_eq_zero_of_gradient_eq_zero`: a function killed by `∇_i` has
+  a stationary field constant along `i`, in both directions.
+-/
+
+@[expose] public section
+
+namespace OrientedLines
+
+open Discrete
+
+variable {dfix : ℕ}
+
+/-- **the stationary field of a function of the environment**: `x ↦ g(τ_x ω)`. -/
+noncomputable def stationaryField (g : Environment dfix → ℝ) (ω : Environment dfix) :
+    Site 3 → ℝ := fun x => g (translate x ω)
+
+@[simp] theorem stationaryField_apply (g : Environment dfix → ℝ) (ω : Environment dfix)
+    (x : Site 3) : stationaryField g ω x = g (translate x ω) := rfl
+
+/-- **the lattice gradient of a stationary field is the stationary field of the environment
+gradient**: the dictionary between the difference operators of §2.2 on `L²(ℙ)` and the
+discrete calculus on a cell. -/
+theorem grad_stationaryField (i : Axis) (g : Environment dfix → ℝ) (ω : Environment dfix)
+    (x : Site 3) :
+    grad (stationaryField g ω) x i = stationaryField (gradient i g) ω x := by
+  show g (translate (x + unit i) ω) - g (translate x ω)
+      = g (translate (unitVec i) (translate x ω)) - g (translate x ω)
+  rw [translate_translate, add_comm (unitVec i) x]
+  rfl
+
+/-- **the adjoint derivative is the backward difference** of the stationary field. -/
+theorem stationaryField_adjGradient (i : Axis) (g : Environment dfix → ℝ)
+    (ω : Environment dfix) (x : Site 3) :
+    stationaryField (adjGradient i g) ω x
+      = stationaryField g ω (x - unit i) - stationaryField g ω x := by
+  show g (translate (-unitVec i) (translate x ω)) - g (translate x ω)
+      = g (translate (x - unit i) ω) - g (translate x ω)
+  rw [translate_translate]
+  congr 3
+  show -unitVec i + x = x - unit i
+  funext j
+  simp [unit, unitVec, sub_eq_neg_add]
+
+/-- a function killed by `∇_i` has a stationary field unchanged by a step along `i`. -/
+theorem stationaryField_add_unit_of_gradient_eq_zero {i : Axis} {g : Environment dfix → ℝ}
+    (hg : gradient i g = 0) (ω : Environment dfix) (x : Site 3) :
+    stationaryField g ω (x + unit i) = stationaryField g ω x := by
+  have h := grad_stationaryField i g ω x
+  rw [hg] at h
+  simp only [stationaryField_apply, Pi.zero_apply] at h
+  have : grad (stationaryField g ω) x i = 0 := h
+  rw [grad] at this
+  show stationaryField g ω (x + unit i) = stationaryField g ω x
+  linarith [this]
+
+/-- the same backwards: a function killed by `∇_i` is killed by `∇_i^*`. -/
+theorem stationaryField_sub_unit_of_gradient_eq_zero {i : Axis} {g : Environment dfix → ℝ}
+    (hg : gradient i g = 0) (ω : Environment dfix) (x : Site 3) :
+    stationaryField g ω (x - unit i) = stationaryField g ω x := by
+  have h := stationaryField_add_unit_of_gradient_eq_zero hg ω (x - unit i)
+  rw [sub_add_cancel] at h
+  exact h.symm
+
+end OrientedLines
