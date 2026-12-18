@@ -23,6 +23,8 @@ for the real pair `(cos θ - 1, sin θ)` that Parseval sees and for the complex 
 ## Main results
 
 * `OrientedLines.Analysis.norm_add_sub_sq`: the expansion `(trial)`.
+* `OrientedLines.Analysis.norm_add_sq_le_of_pos`: Young's inequality, the step before
+  `(matbounds)`.
 * `OrientedLines.Analysis.sq_character_sub_one_le`: the oscillation in real form.
 * `OrientedLines.Analysis.norm_exp_mul_I_sub_one_le`: the same for `e^{iθ} - 1`.
 -/
@@ -44,6 +46,31 @@ theorem norm_add_sub_sq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace �
   have h : Y + E - D = Y + (E - D) := by abel
   rw [h, norm_add_sq_real, inner_sub_right]
   ring
+
+/-- **Young's inequality in an inner product space**, the step before `(matbounds)`: a
+perturbation of a field costs a factor `1 + η` on the field and `1 + η⁻¹` on the perturbation. -/
+theorem norm_add_sq_le_of_pos {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    {η : ℝ} (hη : 0 < η) (a c : H) :
+    ‖a + c‖ ^ 2 ≤ (1 + η) * ‖a‖ ^ 2 + (1 + η⁻¹) * ‖c‖ ^ 2 := by
+  have hkey : 2 * (‖a‖ * ‖c‖) ≤ η * ‖a‖ ^ 2 + η⁻¹ * ‖c‖ ^ 2 := by
+    rw [← sub_nonneg]
+    have key : η * ‖a‖ ^ 2 + η⁻¹ * ‖c‖ ^ 2 - 2 * (‖a‖ * ‖c‖)
+        = η⁻¹ * (η * ‖a‖ - ‖c‖) ^ 2 := by
+      field_simp
+      ring
+    rw [key]
+    positivity
+  have hinner : ⟪ a, c ⟫ ≤ ‖a‖ * ‖c‖ := real_inner_le_norm a c
+  rw [norm_add_sq_real]
+  linarith
+
+/-- the perturbation itself is controlled by its two halves. -/
+theorem norm_sub_sq_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (x y : H) :
+    ‖x - y‖ ^ 2 ≤ 2 * ‖x‖ ^ 2 + 2 * ‖y‖ ^ 2 := by
+  have h := norm_sub_le x y
+  have hx := norm_nonneg x
+  have hy := norm_nonneg y
+  nlinarith [sq_nonneg (‖x‖ - ‖y‖), norm_nonneg (x - y)]
 
 /-! ### The oscillation of a character -/
 
