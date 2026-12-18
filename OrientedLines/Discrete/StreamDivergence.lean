@@ -15,10 +15,11 @@ regrouping gives
 
 `(κ Q)_i(x) = ¼ ∑_j [κ_ij(x)(Q_j(x) + Q_j(x+e_i)) + κ_ij(x-e_j)(Q_j(x-e_j) + Q_j(x-e_j+e_i))]`.
 
-On constant fields with constant coefficients this is multiplication by the antisymmetric
-matrix, as the manuscript records. That this is the operator of `(stream)` is taken as the
-definition here; the regrouping itself, which the manuscript performs in words, is not
-formalised.
+That this is the operator of `(stream)` is proved, not assumed: for every edge field of finite
+support, pairing with `streamFull` gives the manuscript's plaquette sum over the plaquettes
+`(x,i,j)` with `i < j`, the base points being those of the support and their backward
+neighbours. On constant fields with constant coefficients it is multiplication by the
+antisymmetric matrix, as the manuscript also records.
 
 The divergence of its action on a gradient is then computed. Expanding gives a double sum over
 directions whose terms at the far corner of each plaquette cancel in pairs under the
@@ -32,6 +33,7 @@ the two halves of the sum over `𝓔` appearing as the forward and backward fami
 
 ## Main results
 
+* `OrientedLines.Discrete.sum_mul_streamFull_plaquette`: the display `(stream)`.
 * `OrientedLines.Discrete.sum_streamPair_eq`: the collection of the coefficients.
 * `OrientedLines.Discrete.adjDivFull_streamFull_grad_sub`: the divergence, in terms of those
   differences.
@@ -267,5 +269,198 @@ theorem streamFull_const (c : Fin d → Fin d → ℝ) (q : Fin d → ℝ) (x : 
     exact Finset.sum_congr rfl fun j _ => by ring
   rw [streamFull, h]
   ring
+
+/-! ### The regrouping: `streamFull` is the coefficient of `F_i(x)` in the plaquette sum -/
+
+/-- the base points of the plaquettes that an edge field supported on `s` can reach -/
+noncomputable def streamBase (s : Finset (Site d)) : Finset (Site d) :=
+  s ∪ Finset.univ.biUnion fun j : Fin d => s.image (· - unit j)
+
+theorem mem_streamBase_self {s : Finset (Site d)} {y : Site d} (hy : y ∈ s) :
+    y ∈ streamBase s := Finset.mem_union_left _ hy
+
+theorem mem_streamBase_sub {s : Finset (Site d)} {y : Site d} (hy : y ∈ s) (j : Fin d) :
+    y - unit j ∈ streamBase s :=
+  Finset.mem_union_right _
+    (Finset.mem_biUnion.2 ⟨j, Finset.mem_univ j, Finset.mem_image_of_mem _ hy⟩)
+
+theorem sum_shift (j : Fin d) (f : Site d → ℝ) (s : Finset (Site d)) :
+    (∑ y ∈ s, f y) = ∑ x ∈ s.image (· - unit j), f (x + unit j) := by
+  rw [Finset.sum_image (fun a _ b _ h => by
+    have := congrArg (· + unit j) h
+    simpa using this)]
+  exact Finset.sum_congr rfl fun y _ => by rw [sub_add_cancel]
+
+/-- **the regrouping**: `streamFull` is the coefficient of `F_i(x)` in the plaquette sum, in
+the form with the ordered pair of directions. -/
+theorem sum_mul_streamFull (κ : Site d → Fin d → Fin d → ℝ) (Q F : Site d → Fin d → ℝ)
+    (s : Finset (Site d)) (hs : ∀ y i, F y i ≠ 0 → y ∈ s) :
+    (∑ y ∈ s, ∑ i, F y i * streamFull κ Q y i)
+      = ∑ x ∈ streamBase s, ∑ i, ∑ j, κ x i j * (faceA F x i j * faceB Q x i j) := by
+  classical
+  have hzero : ∀ y, y ∉ s → ∀ i, F y i = 0 := fun y hy i => by
+    by_contra hne
+    exact hy (hs y i hne)
+  have hsub : s ⊆ streamBase s := fun y hy => mem_streamBase_self hy
+  have hterm : ∀ y i, F y i * streamFull κ Q y i
+      = (∑ j, (F y i * κ y i j * (Q y j + Q (y + unit i) j)
+          + F y i * κ (y - unit j) i j
+              * (Q (y - unit j) j + Q (y - unit j + unit i) j))) / 4 := by
+    intro y i
+    rw [streamFull, mul_div_assoc', Finset.mul_sum]
+    congr 1
+    exact Finset.sum_congr rfl fun j _ => by ring
+  have hL4 : 4 * (∑ y ∈ s, ∑ i, F y i * streamFull κ Q y i)
+      = (∑ y ∈ s, ∑ i, ∑ j, F y i * κ y i j * (Q y j + Q (y + unit i) j))
+        + ∑ y ∈ s, ∑ i, ∑ j, F y i * κ (y - unit j) i j
+            * (Q (y - unit j) j + Q (y - unit j + unit i) j) := by
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun y _ => ?_
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [hterm y i, ← Finset.sum_add_distrib]
+    ring
+  have hA : (∑ y ∈ s, ∑ i, ∑ j, F y i * κ y i j * (Q y j + Q (y + unit i) j))
+      = ∑ x ∈ streamBase s, ∑ i, ∑ j, F x i * κ x i j * (Q x j + Q (x + unit i) j) := by
+    refine Finset.sum_subset hsub fun x _ hx => ?_
+    exact Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ => by
+      rw [hzero x hx i]; ring
+  have hB : (∑ y ∈ s, ∑ i, ∑ j, F y i * κ (y - unit j) i j
+            * (Q (y - unit j) j + Q (y - unit j + unit i) j))
+      = ∑ x ∈ streamBase s, ∑ i, ∑ j, F (x + unit j) i * κ x i j
+            * (Q x j + Q (x + unit i) j) := by
+    have hswap1 : (∑ y ∈ s, ∑ i, ∑ j, F y i * κ (y - unit j) i j
+            * (Q (y - unit j) j + Q (y - unit j + unit i) j))
+        = ∑ j, ∑ y ∈ s, ∑ i, F y i * κ (y - unit j) i j
+            * (Q (y - unit j) j + Q (y - unit j + unit i) j) := by
+      rw [Finset.sum_congr rfl fun y (_ : y ∈ s) =>
+        Finset.sum_comm (s := (Finset.univ : Finset (Fin d)))
+          (t := (Finset.univ : Finset (Fin d)))
+          (f := fun i j => F y i * κ (y - unit j) i j
+            * (Q (y - unit j) j + Q (y - unit j + unit i) j))]
+      exact Finset.sum_comm
+    have hswap2 : (∑ x ∈ streamBase s, ∑ i, ∑ j, F (x + unit j) i * κ x i j
+            * (Q x j + Q (x + unit i) j))
+        = ∑ j, ∑ x ∈ streamBase s, ∑ i, F (x + unit j) i * κ x i j
+            * (Q x j + Q (x + unit i) j) := by
+      rw [Finset.sum_congr rfl fun x (_ : x ∈ streamBase s) =>
+        Finset.sum_comm (s := (Finset.univ : Finset (Fin d)))
+          (t := (Finset.univ : Finset (Fin d)))
+          (f := fun i j => F (x + unit j) i * κ x i j * (Q x j + Q (x + unit i) j))]
+      exact Finset.sum_comm
+    rw [hswap1, hswap2]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [sum_shift j (fun y => ∑ i, F y i * κ (y - unit j) i j
+      * (Q (y - unit j) j + Q (y - unit j + unit i) j)) s]
+    have hshift : ∀ x : Site d, (∑ i, F (x + unit j) i * κ (x + unit j - unit j) i j
+          * (Q (x + unit j - unit j) j + Q (x + unit j - unit j + unit i) j))
+        = ∑ i, F (x + unit j) i * κ x i j * (Q x j + Q (x + unit i) j) := by
+      intro x
+      rw [show x + unit j - unit j = x from by abel]
+    rw [Finset.sum_congr rfl fun x (_ : x ∈ s.image (· - unit j)) => hshift x]
+    refine Finset.sum_subset (fun x hx => ?_) (fun x _ hx => ?_)
+    · rw [Finset.mem_image] at hx
+      obtain ⟨y, hy, rfl⟩ := hx
+      exact mem_streamBase_sub hy j
+    · refine Finset.sum_eq_zero fun i _ => ?_
+      have hnot : x + unit j ∉ s := fun hmem =>
+        hx (Finset.mem_image.2 ⟨x + unit j, hmem, by abel⟩)
+      rw [hzero _ hnot i]
+      ring
+  have hR4 : 4 * (∑ x ∈ streamBase s, ∑ i, ∑ j, κ x i j * (faceA F x i j * faceB Q x i j))
+      = (∑ x ∈ streamBase s, ∑ i, ∑ j, F x i * κ x i j * (Q x j + Q (x + unit i) j))
+        + ∑ x ∈ streamBase s, ∑ i, ∑ j, F (x + unit j) i * κ x i j
+            * (Q x j + Q (x + unit i) j) := by
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [faceA, faceB]
+    ring
+  linarith [hL4, hA, hB, hR4]
+
+theorem sum_add_sum_comm (Y : Fin d → Fin d → ℝ) :
+    (∑ i, ∑ j, Y i j) + (∑ i, ∑ j, Y i j) = ∑ i, ∑ j, (Y i j + Y j i) := by
+  nth_rewrite 2 [Finset.sum_comm]
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun i _ => Finset.sum_add_distrib.symm
+
+/-- a symmetric array with zero diagonal sums to twice its strictly upper part. -/
+theorem two_mul_sum_lt (X : Fin d → Fin d → ℝ) (hsymm : ∀ i j, X j i = X i j)
+    (hdiag : ∀ i, X i i = 0) :
+    2 * (∑ p ∈ Finset.univ.filter fun p : Fin d × Fin d => p.1 < p.2, X p.1 p.2)
+      = ∑ i, ∑ j, X i j := by
+  have hkey : (∑ i, ∑ j, if i < j then 2 * X i j else 0) = ∑ i, ∑ j, X i j := by
+    have h1 := sum_add_sum_comm (fun i j => if i < j then 2 * X i j else 0)
+    have h2 := sum_add_sum_comm X
+    have h3 : ∀ i j : Fin d,
+        ((if i < j then 2 * X i j else 0) + if j < i then 2 * X j i else 0)
+          = X i j + X j i := by
+      intro i j
+      rcases lt_trichotomy i j with hlt | heq | hgt
+      · rw [if_pos hlt, if_neg (not_lt.2 hlt.le), hsymm i j]
+        ring
+      · subst heq
+        rw [if_neg (lt_irrefl i), hdiag i]
+      · rw [if_neg (not_lt.2 hgt.le), if_pos hgt, hsymm j i]
+        ring
+    rw [Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) =>
+      Finset.sum_congr rfl fun j (_ : j ∈ Finset.univ) => h3 i j] at h1
+    linarith [h1, h2]
+  rw [Finset.sum_filter, ← Finset.univ_product_univ, Finset.sum_product, ← hkey, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ => by split_ifs <;> ring
+
+theorem sum_mul_faceB_faceA (κ : Site d → Fin d → Fin d → ℝ)
+    (hκ : ∀ y i j, κ y i j = -κ y j i) (F Q : Site d → Fin d → ℝ) (x : Site d) :
+    (∑ i, ∑ j, κ x i j * (faceB F x i j * faceA Q x i j))
+      = -∑ i, ∑ j, κ x i j * (faceA F x i j * faceB Q x i j) := by
+  rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [faceA, faceA, faceB, faceB, hκ x j i]
+  ring
+
+/-- **the display `(stream)` on the full lattice**: `streamFull` is the operator the plaquette
+sum of the manuscript defines, for every edge field of finite support. -/
+theorem sum_mul_streamFull_plaquette (κ : Site d → Fin d → Fin d → ℝ)
+    (hκ : ∀ y i j, κ y i j = -κ y j i) (Q F : Site d → Fin d → ℝ) (s : Finset (Site d))
+    (hs : ∀ y i, F y i ≠ 0 → y ∈ s) :
+    (∑ y ∈ s, ∑ i, F y i * streamFull κ Q y i)
+      = ∑ x ∈ streamBase s, ∑ p ∈ Finset.univ.filter fun p : Fin d × Fin d => p.1 < p.2,
+          κ x p.1 p.2 * (faceA F x p.1 p.2 * faceB Q x p.1 p.2
+            - faceB F x p.1 p.2 * faceA Q x p.1 p.2) := by
+  rw [sum_mul_streamFull κ Q F s hs]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  have hX : ∀ i j : Fin d,
+      κ x j i * (faceA F x j i * faceB Q x j i - faceB F x j i * faceA Q x j i)
+        = κ x i j * (faceA F x i j * faceB Q x i j - faceB F x i j * faceA Q x i j) := by
+    intro i j
+    rw [faceA, faceA, faceB, faceB, faceA, faceA, faceB, faceB, hκ x j i]
+    ring
+  have hdiag : ∀ i : Fin d,
+      κ x i i * (faceA F x i i * faceB Q x i i - faceB F x i i * faceA Q x i i) = 0 := by
+    intro i
+    have h0 : κ x i i = 0 := by
+      have := hκ x i i
+      linarith
+    rw [h0]
+    ring
+  have h2 := two_mul_sum_lt (fun i j => κ x i j
+    * (faceA F x i j * faceB Q x i j - faceB F x i j * faceA Q x i j)) hX hdiag
+  have hsplit : (∑ i, ∑ j, κ x i j
+        * (faceA F x i j * faceB Q x i j - faceB F x i j * faceA Q x i j))
+      = (∑ i, ∑ j, κ x i j * (faceA F x i j * faceB Q x i j))
+        - ∑ i, ∑ j, κ x i j * (faceB F x i j * faceA Q x i j) := by
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  rw [hsplit, sum_mul_faceB_faceA κ hκ F Q x] at h2
+  linarith [h2]
 
 end OrientedLines.Discrete
