@@ -24,6 +24,7 @@ public import OrientedLines.Discrete.PairBound
 public import OrientedLines.Discrete.Partition
 public import OrientedLines.Discrete.Potential
 public import OrientedLines.Discrete.Stream
+public import OrientedLines.Discrete.StreamGauge
 public import OrientedLines.Discrete.Subspaces
 public import OrientedLines.Discrete.Symmetry
 public import OrientedLines.Martingale.BoundedFreedmanRunningMaximum
