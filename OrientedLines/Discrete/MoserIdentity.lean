@@ -29,6 +29,10 @@ either sign.
   `Ψ(f)`.
 * `OrientedLines.dirichletPsi_le_of_small`: the absorption step, for a perturbation of the
   rates whose size is `ε` times the symmetric edge weight.
+* `OrientedLines.sq_sum_abs_moserPhi'_sub_le`: the edge sum of the first difference inequality,
+  with Cauchy–Schwarz and the sum of the endpoint maxima.
+* `OrientedLines.le_of_sq_div_le`: the Young step that turns the tested inequality into a
+  bound for the Dirichlet form.
 -/
 
 @[expose] public section
@@ -228,5 +232,128 @@ theorem dirichletPsi_le_of_small {a : ℝ} (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ 
     mul_le_mul_of_nonneg_left hS' (by linarith)
   rw [hsum]
   linarith [hE, hkey, hmulS']
+
+theorem sum_prod_eq (F : V → V → ℝ) : ∑ p : V × V, F p.1 p.2 = ∑ x, ∑ y, F x y := by
+  rw [← Finset.univ_product_univ, Finset.sum_product]
+
+theorem max_rpow_le_add {u v q : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) :
+    max u v ^ q ≤ u ^ q + v ^ q := by
+  rcases le_total u v with h | h
+  · rw [max_eq_right h]
+    have : (0:ℝ) ≤ u ^ q := Real.rpow_nonneg hu q
+    linarith
+  · rw [max_eq_left h]
+    have : (0:ℝ) ≤ v ^ q := Real.rpow_nonneg hv q
+    linarith
+
+/-- **the edge sum of the first difference inequality**, with Cauchy–Schwarz: this is the
+manuscript's `∑_e w(e)|∇Φ'(f)(e)| ≤ C k² ⟨W(f)^{k-2}⟩^{1/2} ‖∇Ψ(f)‖₂`, in squared form, with
+the sum of the endpoint maxima written out. -/
+theorem sq_sum_abs_moserPhi'_sub_le {a : ℝ} (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ k) {w : V → V → ℝ}
+    (hw : ∀ x y, 0 ≤ w x y) (f : V → ℝ) :
+    (∑ x, ∑ y, w x y * |moserPhi' k a (f y) - moserPhi' k a (f x)|) ^ 2
+      ≤ k ^ 4 * (∑ x, ∑ y, w x y * (moserW a (f x) ^ (k - 2) + moserW a (f y) ^ (k - 2)))
+        * ∑ x, ∑ y, w x y * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2 := by
+  have hp : (0:ℝ) ≤ (k - 2) / 2 := by linarith
+  have hq : (0:ℝ) ≤ k - 2 := by linarith
+  have hkey : ∀ p : V × V,
+      (w p.1 p.2 * |moserPhi' k a (f p.2) - moserPhi' k a (f p.1)|) ^ 2
+        ≤ (k ^ 4 * (w p.1 p.2
+            * (moserW a (f p.1) ^ (k - 2) + moserW a (f p.2) ^ (k - 2))))
+          * (w p.1 p.2 * (moserPsi k a (f p.2) - moserPsi k a (f p.1)) ^ 2) := by
+    rintro ⟨x, y⟩
+    have hM : moserW a (f x) ^ ((k - 2) / 2) ⊔ moserW a (f y) ^ ((k - 2) / 2)
+        = max (moserW a (f x)) (moserW a (f y)) ^ ((k - 2) / 2) := by
+      rcases le_total (moserW a (f x)) (moserW a (f y)) with h | h
+      · rw [max_eq_right h, sup_eq_right.2 (Real.rpow_le_rpow (moserW_nonneg _) h hp)]
+      · rw [max_eq_left h, sup_eq_left.2 (Real.rpow_le_rpow (moserW_nonneg _) h hp)]
+    have hsq : max (moserW a (f x)) (moserW a (f y)) ^ ((k - 2) / 2)
+        * max (moserW a (f x)) (moserW a (f y)) ^ ((k - 2) / 2)
+        = max (moserW a (f x)) (moserW a (f y)) ^ (k - 2) := by
+      rw [← Real.rpow_add (lt_of_lt_of_le (moserW_pos ha (f x)) (le_max_left _ _))]
+      congr 1
+      ring
+    have h1 := abs_moserPhi'_sub_le ha hk (f x) (f y)
+    have h2 : (moserPhi' k a (f y) - moserPhi' k a (f x)) ^ 2
+        ≤ k ^ 4 * max (moserW a (f x)) (moserW a (f y)) ^ (k - 2)
+          * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2 := by
+      have h3 := mul_self_le_mul_self
+        (abs_nonneg (moserPhi' k a (f y) - moserPhi' k a (f x))) h1
+      rw [abs_mul_abs_self] at h3
+      calc (moserPhi' k a (f y) - moserPhi' k a (f x)) ^ 2
+          = (moserPhi' k a (f y) - moserPhi' k a (f x))
+            * (moserPhi' k a (f y) - moserPhi' k a (f x)) := pow_two _
+        _ ≤ (k ^ 2 * max (moserW a (f x)) (moserW a (f y)) ^ ((k - 2) / 2)
+              * |moserPsi k a (f y) - moserPsi k a (f x)|)
+            * (k ^ 2 * max (moserW a (f x)) (moserW a (f y)) ^ ((k - 2) / 2)
+              * |moserPsi k a (f y) - moserPsi k a (f x)|) := h3
+        _ = k ^ 4 * (max (moserW a (f x)) (moserW a (f y)) ^ ((k - 2) / 2)
+              * max (moserW a (f x)) (moserW a (f y)) ^ ((k - 2) / 2))
+            * (|moserPsi k a (f y) - moserPsi k a (f x)|
+              * |moserPsi k a (f y) - moserPsi k a (f x)|) := by ring
+        _ = k ^ 4 * max (moserW a (f x)) (moserW a (f y)) ^ (k - 2)
+            * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2 := by
+              rw [hsq, abs_mul_abs_self]
+              ring
+    have hmax := max_rpow_le_add (q := k - 2) (moserW_nonneg (a := a) (f x))
+      (moserW_nonneg (a := a) (f y))
+    have habs : |moserPhi' k a (f y) - moserPhi' k a (f x)| ^ 2
+        = (moserPhi' k a (f y) - moserPhi' k a (f x)) ^ 2 := sq_abs _
+    simp only []
+    rw [mul_pow, habs]
+    have hc : (0:ℝ) ≤ k ^ 4 * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2 :=
+      mul_nonneg (by positivity) (sq_nonneg _)
+    have hstep : (moserPhi' k a (f y) - moserPhi' k a (f x)) ^ 2
+        ≤ k ^ 4 * (moserW a (f x) ^ (k - 2) + moserW a (f y) ^ (k - 2))
+          * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2 := by
+      calc (moserPhi' k a (f y) - moserPhi' k a (f x)) ^ 2
+          ≤ k ^ 4 * max (moserW a (f x)) (moserW a (f y)) ^ (k - 2)
+            * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2 := h2
+        _ = k ^ 4 * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2
+            * max (moserW a (f x)) (moserW a (f y)) ^ (k - 2) := by ring
+        _ ≤ k ^ 4 * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2
+            * (moserW a (f x) ^ (k - 2) + moserW a (f y) ^ (k - 2)) :=
+              mul_le_mul_of_nonneg_left hmax hc
+        _ = k ^ 4 * (moserW a (f x) ^ (k - 2) + moserW a (f y) ^ (k - 2))
+            * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2 := by ring
+    calc w x y ^ 2 * (moserPhi' k a (f y) - moserPhi' k a (f x)) ^ 2
+        ≤ w x y ^ 2 * (k ^ 4 * (moserW a (f x) ^ (k - 2) + moserW a (f y) ^ (k - 2))
+            * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2) :=
+          mul_le_mul_of_nonneg_left hstep (sq_nonneg _)
+      _ = k ^ 4 * (w x y * (moserW a (f x) ^ (k - 2) + moserW a (f y) ^ (k - 2)))
+          * (w x y * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2) := by ring
+  have hcs := Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul (Finset.univ : Finset (V × V))
+    (r := fun p => w p.1 p.2 * |moserPhi' k a (f p.2) - moserPhi' k a (f p.1)|)
+    (f := fun p => k ^ 4 * (w p.1 p.2
+      * (moserW a (f p.1) ^ (k - 2) + moserW a (f p.2) ^ (k - 2))))
+    (g := fun p => w p.1 p.2 * (moserPsi k a (f p.2) - moserPsi k a (f p.1)) ^ 2)
+    (fun p _ => mul_nonneg (by positivity) (mul_nonneg (hw p.1 p.2)
+      (add_nonneg (Real.rpow_nonneg (moserW_nonneg _) _)
+        (Real.rpow_nonneg (moserW_nonneg _) _))))
+    (fun p _ => mul_nonneg (hw p.1 p.2) (sq_nonneg _))
+    (fun p _ => hkey p)
+  rw [sum_prod_eq (fun x y => w x y * |moserPhi' k a (f y) - moserPhi' k a (f x)|),
+    sum_prod_eq (fun x y => k ^ 4 * (w x y
+      * (moserW a (f x) ^ (k - 2) + moserW a (f y) ^ (k - 2)))),
+    sum_prod_eq (fun x y => w x y * (moserPsi k a (f y) - moserPsi k a (f x)) ^ 2)] at hcs
+  have hfac : ∑ x, ∑ y, k ^ 4 * (w x y
+        * (moserW a (f x) ^ (k - 2) + moserW a (f y) ^ (k - 2)))
+      = k ^ 4 * ∑ x, ∑ y, w x y * (moserW a (f x) ^ (k - 2) + moserW a (f y) ^ (k - 2)) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun x _ => (Finset.mul_sum _ _ _).symm
+  rw [hfac] at hcs
+  exact hcs
+
+/-- **the Young step**: an inequality of the shape `(E/(2048k))² ≤ S² k⁴ Q E` bounds `E`. -/
+theorem le_of_sq_div_le {E Q S k : ℝ} (hk : 2 ≤ k) (hE : 0 ≤ E) (hQ : 0 ≤ Q)
+    (hroot : (E / (2048 * k)) ^ 2 ≤ S ^ 2 * (k ^ 4 * Q * E)) :
+    E ≤ 2048 ^ 2 * k ^ 6 * S ^ 2 * Q := by
+  have hk0 : (0:ℝ) < k := by linarith
+  rcases eq_or_lt_of_le hE with hzero | hpos
+  · rw [← hzero]
+    exact mul_nonneg (by positivity) hQ
+  · rw [div_pow, div_le_iff₀ (by positivity)] at hroot
+    have h : E * E ≤ 2048 ^ 2 * k ^ 6 * S ^ 2 * Q * E := by nlinarith [hroot]
+    exact le_of_mul_le_mul_right h hpos
 
 end OrientedLines
