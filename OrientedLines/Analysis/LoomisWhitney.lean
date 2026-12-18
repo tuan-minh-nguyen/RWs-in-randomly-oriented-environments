@@ -20,6 +20,8 @@ is special to the lattice: only the product structure is used.
 
 * `OrientedLines.sum_sqrt_mul_sqrt_le`: Cauchy-Schwarz as a bound on a sum of geometric means.
 * `OrientedLines.sum_sqrt_mul_sqrt_mul_sqrt_le`: the Loomis-Whitney inequality.
+* `OrientedLines.two_mul_abs_le_sum_abs_sub`: the other input, that a sequence vanishing at both
+  ends is at most half the total variation of its increments.
 -/
 
 @[expose] public section
@@ -40,6 +42,39 @@ theorem sum_sqrt_mul_sqrt_le {ι : Type*} (s : Finset ι) (f g : ι → ℝ)
     Finset.sum_nonneg fun i _ => mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
   have hsq := Real.sqrt_le_sqrt hcs
   rwa [Real.sqrt_sq hnn, Real.sqrt_mul (Finset.sum_nonneg hf)] at hsq
+
+/-- **the line bound**: a sequence vanishing at both ends of an interval is at most half the
+sum of the absolute increments, because it is both the sum of the increments before it and
+minus the sum of those after it. This is what makes each factor of the Loomis-Whitney product
+depend on only two of the three coordinates. -/
+theorem two_mul_abs_le_sum_abs_sub {n : ℕ} (u : ℕ → ℝ) (h0 : u 0 = 0) (hn : u n = 0)
+    {k : ℕ} (hk : k ≤ n) :
+    2 * |u k| ≤ ∑ t ∈ Finset.range n, |u (t + 1) - u t| := by
+  have hhead : (∑ t ∈ Finset.range k, (u (t + 1) - u t)) = u k := by
+    rw [Finset.sum_range_sub, h0, sub_zero]
+  have hsplit : (∑ t ∈ Finset.range k, (u (t + 1) - u t))
+      + ∑ t ∈ Finset.Ico k n, (u (t + 1) - u t)
+      = ∑ t ∈ Finset.range n, (u (t + 1) - u t) := by
+    rw [Finset.range_eq_Ico, Finset.range_eq_Ico]
+    exact Finset.sum_Ico_consecutive _ (Nat.zero_le k) hk
+  have htotal : (∑ t ∈ Finset.range n, (u (t + 1) - u t)) = 0 := by
+    rw [Finset.sum_range_sub, h0, hn, sub_zero]
+  have htail : (∑ t ∈ Finset.Ico k n, (u (t + 1) - u t)) = -u k := by
+    have := hsplit
+    rw [hhead, htotal] at this
+    linarith
+  have hb1 : |u k| ≤ ∑ t ∈ Finset.range k, |u (t + 1) - u t| := by
+    rw [← hhead]
+    exact Finset.abs_sum_le_sum_abs _ _
+  have hb2 : |u k| ≤ ∑ t ∈ Finset.Ico k n, |u (t + 1) - u t| := by
+    have h := Finset.abs_sum_le_sum_abs (fun t => u (t + 1) - u t) (Finset.Ico k n)
+    rwa [htail, abs_neg] at h
+  have hsum : (∑ t ∈ Finset.range k, |u (t + 1) - u t|)
+      + ∑ t ∈ Finset.Ico k n, |u (t + 1) - u t|
+      = ∑ t ∈ Finset.range n, |u (t + 1) - u t| := by
+    rw [Finset.range_eq_Ico, Finset.range_eq_Ico]
+    exact Finset.sum_Ico_consecutive _ (Nat.zero_le k) hk
+  linarith
 
 variable {α β γ : Type*} [Fintype α] [Fintype β] [Fintype γ]
 

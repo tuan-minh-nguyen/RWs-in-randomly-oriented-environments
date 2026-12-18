@@ -96,7 +96,7 @@ theorem torusChar_conj_mul (m m' : ι → ℤ) (θ : ι → AddCircle T) :
   rw [← fourier_neg, ← fourier_add]
   congr 1
   simp only [Pi.sub_apply]
-  ring
+  abel_nf
 
 theorem memLp_torusChar (m : ι → ℤ) (p : ℝ≥0∞) :
     MemLp (torusChar (T := T) m) p (torusMeasure ι T) := by
