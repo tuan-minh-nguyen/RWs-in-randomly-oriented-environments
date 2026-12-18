@@ -16,6 +16,7 @@ public import OrientedLines.Analysis.SubgaussianMoments
 public import OrientedLines.Analysis.Summability
 public import OrientedLines.Analysis.TaylorBound
 public import OrientedLines.Analysis.TorusFourier
+public import OrientedLines.Analysis.TrigIntegral
 public import OrientedLines.Discrete.BlockOperator
 public import OrientedLines.Discrete.Box
 public import OrientedLines.Discrete.Coarse
