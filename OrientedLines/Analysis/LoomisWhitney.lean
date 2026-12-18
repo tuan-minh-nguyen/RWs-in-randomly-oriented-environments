@@ -206,6 +206,41 @@ theorem lineVar₃_nonneg (n : ℕ) (f : ℕ → ℕ → ℕ → ℝ) (x y : ℕ
   rw [lineVar₃]
   exact div_nonneg (Finset.sum_nonneg fun t _ => abs_nonneg _) (by norm_num)
 
+/-- **the Loomis–Whitney step in the form it is used**: any three nonnegative line bounds
+for `|f|` give the Gagliardo–Nirenberg inequality on the box. -/
+theorem sum_sqrt_cube_le_of_bounds (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ)
+    (b₁ b₂ b₃ : ℕ → ℕ → ℝ)
+    (hb₁ : ∀ y z, 0 ≤ b₁ y z) (hb₂ : ∀ x z, 0 ≤ b₂ x z) (hb₃ : ∀ x y, 0 ≤ b₃ x y)
+    (habs₁ : ∀ x y z, x ≤ n₁ → |f x y z| ≤ b₁ y z)
+    (habs₂ : ∀ x y z, y ≤ n₂ → |f x y z| ≤ b₂ x z)
+    (habs₃ : ∀ x y z, z ≤ n₃ → |f x y z| ≤ b₃ x y) :
+    (∑ x ∈ Finset.range n₁, ∑ y ∈ Finset.range n₂, ∑ z ∈ Finset.range n₃,
+        Real.sqrt |f x y z| ^ 3)
+      ≤ Real.sqrt (∑ y ∈ Finset.range n₂, ∑ z ∈ Finset.range n₃, b₁ y z)
+        * Real.sqrt (∑ x ∈ Finset.range n₁, ∑ z ∈ Finset.range n₃, b₂ x z)
+        * Real.sqrt (∑ x ∈ Finset.range n₁, ∑ y ∈ Finset.range n₂, b₃ x y) := by
+  have hpoint : ∀ x ∈ Finset.range n₁, ∀ y ∈ Finset.range n₂, ∀ z ∈ Finset.range n₃,
+      Real.sqrt |f x y z| ^ 3
+        ≤ Real.sqrt (b₁ y z) * Real.sqrt (b₂ x z)
+          * Real.sqrt (b₃ x y) := by
+    intro x hx y hy z hz
+    have hx' : x ≤ n₁ := le_of_lt (Finset.mem_range.1 hx)
+    have hy' : y ≤ n₂ := le_of_lt (Finset.mem_range.1 hy)
+    have hz' : z ≤ n₃ := le_of_lt (Finset.mem_range.1 hz)
+    have e₁ := Real.sqrt_le_sqrt (habs₁ x y z hx')
+    have e₂ := Real.sqrt_le_sqrt (habs₂ x y z hy')
+    have e₃ := Real.sqrt_le_sqrt (habs₃ x y z hz')
+    have hnn : (0:ℝ) ≤ Real.sqrt |f x y z| := Real.sqrt_nonneg _
+    calc Real.sqrt |f x y z| ^ 3
+        = Real.sqrt |f x y z| * Real.sqrt |f x y z| * Real.sqrt |f x y z| := by ring
+      _ ≤ Real.sqrt (b₁ y z) * Real.sqrt (b₂ x z)
+            * Real.sqrt (b₃ x y) := by
+          gcongr
+  refine le_trans (Finset.sum_le_sum fun x hx => Finset.sum_le_sum fun y hy =>
+    Finset.sum_le_sum fun z hz => hpoint x hx y hy z hz) ?_
+  exact sum_sqrt_mul_sqrt_mul_sqrt_le _ _ _ _ _ _
+    hb₁ hb₂ hb₃
+
 /-- **the discrete Sobolev inequality on a box**, in its Gagliardo-Nirenberg form: for a function
 vanishing on the boundary slices of a box of `ℤ³`, the sum of `|f|^{3/2}` is at most the product
 over the three directions of the square root of half the total variation in that direction.
@@ -221,43 +256,78 @@ theorem sum_sqrt_cube_le (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ
       ≤ Real.sqrt (∑ y ∈ Finset.range n₂, ∑ z ∈ Finset.range n₃, lineVar₁ n₁ f y z)
         * Real.sqrt (∑ x ∈ Finset.range n₁, ∑ z ∈ Finset.range n₃, lineVar₂ n₂ f x z)
         * Real.sqrt (∑ x ∈ Finset.range n₁, ∑ y ∈ Finset.range n₂, lineVar₃ n₃ f x y) := by
-  have habs₁ : ∀ x y z, x ≤ n₁ → |f x y z| ≤ lineVar₁ n₁ f y z := by
-    intro x y z hx
+  refine sum_sqrt_cube_le_of_bounds n₁ n₂ n₃ f _ _ _
+    (fun y z => lineVar₁_nonneg n₁ f y z) (fun x z => lineVar₂_nonneg n₂ f x z)
+    (fun x y => lineVar₃_nonneg n₃ f x y) ?_ ?_ ?_
+  · intro x y z hx
     have := two_mul_abs_le_sum_abs_sub (n := n₁) (fun t => f t y z) (h₁0 y z) (h₁n y z) hx
     rw [lineVar₁]
     linarith
-  have habs₂ : ∀ x y z, y ≤ n₂ → |f x y z| ≤ lineVar₂ n₂ f x z := by
-    intro x y z hy
+  · intro x y z hy
     have := two_mul_abs_le_sum_abs_sub (n := n₂) (fun t => f x t z) (h₂0 x z) (h₂n x z) hy
     rw [lineVar₂]
     linarith
-  have habs₃ : ∀ x y z, z ≤ n₃ → |f x y z| ≤ lineVar₃ n₃ f x y := by
-    intro x y z hz
+  · intro x y z hz
     have := two_mul_abs_le_sum_abs_sub (n := n₃) (fun t => f x y t) (h₃0 x y) (h₃n x y) hz
     rw [lineVar₃]
     linarith
-  have hpoint : ∀ x ∈ Finset.range n₁, ∀ y ∈ Finset.range n₂, ∀ z ∈ Finset.range n₃,
-      Real.sqrt |f x y z| ^ 3
-        ≤ Real.sqrt (lineVar₁ n₁ f y z) * Real.sqrt (lineVar₂ n₂ f x z)
-          * Real.sqrt (lineVar₃ n₃ f x y) := by
-    intro x hx y hy z hz
-    have hx' : x ≤ n₁ := le_of_lt (Finset.mem_range.1 hx)
-    have hy' : y ≤ n₂ := le_of_lt (Finset.mem_range.1 hy)
-    have hz' : z ≤ n₃ := le_of_lt (Finset.mem_range.1 hz)
-    have e₁ := Real.sqrt_le_sqrt (habs₁ x y z hx')
-    have e₂ := Real.sqrt_le_sqrt (habs₂ x y z hy')
-    have e₃ := Real.sqrt_le_sqrt (habs₃ x y z hz')
-    have hnn : (0:ℝ) ≤ Real.sqrt |f x y z| := Real.sqrt_nonneg _
-    calc Real.sqrt |f x y z| ^ 3
-        = Real.sqrt |f x y z| * Real.sqrt |f x y z| * Real.sqrt |f x y z| := by ring
-      _ ≤ Real.sqrt (lineVar₁ n₁ f y z) * Real.sqrt (lineVar₂ n₂ f x z)
-            * Real.sqrt (lineVar₃ n₃ f x y) := by
-          gcongr
-  refine le_trans (Finset.sum_le_sum fun x hx => Finset.sum_le_sum fun y hy =>
-    Finset.sum_le_sum fun z hz => hpoint x hx y hy z hz) ?_
-  exact sum_sqrt_mul_sqrt_mul_sqrt_le _ _ _ _ _ _
-    (fun y z => lineVar₁_nonneg n₁ f y z) (fun x z => lineVar₂_nonneg n₂ f x z)
-    (fun x y => lineVar₃_nonneg n₃ f x y)
+
+/-! ### Without vanishing boundary values -/
+
+/-- the line bound of `abs_le_mean_add_variation` in the first coordinate. -/
+noncomputable def lineBound₁ (n : ℕ) (f : ℕ → ℕ → ℕ → ℝ) (y z : ℕ) : ℝ :=
+  (∑ j ∈ Finset.range (n + 1), |f j y z|) / (n + 1)
+    + ∑ t ∈ Finset.range n, |f (t + 1) y z - f t y z|
+
+/-- the same in the second coordinate. -/
+noncomputable def lineBound₂ (n : ℕ) (f : ℕ → ℕ → ℕ → ℝ) (x z : ℕ) : ℝ :=
+  (∑ j ∈ Finset.range (n + 1), |f x j z|) / (n + 1)
+    + ∑ t ∈ Finset.range n, |f x (t + 1) z - f x t z|
+
+/-- the same in the third coordinate. -/
+noncomputable def lineBound₃ (n : ℕ) (f : ℕ → ℕ → ℕ → ℝ) (x y : ℕ) : ℝ :=
+  (∑ j ∈ Finset.range (n + 1), |f x y j|) / (n + 1)
+    + ∑ t ∈ Finset.range n, |f x y (t + 1) - f x y t|
+
+theorem lineBound₁_nonneg (n : ℕ) (f : ℕ → ℕ → ℕ → ℝ) (y z : ℕ) : 0 ≤ lineBound₁ n f y z := by
+  rw [lineBound₁]
+  have h₁ : 0 ≤ ∑ j ∈ Finset.range (n + 1), |f j y z| :=
+    Finset.sum_nonneg fun _ _ => abs_nonneg _
+  have h₂ : 0 ≤ ∑ t ∈ Finset.range n, |f (t + 1) y z - f t y z| :=
+    Finset.sum_nonneg fun _ _ => abs_nonneg _
+  positivity
+
+theorem lineBound₂_nonneg (n : ℕ) (f : ℕ → ℕ → ℕ → ℝ) (x z : ℕ) : 0 ≤ lineBound₂ n f x z := by
+  rw [lineBound₂]
+  have h₁ : 0 ≤ ∑ j ∈ Finset.range (n + 1), |f x j z| :=
+    Finset.sum_nonneg fun _ _ => abs_nonneg _
+  have h₂ : 0 ≤ ∑ t ∈ Finset.range n, |f x (t + 1) z - f x t z| :=
+    Finset.sum_nonneg fun _ _ => abs_nonneg _
+  positivity
+
+theorem lineBound₃_nonneg (n : ℕ) (f : ℕ → ℕ → ℕ → ℝ) (x y : ℕ) : 0 ≤ lineBound₃ n f x y := by
+  rw [lineBound₃]
+  have h₁ : 0 ≤ ∑ j ∈ Finset.range (n + 1), |f x y j| :=
+    Finset.sum_nonneg fun _ _ => abs_nonneg _
+  have h₂ : 0 ≤ ∑ t ∈ Finset.range n, |f x y (t + 1) - f x y t| :=
+    Finset.sum_nonneg fun _ _ => abs_nonneg _
+  positivity
+
+/-- **the Gagliardo–Nirenberg inequality on a box without boundary conditions**: the manuscript
+applies the Sobolev inequality to a function that does not vanish on the boundary, and this is
+the form that then holds, each factor carrying the mean of the line beside its variation. -/
+theorem sum_sqrt_cube_le_of_mean (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ) :
+    (∑ x ∈ Finset.range n₁, ∑ y ∈ Finset.range n₂, ∑ z ∈ Finset.range n₃,
+        Real.sqrt |f x y z| ^ 3)
+      ≤ Real.sqrt (∑ y ∈ Finset.range n₂, ∑ z ∈ Finset.range n₃, lineBound₁ n₁ f y z)
+        * Real.sqrt (∑ x ∈ Finset.range n₁, ∑ z ∈ Finset.range n₃, lineBound₂ n₂ f x z)
+        * Real.sqrt (∑ x ∈ Finset.range n₁, ∑ y ∈ Finset.range n₂, lineBound₃ n₃ f x y) := by
+  refine sum_sqrt_cube_le_of_bounds n₁ n₂ n₃ f _ _ _
+    (fun y z => lineBound₁_nonneg n₁ f y z) (fun x z => lineBound₂_nonneg n₂ f x z)
+    (fun x y => lineBound₃_nonneg n₃ f x y) ?_ ?_ ?_
+  · exact fun x y z hx => abs_le_mean_add_variation (n := n₁) (fun t => f t y z) hx
+  · exact fun x y z hy => abs_le_mean_add_variation (n := n₂) (fun t => f x t z) hy
+  · exact fun x y z hz => abs_le_mean_add_variation (n := n₃) (fun t => f x y t) hz
 
 /-! ### The `L⁶` form -/
 
