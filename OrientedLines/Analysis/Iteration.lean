@@ -145,4 +145,33 @@ theorem rpow_le_eps_rpow_add {p q ε : ℝ} (hp : 0 < p) (hpq : p < q) (hε : 0 
       _ = ε * x ^ q := by rw [hMsub]; ring
       _ ≤ ε * x ^ q + M ^ p := by linarith
 
+/-- the constant that absorbs the error of `(iterate)` into half of `s̄^{3/2}`. -/
+noncomputable def absorbConst (C' : ℝ) : ℝ :=
+  C' * ((1 / (2 * C')) ^ (1 / ((11:ℝ) / 8 - 3 / 2))) ^ ((11:ℝ) / 8)
+
+/-- **the error of `(iterate)` is absorbed**: `C'x^{11/8} ≤ ½x^{3/2} + absorbConst C'`. -/
+theorem absorb_eleven_eighths {C' x : ℝ} (hC' : 0 < C') (hx : 0 ≤ x) :
+    C' * x ^ ((11:ℝ) / 8) ≤ x ^ ((3:ℝ) / 2) / 2 + absorbConst C' := by
+  have h := rpow_le_eps_rpow_add (p := (11:ℝ) / 8) (q := (3:ℝ) / 2) (ε := 1 / (2 * C'))
+    (by norm_num) (by norm_num) (by positivity) hx
+  have hmul := mul_le_mul_of_nonneg_left h hC'.le
+  refine hmul.trans (le_of_eq ?_)
+  rw [absorbConst, mul_add]
+  congr 1
+  field_simp
+
+/-- **`(iterate)` pins `s̄^{3/2}` between two multiples of `log R`**: an estimate
+`|x^{3/2} - AL| ≤ C + C'x^{11/8}` forces `x^{3/2}` to lie between `⅔(AL - C - K)` and
+`2(AL + C + K)`, with `K` the absorbing constant.  This is what `(largeasym)` reads off. -/
+theorem bounds_of_abs_sub_le {A C C' L x : ℝ} (hC' : 0 < C') (hx : 0 ≤ x)
+    (h : |x ^ ((3:ℝ) / 2) - A * L| ≤ C + C' * x ^ ((11:ℝ) / 8)) :
+    x ^ ((3:ℝ) / 2) ≤ 2 * (A * L + C + absorbConst C')
+      ∧ 2 * (A * L - C - absorbConst C') / 3 ≤ x ^ ((3:ℝ) / 2) := by
+  have habs := absorb_eleven_eighths hC' hx
+  have hle := (abs_le.1 h).2
+  have hge := (abs_le.1 h).1
+  constructor
+  · linarith
+  · linarith
+
 end OrientedLines
