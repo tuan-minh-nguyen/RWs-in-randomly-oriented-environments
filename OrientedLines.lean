@@ -40,6 +40,7 @@ public import OrientedLines.Discrete.StreamGauge
 public import OrientedLines.Discrete.Subspaces
 public import OrientedLines.Discrete.Symmetry
 public import OrientedLines.Discrete.TransportPairing
+public import OrientedLines.Discrete.TrialBound
 public import OrientedLines.Martingale.BoundedFreedmanRunningMaximum
 public import OrientedLines.Model.AdjointGenerator
 public import OrientedLines.Model.BrownianBasic
