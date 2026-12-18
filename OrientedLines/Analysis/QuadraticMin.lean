@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.Real.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -167,6 +168,87 @@ theorem apply_euler_antitone [FiniteDimensional ℝ W] {A B : W →ₗ[ℝ] W �
   rw [hA] at hmin
   rw [hB] at hcmp
   linarith
+
+/-- **the Legendre transform**: the value of a positive definite form at the representative of
+`ℓ` is the supremum of `2 ℓ w - B w w`. The supremum is attained at the representative, so it
+is a maximum, and it exhibits the value as a supremum of affine-quadratic functions, which is
+what makes it measurable in a parameter the form depends on. -/
+theorem le_apply_euler [FiniteDimensional ℝ W] {B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ}
+    (hsymm : ∀ v w : W, B v w = B w v) (hpos : ∀ w : W, w ≠ 0 → 0 < B w w)
+    (ℓ : Module.Dual ℝ W) (w : W) :
+    2 * ℓ w - B w w ≤ ℓ (euler hpos (-ℓ)) := by
+  have hval : B (euler hpos (-ℓ)) (euler hpos (-ℓ)) = ℓ (euler hpos (-ℓ)) := by
+    have h := apply_euler_eq hpos ℓ
+    unfold quadratic at h
+    simp only [LinearMap.neg_apply] at h
+    linarith
+  have hmin := quadratic_le hsymm hpos (euler_spec hpos (-ℓ)) w
+  unfold quadratic at hmin
+  simp only [LinearMap.neg_apply] at hmin
+  linarith
+
+theorem apply_euler_eq_iSup [FiniteDimensional ℝ W] {B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ}
+    (hsymm : ∀ v w : W, B v w = B w v) (hpos : ∀ w : W, w ≠ 0 → 0 < B w w)
+    (ℓ : Module.Dual ℝ W) :
+    ℓ (euler hpos (-ℓ)) = ⨆ w : W, (2 * ℓ w - B w w) := by
+  set w₀ := euler hpos (-ℓ) with hw₀
+  have hval : B w₀ w₀ = ℓ w₀ := by
+    have h := apply_euler_eq hpos ℓ
+    unfold quadratic at h
+    simp only [LinearMap.neg_apply, ← hw₀] at h
+    linarith
+  have hub : ∀ w : W, 2 * ℓ w - B w w ≤ ℓ w₀ := fun w => le_apply_euler hsymm hpos ℓ w
+  have hbdd : BddAbove (Set.range fun w : W => 2 * ℓ w - B w w) := ⟨ℓ w₀, by
+    rintro _ ⟨w, rfl⟩
+    exact hub w⟩
+  refine le_antisymm ?_ (ciSup_le hub)
+  have hat : 2 * ℓ w₀ - B w₀ w₀ = ℓ w₀ := by rw [hval]; ring
+  exact hat ▸ le_ciSup hbdd w₀
+
+/-! ### The polynomial expansion in a finite-dimensional parameter -/
+
+section Poly
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **a quadratic form in a finite-dimensional parameter is a polynomial** in its
+coordinates. -/
+theorem bilin_comp_eq_poly (B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ) (L : (ι → ℝ) →ₗ[ℝ] W) (c : ι → ℝ) :
+    B (L c) (L c)
+      = ∑ i, ∑ j, c i * c j * B (L (Pi.single i 1)) (L (Pi.single j 1)) := by
+  have hcsum : c = ∑ i, c i • (Pi.single i 1 : ι → ℝ) := by
+    funext j
+    simp [Finset.sum_apply, Pi.single_apply]
+  have hc : L c = ∑ i, c i • L (Pi.single i 1) := by
+    conv_lhs => rw [hcsum]
+    rw [map_sum]
+    exact Finset.sum_congr rfl fun i _ => map_smul _ _ _
+  have hlin : ∀ w : W, B w (L c) = ∑ j, c j * B w (L (Pi.single j 1)) := by
+    intro w
+    conv_lhs => rw [hc]
+    rw [map_sum]
+    exact Finset.sum_congr rfl fun j _ => by rw [map_smul, smul_eq_mul]
+  have hlinL : ∀ w : W, B (L c) w = ∑ i, c i * B (L (Pi.single i 1)) w := by
+    intro w
+    conv_lhs => rw [hc]
+    rw [map_sum]
+    simp only [LinearMap.sum_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  rw [hlinL (L c)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [hlin (L (Pi.single i 1)), Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+/-- a linear form in a finite-dimensional parameter is a polynomial in its coordinates -/
+theorem lin_comp_eq_poly (ℓ : W →ₗ[ℝ] ℝ) (L : (ι → ℝ) →ₗ[ℝ] W) (c : ι → ℝ) :
+    ℓ (L c) = ∑ i, c i * ℓ (L (Pi.single i 1)) := by
+  have hcsum : c = ∑ i, c i • (Pi.single i 1 : ι → ℝ) := by
+    funext j
+    simp [Finset.sum_apply, Pi.single_apply]
+  conv_lhs => rw [hcsum]
+  rw [map_sum, map_sum]
+  exact Finset.sum_congr rfl fun i _ => by rw [map_smul, map_smul, smul_eq_mul]
+
+end Poly
 
 /-! ### Orthogonal complements -/
 

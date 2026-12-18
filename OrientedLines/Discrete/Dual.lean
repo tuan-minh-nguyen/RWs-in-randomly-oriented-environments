@@ -491,6 +491,45 @@ theorem mul_datumDot_le_coarseForm (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.vol
     rw [← hdual] at hfinal
     exact le_trans hfinal hdle
 
+theorem coarseInv_eq_euler (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ)
+    (P : Datum d) :
+    U.coarseInv hsize hU hσ κ P
+      = Analysis.euler (U.coarseBil_pos hsize hU hσ κ) (-(datumDotHom P)) := by
+  rw [Analysis.euler, coarseInv]
+  simp only [LinearMap.neg_apply, map_neg, neg_neg, LinearMap.coe_comp, Function.comp_apply,
+    LinearEquiv.coe_coe]
+  rfl
+
+/-- the Legendre upper bound: every datum gives a lower bound for the dual form -/
+theorem le_invForm (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ)
+    (P R : Datum d) :
+    2 * datumDot P R - U.coarseBil hU hσ κ R R ≤ U.invForm hsize hU hσ κ P P := by
+  have hstep : U.invForm hsize hU hσ κ P P
+      = datumDotHom P (U.coarseInv hsize hU hσ κ P) := by
+    rw [invForm, U.coarseBil_coarseInv hsize hU hσ κ P (U.coarseInv hsize hU hσ κ P)]
+    rfl
+  rw [hstep, U.coarseInv_eq_euler hsize hU hσ κ P]
+  exact Analysis.le_apply_euler (U.coarseBil_comm hU hσ κ)
+    (U.coarseBil_pos hsize hU hσ κ) (datumDotHom P) R
+
+/-- **the dual form is a supremum**: the Legendre transform writes the inverse of the
+coarse-grained form as a supremum of affine-quadratic functions of a datum. -/
+theorem invForm_eq_iSup (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ)
+    (P : Datum d) :
+    U.invForm hsize hU hσ κ P P
+      = ⨆ R : Datum d, (2 * datumDot P R - U.coarseBil hU hσ κ R R) := by
+  have hstep : U.invForm hsize hU hσ κ P P
+      = datumDotHom P (U.coarseInv hsize hU hσ κ P) := by
+    rw [invForm, U.coarseBil_coarseInv hsize hU hσ κ P (U.coarseInv hsize hU hσ κ P)]
+    rfl
+  rw [hstep, U.coarseInv_eq_euler hsize hU hσ κ P,
+    Analysis.apply_euler_eq_iSup (U.coarseBil_comm hU hσ κ) (U.coarseBil_pos hsize hU hσ κ)
+      (datumDotHom P)]
+  rfl
+
 end Box
 
 end OrientedLines.Discrete

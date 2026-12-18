@@ -31,6 +31,10 @@ the energy is continuous, so the infimum is attained along a countable dense fam
   the constant trial at a pure flux datum.
 * `OrientedLines.Discrete.Box.meanCoarseBil`: the expected coarse-grained matrix
   `𝐄 𝐀(U)`, a symmetric positive semidefinite bilinear form on the data.
+* `OrientedLines.Discrete.Box.measurable_invForm`: the inverse of the coarse-grained form is
+  measurable too, by the Legendre transform.
+* `OrientedLines.Discrete.Box.measurable_invForm`: the inverse of the coarse-grained form is
+  measurable too, by the Legendre transform.
 -/
 
 @[expose] public section
@@ -406,6 +410,87 @@ theorem meanCoarseBil_smul_right (μ : Measure Ω) (hU : 0 < U.volume)
   rw [← integral_const_mul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
   simp only [map_smul, smul_eq_mul]
+
+/-! ### The dual form -/
+
+theorem continuous_quadratic_comp {ι : Type*} [Fintype ι] [DecidableEq ι] {W : Type*}
+    [AddCommGroup W] [Module ℝ W] (B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ) (ℓ : W →ₗ[ℝ] ℝ)
+    (L : (ι → ℝ) →ₗ[ℝ] W) :
+    Continuous fun c : ι → ℝ => 2 * ℓ (L c) - B (L c) (L c) := by
+  have heq : (fun c : ι → ℝ => 2 * ℓ (L c) - B (L c) (L c))
+      = fun c : ι → ℝ => 2 * (∑ i, c i * ℓ (L (Pi.single i 1)))
+        - ∑ i, ∑ j, c i * c j * B (L (Pi.single i 1)) (L (Pi.single j 1)) := by
+    funext c
+    rw [Analysis.lin_comp_eq_poly ℓ L c, Analysis.bilin_comp_eq_poly B L c]
+  rw [heq]
+  refine Continuous.sub (continuous_const.mul ?_) ?_
+  · exact continuous_finsetSum _ fun i _ => (continuous_apply i).mul continuous_const
+  · refine continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ => ?_
+    exact ((continuous_apply i).mul (continuous_apply j)).mul continuous_const
+
+theorem sSup_range_eq_sSup_image {ι : Type*} [TopologicalSpace ι] [Nonempty ι]
+    {g : ι → ℝ} (hg : Continuous g) (hbdd : BddAbove (Set.range g)) {D : Set ι}
+    (hD : Dense D) (hne : D.Nonempty) :
+    sSup (Set.range g) = sSup (g '' D) := by
+  refine le_antisymm ?_ (csSup_le_csSup hbdd (hne.image g) (Set.image_subset_range g D))
+  refine csSup_le (Set.range_nonempty g) ?_
+  rintro _ ⟨c, rfl⟩
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  have hopen : IsOpen (g ⁻¹' Set.Ioi (g c - ε)) := hg.isOpen_preimage _ isOpen_Ioi
+  have hmem : c ∈ g ⁻¹' Set.Ioi (g c - ε) := by
+    simp only [Set.mem_preimage, Set.mem_Ioi]
+    linarith
+  obtain ⟨c', hc'D, hc'⟩ := hD.exists_mem_open hopen ⟨c, hmem⟩
+  have hle : g c' ≤ sSup (g '' D) :=
+    le_csSup (hbdd.mono (Set.image_subset_range g D)) ⟨c', hc'D, rfl⟩
+  have hgt : g c - ε < g c' := hc'
+  linarith
+
+/-- **the inverse of the coarse-grained form is measurable** in the plaquette coefficients:
+the Legendre transform writes it as a supremum of affine-quadratic functions of a datum, and
+a continuous function attains its supremum along a countable dense family. -/
+theorem measurable_invForm (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j) (P : Datum d) :
+    Measurable fun ω => U.invForm hsize hU hσ (κ ω) P P := by
+  classical
+  set L : (Fin d ⊕ Fin d → ℝ) →ₗ[ℝ] Datum d :=
+    (LinearEquiv.sumArrowLequivProdArrow (Fin d) (Fin d) ℝ ℝ).toLinearMap with hL
+  obtain ⟨D, hDcount, hDdense⟩ :=
+    TopologicalSpace.exists_countable_dense (Fin d ⊕ Fin d → ℝ)
+  have hDne : D.Nonempty := hDdense.nonempty
+  have hcount : Countable D := hDcount.to_subtype
+  have hbdd : ∀ ω : Ω, BddAbove (Set.range fun c : Fin d ⊕ Fin d → ℝ =>
+      2 * datumDotHom P (L c) - U.coarseBil hU hσ (κ ω) (L c) (L c)) := by
+    intro ω
+    refine ⟨U.invForm hsize hU hσ (κ ω) P P, ?_⟩
+    rintro _ ⟨c, rfl⟩
+    exact U.le_invForm hsize hU hσ (κ ω) P (L c)
+  have hkey : ∀ ω : Ω, U.invForm hsize hU hσ (κ ω) P P
+      = ⨆ c : D, (2 * datumDotHom P (L (c : Fin d ⊕ Fin d → ℝ))
+          - U.coarseBil hU hσ (κ ω) (L (c : Fin d ⊕ Fin d → ℝ))
+              (L (c : Fin d ⊕ Fin d → ℝ))) := by
+    intro ω
+    have hreindex : U.invForm hsize hU hσ (κ ω) P P
+        = sSup (Set.range fun c : Fin d ⊕ Fin d → ℝ =>
+            2 * datumDotHom P (L c) - U.coarseBil hU hσ (κ ω) (L c) (L c)) := by
+      rw [U.invForm_eq_iSup hsize hU hσ (κ ω) P, sSup_range, ← Equiv.iSup_comp
+        (LinearEquiv.sumArrowLequivProdArrow (Fin d) (Fin d) ℝ ℝ).toEquiv]
+      rfl
+    rw [hreindex, sSup_range_eq_sSup_image
+      (continuous_quadratic_comp (U.coarseBil hU hσ (κ ω)) (datumDotHom P) L) (hbdd ω)
+      hDdense hDne, Set.image_eq_range, sSup_range]
+  simp only [hkey]
+  refine Measurable.iSup fun c => ?_
+  have hco : ∀ ω : Ω, U.coarseBil hU hσ (κ ω) (L (c : Fin d ⊕ Fin d → ℝ))
+      (L (c : Fin d ⊕ Fin d → ℝ))
+      = U.coarseForm σ (κ ω) (L (c : Fin d ⊕ Fin d → ℝ)).1
+          (L (c : Fin d ⊕ Fin d → ℝ)).2 :=
+    fun ω => (U.coarseForm_eq_coarseBil hU hσ (κ ω) (L (c : Fin d ⊕ Fin d → ℝ))).symm
+  simp only [hco]
+  exact measurable_const.sub
+    (U.measurable_coarseForm (fun x i => (hσ x i).le) hκm (L (c : Fin d ⊕ Fin d → ℝ)))
 
 end Box
 
