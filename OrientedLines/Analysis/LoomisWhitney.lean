@@ -24,6 +24,7 @@ is special to the lattice: only the product structure is used.
   ends is at most half the total variation of its increments.
 * `OrientedLines.sum_sqrt_cube_le`: the discrete Sobolev inequality on a box, in its
   Gagliardo-Nirenberg form.
+* `OrientedLines.sixSum_le`: and in its `L⁶` form, which is what Step 3 uses.
 -/
 
 @[expose] public section
@@ -210,5 +211,297 @@ theorem sum_sqrt_cube_le (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ
   exact sum_sqrt_mul_sqrt_mul_sqrt_le _ _ _ _ _ _
     (fun y z => lineVar₁_nonneg n₁ f y z) (fun x z => lineVar₂_nonneg n₂ f x z)
     (fun x y => lineVar₃_nonneg n₃ f x y)
+
+/-! ### The `L⁶` form -/
+
+theorem sum_mul_le_sqrt_mul_sqrt {ι : Type*} (s : Finset ι) (u v : ι → ℝ)
+    (hu : ∀ i ∈ s, 0 ≤ u i) (hv : ∀ i ∈ s, 0 ≤ v i) :
+    (∑ i ∈ s, u i * v i) ≤ Real.sqrt (∑ i ∈ s, u i ^ 2) * Real.sqrt (∑ i ∈ s, v i ^ 2) := by
+  have h := sum_sqrt_mul_sqrt_le s (fun i => u i ^ 2) (fun i => v i ^ 2)
+    (fun i _ => sq_nonneg _) (fun i _ => sq_nonneg _)
+  refine le_trans (le_of_eq ?_) h
+  exact Finset.sum_congr rfl fun i hi => by
+    rw [Real.sqrt_sq (hu i hi), Real.sqrt_sq (hv i hi)]
+
+theorem abs_pow_four_sub_le (a b : ℝ) : |a ^ 4 - b ^ 4| ≤ 4 * (|a| ^ 3 + |b| ^ 3) * |a - b| := by
+  have hfac : a ^ 4 - b ^ 4 = (a - b) * (a ^ 3 + a ^ 2 * b + a * b ^ 2 + b ^ 3) := by ring
+  have hx : (0:ℝ) ≤ |a| := abs_nonneg a
+  have hy : (0:ℝ) ≤ |b| := abs_nonneg b
+  have h1 : |a ^ 3 + a ^ 2 * b + a * b ^ 2 + b ^ 3|
+      ≤ |a| ^ 3 + |a| ^ 2 * |b| + |a| * |b| ^ 2 + |b| ^ 3 := by
+    calc |a ^ 3 + a ^ 2 * b + a * b ^ 2 + b ^ 3|
+        ≤ |a ^ 3 + a ^ 2 * b + a * b ^ 2| + |b ^ 3| := abs_add_le _ _
+      _ ≤ |a ^ 3 + a ^ 2 * b| + |a * b ^ 2| + |b ^ 3| := by
+          have := abs_add_le (a ^ 3 + a ^ 2 * b) (a * b ^ 2); linarith
+      _ ≤ |a ^ 3| + |a ^ 2 * b| + |a * b ^ 2| + |b ^ 3| := by
+          have := abs_add_le (a ^ 3) (a ^ 2 * b); linarith
+      _ = |a| ^ 3 + |a| ^ 2 * |b| + |a| * |b| ^ 2 + |b| ^ 3 := by
+          rw [abs_pow, abs_pow, abs_mul, abs_mul, abs_pow, abs_pow]
+  have h2 : |a| ^ 3 + |a| ^ 2 * |b| + |a| * |b| ^ 2 + |b| ^ 3 ≤ 4 * (|a| ^ 3 + |b| ^ 3) := by
+    nlinarith [sq_nonneg (|a| - |b|), sq_nonneg (|a| + |b|), mul_nonneg hx hy,
+      mul_nonneg (mul_nonneg hx hx) hy, mul_nonneg hx (mul_nonneg hy hy)]
+  calc |a ^ 4 - b ^ 4| = |a - b| * |a ^ 3 + a ^ 2 * b + a * b ^ 2 + b ^ 3| := by
+        rw [hfac, abs_mul]
+    _ ≤ |a - b| * (4 * (|a| ^ 3 + |b| ^ 3)) :=
+        mul_le_mul_of_nonneg_left (h1.trans h2) (abs_nonneg _)
+    _ = 4 * (|a| ^ 3 + |b| ^ 3) * |a - b| := by ring
+
+
+theorem shift_sum {n : ℕ} (u : ℕ → ℝ) (h0 : u 0 = 0) (hn : u n = 0) {m : ℕ} (hm : m ≠ 0) :
+    (∑ t ∈ Finset.range n, u (t + 1) ^ m) = ∑ t ∈ Finset.range n, u t ^ m := by
+  have e1 := Finset.sum_range_succ' (fun t => u t ^ m) n
+  have e2 := Finset.sum_range_succ (fun t => u t ^ m) n
+  simp only [h0, hn, zero_pow hm, add_zero] at e1 e2
+  rw [← e1, e2]
+
+theorem sum_lineVar_pow_four_le {ι : Type*} (s : Finset ι) (n : ℕ) (F : ι → ℕ → ℝ)
+    (h0 : ∀ i, F i 0 = 0) (hn : ∀ i, F i n = 0) :
+    (∑ i ∈ s, (∑ t ∈ Finset.range n, |F i (t + 1) ^ 4 - F i t ^ 4|) / 2)
+      ≤ 4 * Real.sqrt (∑ i ∈ s, ∑ t ∈ Finset.range n, F i t ^ 6)
+        * Real.sqrt (∑ i ∈ s, ∑ t ∈ Finset.range n, (F i (t + 1) - F i t) ^ 2) := by
+  classical
+  set T : ℝ := ∑ i ∈ s, ∑ t ∈ Finset.range n, F i t ^ 6 with hTdef
+  set Q : ℝ := ∑ i ∈ s, ∑ t ∈ Finset.range n, (F i (t + 1) - F i t) ^ 2 with hQdef
+  set U : ι × ℕ → ℝ := fun p => |F p.1 (p.2 + 1)| ^ 3 + |F p.1 p.2| ^ 3 with hUdef
+  set V : ι × ℕ → ℝ := fun p => |F p.1 (p.2 + 1) - F p.1 p.2| with hVdef
+  have hsix : ∀ y : ℝ, (|y| ^ 3) ^ 2 = y ^ 6 := fun y => by
+    rw [show (|y| ^ 3) ^ 2 = (|y| ^ 2) ^ 3 from by ring, sq_abs]; ring
+  have hT : 0 ≤ T := Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun t _ => by positivity
+  have hstep1 : (∑ i ∈ s, (∑ t ∈ Finset.range n, |F i (t + 1) ^ 4 - F i t ^ 4|) / 2)
+      ≤ 2 * ∑ p ∈ s ×ˢ Finset.range n, U p * V p := by
+    rw [Finset.sum_product, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    have hterm : (∑ t ∈ Finset.range n, |F i (t + 1) ^ 4 - F i t ^ 4|)
+        ≤ ∑ t ∈ Finset.range n, 4 * (U (i, t) * V (i, t)) := by
+      refine Finset.sum_le_sum fun t _ => ?_
+      have h := abs_pow_four_sub_le (F i (t + 1)) (F i t)
+      rw [hUdef, hVdef]
+      calc |F i (t + 1) ^ 4 - F i t ^ 4|
+          ≤ 4 * (|F i (t + 1)| ^ 3 + |F i t| ^ 3) * |F i (t + 1) - F i t| := h
+        _ = 4 * ((|F i (t + 1)| ^ 3 + |F i t| ^ 3) * |F i (t + 1) - F i t|) := by ring
+    have hmul : (∑ t ∈ Finset.range n, 4 * (U (i, t) * V (i, t)))
+        = 4 * ∑ t ∈ Finset.range n, U (i, t) * V (i, t) := (Finset.mul_sum _ _ _).symm
+    rw [hmul] at hterm
+    linarith
+  have hcs : (∑ p ∈ s ×ˢ Finset.range n, U p * V p)
+      ≤ Real.sqrt (∑ p ∈ s ×ˢ Finset.range n, U p ^ 2)
+        * Real.sqrt (∑ p ∈ s ×ˢ Finset.range n, V p ^ 2) :=
+    sum_mul_le_sqrt_mul_sqrt _ _ _ (fun p _ => by rw [hUdef]; positivity)
+      (fun p _ => by rw [hVdef]; exact abs_nonneg _)
+  have hV2 : (∑ p ∈ s ×ˢ Finset.range n, V p ^ 2) = Q := by
+    rw [hQdef, Finset.sum_product]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun t _ => by
+      rw [hVdef]; exact sq_abs _
+  have hU2 : (∑ p ∈ s ×ˢ Finset.range n, U p ^ 2) ≤ 4 * T := by
+    have hpt : ∀ p ∈ s ×ˢ Finset.range n,
+        U p ^ 2 ≤ 2 * (F p.1 (p.2 + 1) ^ 6 + F p.1 p.2 ^ 6) := by
+      intro p _
+      rw [hUdef, ← hsix (F p.1 (p.2 + 1)), ← hsix (F p.1 p.2)]
+      nlinarith [sq_nonneg (|F p.1 (p.2 + 1)| ^ 3 - |F p.1 p.2| ^ 3)]
+    refine (Finset.sum_le_sum hpt).trans (le_of_eq ?_)
+    rw [← Finset.mul_sum, Finset.sum_product]
+    have hinner : ∀ i ∈ s, (∑ t ∈ Finset.range n, (F i (t + 1) ^ 6 + F i t ^ 6))
+        = 2 * ∑ t ∈ Finset.range n, F i t ^ 6 := by
+      intro i _
+      rw [Finset.sum_add_distrib, shift_sum (F i) (h0 i) (hn i) (by norm_num : (6:ℕ) ≠ 0)]
+      ring
+    rw [Finset.sum_congr rfl hinner, ← Finset.mul_sum, hTdef]
+    ring
+  have hsqrt4 : Real.sqrt (4 * T) = 2 * Real.sqrt T := by
+    rw [Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 4), show (4:ℝ) = 2 ^ 2 from by norm_num,
+      Real.sqrt_sq (by norm_num : (0:ℝ) ≤ 2)]
+  have hfinal : Real.sqrt (∑ p ∈ s ×ˢ Finset.range n, U p ^ 2) ≤ 2 * Real.sqrt T := by
+    rw [← hsqrt4]; exact Real.sqrt_le_sqrt hU2
+  calc (∑ i ∈ s, (∑ t ∈ Finset.range n, |F i (t + 1) ^ 4 - F i t ^ 4|) / 2)
+      ≤ 2 * ∑ p ∈ s ×ˢ Finset.range n, U p * V p := hstep1
+    _ ≤ 2 * (Real.sqrt (∑ p ∈ s ×ˢ Finset.range n, U p ^ 2) * Real.sqrt Q) := by
+        rw [← hV2]; linarith
+    _ ≤ 2 * (2 * Real.sqrt T * Real.sqrt Q) := by
+        have hQ : 0 ≤ Real.sqrt Q := Real.sqrt_nonneg _
+        nlinarith [hfinal, hQ]
+    _ = 4 * Real.sqrt T * Real.sqrt Q := by ring
+
+/-- the sum of the sixth power over the box -/
+noncomputable def sixSum (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ) : ℝ :=
+  ∑ x ∈ Finset.range n₁, ∑ y ∈ Finset.range n₂, ∑ z ∈ Finset.range n₃, f x y z ^ 6
+
+/-- the Dirichlet energy in the first direction -/
+noncomputable def gradSq₁ (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ) : ℝ :=
+  ∑ y ∈ Finset.range n₂, ∑ z ∈ Finset.range n₃, ∑ x ∈ Finset.range n₁,
+    (f (x + 1) y z - f x y z) ^ 2
+
+/-- the Dirichlet energy in the second direction -/
+noncomputable def gradSq₂ (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ) : ℝ :=
+  ∑ x ∈ Finset.range n₁, ∑ z ∈ Finset.range n₃, ∑ y ∈ Finset.range n₂,
+    (f x (y + 1) z - f x y z) ^ 2
+
+/-- the Dirichlet energy in the third direction -/
+noncomputable def gradSq₃ (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ) : ℝ :=
+  ∑ x ∈ Finset.range n₁, ∑ y ∈ Finset.range n₂, ∑ z ∈ Finset.range n₃,
+    (f x y (z + 1) - f x y z) ^ 2
+
+theorem sixSum_nonneg (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ) : 0 ≤ sixSum n₁ n₂ n₃ f :=
+  Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
+    Finset.sum_nonneg fun _ _ => by positivity
+
+theorem gradSq₁_nonneg (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ) : 0 ≤ gradSq₁ n₁ n₂ n₃ f :=
+  Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
+    Finset.sum_nonneg fun _ _ => sq_nonneg _
+
+theorem gradSq₂_nonneg (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ) : 0 ≤ gradSq₂ n₁ n₂ n₃ f :=
+  Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
+    Finset.sum_nonneg fun _ _ => sq_nonneg _
+
+theorem gradSq₃_nonneg (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ) : 0 ≤ gradSq₃ n₁ n₂ n₃ f :=
+  Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
+    Finset.sum_nonneg fun _ _ => sq_nonneg _
+
+/-- **the discrete Sobolev inequality in its `L⁶` form**: on a box of `ℤ³`, a function vanishing
+on the boundary slices satisfies
+
+`∑ |f|⁶ ≤ 4096 (∑|∇₁f|²)(∑|∇₂f|²)(∑|∇₃f|²)`.
+
+This is the inequality Step 3 of Proposition 5.1 feeds to the Moser iteration. It follows from
+the Gagliardo-Nirenberg form applied to `f⁴`: the fourth power turns each line variation into a
+pairing of `|f|³` with the gradient, Cauchy-Schwarz bounds that by the sixth-power sum times the
+Dirichlet energy, and the resulting self-improving inequality `T² ≤ 64 T^{3/2} B₁B₂B₃` closes by
+squaring twice. -/
+theorem sixSum_le (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ)
+    (h₁0 : ∀ y z, f 0 y z = 0) (h₁n : ∀ y z, f n₁ y z = 0)
+    (h₂0 : ∀ x z, f x 0 z = 0) (h₂n : ∀ x z, f x n₂ z = 0)
+    (h₃0 : ∀ x y, f x y 0 = 0) (h₃n : ∀ x y, f x y n₃ = 0) :
+    sixSum n₁ n₂ n₃ f
+      ≤ 4096 * (gradSq₁ n₁ n₂ n₃ f * gradSq₂ n₁ n₂ n₃ f * gradSq₃ n₁ n₂ n₃ f) := by
+  classical
+  set g : ℕ → ℕ → ℕ → ℝ := fun x y z => f x y z ^ 4 with hgdef
+  set T : ℝ := sixSum n₁ n₂ n₃ f with hTdef
+  set Q₁ : ℝ := gradSq₁ n₁ n₂ n₃ f with hQ₁def
+  set Q₂ : ℝ := gradSq₂ n₁ n₂ n₃ f with hQ₂def
+  set Q₃ : ℝ := gradSq₃ n₁ n₂ n₃ f with hQ₃def
+  have hT : 0 ≤ T := sixSum_nonneg _ _ _ _
+  have hQ₁ : 0 ≤ Q₁ := gradSq₁_nonneg _ _ _ _
+  have hQ₂ : 0 ≤ Q₂ := gradSq₂_nonneg _ _ _ _
+  have hQ₃ : 0 ≤ Q₃ := gradSq₃_nonneg _ _ _ _
+  set S₁ : ℝ := ∑ y ∈ Finset.range n₂, ∑ z ∈ Finset.range n₃, lineVar₁ n₁ g y z with hS₁def
+  set S₂ : ℝ := ∑ x ∈ Finset.range n₁, ∑ z ∈ Finset.range n₃, lineVar₂ n₂ g x z with hS₂def
+  set S₃ : ℝ := ∑ x ∈ Finset.range n₁, ∑ y ∈ Finset.range n₂, lineVar₃ n₃ g x y with hS₃def
+  have hS₁nn : 0 ≤ S₁ :=
+    Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => lineVar₁_nonneg _ _ _ _
+  have hS₂nn : 0 ≤ S₂ :=
+    Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => lineVar₂_nonneg _ _ _ _
+  have hS₃nn : 0 ≤ S₃ :=
+    Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => lineVar₃_nonneg _ _ _ _
+  -- the Gagliardo-Nirenberg inequality applied to `f⁴`
+  have hgns : T ≤ Real.sqrt S₁ * Real.sqrt S₂ * Real.sqrt S₃ := by
+    have h := sum_sqrt_cube_le n₁ n₂ n₃ g
+      (fun y z => by rw [hgdef]; simp [h₁0 y z]) (fun y z => by rw [hgdef]; simp [h₁n y z])
+      (fun x z => by rw [hgdef]; simp [h₂0 x z]) (fun x z => by rw [hgdef]; simp [h₂n x z])
+      (fun x y => by rw [hgdef]; simp [h₃0 x y]) (fun x y => by rw [hgdef]; simp [h₃n x y])
+    refine le_trans (le_of_eq ?_) h
+    rw [hTdef, sixSum]
+    refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ =>
+      Finset.sum_congr rfl fun z _ => ?_
+    rw [hgdef, abs_of_nonneg (by positivity : (0:ℝ) ≤ f x y z ^ 4),
+      show f x y z ^ 4 = (f x y z ^ 2) ^ 2 from by ring,
+      Real.sqrt_sq (sq_nonneg _)]
+    ring
+  -- each face sum is controlled by the sixth-power sum and the Dirichlet energy
+  have hS₁ : S₁ ≤ 4 * Real.sqrt T * Real.sqrt Q₁ := by
+    have h := sum_lineVar_pow_four_le (Finset.range n₂ ×ˢ Finset.range n₃) n₁
+      (fun p t => f t p.1 p.2) (fun p => h₁0 p.1 p.2) (fun p => h₁n p.1 p.2)
+    have hL : (∑ p ∈ Finset.range n₂ ×ˢ Finset.range n₃,
+        (∑ t ∈ Finset.range n₁, |f (t + 1) p.1 p.2 ^ 4 - f t p.1 p.2 ^ 4|) / 2) = S₁ := by
+      rw [hS₁def, Finset.sum_product]
+      exact Finset.sum_congr rfl fun y _ => Finset.sum_congr rfl fun z _ => rfl
+    have hT₁ : (∑ p ∈ Finset.range n₂ ×ˢ Finset.range n₃,
+        ∑ t ∈ Finset.range n₁, f t p.1 p.2 ^ 6) = T := by
+      rw [Finset.sum_product, hTdef, sixSum,
+        show (∑ y ∈ Finset.range n₂, ∑ z ∈ Finset.range n₃,
+              ∑ t ∈ Finset.range n₁, f t y z ^ 6)
+            = ∑ y ∈ Finset.range n₂, ∑ t ∈ Finset.range n₁,
+              ∑ z ∈ Finset.range n₃, f t y z ^ 6
+          from Finset.sum_congr rfl fun _ _ => Finset.sum_comm]
+      exact Finset.sum_comm
+    have hQ : (∑ p ∈ Finset.range n₂ ×ˢ Finset.range n₃,
+        ∑ t ∈ Finset.range n₁, (f (t + 1) p.1 p.2 - f t p.1 p.2) ^ 2) = Q₁ := by
+      rw [hQ₁def, gradSq₁, Finset.sum_product]
+    rwa [hL, hT₁, hQ] at h
+  have hS₂ : S₂ ≤ 4 * Real.sqrt T * Real.sqrt Q₂ := by
+    have h := sum_lineVar_pow_four_le (Finset.range n₁ ×ˢ Finset.range n₃) n₂
+      (fun p t => f p.1 t p.2) (fun p => h₂0 p.1 p.2) (fun p => h₂n p.1 p.2)
+    have hL : (∑ p ∈ Finset.range n₁ ×ˢ Finset.range n₃,
+        (∑ t ∈ Finset.range n₂, |f p.1 (t + 1) p.2 ^ 4 - f p.1 t p.2 ^ 4|) / 2) = S₂ := by
+      rw [hS₂def, Finset.sum_product]
+      exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun z _ => rfl
+    have hT₂ : (∑ p ∈ Finset.range n₁ ×ˢ Finset.range n₃,
+        ∑ t ∈ Finset.range n₂, f p.1 t p.2 ^ 6) = T := by
+      rw [Finset.sum_product, hTdef, sixSum]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_comm
+    have hQ : (∑ p ∈ Finset.range n₁ ×ˢ Finset.range n₃,
+        ∑ t ∈ Finset.range n₂, (f p.1 (t + 1) p.2 - f p.1 t p.2) ^ 2) = Q₂ := by
+      rw [hQ₂def, gradSq₂, Finset.sum_product]
+    rwa [hL, hT₂, hQ] at h
+  have hS₃ : S₃ ≤ 4 * Real.sqrt T * Real.sqrt Q₃ := by
+    have h := sum_lineVar_pow_four_le (Finset.range n₁ ×ˢ Finset.range n₂) n₃
+      (fun p t => f p.1 p.2 t) (fun p => h₃0 p.1 p.2) (fun p => h₃n p.1 p.2)
+    have hL : (∑ p ∈ Finset.range n₁ ×ˢ Finset.range n₂,
+        (∑ t ∈ Finset.range n₃, |f p.1 p.2 (t + 1) ^ 4 - f p.1 p.2 t ^ 4|) / 2) = S₃ := by
+      rw [hS₃def, Finset.sum_product]
+      exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => rfl
+    have hT₃ : (∑ p ∈ Finset.range n₁ ×ˢ Finset.range n₂,
+        ∑ t ∈ Finset.range n₃, f p.1 p.2 t ^ 6) = T := by
+      rw [Finset.sum_product, hTdef, sixSum]
+    have hQ : (∑ p ∈ Finset.range n₁ ×ˢ Finset.range n₂,
+        ∑ t ∈ Finset.range n₃, (f p.1 p.2 (t + 1) - f p.1 p.2 t) ^ 2) = Q₃ := by
+      rw [hQ₃def, gradSq₃, Finset.sum_product]
+    rwa [hL, hT₃, hQ] at h
+  -- close by squaring twice
+  set A : ℝ := Real.sqrt T with hAdef
+  set B₁ : ℝ := Real.sqrt Q₁ with hB₁def
+  set B₂ : ℝ := Real.sqrt Q₂ with hB₂def
+  set B₃ : ℝ := Real.sqrt Q₃ with hB₃def
+  have hA : 0 ≤ A := Real.sqrt_nonneg _
+  have hB₁ : 0 ≤ B₁ := Real.sqrt_nonneg _
+  have hB₂ : 0 ≤ B₂ := Real.sqrt_nonneg _
+  have hB₃ : 0 ≤ B₃ := Real.sqrt_nonneg _
+  have hA2 : A ^ 2 = T := Real.sq_sqrt hT
+  have hB₁2 : B₁ ^ 2 = Q₁ := Real.sq_sqrt hQ₁
+  have hB₂2 : B₂ ^ 2 = Q₂ := Real.sq_sqrt hQ₂
+  have hB₃2 : B₃ ^ 2 = Q₃ := Real.sq_sqrt hQ₃
+  have hTsq : T ^ 2 ≤ S₁ * S₂ * S₃ := by
+    have h := mul_self_le_mul_self hT hgns
+    calc T ^ 2 = T * T := by ring
+      _ ≤ (Real.sqrt S₁ * Real.sqrt S₂ * Real.sqrt S₃)
+            * (Real.sqrt S₁ * Real.sqrt S₂ * Real.sqrt S₃) := h
+      _ = (Real.sqrt S₁ ^ 2) * (Real.sqrt S₂ ^ 2) * (Real.sqrt S₃ ^ 2) := by ring
+      _ = S₁ * S₂ * S₃ := by
+          rw [Real.sq_sqrt hS₁nn, Real.sq_sqrt hS₂nn, Real.sq_sqrt hS₃nn]
+  have hprod : S₁ * S₂ * S₃ ≤ 64 * (A ^ 3 * (B₁ * B₂ * B₃)) := by
+    have e₁ : S₁ ≤ 4 * A * B₁ := hS₁
+    have e₂ : S₂ ≤ 4 * A * B₂ := hS₂
+    have e₃ : S₃ ≤ 4 * A * B₃ := hS₃
+    calc S₁ * S₂ * S₃ ≤ (4 * A * B₁) * (4 * A * B₂) * (4 * A * B₃) := by
+          gcongr
+      _ = 64 * (A ^ 3 * (B₁ * B₂ * B₃)) := by ring
+  have hA4 : A ^ 4 ≤ 64 * (A ^ 3 * (B₁ * B₂ * B₃)) := by
+    calc A ^ 4 = T ^ 2 := by rw [← hA2]; ring
+      _ ≤ S₁ * S₂ * S₃ := hTsq
+      _ ≤ _ := hprod
+  rcases eq_or_lt_of_le hA with hA0 | hApos
+  · have : T = 0 := by rw [← hA2, ← hA0]; ring
+    rw [this]
+    have : 0 ≤ Q₁ * Q₂ * Q₃ := by positivity
+    linarith
+  · have hAle : A ≤ 64 * (B₁ * B₂ * B₃) := by
+      have h3 : 0 < A ^ 3 := by positivity
+      nlinarith [hA4, h3, hApos]
+    have : T ≤ 4096 * (Q₁ * Q₂ * Q₃) := by
+      have hsq := mul_self_le_mul_self hA hAle
+      rw [← hA2]
+      calc A ^ 2 = A * A := by ring
+        _ ≤ (64 * (B₁ * B₂ * B₃)) * (64 * (B₁ * B₂ * B₃)) := hsq
+        _ = 4096 * ((B₁ ^ 2) * (B₂ ^ 2) * (B₃ ^ 2)) := by ring
+        _ = 4096 * (Q₁ * Q₂ * Q₃) := by rw [hB₁2, hB₂2, hB₃2]
+    linarith
 
 end OrientedLines
