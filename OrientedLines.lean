@@ -6,6 +6,7 @@ public import OrientedLines.Analysis.MatrixLower
 public import OrientedLines.Analysis.MoserConvexity
 public import OrientedLines.Analysis.MoserIteration
 public import OrientedLines.Analysis.NeumannCosine
+public import OrientedLines.Analysis.Polarisation
 public import OrientedLines.Analysis.QuadraticMin
 public import OrientedLines.Analysis.QuadraticPerturbation
 public import OrientedLines.Analysis.Renormalisation
