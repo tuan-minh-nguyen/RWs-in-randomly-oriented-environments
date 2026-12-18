@@ -128,4 +128,15 @@ theorem lineField_single [DecidableEq (LineIndex dfix)] (k : LineIndex dfix) :
   rw [lineField, OrthogonalFamily.linearIsometry_apply_single]
   simp [LinearIsometry.toSpanSingleton_apply]
 
+/-- **the line variables are independent**: the environment is a product measure over the
+lines, so its coordinates are independent, and the line variables are functions of one
+coordinate each. -/
+theorem iIndepFun_lineVar (dfix : ℕ) :
+    ProbabilityTheory.iIndepFun (lineVar (dfix := dfix)) (environmentLaw dfix) :=
+  ProbabilityTheory.iIndepFun_uncurry_infinitePi
+    (ι := OrientedAxis dfix) (κ := fun i => TransversePlane i.1)
+    (Ω := fun _ _ => Bool) (𝓧 := fun _ _ => ℝ)
+    (X := fun _ _ b => (sgn b : ℝ))
+    (fun _ _ => fairOrientation) (fun _ _ => measurable_sgn_real)
+
 end OrientedLines
