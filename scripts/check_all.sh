@@ -72,4 +72,8 @@ echo "== the mathematics of the README survives GitHub's Markdown pass =="
 python3 scripts/check_readme_math.py .
 
 echo
+echo "== every repository path the documents link to exists =="
+python3 scripts/check_doc_links.py
+
+echo
 echo "ALL CHECKS PASSED"
