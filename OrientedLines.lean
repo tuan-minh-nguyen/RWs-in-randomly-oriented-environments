@@ -54,6 +54,7 @@ public import OrientedLines.Model.Reflection
 public import OrientedLines.Model.Reversal
 public import OrientedLines.Model.StandingHypotheses
 public import OrientedLines.Model.StationaryField
+public import OrientedLines.Model.StreamCoefficients
 public import OrientedLines.Model.SubGaussian
 public import OrientedLines.Model.Translation
 public import OrientedLines.Model.WalkLaw
