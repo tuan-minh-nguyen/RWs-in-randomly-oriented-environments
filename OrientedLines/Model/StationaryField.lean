@@ -107,7 +107,7 @@ theorem edgeInner_grad_stationaryField_eq_zero (U : Box 3) {c : Axis → Environ
     (hu : u ∈ U.zeroBoundary) :
     U.edgeInner (fun x i => stationaryField (c i) ω x) (grad u) = 0 :=
   U.edgeInner_grad_eq_zero_of_const_along
-    (fun x i => stationaryField_sub_unit_of_gradient_eq_zero (hc i) ω x) hu
+    (fun x _ j => stationaryField_sub_unit_of_gradient_eq_zero (hc j) ω x) hu
 
 /-! ### Almost everywhere -/
 
@@ -164,7 +164,7 @@ theorem ae_edgeInner_grad_stationaryField_eq_zero (U : Box 3)
       stationaryField (c i) ω (x - unit i) = stationaryField (c i) ω x :=
     MeasureTheory.ae_all_iff.2 fun i => ae_forall_stationaryField_sub_unit_of_gradient (hc i)
   filter_upwards [hall] with ω hω u hu
-  exact U.edgeInner_grad_eq_zero_of_const_along (fun x i => hω i x) hu
+  exact U.edgeInner_grad_eq_zero_of_const_along (fun x _ j => hω j x) hu
 
 /-! ### From the `L²` classes -/
 
@@ -200,6 +200,6 @@ theorem ae_edgeInner_grad_re_eq_zero (U : Box 3)
     MeasureTheory.ae_all_iff.2 fun i =>
       ae_forall_stationaryField_sub_unit_of_adjGradient (ae_adjGradient_re_eq_zero (hf i))
   filter_upwards [hall] with ω hω u hu
-  exact U.edgeInner_grad_eq_zero_of_const_along (fun x i => hω i x) hu
+  exact U.edgeInner_grad_eq_zero_of_const_along (fun x _ j => hω j x) hu
 
 end OrientedLines

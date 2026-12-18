@@ -30,7 +30,9 @@ vanish there.
 * `OrientedLines.Discrete.Box.coarseForm_pure_flux_eq_of_const`: the minimum at a pure flux
   datum for a coefficient field constant in each direction, given `∇^*κ_U q = 0`.
 * `OrientedLines.Discrete.Box.edgeInner_grad_eq_zero_of_const_along`: a field constant along
-  its own direction satisfies that condition.
+  its own direction at the interior vertices satisfies that condition. Only the interior is
+  asked about, since off the edges the stream of a field vanishes and the two sides would
+  not agree there.
 -/
 
 @[expose] public section
@@ -158,15 +160,16 @@ The weight `w_U(x,i)` is a product over the directions other than `i`, so it doe
 the `i`-th coordinate of `x`; at an interior vertex the two terms of `∇^*` therefore cancel
 term by term. -/
 theorem adjDiv_eq_zero_of_const_along {G : Site d → Fin d → ℝ}
-    (hG : ∀ x i, G (x - unit i) i = G x i) {x : Site d} (hx : x ∈ U.interior) :
-    U.adjDiv G x = 0 := by
+    (hG : ∀ x ∈ U.interior, ∀ i, G (x - unit i) i = G x i) {x : Site d}
+    (hx : x ∈ U.interior) : U.adjDiv G x = 0 := by
   rw [U.adjDiv_interior hx]
-  exact Finset.sum_eq_zero fun i _ => by rw [hG x i, sub_self]
+  exact Finset.sum_eq_zero fun i _ => by rw [hG x hx i, sub_self]
 
 /-- hence such a field is orthogonal to the gradients of the zero-boundary potentials: the
 form in which the free-direction computation needs `∇^*κ_R e_j = 0`. -/
 theorem edgeInner_grad_eq_zero_of_const_along {G : Site d → Fin d → ℝ}
-    (hG : ∀ x i, G (x - unit i) i = G x i) {u : Site d → ℝ} (hu : u ∈ U.zeroBoundary) :
+    (hG : ∀ x ∈ U.interior, ∀ i, G (x - unit i) i = G x i) {u : Site d → ℝ}
+    (hu : u ∈ U.zeroBoundary) :
     U.edgeInner G (grad u) = 0 :=
   U.edgeInner_grad_eq_zero_of_adjDiv_interior
     (fun _ hx => U.adjDiv_eq_zero_of_const_along hG hx) hu
