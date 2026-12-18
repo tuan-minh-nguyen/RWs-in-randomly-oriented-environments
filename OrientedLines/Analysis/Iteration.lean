@@ -95,4 +95,23 @@ theorem sum_mul_sub_le_integral {g : ℝ → ℝ} (hg : Continuous g) (hmono : M
       rw [Finset.sum_range_succ, ← hadd]
       linarith [ih, hstep]
 
+/-! ### The power integral of Step 3 -/
+
+/-- **the power integral**: `∫_a^b s^r ds ≤ b^{r+1}/(r+1)` for `0 ≤ a ≤ b` and `r > -1`. -/
+theorem integral_rpow_le {r a b : ℝ} (hr : -1 < r) (ha : 0 ≤ a) (_hab : a ≤ b) :
+    ∫ x in a..b, x ^ r ≤ b ^ (r + 1) / (r + 1) := by
+  have hr1 : 0 < r + 1 := by linarith
+  rw [integral_rpow (Or.inl hr)]
+  gcongr
+  linarith [Real.rpow_nonneg ha (r + 1)]
+
+/-- **the instance Step 3 uses**: `∫ s^{3/8} ds ≤ (8/11)s_n^{11/8}`, which turns the sum
+`∑_{j<n} s̄_j^{3/8}Δs̄_j` into the stated power of the final coefficient. -/
+theorem integral_rpow_three_eighths_le {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
+    ∫ x in a..b, x ^ ((3:ℝ) / 8) ≤ 8 / 11 * b ^ ((11:ℝ) / 8) := by
+  have h := integral_rpow_le (r := (3:ℝ) / 8) (by norm_num) ha hab
+  rw [show (3:ℝ) / 8 + 1 = 11 / 8 from by norm_num] at h
+  refine h.trans (le_of_eq ?_)
+  ring
+
 end OrientedLines
