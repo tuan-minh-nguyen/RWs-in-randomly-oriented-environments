@@ -29,6 +29,10 @@ times `(∑ m |f|^k)^{1/k}`.
 * `OrientedLines.moser_prod_le`: the product of the factors is at most `1728 C^{3/4}`.
 * `OrientedLines.moser_iteration`: hence `u_J ≤ 1728 C^{3/4} u_0` for every `J`.
 * `OrientedLines.abs_le_rpow_mul_rpow_sum`: the supremum against a weighted `L^k` norm.
+* `OrientedLines.sq_mul_wLpPow_le`: the absorption `a² ⟨|f|^{k-2}⟩ ≤ ⟨|f|^k⟩` for `|f| ≥ a`,
+  which is what makes the reverse Hölder estimate close.
+* `OrientedLines.wLpNorm_moserExp_le`: the conclusion, `‖f‖_{k_J} ≤ 1728 C^{3/4} ‖f‖_2`,
+  from the reverse Hölder estimate at every exponent of the ladder.
 -/
 
 @[expose] public section
@@ -184,5 +188,86 @@ theorem abs_le_rpow_mul_rpow_sum {V : Type*} [Fintype V] {m : V → ℝ} {δ : �
   rw [← Real.rpow_mul (abs_nonneg _), mul_one_div, div_self (ne_of_gt hk), Real.rpow_one,
     Real.mul_rpow (by positivity) (Finset.sum_nonneg fun x _ => hterm x)] at hmono
   exact hmono
+
+theorem moserExp_succ (j : ℕ) : moserExp (j + 1) = 3 * moserExp j := by
+  rw [moserExp, moserExp, pow_succ]
+  ring
+
+/-! ### The weighted norms of the iteration -/
+
+variable {V : Type*} [Fintype V]
+
+/-- the `p`-th power of the normalized `L^p` norm, `‖f‖_p^p = ⟨|f|^p⟩`. -/
+noncomputable def wLpPow (m f : V → ℝ) (p : ℝ) : ℝ := ∑ x, m x * |f x| ^ p
+
+/-- the normalized `L^p` norm of the manuscript. -/
+noncomputable def wLpNorm (m f : V → ℝ) (p : ℝ) : ℝ := wLpPow m f p ^ (1 / p)
+
+theorem wLpPow_nonneg {m : V → ℝ} (hm : ∀ x, 0 ≤ m x) (f : V → ℝ) (p : ℝ) :
+    0 ≤ wLpPow m f p :=
+  Finset.sum_nonneg fun x _ => mul_nonneg (hm x) (Real.rpow_nonneg (abs_nonneg _) _)
+
+/-- **the absorption `W ≥ a`**: the manuscript's step from `R²‖S₀‖_∞²⟨W^{k-2}⟩` to `⟨W^k⟩`,
+which is what makes the reverse Hölder estimate close. -/
+theorem sq_mul_wLpPow_le {m f : V → ℝ} {a k : ℝ} (ha : 0 < a) (hm : ∀ x, 0 ≤ m x)
+    (hf : ∀ x, a ≤ |f x|) :
+    a ^ 2 * wLpPow m f (k - 2) ≤ wLpPow m f k := by
+  rw [wLpPow, wLpPow, Finset.mul_sum]
+  refine Finset.sum_le_sum fun x _ => ?_
+  have hx : 0 < |f x| := lt_of_lt_of_le ha (hf x)
+  have hsplit : |f x| ^ k = |f x| ^ (k - 2) * |f x| ^ (2:ℝ) := by
+    rw [← Real.rpow_add hx]
+    congr 1
+    ring
+  have hsq : |f x| ^ (2:ℝ) = |f x| ^ (2:ℕ) := by
+    rw [show ((2:ℝ)) = ((2:ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+  have hge : a ^ 2 ≤ |f x| ^ (2:ℕ) := by nlinarith [hf x, ha.le]
+  have hpow : (0:ℝ) ≤ |f x| ^ (k - 2) := Real.rpow_nonneg (abs_nonneg _) _
+  rw [hsplit, hsq]
+  calc a ^ 2 * (m x * |f x| ^ (k - 2))
+      = m x * |f x| ^ (k - 2) * a ^ 2 := by ring
+    _ ≤ m x * |f x| ^ (k - 2) * |f x| ^ (2:ℕ) :=
+        mul_le_mul_of_nonneg_left hge (mul_nonneg (hm x) hpow)
+    _ = m x * (|f x| ^ (k - 2) * |f x| ^ (2:ℕ)) := by ring
+
+/-- **the reverse Hölder estimate in the form the iteration uses**. -/
+theorem wLpNorm_three_mul_le {m f : V → ℝ} {C k : ℝ} (hm : ∀ x, 0 ≤ m x) (hC : 0 ≤ C)
+    (hk : 0 < k) (h : wLpPow m f (3 * k) ^ ((1:ℝ) / 3) ≤ C * wLpPow m f k) :
+    wLpNorm m f (3 * k) ≤ C ^ (1 / k) * wLpNorm m f k := by
+  have h3 : (0:ℝ) ≤ wLpPow m f (3 * k) := wLpPow_nonneg hm f _
+  have hkk : (0:ℝ) ≤ wLpPow m f k := wLpPow_nonneg hm f _
+  have hkinv : (0:ℝ) ≤ 1 / k := by positivity
+  have hsplit : wLpNorm m f (3 * k) = (wLpPow m f (3 * k) ^ ((1:ℝ) / 3)) ^ (1 / k) := by
+    rw [wLpNorm, ← Real.rpow_mul h3]
+    congr 1
+    field_simp
+  rw [hsplit, wLpNorm, ← Real.mul_rpow hC hkk]
+  exact Real.rpow_le_rpow (Real.rpow_nonneg h3 _) h hkinv
+
+/-- **the conclusion of the finite iteration**: along the exponents `k_j = 2·3^j`, the
+normalized norms stay within a fixed multiple of the `L²` norm. -/
+theorem wLpNorm_moserExp_le {m f : V → ℝ} {C : ℝ} (hm : ∀ x, 0 ≤ m x) (hC : 1 ≤ C)
+    (hstep : ∀ j : ℕ, wLpPow m f (3 * moserExp j) ^ ((1:ℝ) / 3)
+      ≤ C * moserExp j ^ (8:ℕ) * wLpPow m f (moserExp j)) (J : ℕ) :
+    wLpNorm m f (moserExp J) ≤ 1728 * C ^ ((3:ℝ) / 4) * wLpNorm m f 2 := by
+  have h0 : moserExp 0 = 2 := by norm_num [moserExp]
+  have hu0 : 0 ≤ wLpNorm m f (moserExp 0) := by
+    rw [wLpNorm]
+    exact Real.rpow_nonneg (wLpPow_nonneg hm f _) _
+  have hiter := moser_iteration (u := fun j => wLpNorm m f (moserExp j)) hu0 hC ?_ J
+  · rwa [h0] at hiter
+  · intro j
+    have hkpos : (0:ℝ) < moserExp j := moserExp_pos j
+    have hCk : (0:ℝ) ≤ C * moserExp j ^ (8:ℕ) :=
+      mul_nonneg (by linarith) (pow_nonneg hkpos.le 8)
+    have h := wLpNorm_three_mul_le hm hCk hkpos (hstep j)
+    rw [← moserExp_succ j] at h
+    exact h
+
+/-- the supremum against the last norm of the iteration. -/
+theorem abs_le_rpow_mul_wLpNorm {m : V → ℝ} {δ : ℝ} (hδ : 0 < δ) (hm : ∀ x, δ ≤ m x)
+    {k : ℝ} (hk : 0 < k) (f : V → ℝ) (x₀ : V) :
+    |f x₀| ≤ δ⁻¹ ^ (1 / k) * wLpNorm m f k :=
+  abs_le_rpow_mul_rpow_sum hδ hm hk f x₀
 
 end OrientedLines
