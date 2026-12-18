@@ -298,3 +298,33 @@ cell machinery already supports. Proved, compiled and free of `sorry`:
   identity `(pairen)` for the gap (`OrientedLines/Discrete/PairBound.lean`);
 * the case `B = I` of `(matlower)`, from `(dual)` and the Cauchy–Schwarz
   inequality for the coarse-grained form (`OrientedLines/Discrete/Dual.lean`).
+
+## Layer G, as it stands
+
+Layer G is the interface between the cell machinery and the probability space,
+which Sections 2.4 and 3 need in order to take expectations. Proved, compiled
+and free of `sorry`:
+
+* the coarse-grained quadratic form of a cell is measurable in the plaquette
+  coefficients: the coefficients enter the stream operator through an explicit
+  finite sum, and the infimum over the admissible pairs is attained along a
+  countable dense family, because the energy is a quadratic polynomial in the
+  coordinates of a basis of the variations;
+* the constant trial bounds it above, so it is integrable whenever the
+  coefficients are square integrable — the manuscript's verification that the
+  expectations of Proposition 2.2 are finite — and the pure flux trial gives
+  `q · σ_*⁻¹(U) q ≤ ν⁻¹ |q|²`;
+* the expected matrix `𝐄 𝐀(U)` is a symmetric positive semidefinite bilinear
+  form on the data (`OrientedLines/Discrete/Measurability.lean`);
+* the mechanism of the symmetry arguments: a linear bijection of edge pairs
+  that matches the admissible pairs and preserves the energies identifies the
+  coarse-grained forms. Reversing the stream and the flux datum together leaves
+  the form unchanged, so the expected mixed blocks vanish when the law of the
+  environment is preserved by a reversal of the stream;
+* a critical admissible pair is the minimiser, which gives the pure flux block
+  exactly in a free direction (`OrientedLines/Discrete/Symmetry.lean`).
+
+Still open in Layer G: the measurability of the dual form `A_*(U)`, which the
+same countable-dense argument should give through `(freevar)`; the reflection
+and permutation symmetries of the lattice and of the line environments; and the
+bound `𝐛_R ≥ σ_hom`, which needs Jensen for matrix inversion.
