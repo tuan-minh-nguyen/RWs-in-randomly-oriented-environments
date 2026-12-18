@@ -32,6 +32,9 @@ at the representative of `v` for `A`.
 * `OrientedLines.Analysis.invQuad_antitone`: inversion reverses the order.
 * `OrientedLines.Analysis.invQuad_add_smul_inner_ge`: the perturbation bound.
 * `OrientedLines.Analysis.matlower`: the comparison `(matlower)`.
+* `OrientedLines.Analysis.invQuad_innerL`: the inner-product form is its own inverse.
+* `OrientedLines.Analysis.matlower_id`: hence the case `B = I`, which is how Lemma 4.5 turns
+  a one-sided trial bound into `‖M - I‖ ≤ ε`.
 -/
 
 @[expose] public section
@@ -154,5 +157,60 @@ theorem matlower {M B C : W →ₗ[ℝ] W →ₗ[ℝ] ℝ} {S : W → W} {lam ε
       _ ≤ M v v := hMinv v
   · rw [← hC v]
     exact hMB v
+
+/-- **the inner-product form is its own inverse**: its Euler representative of `v` is `v`. -/
+theorem invQuad_innerL (hpos : ∀ w : W, w ≠ 0 → 0 < (innerₗ W) w w) (v : W) :
+    invQuad hpos v = ‖v‖ ^ 2 := by
+  set w₀ := euler hpos (-(dualOf v)) with hw₀
+  have hrep : ∀ u : W, ⟪w₀, u⟫ = ⟪v, u⟫ := fun u => apply_euler_dualOf hpos v u
+  have hdiff : ⟪w₀ - v, w₀ - v⟫ = 0 := by
+    rw [inner_sub_left, hrep (w₀ - v)]
+    ring
+  have hzero : w₀ = v := sub_eq_zero.1 (inner_self_eq_zero.1 hdiff)
+  rw [invQuad_eq_apply hpos v, ← hw₀, hzero]
+  exact real_inner_self_eq_norm_sq v
+
+/-- **the case `B = I` of `(matlower)`**: a symmetric positive definite `M` whose inverse form
+is dominated through `S`, and which is at most `(1+ε)I`, differs from `I` by at most `ε`. This
+is how Lemma 4.5 turns a one-sided trial bound into a two-sided matrix estimate. -/
+theorem matlower_id {M : W →ₗ[ℝ] W →ₗ[ℝ] ℝ} {S : W → W} {ε : ℝ}
+    (hMsymm : ∀ x y : W, M x y = M y x) (hMpos : ∀ w : W, w ≠ 0 → 0 < M w w)
+    (hS : ∀ w : W, ‖S w‖ = ‖w‖) (hMinv : ∀ v : W, invQuad hMpos (S v) ≤ M v v)
+    (hε : 0 ≤ ε) (hMB : ∀ w : W, M w w ≤ (1 + ε) * ‖w‖ ^ 2) (v : W) :
+    |M v v - ‖v‖ ^ 2| ≤ ε * ‖v‖ ^ 2 := by
+  have hinner : ∀ w : W, (innerₗ W) w w = ‖w‖ ^ 2 := fun w => real_inner_self_eq_norm_sq w
+  have hBpos : ∀ w : W, w ≠ 0 → 0 < (innerₗ W) w w := fun w hw => by
+    rw [hinner w]
+    exact pow_pos (norm_pos_iff.2 hw) 2
+  have hCpos : ∀ w : W, w ≠ 0 → 0 < ((1 + ε) • (innerₗ W)) w w := fun w hw => by
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul, hinner w]
+    exact mul_pos (by linarith) (pow_pos (norm_pos_iff.2 hw) 2)
+  have hCsymm : ∀ x y : W, ((1 + ε) • (innerₗ W)) x y = ((1 + ε) • (innerₗ W)) y x := by
+    intro x y
+    simp only [LinearMap.smul_apply, smul_eq_mul]
+    rw [show (innerₗ W) x y = ⟪x, y⟫ from rfl, show (innerₗ W) y x = ⟪y, x⟫ from rfl,
+      real_inner_comm]
+  have hC : ∀ w : W, ((1 + ε) • (innerₗ W)) w w = (innerₗ W) w w + ε * ‖w‖ ^ 2 := by
+    intro w
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul, hinner w]
+    ring
+  have hBinv : ∀ u : W, invQuad hBpos (S u) = (innerₗ W) u u := by
+    intro u
+    rw [invQuad_innerL hBpos (S u), hS u, hinner u]
+  have hlower : ∀ w : W, (1:ℝ) * ‖w‖ ^ 2 ≤ (innerₗ W) w w := fun w => by
+    rw [hinner w, one_mul]
+  have hMC : ∀ w : W, M w w ≤ ((1 + ε) • (innerₗ W)) w w := fun w => by
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul, hinner w]
+    exact hMB w
+  obtain ⟨h1, h2, h3⟩ := matlower (M := M) (B := innerₗ W) (C := (1 + ε) • (innerₗ W))
+    (S := S) (lam := 1) (ε := ε) hMsymm hCsymm hMpos hBpos hCpos hC hS hMinv hBinv
+    one_pos hlower hε hMC v
+  rw [hinner v] at h1 h3
+  rw [abs_le]
+  constructor
+  · have := h1.trans h2
+    simp only [one_pow, div_one] at this
+    linarith
+  · linarith
 
 end OrientedLines.Analysis
