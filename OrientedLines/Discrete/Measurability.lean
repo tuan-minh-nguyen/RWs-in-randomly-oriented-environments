@@ -33,8 +33,12 @@ the energy is continuous, so the infimum is attained along a countable dense fam
   `𝐄 𝐀(U)`, a symmetric positive semidefinite bilinear form on the data.
 * `OrientedLines.Discrete.Box.measurable_invForm`: the inverse of the coarse-grained form is
   measurable too, by the Legendre transform.
+* `OrientedLines.Discrete.Box.integral_dualForm_le`: the expectation of `(dual)`, the
+  manuscript's `𝐄 S 𝐀(U)⁻¹ S ≤ 𝐄 𝐀(U)`.
 * `OrientedLines.Discrete.Box.measurable_invForm`: the inverse of the coarse-grained form is
   measurable too, by the Legendre transform.
+* `OrientedLines.Discrete.Box.integral_dualForm_le`: the expectation of `(dual)`, the
+  manuscript's `𝐄 S 𝐀(U)⁻¹ S ≤ 𝐄 𝐀(U)`.
 -/
 
 @[expose] public section
@@ -491,6 +495,53 @@ theorem measurable_invForm (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
   simp only [hco]
   exact measurable_const.sub
     (U.measurable_coarseForm (fun x i => (hσ x i).le) hκm (L (c : Fin d ⊕ Fin d → ℝ)))
+
+theorem measurable_dualForm (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j) (P : Datum d) :
+    Measurable fun ω => U.dualForm hsize hU hσ (κ ω) P P :=
+  U.measurable_invForm hsize hU hσ hκm (swapPair P)
+
+theorem dualForm_nonneg (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i) (κ : Site d → Fin d → Fin d → ℝ)
+    (P : Datum d) : 0 ≤ U.dualForm hsize hU hσ κ P P := by
+  rw [dualForm, invForm]
+  have hpos : ∀ w : Datum d, 0 ≤ U.coarseBil hU hσ κ w w := by
+    intro w
+    by_cases hw : w = 0
+    · subst hw
+      simp
+    · exact (U.coarseBil_pos hsize hU hσ κ w hw).le
+  exact hpos _
+
+theorem integrable_dualForm (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P : Datum d) :
+    Integrable (fun ω => U.dualForm hsize hU hσ (κ ω) P P) μ := by
+  refine Integrable.mono' (U.integrable_coarseForm (fun x i => (hσ x i).le) hκm hκ P)
+    (U.measurable_dualForm hsize hU hσ hκm P).aestronglyMeasurable ?_
+  refine Filter.Eventually.of_forall fun ω => ?_
+  rw [Real.norm_eq_abs, abs_of_nonneg (U.dualForm_nonneg hsize hU hσ (κ ω) P)]
+  exact U.dualForm_le_coarseForm hsize hU hσ (κ ω) P
+
+/-- **the expectation of `(dual)`**: the manuscript's `𝐄 S 𝐀(U)⁻¹ S ≤ 𝐄 𝐀(U)`. -/
+theorem integral_dualForm_le (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P : Datum d) :
+    ∫ ω, U.dualForm hsize hU hσ (κ ω) P P ∂μ ≤ U.meanCoarseBil μ hU hσ κ P P := by
+  have hco : U.meanCoarseBil μ hU hσ κ P P = ∫ ω, U.coarseForm σ (κ ω) P.1 P.2 ∂μ := by
+    unfold meanCoarseBil
+    exact integral_congr_ae (Filter.Eventually.of_forall fun ω =>
+      (U.coarseForm_eq_coarseBil hU hσ (κ ω) P).symm)
+  rw [hco]
+  refine integral_mono (U.integrable_dualForm hsize hU hσ hκm hκ P)
+    (U.integrable_coarseForm (fun x i => (hσ x i).le) hκm hκ P) fun ω => ?_
+  exact U.dualForm_le_coarseForm hsize hU hσ (κ ω) P
 
 end Box
 
