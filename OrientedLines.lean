@@ -16,6 +16,7 @@ public import OrientedLines.Discrete.DivForm
 public import OrientedLines.Discrete.Dual
 public import OrientedLines.Discrete.Energy
 public import OrientedLines.Discrete.Euler
+public import OrientedLines.Discrete.FreeDirection
 public import OrientedLines.Discrete.Gluing
 public import OrientedLines.Discrete.GluingIdentity
 public import OrientedLines.Discrete.Grid

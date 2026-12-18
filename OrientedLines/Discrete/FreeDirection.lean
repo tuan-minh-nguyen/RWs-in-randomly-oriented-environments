@@ -1,0 +1,134 @@
+module
+
+public import OrientedLines.Discrete.Symmetry
+
+/-!
+# The free directions of Proposition 2.2
+
+Proposition 2.2 identifies the pure flux block exactly in a free direction: for `j > d_fix`
+and every cell `U`, `σ_{R,*}^{-1}(U) e_j = ν^{-1} e_j`. Its proof exhibits the constant pair
+`F = 0`, `γ = e_j` as the minimiser of the variational problem at the datum `(0, e_j)`,
+checking the two Euler equations, and `coarseForm_pure_flux_eq` already records that step.
+
+This module discharges the two hypotheses of that step from the structure of the problem,
+leaving only the manuscript's `∇^*κ_R e_j = 0`.
+
+The flux equation needs the constant field `q` to be orthogonal to `L²_{sol,0}(U)`. That is
+not an extra assumption: a constant edge field is itself a gradient, of the linear function
+`x ↦ ∑_i a_i x_i`, and `L²_{sol,0}(U)` is orthogonal to every gradient by definition. The
+potential equation needs `⟨q, σ^{-1}κ_U ∇u⟩ = 0`, which the skewness of the stream turns
+into `⟨κ_U q, ∇u⟩ = 0`; so it holds as soon as the stream of the constant field is itself
+solenoidal, which is exactly `∇^*κ_R e_j = 0` in the interior.
+
+## Main results
+
+* `OrientedLines.Discrete.constField_eq_grad`: a constant edge field is a gradient.
+* `OrientedLines.Discrete.Box.edgeInner_solZero_constField`: hence `L²_{sol,0}(U)` is
+  orthogonal to the constant fields.
+* `OrientedLines.Discrete.Box.coarseForm_pure_flux_eq_of_const`: the minimum at a pure flux
+  datum for a coefficient field constant in each direction, given `∇^*κ_U q = 0`.
+-/
+
+@[expose] public section
+
+namespace OrientedLines.Discrete
+
+variable {d : ℕ}
+
+/-- **a constant edge field is a gradient**, of the linear function `x ↦ ∑_i a_i x_i`. -/
+theorem constField_eq_grad (a : Fin d → ℝ) :
+    constField a = grad (fun x => ∑ i, a i * (x i : ℝ)) := by
+  funext x j
+  show a j = (∑ i, a i * (((x + unit j) i : ℤ) : ℝ)) - ∑ i, a i * ((x i : ℤ) : ℝ)
+  rw [← Finset.sum_sub_distrib]
+  have key : ∀ i ∈ Finset.univ,
+      a i * (((x + unit j) i : ℤ) : ℝ) - a i * ((x i : ℤ) : ℝ)
+        = if i = j then a j else 0 := by
+    intro i _
+    have hu : (x + unit j) i = x i + (if j = i then 1 else 0) := by
+      simp [unit, Pi.single_apply, eq_comm]
+    rw [hu]
+    rcases eq_or_ne i j with h | h
+    · subst h
+      have h1 : (if i = i then (1:ℤ) else 0) = 1 := if_pos rfl
+      have h2 : (if i = i then a i else 0) = a i := if_pos rfl
+      rw [h1, h2]
+      push_cast
+      ring
+    · rw [if_neg h, if_neg (Ne.symm h)]
+      push_cast
+      ring
+  rw [Finset.sum_congr rfl key]
+  simp
+
+namespace Box
+
+variable (U : Box d)
+
+/-- **a solenoidal field is orthogonal to the constant fields**. -/
+theorem edgeInner_solZero_constField {G : Site d → Fin d → ℝ} (hG : G ∈ U.solZero)
+    (a : Fin d → ℝ) : U.edgeInner G (constField a) = 0 := by
+  rw [constField_eq_grad a]
+  exact hG.2 _
+
+/-- multiplying by a coefficient field constant in each direction turns the pairing of a
+constant field with `G` into the pairing of `G` with a constant field. -/
+theorem edgeInner_constField_mulHom {c : Site d → Fin d → ℝ} {s : Fin d → ℝ}
+    (hc : ∀ x i, c x i = s i) (q : Fin d → ℝ) (G : Site d → Fin d → ℝ) :
+    U.edgeInner (constField q) (mulHom c G)
+      = U.edgeInner G (constField (fun i => q i * s i)) := by
+  unfold edgeInner
+  congr 1
+  refine Finset.sum_congr rfl fun p _ => ?_
+  simp only [constField, mulHom_apply, hc]
+  ring
+
+/-- **the flux Euler equation at a pure flux datum**, for a coefficient field constant in
+each direction. -/
+theorem edgeInner_constField_mulHom_solZero {c : Site d → Fin d → ℝ} {s : Fin d → ℝ}
+    (hc : ∀ x i, c x i = s i) (q : Fin d → ℝ) {G : Site d → Fin d → ℝ}
+    (hG : G ∈ U.solZero) : U.edgeInner (constField q) (mulHom c G) = 0 := by
+  rw [U.edgeInner_constField_mulHom hc q G]
+  exact U.edgeInner_solZero_constField hG _
+
+/-- **the potential Euler equation at a pure flux datum**: if the stream of the constant
+field is solenoidal — the manuscript's `∇^*κ_U q = 0` — it holds. -/
+theorem edgeInner_constField_mulHom_streamOp {c : Site d → Fin d → ℝ} {s : Fin d → ℝ}
+    (hc : ∀ x i, c x i = s i) (q : Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ)
+    (hκ : U.streamOp κ (constField (fun i => q i * s i)) ∈ U.solZero)
+    {F : Site d → Fin d → ℝ} (hF : F ∈ U.potZero) :
+    U.edgeInner (constField q) (mulHom c (U.streamOp κ F)) = 0 := by
+  obtain ⟨u, _, rfl⟩ := hF
+  set a : Fin d → ℝ := fun i => q i * s i with ha
+  calc U.edgeInner (constField q) (mulHom c (U.streamOp κ (grad u)))
+      = U.edgeInner (U.streamOp κ (grad u)) (constField a) :=
+        U.edgeInner_constField_mulHom hc q _
+    _ = U.edgeInner (constField a) (U.streamOp κ (grad u)) := U.edgeInner_comm _ _
+    _ = U.streamForm κ (constField a) (grad u) := U.edgeInner_streamOp κ _ _
+    _ = -U.streamForm κ (grad u) (constField a) := U.streamForm_skew κ _ _
+    _ = -U.edgeInner (grad u) (U.streamOp κ (constField a)) := by
+        rw [U.edgeInner_streamOp κ (grad u) (constField a)]
+    _ = -U.edgeInner (U.streamOp κ (constField a)) (grad u) := by
+        rw [U.edgeInner_comm]
+    _ = 0 := by rw [hκ.2 u, neg_zero]
+
+/-- **the minimiser in a free direction**, for a coefficient field constant in each
+direction: given `∇^*κ_U q = 0`, the coarse-grained form at the pure flux datum `q` is
+`⟨q, σ^{-1} q⟩_U`. This is the manuscript's `σ_{R,*}^{-1}(U) e_j = ν^{-1} e_j`, with the
+only remaining input the vanishing divergence of the stream of the constant field. -/
+theorem coarseForm_pure_flux_eq_of_const {σ : Site d → Fin d → ℝ} (hσpos : ∀ x i, 0 < σ x i)
+    {s : Fin d → ℝ} (hσ : ∀ x i, σ x i = s i) (κ : Site d → Fin d → Fin d → ℝ)
+    (q : Fin d → ℝ)
+    (hκ : U.streamOp κ (constField (fun i => q i * (s i)⁻¹)) ∈ U.solZero) :
+    U.coarseForm σ κ 0 q
+      = U.edgeInner (constField q) (mulHom (fun x i => (σ x i)⁻¹) (constField q)) := by
+  have hc : ∀ x i, (fun x i => (σ x i)⁻¹) x i = (s i)⁻¹ := fun x i => by
+    show (σ x i)⁻¹ = (s i)⁻¹
+    rw [hσ]
+  exact U.coarseForm_pure_flux_eq hσpos κ q
+    (fun _ hG => U.edgeInner_constField_mulHom_solZero hc q hG)
+    (fun _ hF => U.edgeInner_constField_mulHom_streamOp hc q κ hκ hF)
+
+end Box
+
+end OrientedLines.Discrete
