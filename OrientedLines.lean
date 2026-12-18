@@ -35,6 +35,7 @@ public import OrientedLines.Discrete.Poincare
 public import OrientedLines.Discrete.Potential
 public import OrientedLines.Discrete.RelaxedEnergy
 public import OrientedLines.Discrete.Stream
+public import OrientedLines.Discrete.StreamDivergence
 public import OrientedLines.Discrete.StreamGauge
 public import OrientedLines.Discrete.Subspaces
 public import OrientedLines.Discrete.Symmetry
