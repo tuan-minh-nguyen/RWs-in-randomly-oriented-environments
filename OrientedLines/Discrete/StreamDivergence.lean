@@ -43,6 +43,7 @@ the representation `(cutgen)`.
 * `OrientedLines.Discrete.adjDivFull_streamFull_grad_of_curl`: the display `(divform)`.
 * `OrientedLines.Discrete.adjDivFull_alpha`: the representation `(cutgen)`, for a drift that
   is constant along its own direction, as the multipliers of `(fourier)` make it.
+* `OrientedLines.Discrete.sum_grad_mul_streamFull_grad`: the display `(proj)` of Lemma 4.4.
 -/
 
 @[expose] public section
@@ -511,5 +512,75 @@ theorem adjDivFull_alpha (κ : Site d → Fin d → Fin d → ℝ) (hκ : ∀ y 
     Finset.mul_sum, ← Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum,
     ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun i _ => by ring
+
+/-! ### Summation by parts, and the display `(proj)` -/
+
+/-- **summation by parts on the full lattice**: for a potential of finite support, pairing its
+gradient with an edge field is pairing it with the divergence. -/
+theorem sum_grad_mul_eq (u : Site d → ℝ) (G : Site d → Fin d → ℝ) (s : Finset (Site d))
+    (hs : ∀ y, u y ≠ 0 → y ∈ s) :
+    (∑ x ∈ streamBase s, ∑ i, grad u x i * G x i) = ∑ x ∈ s, u x * adjDivFull G x := by
+  classical
+  have hzero : ∀ y, y ∉ s → u y = 0 := fun y hy => by
+    by_contra hne
+    exact hy (hs y hne)
+  have hsub : s ⊆ streamBase s := fun y hy => mem_streamBase_self hy
+  have hsplit : (∑ x ∈ streamBase s, ∑ i, grad u x i * G x i)
+      = (∑ x ∈ streamBase s, ∑ i, u (x + unit i) * G x i)
+        - ∑ x ∈ streamBase s, ∑ i, u x * G x i := by
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun i _ => by rw [grad]; ring
+  have hswap : (∑ x ∈ streamBase s, ∑ i, u (x + unit i) * G x i)
+      = ∑ i, ∑ x ∈ streamBase s, u (x + unit i) * G x i := Finset.sum_comm
+  have hfwd : ∀ i : Fin d, (∑ x ∈ streamBase s, u (x + unit i) * G x i)
+      = ∑ y ∈ s, u y * G (y - unit i) i := by
+    intro i
+    have hres : (∑ x ∈ s.image (· - unit i), u (x + unit i) * G x i)
+        = ∑ x ∈ streamBase s, u (x + unit i) * G x i := by
+      refine Finset.sum_subset (fun x hx => ?_) (fun x _ hx => ?_)
+      · rw [Finset.mem_image] at hx
+        obtain ⟨y, hy, rfl⟩ := hx
+        exact mem_streamBase_sub hy i
+      · have hnot : x + unit i ∉ s := fun hmem =>
+          hx (Finset.mem_image.2 ⟨x + unit i, hmem, by abel⟩)
+        rw [hzero _ hnot]
+        ring
+    rw [← hres, sum_shift i (fun y => u y * G (y - unit i) i) s]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [show x + unit i - unit i = x from by abel]
+  have hback : (∑ x ∈ streamBase s, ∑ i, u x * G x i) = ∑ x ∈ s, ∑ i, u x * G x i := by
+    refine (Finset.sum_subset hsub fun x _ hx => ?_).symm
+    exact Finset.sum_eq_zero fun i _ => by rw [hzero x hx]; ring
+  rw [hsplit, hswap, hback, Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) => hfwd i,
+    Finset.sum_comm]
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [adjDivFull, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- **the display `(proj)`**: for a potential of finite support, pairing the stream of its
+gradient with another gradient leaves only the drift against the symmetric difference. -/
+theorem sum_grad_mul_streamFull_grad (κ : Site d → Fin d → Fin d → ℝ)
+    (hκ : ∀ y i j, κ y i j = -κ y j i) (v : Site d → Fin d → ℝ)
+    (hv : ∀ y i, v (y + unit i) i = v y i)
+    (hcurl : ∀ y i, (∑ j, (κ y i j - κ (y - unit j) i j)) = -4 * v y i)
+    (u f : Site d → ℝ) (s : Finset (Site d)) (hs : ∀ y, u y ≠ 0 → y ∈ s) :
+    (∑ x ∈ streamBase s, ∑ i, grad u x i * streamFull κ (grad f) x i)
+      = -2 * ∑ x ∈ s, u x * ∑ i, v x i * (f (x + unit i) - f (x - unit i)) := by
+  rw [sum_grad_mul_eq u (streamFull κ (grad f)) s hs, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  have hback : ∀ k : Fin d, v (x - unit k) k = v x k := by
+    intro k
+    have h := hv (x - unit k) k
+    rw [show x - unit k + unit k = x from by abel] at h
+    exact h.symm
+  have hsum : (∑ k, v (x - unit k) k * (f (x - unit k) - f x))
+      = ∑ k, v x k * (f (x - unit k) - f x) :=
+    Finset.sum_congr rfl fun k _ => by rw [hback k]
+  rw [adjDivFull_streamFull_grad_of_curl κ hκ v hcurl f x, hsum, Finset.mul_sum, Finset.mul_sum,
+    Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun k _ => by ring
 
 end OrientedLines.Discrete
