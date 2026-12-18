@@ -1,5 +1,7 @@
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.Probability.Moments.SubGaussian
 public import OrientedLines.Model.LineVariables
 
@@ -24,6 +26,9 @@ Fatou's lemma, which is not formalised here.
   square-summable arrays.
 * `OrientedLines.hasSubgaussianMGF_of_ae_tendsto_lp`: the same for a square-summable array,
   with the constant its squared `ℓ²` norm.
+* `OrientedLines.hasSubgaussianMGF_lineField`: hence the random field of a square-summable
+  array is sub-Gaussian, which is the exponential bound of `(signmom)` as the manuscript
+  uses it.
 -/
 
 @[expose] public section
@@ -177,5 +182,63 @@ theorem hasSubgaussianMGF_of_ae_tendsto_lp {X : Environment dfix → ℝ}
       Filter.Tendsto (fun n => ∑ k ∈ s n, c k * lineVar k ω) Filter.atTop (nhds (X ω))) :
     HasSubgaussianMGF X (‖c‖₊ ^ 2) (environmentLaw dfix) :=
   hasSubgaussianMGF_of_ae_tendsto hX (fun n => sum_nnnorm_sq_le c (s n)) hae
+
+/-! ### The field of a square-summable array -/
+
+theorem coeFn_sum_smul_lineLp (c : LineIndex dfix → ℝ) (s : Finset (LineIndex dfix)) :
+    ↑(∑ k ∈ s, c k • lineLp k)
+      =ᵐ[environmentLaw dfix] fun ω => ∑ k ∈ s, c k * lineVar k ω := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+      simp only [Finset.sum_empty]
+      exact Lp.coeFn_zero ℝ 2 (environmentLaw dfix)
+  | insert k s hk ih =>
+      rw [Finset.sum_insert hk]
+      filter_upwards [Lp.coeFn_add (c k • lineLp k) (∑ l ∈ s, c l • lineLp l),
+        Lp.coeFn_smul (c k) (lineLp (dfix := dfix) k),
+        (memLp_lineVar k 2).coeFn_toLp, ih] with ω h1 h2 h3 h4
+      have h3' : (⇑(lineLp (dfix := dfix) k)) ω = lineVar k ω := h3
+      rw [h1, Pi.add_apply, h2, Pi.smul_apply, h3', h4, Finset.sum_insert hk, smul_eq_mul]
+
+/-- **the field of a square-summable array is an almost sure limit of its partial sums**,
+along a sequence of finite sets. -/
+theorem exists_seq_ae_tendsto_lineField (c : lp (fun _ : LineIndex dfix => ℝ) 2) :
+    ∃ s : ℕ → Finset (LineIndex dfix),
+      ∀ᵐ ω ∂(environmentLaw dfix),
+        Filter.Tendsto (fun n => ∑ k ∈ s n, c k * lineVar k ω) Filter.atTop
+          (nhds ((lineField dfix c : Environment dfix → ℝ) ω)) := by
+  classical
+  have hsum : HasSum (fun k : LineIndex dfix => c k • lineLp k) (lineField dfix c) := by
+    have h := (orthonormal_lineLp (dfix := dfix)).orthogonalFamily.hasSum_linearIsometry c
+    simpa only [lineField, LinearIsometry.toSpanSingleton_apply] using h
+  have htend : Filter.Tendsto
+      (fun s : Finset (LineIndex dfix) => ∑ k ∈ s, c k • lineLp k) Filter.atTop
+      (nhds (lineField dfix c)) := hsum
+  have heL : Filter.Tendsto
+      (fun s : Finset (LineIndex dfix) =>
+        eLpNorm (⇑(∑ k ∈ s, c k • lineLp k) - ⇑(lineField dfix c)) 2 (environmentLaw dfix))
+      Filter.atTop (nhds 0) :=
+    (MeasureTheory.Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 htend
+  have hmeas : TendstoInMeasure (environmentLaw dfix)
+      (fun s : Finset (LineIndex dfix) => ⇑(∑ k ∈ s, c k • lineLp k)) Filter.atTop
+      (⇑(lineField dfix c)) :=
+    tendstoInMeasure_of_tendsto_eLpNorm (by norm_num)
+      (fun _ => Lp.aestronglyMeasurable _) (Lp.aestronglyMeasurable _) heL
+  obtain ⟨ns, _, hns⟩ := hmeas.exists_seq_tendsto_ae'
+  refine ⟨ns, ?_⟩
+  have hall : ∀ᵐ ω ∂(environmentLaw dfix), ∀ n : ℕ,
+      (⇑(∑ k ∈ ns n, c k • lineLp k)) ω = ∑ k ∈ ns n, c k * lineVar k ω :=
+    MeasureTheory.ae_all_iff.2 fun n => coeFn_sum_smul_lineLp c (ns n)
+  filter_upwards [hns, hall] with ω hω hωall
+  simpa only [hωall] using hω
+
+/-- **the field of a square-summable array is sub-Gaussian** with its squared `ℓ²` norm: the
+exponential bound of `(signmom)` for the fields of §2.4. -/
+theorem hasSubgaussianMGF_lineField (c : lp (fun _ : LineIndex dfix => ℝ) 2) :
+    HasSubgaussianMGF ((lineField dfix c : Environment dfix → ℝ)) (‖c‖₊ ^ 2)
+      (environmentLaw dfix) := by
+  obtain ⟨s, hs⟩ := exists_seq_ae_tendsto_lineField c
+  exact hasSubgaussianMGF_of_ae_tendsto_lp c (Lp.aestronglyMeasurable _) hs
 
 end OrientedLines
