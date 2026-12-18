@@ -2,6 +2,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Algebra.Ring.GeomSum
 
 /-!
@@ -173,5 +175,84 @@ theorem bounds_of_abs_sub_le {A C C' L x : ℝ} (hC' : 0 < C') (hx : 0 ≤ x)
   constructor
   · linarith
   · linarith
+
+/-- the absorbing constant at a prescribed strength. -/
+noncomputable def absorbConstAt (C' ε : ℝ) : ℝ :=
+  C' * ((ε / C') ^ (1 / ((11:ℝ) / 8 - 3 / 2))) ^ ((11:ℝ) / 8)
+
+/-- the error is absorbed at any prescribed strength. -/
+theorem absorb_eleven_eighths_at {C' ε x : ℝ} (hC' : 0 < C') (hε : 0 < ε) (hx : 0 ≤ x) :
+    C' * x ^ ((11:ℝ) / 8) ≤ ε * x ^ ((3:ℝ) / 2) + absorbConstAt C' ε := by
+  have h := rpow_le_eps_rpow_add (p := (11:ℝ) / 8) (q := (3:ℝ) / 2) (ε := ε / C')
+    (by norm_num) (by norm_num) (by positivity) hx
+  have hmul := mul_le_mul_of_nonneg_left h hC'.le
+  refine hmul.trans (le_of_eq ?_)
+  rw [absorbConstAt, mul_add]
+  congr 1
+  field_simp
+
+/-- **the limit of `(asym)`**: an estimate `|x^{3/2} - AL| ≤ C + C'x^{11/8}` along a sequence
+whose `L` tends to infinity forces `x^{3/2}/L → A`, because the error is of strictly lower
+order once `x^{3/2}` is known to grow at most linearly in `L`. -/
+theorem tendsto_div_of_abs_sub_le {A C C' : ℝ} (hA : 0 ≤ A) (hC' : 0 < C')
+    {x L : ℕ → ℝ} (hx : ∀ n, 0 ≤ x n)
+    (hLtop : Filter.Tendsto L Filter.atTop Filter.atTop)
+    (h : ∀ n, |x n ^ ((3:ℝ) / 2) - A * L n| ≤ C + C' * x n ^ ((11:ℝ) / 8)) :
+    Filter.Tendsto (fun n => x n ^ ((3:ℝ) / 2) / L n) Filter.atTop (nhds A) := by
+  rw [Metric.tendsto_atTop]
+  intro η hη
+  set ε : ℝ := η / (8 * (A + 1)) with hεdef
+  have hε : 0 < ε := by positivity
+  set K₀ : ℝ := absorbConst C' with hK₀
+  set Kε : ℝ := absorbConstAt C' ε with hKε
+  set D : ℝ := |C + Kε + 2 * ε * (C + K₀)| with hD
+  set B : ℝ := max 1 (4 * D / η) with hB
+  obtain ⟨N, hN⟩ := (Filter.tendsto_atTop.1 hLtop B).exists_forall_of_atTop
+  refine ⟨N, fun n hn => ?_⟩
+  have hLn : B ≤ L n := hN n hn
+  have hLpos : 0 < L n := lt_of_lt_of_le (lt_of_lt_of_le one_pos (le_max_left _ _)) hLn
+  have hxn := hx n
+  have hup : x n ^ ((3:ℝ) / 2) ≤ 2 * (A * L n + C + K₀) :=
+    (bounds_of_abs_sub_le hC' hxn (h n)).1
+  have habsε := absorb_eleven_eighths_at (C' := C') (ε := ε) (x := x n) hC' hε hxn
+  have hkey : |x n ^ ((3:ℝ) / 2) - A * L n| ≤ C + Kε + 2 * ε * (A * L n + C + K₀) := by
+    have := h n
+    nlinarith [habsε, hup, hε.le]
+  have hdist : dist (x n ^ ((3:ℝ) / 2) / L n) A
+      = |x n ^ ((3:ℝ) / 2) - A * L n| / L n := by
+    rw [Real.dist_eq,
+      show x n ^ ((3:ℝ) / 2) / L n - A = (x n ^ ((3:ℝ) / 2) - A * L n) / L n from by
+        field_simp, abs_div, abs_of_pos hLpos]
+  rw [hdist]
+  have hsplit : (C + Kε + 2 * ε * (A * L n + C + K₀)) / L n
+      = (C + Kε + 2 * ε * (C + K₀)) / L n + 2 * ε * A := by
+    field_simp
+    ring
+  have hfirst : (C + Kε + 2 * ε * (C + K₀)) / L n ≤ η / 4 := by
+    have hDle : C + Kε + 2 * ε * (C + K₀) ≤ D := le_abs_self _
+    have hBle : 4 * D / η ≤ L n := le_trans (le_max_right _ _) hLn
+    rw [div_le_iff₀ hLpos]
+    have hq : D = η / 4 * (4 * D / η) := by field_simp
+    calc C + Kε + 2 * ε * (C + K₀) ≤ D := hDle
+      _ = η / 4 * (4 * D / η) := hq
+      _ ≤ η / 4 * L n := mul_le_mul_of_nonneg_left hBle (by positivity)
+  have hsecond : 2 * ε * A ≤ η / 4 := by
+    have hA1 : (0:ℝ) < A + 1 := by linarith
+    have key : 2 * (η / (8 * (A + 1))) * A = η / 4 * (A / (A + 1)) := by
+      field_simp
+      ring
+    rw [hεdef, key]
+    have hfrac : A / (A + 1) ≤ 1 := by
+      rw [div_le_one hA1]
+      linarith
+    nlinarith [hη, hfrac, div_nonneg hA hA1.le]
+  have hfinal : |x n ^ ((3:ℝ) / 2) - A * L n| / L n ≤ η / 2 := by
+    calc |x n ^ ((3:ℝ) / 2) - A * L n| / L n
+        ≤ (C + Kε + 2 * ε * (A * L n + C + K₀)) / L n :=
+          by gcongr
+      _ = (C + Kε + 2 * ε * (C + K₀)) / L n + 2 * ε * A := hsplit
+      _ ≤ η / 4 + η / 4 := add_le_add hfirst hsecond
+      _ = η / 2 := by ring
+  linarith
 
 end OrientedLines
