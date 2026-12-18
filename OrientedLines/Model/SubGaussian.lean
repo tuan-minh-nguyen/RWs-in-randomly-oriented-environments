@@ -22,12 +22,14 @@ Fatou's lemma, which is not formalised here.
 * `OrientedLines.hasSubgaussianMGF_of_ae_tendsto`: the bound passes to an almost sure limit
   of finite line sums, by Fatou's lemma, which is how the manuscript reaches the
   square-summable arrays.
+* `OrientedLines.hasSubgaussianMGF_of_ae_tendsto_lp`: the same for a square-summable array,
+  with the constant its squared `ℓ²` norm.
 -/
 
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace OrientedLines
 
@@ -150,5 +152,30 @@ theorem hasSubgaussianMGF_of_ae_tendsto {X : Environment dfix → ℝ} {c : ℝ�
       rw [hmgf]
       exact hkey t
     exact (ENNReal.ofReal_le_ofReal_iff (Real.exp_pos _).le).1 hle
+
+theorem sum_nnnorm_sq_le (c : lp (fun _ : LineIndex dfix => ℝ) 2)
+    (s : Finset (LineIndex dfix)) : ∑ k ∈ s, ‖c k‖₊ ^ 2 ≤ ‖c‖₊ ^ 2 := by
+  have h := lp.sum_rpow_le_norm_rpow (p := 2) (by norm_num) c s
+  have htwo : ((2 : ℝ≥0∞).toReal) = (2 : ℝ) := by norm_num
+  rw [htwo] at h
+  have hcast : ((∑ k ∈ s, ‖c k‖₊ ^ 2 : ℝ≥0) : ℝ) ≤ ((‖c‖₊ ^ 2 : ℝ≥0) : ℝ) := by
+    push_cast
+    refine le_trans (le_of_eq ?_) (le_trans h (le_of_eq ?_))
+    · exact Finset.sum_congr rfl fun k _ => by
+        rw [← Real.rpow_natCast ‖c k‖ 2]
+        norm_num
+    · rw [← Real.rpow_natCast ‖c‖ 2]
+      norm_num
+  exact_mod_cast hcast
+
+/-- **the exponential bound for a square-summable array**, at an almost sure limit of its
+partial sums: the form `(signmom)` takes in the manuscript. -/
+theorem hasSubgaussianMGF_of_ae_tendsto_lp {X : Environment dfix → ℝ}
+    {s : ℕ → Finset (LineIndex dfix)} (c : lp (fun _ : LineIndex dfix => ℝ) 2)
+    (hX : AEStronglyMeasurable X (environmentLaw dfix))
+    (hae : ∀ᵐ ω ∂(environmentLaw dfix),
+      Filter.Tendsto (fun n => ∑ k ∈ s n, c k * lineVar k ω) Filter.atTop (nhds (X ω))) :
+    HasSubgaussianMGF X (‖c‖₊ ^ 2) (environmentLaw dfix) :=
+  hasSubgaussianMGF_of_ae_tendsto hX (fun n => sum_nnnorm_sq_le c (s n)) hae
 
 end OrientedLines
