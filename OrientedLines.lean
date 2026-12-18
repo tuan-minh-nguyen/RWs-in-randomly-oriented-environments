@@ -46,6 +46,7 @@ public import OrientedLines.Discrete.JStar
 public import OrientedLines.Discrete.JoinedGenerator
 public import OrientedLines.Discrete.LocalIdentity
 public import OrientedLines.Discrete.MaximumPrinciple
+public import OrientedLines.Discrete.MeanSplit
 public import OrientedLines.Discrete.Measurability
 public import OrientedLines.Discrete.MoserIdentity
 public import OrientedLines.Discrete.PairBound
