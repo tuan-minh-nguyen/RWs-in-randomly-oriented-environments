@@ -14,6 +14,7 @@ public import OrientedLines.Analysis.MinkowskiEnvironment
 public import OrientedLines.Analysis.MoserConvexity
 public import OrientedLines.Analysis.MoserIteration
 public import OrientedLines.Analysis.NeumannCosine
+public import OrientedLines.Analysis.Oscillation
 public import OrientedLines.Analysis.Polarisation
 public import OrientedLines.Analysis.PotentialProduct
 public import OrientedLines.Analysis.ProductOscillation
