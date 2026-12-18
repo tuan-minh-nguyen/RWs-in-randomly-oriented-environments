@@ -29,6 +29,8 @@ direction to attain the maximum too, and its coordinate is larger.
   interior.
 * `OrientedLines.Discrete.Box.le_of_notMem_interior_le`: hence a bound on the boundary values
   bounds the function.
+* `OrientedLines.Discrete.Box.abs_le_of_notMem_interior_abs_le`: for a solution, the two-sided
+  bound, which is the form `‖u‖_∞ ≤ …` the manuscript uses.
 -/
 
 @[expose] public section
@@ -110,6 +112,45 @@ theorem le_of_notMem_interior_le (hne : U.vertices.Nonempty)
   obtain ⟨x, hxmem, hxint, hxmax⟩ :=
     U.exists_notMem_interior_isMaxOn hne i₀ hc hcm hpos hL
   exact fun y hy => le_trans (hxmax y hy) (hbd x hxmem hxint)
+
+theorem jumpOp_neg (c cm : Site d → Fin d → ℝ) (h : Site d → ℝ) (x : Site d) :
+    jumpOp c cm (fun y => -h y) x = -jumpOp c cm h x := by
+  rw [jumpOp, jumpOp, ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- **the discrete minimum principle**, the maximum principle for `-h`. -/
+theorem exists_notMem_interior_isMinOn (hne : U.vertices.Nonempty)
+    {h : Site d → ℝ} {c cm : Site d → Fin d → ℝ} (i₀ : Fin d)
+    (hc : ∀ x i, 0 ≤ c x i) (hcm : ∀ x i, 0 ≤ cm x i)
+    (hpos : ∀ x ∈ U.interior, 0 < c x i₀)
+    (hL : ∀ x ∈ U.interior, jumpOp c cm h x ≤ 0) :
+    ∃ x ∈ U.vertices, x ∉ U.interior ∧ ∀ y ∈ U.vertices, h x ≤ h y := by
+  obtain ⟨x, hxmem, hxint, hxmax⟩ :=
+    U.exists_notMem_interior_isMaxOn hne (h := fun y => -h y) i₀ hc hcm hpos
+      (fun x hx => by rw [jumpOp_neg]; linarith [hL x hx])
+  exact ⟨x, hxmem, hxint, fun y hy => by linarith [hxmax y hy]⟩
+
+/-- **the two-sided bound** for a solution of the jump equation: it is controlled on the cell
+by its values at the vertices that are not interior. -/
+theorem abs_le_of_notMem_interior_abs_le (hne : U.vertices.Nonempty)
+    {h : Site d → ℝ} {c cm : Site d → Fin d → ℝ} (i₀ : Fin d) {m : ℝ}
+    (hc : ∀ x i, 0 ≤ c x i) (hcm : ∀ x i, 0 ≤ cm x i)
+    (hpos : ∀ x ∈ U.interior, 0 < c x i₀)
+    (hL : ∀ x ∈ U.interior, jumpOp c cm h x = 0)
+    (hbd : ∀ x ∈ U.vertices, x ∉ U.interior → |h x| ≤ m) :
+    ∀ y ∈ U.vertices, |h y| ≤ m := by
+  intro y hy
+  have hup : h y ≤ m :=
+    U.le_of_notMem_interior_le hne i₀ hc hcm hpos (fun x hx => (hL x hx).ge)
+      (fun x hxm hxi => le_trans (le_abs_self _) (hbd x hxm hxi)) y hy
+  obtain ⟨x, hxmem, hxint, hxmin⟩ :=
+    U.exists_notMem_interior_isMinOn hne i₀ hc hcm hpos (fun x hx => (hL x hx).le)
+  have hlow : -m ≤ h y := by
+    have := hxmin y hy
+    have hb := hbd x hxmem hxint
+    have := abs_le.1 hb
+    linarith [this.1]
+  exact abs_le.2 ⟨hlow, hup⟩
 
 end Box
 
