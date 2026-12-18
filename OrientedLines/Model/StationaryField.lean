@@ -28,6 +28,10 @@ model on `L²(ℙ)` and the cell on `Site d`, and what carries a statement acros
 * `OrientedLines.edgeInner_grad_stationaryField_eq_zero`: hence a stream column whose entries
   are stationary fields of functions killed by the gradient in their own direction satisfies
   the hypothesis of the free-direction computation, `∇^*κ_R e_j = 0` in the interior.
+* `OrientedLines.ae_edgeInner_grad_stationaryField_eq_zero`: the same from hypotheses that
+  hold only almost everywhere, which is how the identities of §2.4 come, being identities in
+  `L²(ℙ)`. The lattice is countable and `ℙ` is translation invariant, so the exceptional sets
+  of all the sites together are still null.
 -/
 
 @[expose] public section
@@ -101,5 +105,42 @@ theorem edgeInner_grad_stationaryField_eq_zero (U : Box 3) {c : Axis → Environ
     U.edgeInner (fun x i => stationaryField (c i) ω x) (grad u) = 0 :=
   U.edgeInner_grad_eq_zero_of_const_along
     (fun x i => stationaryField_sub_unit_of_gradient_eq_zero (hc i) ω x) hu
+
+/-! ### Almost everywhere -/
+
+/-- the identities of §2.4 hold in `L²(ℙ)`, so they come as almost everywhere statements.
+Since the lattice is countable and `ℙ` is translation invariant, a function killed by `∇_i`
+almost everywhere still has, for almost every environment, a stationary field constant along
+`i` at every site at once. -/
+theorem ae_forall_stationaryField_sub_unit_of_gradient {i : Axis} {g : Environment dfix → ℝ}
+    (hg : ∀ᵐ ω ∂(environmentLaw dfix), gradient i g ω = 0) :
+    ∀ᵐ ω ∂(environmentLaw dfix), ∀ x : Site 3,
+      stationaryField g ω (x - unit i) = stationaryField g ω x := by
+  have hx : ∀ x : Site 3, ∀ᵐ ω ∂(environmentLaw dfix), gradient i g (translate x ω) = 0 :=
+    fun x => (measurePreserving_translate (dfix := dfix) x).quasiMeasurePreserving.ae hg
+  have := MeasureTheory.ae_all_iff.2 (fun x : Site 3 => hx (x - unit i))
+  filter_upwards [this] with ω hω x
+  have h := hω x
+  show g (translate (x - unit i) ω) = g (translate x ω)
+  rw [gradient] at h
+  rw [translate_translate] at h
+  have hxx : unitVec i + (x - unit i) = x := by
+    funext j
+    show unitVec i j + (x j - unit i j) = x j
+    simp [unit, unitVec]
+  rw [hxx] at h
+  linarith
+
+/-- the almost everywhere form of `edgeInner_grad_stationaryField_eq_zero`. -/
+theorem ae_edgeInner_grad_stationaryField_eq_zero (U : Box 3)
+    {c : Axis → Environment dfix → ℝ}
+    (hc : ∀ i, ∀ᵐ ω ∂(environmentLaw dfix), gradient i (c i) ω = 0) :
+    ∀ᵐ ω ∂(environmentLaw dfix), ∀ u ∈ U.zeroBoundary,
+      U.edgeInner (fun x i => stationaryField (c i) ω x) (grad u) = 0 := by
+  have hall : ∀ᵐ ω ∂(environmentLaw dfix), ∀ i : Axis, ∀ x : Site 3,
+      stationaryField (c i) ω (x - unit i) = stationaryField (c i) ω x :=
+    MeasureTheory.ae_all_iff.2 fun i => ae_forall_stationaryField_sub_unit_of_gradient (hc i)
+  filter_upwards [hall] with ω hω u hu
+  exact U.edgeInner_grad_eq_zero_of_const_along (fun x i => hω i x) hu
 
 end OrientedLines
