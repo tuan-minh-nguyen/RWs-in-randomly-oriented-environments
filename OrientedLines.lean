@@ -26,6 +26,7 @@ public import OrientedLines.Discrete.MaximumPrinciple
 public import OrientedLines.Discrete.Measurability
 public import OrientedLines.Discrete.PairBound
 public import OrientedLines.Discrete.Partition
+public import OrientedLines.Discrete.Poincare
 public import OrientedLines.Discrete.Potential
 public import OrientedLines.Discrete.Stream
 public import OrientedLines.Discrete.StreamGauge
