@@ -19,7 +19,7 @@ is an integer multiple of `π`. On the interior the product-to-sum formula gives
 and `1 - cos θ = 2 sin²(θ/2)` puts it in the manuscript's form.
 
 Taking products over the coordinates and weighting each by `σ̄_ii` gives the displayed
-eigenvalues; only the one-dimensional factor is proved here.
+eigenvalues, which is the second half of this module.
 
 ## Main results
 
@@ -27,6 +27,9 @@ eigenvalues; only the one-dimensional factor is proved here.
 * `OrientedLines.neumannCos_neg_one` and `OrientedLines.neumannCos_end`: the Neumann conditions
   at the two ends.
 * `OrientedLines.neumannLap_neumannCos`: the eigenvalue `4 sin²(π n / (2N))`.
+* `OrientedLines.neumannLap₃_cosProd`: the weighted sum of the three directional Laplacians
+  multiplies the product eigenfunction by `∑ᵢ wᵢ · 4 sin²(π nᵢ / (2Nᵢ))`, which is the
+  manuscript's display once `wᵢ = σ̄ᵢᵢ / s̄`.
 -/
 
 @[expose] public section
@@ -111,5 +114,48 @@ theorem neumannLap_neumannCos (N n : ℕ) (k : ℤ) :
     _ = (2 * (1 - Real.cos (π * n / N))) * neumannCos N n k := by ring
     _ = (2 * (2 * Real.sin (π * n / (2 * N)) ^ 2)) * neumannCos N n k := by rw [h2]
     _ = 4 * Real.sin (π * n / (2 * N)) ^ 2 * neumannCos N n k := by ring
+
+/-! ### The product eigenfunctions -/
+
+/-- the product of three half-shifted cosines, one in each coordinate -/
+noncomputable def cosProd (N₁ N₂ N₃ n₁ n₂ n₃ : ℕ) (k₁ k₂ k₃ : ℤ) : ℝ :=
+  neumannCos N₁ n₁ k₁ * neumannCos N₂ n₂ k₂ * neumannCos N₃ n₃ k₃
+
+/-- **the product eigenvalue**: the weighted sum of the three directional Neumann Laplacians
+multiplies the product eigenfunction by the weighted sum of the one-dimensional eigenvalues,
+which is the display `4 s̄^{-1} ∑ᵢ σ̄ᵢᵢ sin²(π nᵢ / (2Rᵢ))` of Proposition 4.1. -/
+theorem neumannLap₃_cosProd (w₁ w₂ w₃ : ℝ) (N₁ N₂ N₃ n₁ n₂ n₃ : ℕ) (k₁ k₂ k₃ : ℤ) :
+    w₁ * (2 * cosProd N₁ N₂ N₃ n₁ n₂ n₃ k₁ k₂ k₃
+          - cosProd N₁ N₂ N₃ n₁ n₂ n₃ (k₁ - 1) k₂ k₃
+          - cosProd N₁ N₂ N₃ n₁ n₂ n₃ (k₁ + 1) k₂ k₃)
+      + w₂ * (2 * cosProd N₁ N₂ N₃ n₁ n₂ n₃ k₁ k₂ k₃
+          - cosProd N₁ N₂ N₃ n₁ n₂ n₃ k₁ (k₂ - 1) k₃
+          - cosProd N₁ N₂ N₃ n₁ n₂ n₃ k₁ (k₂ + 1) k₃)
+      + w₃ * (2 * cosProd N₁ N₂ N₃ n₁ n₂ n₃ k₁ k₂ k₃
+          - cosProd N₁ N₂ N₃ n₁ n₂ n₃ k₁ k₂ (k₃ - 1)
+          - cosProd N₁ N₂ N₃ n₁ n₂ n₃ k₁ k₂ (k₃ + 1))
+      = (w₁ * (4 * Real.sin (π * n₁ / (2 * N₁)) ^ 2)
+          + w₂ * (4 * Real.sin (π * n₂ / (2 * N₂)) ^ 2)
+          + w₃ * (4 * Real.sin (π * n₃ / (2 * N₃)) ^ 2))
+        * cosProd N₁ N₂ N₃ n₁ n₂ n₃ k₁ k₂ k₃ := by
+  have e₁ := neumannLap_neumannCos N₁ n₁ k₁
+  have e₂ := neumannLap_neumannCos N₂ n₂ k₂
+  have e₃ := neumannLap_neumannCos N₃ n₃ k₃
+  rw [neumannLap] at e₁ e₂ e₃
+  simp only [cosProd]
+  linear_combination (w₁ * neumannCos N₂ n₂ k₂ * neumannCos N₃ n₃ k₃) * e₁
+    + (w₂ * neumannCos N₁ n₁ k₁ * neumannCos N₃ n₃ k₃) * e₂
+    + (w₃ * neumannCos N₁ n₁ k₁ * neumannCos N₂ n₂ k₂) * e₃
+
+/-- the Neumann conditions hold for the product too, in each coordinate separately. -/
+theorem cosProd_neg_one (N₁ N₂ N₃ n₁ n₂ n₃ : ℕ) (k₂ k₃ : ℤ) :
+    cosProd N₁ N₂ N₃ n₁ n₂ n₃ (-1) k₂ k₃ = cosProd N₁ N₂ N₃ n₁ n₂ n₃ 0 k₂ k₃ := by
+  rw [cosProd, cosProd, neumannCos_neg_one]
+
+/-- and at the far end. -/
+theorem cosProd_end (N₁ N₂ N₃ n₁ n₂ n₃ : ℕ) (k₂ k₃ : ℤ) :
+    cosProd N₁ N₂ N₃ n₁ n₂ n₃ (N₁ : ℤ) k₂ k₃
+      = cosProd N₁ N₂ N₃ n₁ n₂ n₃ ((N₁ : ℤ) - 1) k₂ k₃ := by
+  rw [cosProd, cosProd, neumannCos_end]
 
 end OrientedLines
