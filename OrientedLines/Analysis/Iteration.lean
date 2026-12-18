@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Algebra.Ring.GeomSum
 
 /-!
@@ -113,5 +114,35 @@ theorem integral_rpow_three_eighths_le {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b
   rw [show (3:ℝ) / 8 + 1 = 11 / 8 from by norm_num] at h
   refine h.trans (le_of_eq ?_)
   ring
+
+/-! ### Absorbing a lower power -/
+
+/-- **a lower power is absorbed**: for `0 < p < q` and any `ε > 0`, `x^p ≤ εx^q + M^p` with
+`M = ε^{1/(p-q)}`.  This is how `(iterate)` closes: its error `Cν^{-1/4}s̄^{11/8}` is absorbed
+by half of `s̄^{3/2}` up to a constant, which is what makes `s̄^{3/2}` comparable to `log R`. -/
+theorem rpow_le_eps_rpow_add {p q ε : ℝ} (hp : 0 < p) (hpq : p < q) (hε : 0 < ε) {x : ℝ}
+    (hx : 0 ≤ x) :
+    x ^ p ≤ ε * x ^ q + (ε ^ (1 / (p - q))) ^ p := by
+  set M : ℝ := ε ^ (1 / (p - q)) with hM
+  have hMpos : 0 < M := Real.rpow_pos_of_pos hε _
+  have hpq' : p - q < 0 := by linarith
+  have hMsub : M ^ (p - q) = ε := by
+    rw [hM, ← Real.rpow_mul hε.le, one_div, inv_mul_cancel₀ (ne_of_lt hpq'), Real.rpow_one]
+  rcases le_total x M with hxM | hMx
+  · have h1 : x ^ p ≤ M ^ p := Real.rpow_le_rpow hx hxM hp.le
+    have h2 : 0 ≤ ε * x ^ q := by positivity
+    linarith
+  · have hxpos : 0 < x := lt_of_lt_of_le hMpos hMx
+    have hsplit : x ^ p = x ^ q * x ^ (p - q) := by
+      rw [← Real.rpow_add hxpos]
+      ring_nf
+    have hmono : x ^ (p - q) ≤ M ^ (p - q) :=
+      Real.rpow_le_rpow_of_nonpos hMpos hMx hpq'.le
+    have hqnn : 0 ≤ x ^ q := Real.rpow_nonneg hx q
+    have hMp : 0 ≤ M ^ p := Real.rpow_nonneg hMpos.le p
+    calc x ^ p = x ^ q * x ^ (p - q) := hsplit
+      _ ≤ x ^ q * M ^ (p - q) := mul_le_mul_of_nonneg_left hmono hqnn
+      _ = ε * x ^ q := by rw [hMsub]; ring
+      _ ≤ ε * x ^ q + M ^ p := by linarith
 
 end OrientedLines
