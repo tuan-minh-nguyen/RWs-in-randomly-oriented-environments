@@ -31,6 +31,9 @@ direction to attain the maximum too, and its coordinate is larger.
   bounds the function.
 * `OrientedLines.Discrete.Box.abs_le_of_notMem_interior_abs_le`: for a solution, the two-sided
   bound, which is the form `‖u‖_∞ ≤ …` the manuscript uses.
+* `OrientedLines.Discrete.Box.abs_sub_affine_le_of_notMem_interior`: the same after
+  subtracting an affine function, which a balanced operator annihilates — the manuscript's
+  "after subtraction of the affine value at a corner".
 -/
 
 @[expose] public section
@@ -151,6 +154,70 @@ theorem abs_le_of_notMem_interior_abs_le (hne : U.vertices.Nonempty)
     have := abs_le.1 hb
     linarith [this.1]
   exact abs_le.2 ⟨hlow, hup⟩
+
+/-! ### Subtracting an affine function -/
+
+theorem jumpOp_sub (c cm : Site d → Fin d → ℝ) (h g : Site d → ℝ) (x : Site d) :
+    jumpOp c cm (fun y => h y - g y) x = jumpOp c cm h x - jumpOp c cm g x := by
+  rw [jumpOp, jumpOp, jumpOp, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- an affine function grows by `p i` along a step in the direction `i`. -/
+theorem affine_add_unit (p : Fin d → ℝ) (c₀ : ℝ) (y : Site d) (i : Fin d) :
+    (∑ m, p m * (((y + unit i) m : ℤ) : ℝ)) + c₀
+      = ((∑ m, p m * ((y m : ℤ) : ℝ)) + c₀) + p i := by
+  have key : ∀ m ∈ Finset.univ,
+      p m * (((y + unit i) m : ℤ) : ℝ) - p m * ((y m : ℤ) : ℝ)
+        = if m = i then p i else 0 := by
+    intro m _
+    have hu : (y + unit i) m = y m + (if m = i then 1 else 0) := by
+      simp [unit, Pi.single_apply, eq_comm]
+    rw [hu]
+    rcases eq_or_ne m i with rfl | hmi
+    · have h1 : (if m = m then (1:ℤ) else 0) = 1 := if_pos rfl
+      have h2 : (if m = m then p m else 0) = p m := if_pos rfl
+      rw [h1, h2]
+      push_cast
+      ring
+    · rw [if_neg hmi, if_neg hmi]
+      push_cast
+      ring
+  have hsum : (∑ m, p m * (((y + unit i) m : ℤ) : ℝ)) - ∑ m, p m * ((y m : ℤ) : ℝ) = p i := by
+    rw [← Finset.sum_sub_distrib, Finset.sum_congr rfl key]
+    simp
+  linarith
+
+/-- **a balanced jump operator annihilates the affine functions**. -/
+theorem jumpOp_affine (c : Site d → Fin d → ℝ) (p : Fin d → ℝ) (c₀ : ℝ) (x : Site d) :
+    jumpOp c c (fun y => (∑ m, p m * ((y m : ℤ) : ℝ)) + c₀) x = 0 := by
+  refine Finset.sum_eq_zero fun i _ => ?_
+  have hplus := affine_add_unit p c₀ x i
+  have hminus := affine_add_unit p c₀ (x - unit i) i
+  rw [sub_add_cancel] at hminus
+  have e1 : (∑ m, p m * (((x + unit i) m : ℤ) : ℝ)) + c₀
+      - ((∑ m, p m * ((x m : ℤ) : ℝ)) + c₀) = p i := by linarith [hplus]
+  have e2 : (∑ m, p m * (((x - unit i) m : ℤ) : ℝ)) + c₀
+      - ((∑ m, p m * ((x m : ℤ) : ℝ)) + c₀) = -p i := by linarith [hminus]
+  show c x i * ((∑ m, p m * (((x + unit i) m : ℤ) : ℝ)) + c₀
+      - ((∑ m, p m * ((x m : ℤ) : ℝ)) + c₀))
+    + c x i * ((∑ m, p m * (((x - unit i) m : ℤ) : ℝ)) + c₀
+      - ((∑ m, p m * ((x m : ℤ) : ℝ)) + c₀)) = 0
+  rw [e1, e2]
+  ring
+
+/-- **the maximum principle after subtracting an affine function**: a solution of a balanced
+jump equation differs from an affine function, on the whole cell, by at most what it does at
+the vertices that are not interior. -/
+theorem abs_sub_affine_le_of_notMem_interior (hne : U.vertices.Nonempty)
+    {h : Site d → ℝ} {c : Site d → Fin d → ℝ} (i₀ : Fin d) {m : ℝ}
+    (p : Fin d → ℝ) (c₀ : ℝ)
+    (hc : ∀ x i, 0 ≤ c x i) (hpos : ∀ x ∈ U.interior, 0 < c x i₀)
+    (hL : ∀ x ∈ U.interior, jumpOp c c h x = 0)
+    (hbd : ∀ x ∈ U.vertices, x ∉ U.interior →
+      |h x - ((∑ m, p m * ((x m : ℤ) : ℝ)) + c₀)| ≤ m) :
+    ∀ y ∈ U.vertices, |h y - ((∑ m, p m * ((y m : ℤ) : ℝ)) + c₀)| ≤ m := by
+  refine U.abs_le_of_notMem_interior_abs_le hne i₀ hc hc hpos (fun x hx => ?_) hbd
+  rw [jumpOp_sub, hL x hx, jumpOp_affine, sub_zero]
 
 end Box
 
