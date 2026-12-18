@@ -34,6 +34,8 @@ of a multiplier index the lines of the axis `i` directly.
 * `OrientedLines.inner_lineDrift_translate`: the covariance `𝐄[φ_i (φ_j ∘ τ_x)]` of §2.4.
 * `OrientedLines.sum_fieldGradStar_streamEntry`: the divergence of a column of the stream
   coefficients `κ_{R,ij} = 2(U_{j,i} - U_{i,j})`, the plaquette calculation of §2.4.
+* `OrientedLines.sum_fieldGradStar_self_multiplierField`: the same for a free column, where
+  it vanishes — the manuscript's `∇*κ_R e_j = 0` for `j > d_fix`.
 -/
 
 @[expose] public section
@@ -393,6 +395,17 @@ theorem fieldGradStar_self_multiplierField
     fieldGradStar i.1 (multiplierField i m) = 0 := by
   rw [fieldGradStar, translateLpC_multiplierField, transversePart_neg,
     transversePart_unitVec_self, neg_zero, charMul_zero, sub_self]
+
+/-- **the free directions of `(rep)`**: a free axis carries no lines, so the column of the
+stream coefficients `κ_{R,ij} = 2(U_{j,i} - U_{i,j})` in a free direction `j` has no
+transposed entry and reduces to `-2 U_{i,j}`. Every entry is then a field of its own axis
+`i`, so the divergence of the column vanishes: the manuscript's `∇*κ_R e_j = 0` for
+`j > d_fix`, the remaining input to the free-direction computation of Proposition 2.2. -/
+theorem sum_fieldGradStar_self_multiplierField
+    (m : ∀ k : OrientedAxis dfix, Lp ℂ 2 (torusMeasure {l : Axis // l ≠ k.1} T)) :
+    ∑ k : OrientedAxis dfix, fieldGradStar k.1 (multiplierField k (m k)) = 0 := by
+  rw [Finset.sum_congr rfl fun k _ => fieldGradStar_self_multiplierField (i := k) (m k)]
+  simp
 
 theorem fieldGradStar_sub (j : Axis) (f g : Lp ℂ 2 (environmentLaw dfix)) :
     fieldGradStar j (f - g) = fieldGradStar j f - fieldGradStar j g := by
