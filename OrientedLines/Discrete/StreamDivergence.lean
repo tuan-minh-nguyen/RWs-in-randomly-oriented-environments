@@ -44,6 +44,7 @@ the representation `(cutgen)`.
 * `OrientedLines.Discrete.adjDivFull_alpha`: the representation `(cutgen)`, for a drift that
   is constant along its own direction, as the multipliers of `(fourier)` make it.
 * `OrientedLines.Discrete.sum_grad_mul_streamFull_grad`: the display `(proj)` of Lemma 4.4.
+* `OrientedLines.Discrete.adjDivFull_streamFull_unit`: the first identity of `(rep)`.
 -/
 
 @[expose] public section
@@ -582,5 +583,48 @@ theorem sum_grad_mul_streamFull_grad (κ : Site d → Fin d → Fin d → ℝ)
   rw [adjDivFull_streamFull_grad_of_curl κ hκ v hcurl f x, hsum, Finset.mul_sum, Finset.mul_sum,
     Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, Finset.mul_sum]
   exact Finset.sum_congr rfl fun k _ => by ring
+
+/-- **the first identity of `(rep)`**: the stream of a constant field has divergence twice the
+drift, because a constant field is the gradient of a coordinate. -/
+theorem adjDivFull_streamFull_unit (κ : Site d → Fin d → Fin d → ℝ)
+    (hκ : ∀ y i j, κ y i j = -κ y j i) (v : Site d → Fin d → ℝ)
+    (hv : ∀ y i, v (y + unit i) i = v y i)
+    (hcurl : ∀ y i, (∑ j, (κ y i j - κ (y - unit j) i j)) = -4 * v y i)
+    (i : Fin d) (x : Site d) :
+    adjDivFull (streamFull κ fun _ k => if k = i then (1:ℝ) else 0) x = -4 * v x i := by
+  have hgrad : grad (fun y : Site d => (y i : ℝ)) = fun _ k => if k = i then (1:ℝ) else 0 := by
+    funext y k
+    rw [grad, unit, Pi.add_apply, Pi.single_apply]
+    by_cases hk : k = i
+    · subst hk
+      simp
+    · rw [if_neg (fun hik => hk hik.symm), if_neg hk]
+      push_cast
+      ring
+  have hback : v (x - unit i) i = v x i := by
+    have h := hv (x - unit i) i
+    rw [show x - unit i + unit i = x from by abel] at h
+    exact h.symm
+  rw [← hgrad, adjDivFull_streamFull_grad_of_curl κ hκ v hcurl _ x]
+  have hfwd : (∑ k, v x k * (((x + unit k) i : ℝ) - (x i : ℝ))) = v x i := by
+    rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ i) ?_]
+    · rw [unit, Pi.add_apply, Pi.single_apply, if_pos rfl]
+      push_cast
+      ring
+    · intro k _ hk
+      rw [unit, Pi.add_apply, Pi.single_apply, if_neg (fun hik => hk hik.symm)]
+      push_cast
+      ring
+  have hbwd : (∑ k, v (x - unit k) k * (((x - unit k) i : ℝ) - (x i : ℝ))) = -v x i := by
+    rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ i) ?_]
+    · rw [hback, unit, Pi.sub_apply, Pi.single_apply, if_pos rfl]
+      push_cast
+      ring
+    · intro k _ hk
+      rw [unit, Pi.sub_apply, Pi.single_apply, if_neg (fun hik => hk hik.symm)]
+      push_cast
+      ring
+  rw [hfwd, hbwd]
+  ring
 
 end OrientedLines.Discrete
