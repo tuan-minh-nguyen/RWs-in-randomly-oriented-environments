@@ -12,6 +12,7 @@ public import OrientedLines.Analysis.Renormalisation
 public import OrientedLines.Analysis.ReplacementStep
 public import OrientedLines.Analysis.ShearStability
 public import OrientedLines.Analysis.SubgaussianMoments
+public import OrientedLines.Analysis.Summability
 public import OrientedLines.Analysis.TaylorBound
 public import OrientedLines.Analysis.TorusFourier
 public import OrientedLines.Discrete.BlockOperator
