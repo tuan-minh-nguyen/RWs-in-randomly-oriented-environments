@@ -3,6 +3,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.Probability.Moments.SubGaussian
+public import OrientedLines.Analysis.SubgaussianMoments
 public import OrientedLines.Model.LineVariables
 
 /-!
@@ -14,8 +15,9 @@ The moment estimates `(signmom)` of Section 3 rest on the exponential bound
 
 for the line variables `ξ_b`, which are independent and take the values `±1` with equal
 probability. This module proves it for a finite array, from Hoeffding's lemma and the
-independence of the line variables. The manuscript extends it to square-summable arrays by
-Fatou's lemma, which is not formalised here.
+independence of the line variables, extends it by Fatou's lemma to an almost sure limit of
+finite line sums, and identifies the fields of §2.4 as such limits, so that the bound and the
+moments it gives hold for them.
 
 ## Main results
 
@@ -29,12 +31,13 @@ Fatou's lemma, which is not formalised here.
 * `OrientedLines.hasSubgaussianMGF_lineField`: hence the random field of a square-summable
   array is sub-Gaussian, which is the exponential bound of `(signmom)` as the manuscript
   uses it.
+* `OrientedLines.integral_abs_lineField_pow_le`: hence the moment bounds of `(signmom)`.
 -/
 
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Nat
 
 namespace OrientedLines
 
@@ -240,5 +243,21 @@ theorem hasSubgaussianMGF_lineField (c : lp (fun _ : LineIndex dfix => ℝ) 2) :
       (environmentLaw dfix) := by
   obtain ⟨s, hs⟩ := exists_seq_ae_tendsto_lineField c
   exact hasSubgaussianMGF_of_ae_tendsto_lp c (Lp.aestronglyMeasurable _) hs
+
+/-- **the moment bounds of `(signmom)`** for the fields of §2.4: the `k`-th absolute moment
+of the field of a square-summable array is at most a constant depending on `k` alone times
+the `k`-th power of the array's `ℓ²` norm. -/
+theorem integral_abs_lineField_pow_le {c : lp (fun _ : LineIndex dfix => ℝ) 2} (hc : c ≠ 0)
+    (k : ℕ) :
+    ∫ ω, |(lineField dfix c : Environment dfix → ℝ) ω| ^ k ∂(environmentLaw dfix)
+      ≤ 2 * Real.exp (1 / 2) * (k ! : ℝ) * ‖c‖ ^ k := by
+  have hpos : (0 : NNReal) < ‖c‖₊ ^ 2 := by
+    have : ‖c‖₊ ≠ 0 := by simpa [nnnorm_eq_zero] using hc
+    positivity
+  have h := integral_abs_pow_le_sqrt (hasSubgaussianMGF_lineField c) hpos k
+  have hsq : Real.sqrt ((‖c‖₊ ^ 2 : NNReal) : ℝ) = ‖c‖ := by
+    rw [show ((‖c‖₊ ^ 2 : NNReal) : ℝ) = ‖c‖ ^ 2 by push_cast; ring]
+    exact Real.sqrt_sq (norm_nonneg _)
+  rwa [hsq] at h
 
 end OrientedLines
