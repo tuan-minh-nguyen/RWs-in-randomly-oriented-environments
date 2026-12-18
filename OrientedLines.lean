@@ -52,6 +52,7 @@ public import OrientedLines.Discrete.Symmetry
 public import OrientedLines.Discrete.TransportPairing
 public import OrientedLines.Discrete.TrialBound
 public import OrientedLines.Martingale.BoundedFreedmanRunningMaximum
+public import OrientedLines.Martingale.QuadraticVariation
 public import OrientedLines.Model.AdjointGenerator
 public import OrientedLines.Model.BrownianBasic
 public import OrientedLines.Model.BrownianExistence
