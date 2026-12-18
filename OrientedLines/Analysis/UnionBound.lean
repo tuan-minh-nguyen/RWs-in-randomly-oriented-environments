@@ -1,0 +1,55 @@
+module
+
+public import Mathlib.MeasureTheory.Measure.Real
+
+/-!
+# The union bound of `(spmax)` and `(onespmax)`
+
+Step 2 of Lemma 6.2 and Step 3 of Section 6.3 both remove the corrector in space by the same
+argument: a pointwise tail bound holds at every site, *taking a union over the sites of the
+relevant projection of the ball* turns it into a bound on the maximum, and the cardinality of
+that projection is the factor in front.
+
+This file proves the step in that form, and records the two-sided tail that the manuscript
+reaches by applying its one-sided bound to the field and to its negative.
+
+## Main results
+
+* `OrientedLines.Analysis.measureReal_biUnion_le_card_mul`: the union bound.
+* `OrientedLines.Analysis.measureReal_abs_gt_le`: the two-sided tail from the one-sided one.
+-/
+
+@[expose] public section
+
+namespace OrientedLines.Analysis
+
+open MeasureTheory
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+
+/-- **the union bound**: if every one of finitely many events has probability at most `b`,
+their union has probability at most the number of them times `b`. -/
+theorem measureReal_biUnion_le_card_mul {ι : Type*} (s : Finset ι) (A : ι → Set Ω) {b : ℝ}
+    (hb : ∀ i ∈ s, μ.real (A i) ≤ b) :
+    μ.real (⋃ i ∈ s, A i) ≤ s.card * b := by
+  refine (measureReal_biUnion_finset_le s A).trans ?_
+  calc ∑ i ∈ s, μ.real (A i) ≤ ∑ _i ∈ s, b := Finset.sum_le_sum hb
+    _ = s.card * b := by rw [Finset.sum_const, nsmul_eq_mul]
+
+/-- **the two-sided tail**: a bound on the upper tail of a field and of its negative bounds the
+tail of its absolute value. -/
+theorem measureReal_abs_gt_le [IsFiniteMeasure μ] {X : Ω → ℝ} {z b : ℝ}
+    (hpos : μ.real {ω | z < X ω} ≤ b) (hneg : μ.real {ω | z < -X ω} ≤ b) :
+    μ.real {ω | z < |X ω|} ≤ 2 * b := by
+  have hsub : {ω | z < |X ω|} ⊆ {ω | z < X ω} ∪ {ω | z < -X ω} := by
+    intro ω hω
+    rcases abs_cases (X ω) with ⟨heq, _⟩ | ⟨heq, _⟩
+    · left
+      simpa [heq] using hω
+    · right
+      simpa [heq] using hω
+  refine (measureReal_mono hsub).trans ?_
+  refine (measureReal_union_le _ _).trans ?_
+  linarith
+
+end OrientedLines.Analysis

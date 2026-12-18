@@ -36,6 +36,7 @@ public import OrientedLines.Analysis.TorusFourier
 public import OrientedLines.Analysis.TraceDefect
 public import OrientedLines.Analysis.TransverseSymbol
 public import OrientedLines.Analysis.TrigIntegral
+public import OrientedLines.Analysis.UnionBound
 public import OrientedLines.Discrete.BlockOperator
 public import OrientedLines.Discrete.Box
 public import OrientedLines.Discrete.BracketSplit
