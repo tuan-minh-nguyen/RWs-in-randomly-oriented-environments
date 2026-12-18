@@ -25,6 +25,8 @@ is special to the lattice: only the product structure is used.
 * `OrientedLines.sum_sqrt_cube_le`: the discrete Sobolev inequality on a box, in its
   Gagliardo-Nirenberg form.
 * `OrientedLines.sixSum_le`: and in its `L⁶` form, which is what Step 3 uses.
+* `OrientedLines.sixSum_le_sum_cube`: the same with the three energies combined, which is
+  `‖f‖₆ ≤ C‖∇f‖₂`.
 -/
 
 @[expose] public section
@@ -503,5 +505,35 @@ theorem sixSum_le (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ)
         _ = 4096 * ((B₁ ^ 2) * (B₂ ^ 2) * (B₃ ^ 2)) := by ring
         _ = 4096 * (Q₁ * Q₂ * Q₃) := by rw [hB₁2, hB₂2, hB₃2]
     linarith
+
+theorem mul_mul_le_div_three_cube {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
+    a * b * c ≤ ((a + b + c) / 3) ^ 3 := by
+  nlinarith [sq_nonneg (a - b), sq_nonneg (b - c), sq_nonneg (a - c), sq_nonneg (a + b + c),
+    mul_nonneg ha hb, mul_nonneg hb hc, mul_nonneg ha hc,
+    mul_nonneg (mul_nonneg ha hb) hc,
+    mul_nonneg ha (sq_nonneg (b - c)), mul_nonneg hb (sq_nonneg (a - c)),
+    mul_nonneg hc (sq_nonneg (a - b))]
+
+/-- **the Sobolev inequality in its familiar shape**: combining the three directional energies
+by the inequality between the geometric and the arithmetic mean,
+
+`∑ |f|⁶ ≤ (4096/27) (∑ |∇f|²)³`,
+
+which is `‖f‖₆ ≤ C ‖∇f‖₂` for a function vanishing on the boundary slices of a box. -/
+theorem sixSum_le_sum_cube (n₁ n₂ n₃ : ℕ) (f : ℕ → ℕ → ℕ → ℝ)
+    (h₁0 : ∀ y z, f 0 y z = 0) (h₁n : ∀ y z, f n₁ y z = 0)
+    (h₂0 : ∀ x z, f x 0 z = 0) (h₂n : ∀ x z, f x n₂ z = 0)
+    (h₃0 : ∀ x y, f x y 0 = 0) (h₃n : ∀ x y, f x y n₃ = 0) :
+    sixSum n₁ n₂ n₃ f
+      ≤ 4096 / 27 * (gradSq₁ n₁ n₂ n₃ f + gradSq₂ n₁ n₂ n₃ f + gradSq₃ n₁ n₂ n₃ f) ^ 3 := by
+  have h := sixSum_le n₁ n₂ n₃ f h₁0 h₁n h₂0 h₂n h₃0 h₃n
+  have hmean := mul_mul_le_div_three_cube (gradSq₁_nonneg n₁ n₂ n₃ f)
+    (gradSq₂_nonneg n₁ n₂ n₃ f) (gradSq₃_nonneg n₁ n₂ n₃ f)
+  calc sixSum n₁ n₂ n₃ f
+      ≤ 4096 * (gradSq₁ n₁ n₂ n₃ f * gradSq₂ n₁ n₂ n₃ f * gradSq₃ n₁ n₂ n₃ f) := h
+    _ ≤ 4096 * ((gradSq₁ n₁ n₂ n₃ f + gradSq₂ n₁ n₂ n₃ f + gradSq₃ n₁ n₂ n₃ f) / 3) ^ 3 := by
+        linarith
+    _ = 4096 / 27 * (gradSq₁ n₁ n₂ n₃ f + gradSq₂ n₁ n₂ n₃ f + gradSq₃ n₁ n₂ n₃ f) ^ 3 := by
+        ring
 
 end OrientedLines
