@@ -2,7 +2,9 @@ module
 public import OrientedLines.Analysis.BlockSymmetry
 public import OrientedLines.Analysis.CutoffMultiplier
 public import OrientedLines.Analysis.QuadraticMin
+public import OrientedLines.Analysis.ReplacementStep
 public import OrientedLines.Analysis.SubgaussianMoments
+public import OrientedLines.Analysis.TaylorBound
 public import OrientedLines.Analysis.TorusFourier
 public import OrientedLines.Discrete.BlockOperator
 public import OrientedLines.Discrete.Box

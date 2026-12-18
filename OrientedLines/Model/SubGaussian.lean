@@ -3,6 +3,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.Probability.Moments.SubGaussian
+public import OrientedLines.Analysis.ReplacementStep
 public import OrientedLines.Analysis.SubgaussianMoments
 public import OrientedLines.Model.LineVariables
 
@@ -32,6 +33,8 @@ moments it gives hold for them.
   array is sub-Gaussian, which is the exponential bound of `(signmom)` as the manuscript
   uses it.
 * `OrientedLines.integral_abs_lineField_pow_le`: hence the moment bounds of `(signmom)`.
+* `OrientedLines.abs_integral_lineVar_mul_sub_le`: the estimate `(ibp)` of Proposition 3.1
+  for a line variable, whose second and fourth moments are one.
 -/
 
 @[expose] public section
@@ -259,5 +262,51 @@ theorem integral_abs_lineField_pow_le {c : lp (fun _ : LineIndex dfix => ℝ) 2}
     rw [show ((‖c‖₊ ^ 2 : NNReal) : ℝ) = ‖c‖ ^ 2 by push_cast; ring]
     exact Real.sqrt_sq (norm_nonneg _)
   rwa [hsq] at h
+
+/-! ### The replacement estimate for a line variable -/
+
+/-- the third moment of a line variable vanishes, its square being one. -/
+theorem integral_lineVar_pow_three (k : LineIndex dfix) :
+    ∫ ω, lineVar k ω ^ 3 ∂(environmentLaw dfix) = 0 := by
+  have hpt : ∀ ω, lineVar k ω ^ 3 = lineVar k ω := by
+    intro ω
+    have h : lineVar k ω ^ 2 = 1 := by rw [pow_two]; exact lineVar_sq k ω
+    calc lineVar k ω ^ 3 = lineVar k ω ^ 2 * lineVar k ω := by ring
+      _ = lineVar k ω := by rw [h, one_mul]
+  rw [integral_congr_ae (Filter.Eventually.of_forall hpt)]
+  exact integral_lineVar k
+
+/-- the fourth moment of a line variable is one. -/
+theorem integral_lineVar_pow_four (k : LineIndex dfix) :
+    ∫ ω, lineVar k ω ^ 4 ∂(environmentLaw dfix) = 1 := by
+  have hpt : ∀ ω, lineVar k ω ^ 4 = (1 : ℝ) := by
+    intro ω
+    have h : lineVar k ω ^ 2 = 1 := by rw [pow_two]; exact lineVar_sq k ω
+    calc lineVar k ω ^ 4 = (lineVar k ω ^ 2) ^ 2 := by ring
+      _ = 1 := by rw [h, one_pow]
+  rw [integral_congr_ae (Filter.Eventually.of_forall hpt)]
+  simp
+
+/-- the second moment of a line variable is one. -/
+theorem integral_lineVar_sq (k : LineIndex dfix) :
+    ∫ ω, lineVar k ω ^ 2 ∂(environmentLaw dfix) = 1 := by
+  have hpt : ∀ ω, lineVar k ω ^ 2 = (1 : ℝ) := fun ω => by
+    rw [pow_two]; exact lineVar_sq k ω
+  rw [integral_congr_ae (Filter.Eventually.of_forall hpt)]
+  simp
+
+/-- **the estimate `(ibp)` for a line variable**: a line variable takes the values `±1`, so
+its second and fourth moments are one and the estimate of Proposition 3.1 reads
+`|𝐄[ξ a(ξ)] - 𝐄[a'(ξ)]| ≤ (2/3) ‖a'''‖_∞`. -/
+theorem abs_integral_lineVar_mul_sub_le (k : LineIndex dfix) {a a₁ a₂ a₃ : ℝ → ℝ} {M : ℝ}
+    (h1 : ∀ x, HasDerivAt a (a₁ x) x) (h2 : ∀ x, HasDerivAt a₁ (a₂ x) x)
+    (h3 : ∀ x, HasDerivAt a₂ (a₃ x) x) (hM : ∀ x ∈ Set.Icc (-1:ℝ) 1, |a₃ x| ≤ M) :
+    |(∫ ω, lineVar k ω * a (lineVar k ω) ∂(environmentLaw dfix))
+        - ∫ ω, a₁ (lineVar k ω) ∂(environmentLaw dfix)| ≤ 2 / 3 * M := by
+  have h := abs_integral_mul_sub_le (μ := environmentLaw dfix) (ξ := lineVar k)
+    (measurable_lineVar k) (abs_lineVar_le k) (integral_lineVar k)
+    (integral_lineVar_pow_three k) h1 h2 h3 hM
+  rw [integral_lineVar_sq k, integral_lineVar_pow_four k, one_mul] at h
+  simpa using h
 
 end OrientedLines
