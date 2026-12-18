@@ -31,6 +31,7 @@ public import OrientedLines.Discrete.BlockOperator
 public import OrientedLines.Discrete.Box
 public import OrientedLines.Discrete.Coarse
 public import OrientedLines.Discrete.CoarseMatrix
+public import OrientedLines.Discrete.Commutator
 public import OrientedLines.Discrete.Corrector
 public import OrientedLines.Discrete.DivForm
 public import OrientedLines.Discrete.Dual
