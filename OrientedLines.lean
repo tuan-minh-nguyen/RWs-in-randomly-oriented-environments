@@ -50,6 +50,7 @@ public import OrientedLines.Model.MultiplierField
 public import OrientedLines.Model.PathMean
 public import OrientedLines.Model.PathMeasurability
 public import OrientedLines.Model.PathMoments
+public import OrientedLines.Model.Reversal
 public import OrientedLines.Model.StandingHypotheses
 public import OrientedLines.Model.StationaryField
 public import OrientedLines.Model.SubGaussian
