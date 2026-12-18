@@ -2,6 +2,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.Order.LiminfLimsup
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
@@ -19,6 +20,7 @@ reaches by applying its one-sided bound to the field and to its negative.
 
 * `OrientedLines.Analysis.measureReal_biUnion_le_card_mul`: the union bound.
 * `OrientedLines.Analysis.measureReal_abs_gt_le`: the two-sided tail from the one-sided one.
+* `OrientedLines.Analysis.measureReal_le_integral_div`: Chebyshev at a fixed moment.
 * `OrientedLines.Analysis.limsup_measureReal_le_of_subset`: the step `(exitbound)` takes.
 -/
 
@@ -54,6 +56,28 @@ theorem measureReal_abs_gt_le [IsFiniteMeasure μ] {X : Ω → ℝ} {z b : ℝ}
   refine (measureReal_mono hsub).trans ?_
   refine (measureReal_union_le _ _).trans ?_
   linarith
+
+/-! ### Chebyshev at a fixed moment -/
+
+/-- **Chebyshev's inequality at the `k`-th absolute moment**, which is how `(spmax)` converts
+the cell moment bound of `(maxmom)` into a tail bound before the union over the sites. -/
+theorem measureReal_le_integral_div [IsFiniteMeasure μ] {X : Ω → ℝ} {z : ℝ}
+    (hz : 0 < z) (k : ℕ)
+    (hX : Integrable (fun ω => |X ω| ^ k) μ) :
+    μ.real {ω | z ≤ |X ω|} ≤ (∫ ω, |X ω| ^ k ∂μ) / z ^ k := by
+  have hzk : (0:ℝ) < z ^ k := by positivity
+  have hsub : {ω | z ≤ |X ω|} ⊆ {ω | z ^ k ≤ |X ω| ^ k} := by
+    intro ω hω
+    exact pow_le_pow_left₀ hz.le hω k
+  have hmarkov := mul_meas_ge_le_integral_of_nonneg
+    (μ := μ) (f := fun ω => |X ω| ^ k) (ae_of_all _ fun ω => by positivity) hX (z ^ k)
+  have hmono : μ.real {ω | z ≤ |X ω|} ≤ μ.real {ω | z ^ k ≤ |X ω| ^ k} :=
+    measureReal_mono hsub
+  rw [le_div_iff₀ hzk]
+  calc μ.real {ω | z ≤ |X ω|} * z ^ k ≤ μ.real {ω | z ^ k ≤ |X ω| ^ k} * z ^ k :=
+        mul_le_mul_of_nonneg_right hmono hzk.le
+    _ = z ^ k * μ.real {ω | z ^ k ≤ |X ω| ^ k} := by ring
+    _ ≤ ∫ ω, |X ω| ^ k ∂μ := hmarkov
 
 /-! ### The exit bound `(exitbound)` -/
 
