@@ -32,6 +32,7 @@ public import OrientedLines.Analysis.TransverseSymbol
 public import OrientedLines.Analysis.TrigIntegral
 public import OrientedLines.Discrete.BlockOperator
 public import OrientedLines.Discrete.Box
+public import OrientedLines.Discrete.BracketSplit
 public import OrientedLines.Discrete.Coarse
 public import OrientedLines.Discrete.CoarseMatrix
 public import OrientedLines.Discrete.Commutator
