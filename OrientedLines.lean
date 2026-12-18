@@ -25,6 +25,7 @@ public import OrientedLines.Discrete.GluingIdentity
 public import OrientedLines.Discrete.Grid
 public import OrientedLines.Discrete.JStar
 public import OrientedLines.Discrete.JoinedGenerator
+public import OrientedLines.Discrete.LocalIdentity
 public import OrientedLines.Discrete.MaximumPrinciple
 public import OrientedLines.Discrete.Measurability
 public import OrientedLines.Discrete.MoserIdentity
