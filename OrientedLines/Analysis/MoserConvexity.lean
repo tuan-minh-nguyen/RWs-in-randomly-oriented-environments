@@ -30,7 +30,16 @@ least `|y-x| max(W(x), W(y))^{(k-2)/2} / (8k)`.
 * `OrientedLines.length_mul_rpow_le_moserPsi_sub`: the segment bound for the increment of `Ψ`.
 * `OrientedLines.abs_moserPhi'_sub_le`: `|Φ'(y) - Φ'(x)| ≤ k² M^{(k-2)/2} |Ψ(y) - Ψ(x)|`.
 * `OrientedLines.moserTaylor_le`: the Taylor error of `Φ` is at most `8k³ |Ψ(y) - Ψ(x)|²`.
+* `OrientedLines.moserTaylor_ge`: it is at least `(1024k)⁻¹ |Ψ(y) - Ψ(x)|²`.
 * `OrientedLines.abs_moserWpow_sub_le`: `|W(y)^{k/2} - W(x)^{k/2}| ≤ (k/2) |Ψ(y) - Ψ(x)|`.
+
+For the lower bound the manuscript's segment argument alone is not enough, because the whole
+increment of `Ψ` can sit in a short piece next to the right endpoint, where the Taylor weight
+`y - t` is small. We cut `[x,y]` into `N` equal pieces with `N ≈ 16k`. On each piece but the
+last, the weight is at least the length of the piece, so Cauchy–Schwarz and the lower bound for
+`Φ''` give `k (Ψ(v) - Ψ(u))² ≤ Φ(y) - Φ(x) - Φ'(x)(y-x)`; the last piece carries at most
+`(y-x)/N` times the largest value of `W^{(k-2)/2}`, which the segment bound keeps below half of
+the whole increment. Summing the `N - 1` interior pieces then gives the inequality.
 -/
 
 @[expose] public section
@@ -659,5 +668,342 @@ theorem abs_moserWpow_sub_le (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ k) (x y : ℝ)
       exact abs_of_nonneg (by linarith [moserPsi_mono ha k h])
     rw [h2, abs_sub_comm]
     exact abs_moserWpow_sub_le_aux ha hk h
+
+/-- the Cauchy–Schwarz inequality for an interval integral, against the constant `1`. -/
+theorem sq_intervalIntegral_le {f : ℝ → ℝ} (hf : Continuous f) {u v : ℝ} (huv : u ≤ v) :
+    (∫ t in u..v, f t) ^ 2 ≤ (v - u) * ∫ t in u..v, f t ^ 2 := by
+  rcases eq_or_lt_of_le huv with rfl | hlt
+  · simp
+  · have hvu : (0:ℝ) < v - u := by linarith
+    set lam : ℝ := (∫ t in u..v, f t) / (v - u) with hlam
+    have hi1 : IntervalIntegrable (fun t => f t ^ 2) MeasureTheory.volume u v :=
+      (hf.pow 2).intervalIntegrable u v
+    have hi2 : IntervalIntegrable (fun t => 2 * lam * f t) MeasureTheory.volume u v :=
+      ((continuous_const.mul hf)).intervalIntegrable u v
+    have hi3 : IntervalIntegrable (fun _ : ℝ => lam ^ 2) MeasureTheory.volume u v :=
+      intervalIntegrable_const
+    have h0 : 0 ≤ ∫ t in u..v, (f t - lam) ^ 2 :=
+      intervalIntegral.integral_nonneg huv fun t _ => sq_nonneg _
+    have hcongr : (∫ t in u..v, (f t - lam) ^ 2)
+        = ∫ t in u..v, (f t ^ 2 - 2 * lam * f t + lam ^ 2) := by
+      congr 1
+      funext t
+      ring
+    have hexp : (∫ t in u..v, (f t - lam) ^ 2)
+        = (∫ t in u..v, f t ^ 2) - 2 * lam * (∫ t in u..v, f t) + (v - u) * lam ^ 2 := by
+      rw [hcongr, intervalIntegral.integral_add (hi1.sub hi2) hi3,
+        intervalIntegral.integral_sub hi1 hi2, intervalIntegral.integral_const_mul,
+        intervalIntegral.integral_const, smul_eq_mul]
+    rw [hexp] at h0
+    have hmul := mul_nonneg h0 hvu.le
+    have heq : ((∫ t in u..v, f t ^ 2) - 2 * lam * (∫ t in u..v, f t)
+          + (v - u) * lam ^ 2) * (v - u)
+        = (v - u) * (∫ t in u..v, f t ^ 2) - (∫ t in u..v, f t) ^ 2 := by
+      rw [hlam]
+      field_simp
+      ring
+    rw [heq] at hmul
+    linarith
+
+/-- the Taylor error of `Φ` at `x`, with the integral remainder. -/
+theorem integral_weight_moserPhi'' (ha : a ≠ 0) (k x y : ℝ) :
+    (∫ t in x..y, (y - t) * moserPhi'' k a t)
+      = moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x) := by
+  have hG : ∀ t : ℝ, HasDerivAt
+      (fun s => moserPhi k a y - moserPhi k a s - moserPhi' k a s * (y - s))
+      (-((y - t) * moserPhi'' k a t)) t := by
+    intro t
+    have h1 := hasDerivAt_moserPhi ha k t
+    have h2 := hasDerivAt_moserPhi' ha k t
+    have h3 : HasDerivAt (fun s : ℝ => y - s) (-1) t := (hasDerivAt_id t).const_sub y
+    exact (((hasDerivAt_const t (moserPhi k a y)).sub h1).sub (h2.mul h3)).congr_deriv (by ring)
+  have hcont : Continuous fun t : ℝ => -((y - t) * moserPhi'' k a t) :=
+    (((continuous_const.sub continuous_id).mul (continuous_moserPhi'' ha k)).neg)
+  have h : (∫ t in x..y, -((y - t) * moserPhi'' k a t))
+      = (moserPhi k a y - moserPhi k a y - moserPhi' k a y * (y - y))
+        - (moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) :=
+    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hG t)
+      (hcont.intervalIntegrable x y)
+  rw [intervalIntegral.integral_neg] at h
+  have hzero : moserPhi k a y - moserPhi k a y - moserPhi' k a y * (y - y) = 0 := by ring
+  rw [hzero] at h
+  linarith
+
+/-- the Taylor error of `Φ` is nonnegative. -/
+theorem moserTaylor_nonneg (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ k) {x y : ℝ} (hxy : x ≤ y) :
+    0 ≤ moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x) := by
+  rw [← integral_weight_moserPhi'' ha k x y]
+  refine intervalIntegral.integral_nonneg hxy fun t ht => ?_
+  exact mul_nonneg (by linarith [ht.2]) (moserPhi''_nonneg ha hk t)
+
+/-- **the Taylor error of `Φ` dominates, on every subinterval, the square of the increment of
+`Ψ` there.** -/
+theorem subinterval_le_moserTaylor (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ k) {x y u v : ℝ}
+    (hxu : x ≤ u) (huv : u ≤ v) (hvy : v ≤ y) :
+    k * (y - v) * (moserPsi k a v - moserPsi k a u) ^ 2
+      ≤ (v - u) * (moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) := by
+  have hp : 0 ≤ (k - 2) / 2 := by linarith
+  have hint : ∀ c d : ℝ,
+      IntervalIntegrable (fun t => (y - t) * moserPhi'' k a t) MeasureTheory.volume c d :=
+    fun c d => (((continuous_const.sub continuous_id).mul
+      (continuous_moserPhi'' ha k)).intervalIntegrable c d)
+  -- the remainder restricted to `[u,v]`
+  have hsplit : (∫ t in x..y, (y - t) * moserPhi'' k a t)
+      = (∫ t in x..u, (y - t) * moserPhi'' k a t)
+        + (∫ t in u..v, (y - t) * moserPhi'' k a t)
+        + ∫ t in v..y, (y - t) * moserPhi'' k a t := by
+    rw [intervalIntegral.integral_add_adjacent_intervals (hint x u) (hint u v),
+      intervalIntegral.integral_add_adjacent_intervals (hint x v) (hint v y)]
+  have hnn : ∀ c d : ℝ, x ≤ c → c ≤ d → d ≤ y →
+      0 ≤ ∫ t in c..d, (y - t) * moserPhi'' k a t := by
+    intro c d hc hcd hd
+    exact intervalIntegral.integral_nonneg hcd fun t ht =>
+      mul_nonneg (by linarith [ht.2]) (moserPhi''_nonneg ha hk t)
+  have hrest : (∫ t in u..v, (y - t) * moserPhi'' k a t)
+      ≤ moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x) := by
+    rw [← integral_weight_moserPhi'' ha k x y, hsplit]
+    have h1 := hnn x u le_rfl hxu (le_trans huv hvy)
+    have h2 := hnn v y (le_trans hxu huv) hvy le_rfl
+    linarith
+  -- on `[u,v]` the weight is at least `y - v`
+  have hweight : (y - v) * ∫ t in u..v, moserPhi'' k a t
+      ≤ ∫ t in u..v, (y - t) * moserPhi'' k a t := by
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_mono_on huv
+      ((continuous_const.mul (continuous_moserPhi'' ha k)).intervalIntegrable u v)
+      (hint u v) fun t ht => ?_
+    exact mul_le_mul_of_nonneg_right (by linarith [ht.2]) (moserPhi''_nonneg ha hk t)
+  -- the lower convexity bound and Cauchy–Schwarz
+  have hlower : k * ∫ t in u..v, (moserW a t ^ ((k - 2) / 2)) ^ 2
+      ≤ ∫ t in u..v, moserPhi'' k a t := by
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_mono_on huv
+      ((continuous_const.mul ((continuous_moserPsiDeriv ha k).pow 2)).intervalIntegrable u v)
+      ((continuous_moserPhi'' ha k).intervalIntegrable u v) fun t _ => ?_
+    have hsq : (moserW a t ^ ((k - 2) / 2)) ^ 2 = moserW a t ^ (k - 2) := by
+      rw [sq, ← moserW_rpow_add ha]
+      congr 1
+      ring
+    rw [hsq]
+    exact le_moserPhi'' ha hk t
+  have hcs := sq_intervalIntegral_le (continuous_moserPsiDeriv ha k) huv
+  rw [← moserPsi_sub ha k u v] at hcs
+  have hyv : (0:ℝ) ≤ y - v := by linarith
+  have hvu : (0:ℝ) ≤ v - u := by linarith
+  have hkyv : (0:ℝ) ≤ k * (y - v) := mul_nonneg (by linarith) hyv
+  calc k * (y - v) * (moserPsi k a v - moserPsi k a u) ^ 2
+      ≤ k * (y - v) * ((v - u) * ∫ t in u..v, (moserW a t ^ ((k - 2) / 2)) ^ 2) :=
+        mul_le_mul_of_nonneg_left hcs hkyv
+    _ = (v - u) * ((y - v) * (k * ∫ t in u..v, (moserW a t ^ ((k - 2) / 2)) ^ 2)) := by ring
+    _ ≤ (v - u) * ((y - v) * ∫ t in u..v, moserPhi'' k a t) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hlower hyv) hvu
+    _ ≤ (v - u) * ∫ t in u..v, (y - t) * moserPhi'' k a t :=
+        mul_le_mul_of_nonneg_left hweight hvu
+    _ ≤ (v - u) * (moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) :=
+        mul_le_mul_of_nonneg_left hrest hvu
+
+theorem moserW_neg (z : ℝ) : moserW a (-z) = moserW a z := by
+  rw [moserW, moserW]
+  congr 1
+  ring
+
+theorem moserPhi_neg (k z : ℝ) : moserPhi k a (-z) = moserPhi k a z := by
+  rw [moserPhi, moserPhi, moserW_neg]
+
+theorem moserPhi'_neg (k z : ℝ) : moserPhi' k a (-z) = -moserPhi' k a z := by
+  rw [moserPhi', moserPhi', moserW_neg]
+  ring
+
+theorem moserPsi_neg (k z : ℝ) : moserPsi k a (-z) = -moserPsi k a z := by
+  have h1 : (∫ t in (0:ℝ)..z, moserW a (-t) ^ ((k - 2) / 2))
+      = ∫ t in (-z)..(-0 : ℝ), moserW a t ^ ((k - 2) / 2) :=
+    intervalIntegral.integral_comp_neg (fun t => moserW a t ^ ((k - 2) / 2))
+  simp only [moserW_neg, neg_zero] at h1
+  rw [moserPsi, moserPsi, intervalIntegral.integral_symm (-z) 0, ← h1]
+
+/-- the increment of `Ψ` over a subinterval, from above. -/
+theorem moserPsi_sub_le (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ k) {x y c d : ℝ}
+    (hxc : x ≤ c) (hcd : c ≤ d) (hdy : d ≤ y) :
+    moserPsi k a d - moserPsi k a c
+      ≤ (d - c) * max (moserW a x) (moserW a y) ^ ((k - 2) / 2) := by
+  have hp : 0 ≤ (k - 2) / 2 := by linarith
+  have hconst : (∫ _ in c..d, max (moserW a x) (moserW a y) ^ ((k - 2) / 2))
+      = (d - c) * max (moserW a x) (moserW a y) ^ ((k - 2) / 2) := by
+    rw [intervalIntegral.integral_const, smul_eq_mul]
+  rw [moserPsi_sub ha k c d, ← hconst]
+  refine intervalIntegral.integral_mono_on hcd (intervalIntegrable_moserPsiDeriv ha k c d)
+    intervalIntegrable_const fun t ht => ?_
+  exact Real.rpow_le_rpow (moserW_nonneg t)
+    (moserW_le_max_of_mem_uIcc (Set.mem_uIcc_of_le (le_trans hxc ht.1) (le_trans ht.2 hdy))) hp
+
+private theorem moserTaylor_ge_aux (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ k) {x y : ℝ} (hxy : x ≤ y) :
+    (moserPsi k a y - moserPsi k a x) ^ 2
+      ≤ 1024 * k * (moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) := by
+  have hk0 : (0:ℝ) < k := by linarith
+  have hDnn : 0 ≤ moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x) :=
+    moserTaylor_nonneg ha hk hxy
+  rcases eq_or_lt_of_le hxy with rfl | hlt
+  · simp
+  have hL0 : (0:ℝ) < y - x := by linarith
+  obtain ⟨N, hNk, hNk'⟩ : ∃ N : ℕ, 16 * k ≤ (N : ℝ) ∧ (N : ℝ) ≤ 16 * k + 1 :=
+    ⟨⌈16 * k⌉₊, Nat.le_ceil _, (Nat.ceil_lt_add_one (by positivity)).le⟩
+  have hN0 : (0:ℝ) < (N : ℝ) := by linarith
+  have hN1 : 0 < N := Nat.cast_pos.mp hN0
+  have hNne : (N : ℝ) ≠ 0 := ne_of_gt hN0
+  -- the subdivision points
+  set h : ℝ := (y - x) / (N : ℝ) with hh
+  have hh0 : 0 < h := by rw [hh]; positivity
+  set P : ℕ → ℝ := fun n => x + (n : ℝ) * h with hP
+  have hPmono : ∀ n m : ℕ, n ≤ m → P n ≤ P m := by
+    intro n m hnm
+    have : (n : ℝ) ≤ (m : ℝ) := Nat.cast_le.2 hnm
+    simp only [hP]
+    nlinarith [hh0]
+  have hP0 : P 0 = x := by simp [hP]
+  have hPN : P N = y := by
+    simp only [hP, hh]
+    field_simp
+    ring
+  have hPle : ∀ n : ℕ, n ≤ N → P n ≤ y := fun n hn => hPN ▸ hPmono n N hn
+  have hPge : ∀ n : ℕ, x ≤ P n := fun n => hP0 ▸ hPmono 0 n (Nat.zero_le n)
+  have hstep : ∀ n : ℕ, P (n + 1) - P n = h := by
+    intro n
+    simp only [hP]
+    push_cast
+    ring
+  -- the increments of `Ψ`
+  set b : ℕ → ℝ := fun n => moserPsi k a (P (n + 1)) - moserPsi k a (P n) with hb
+  have hbnn : ∀ n : ℕ, 0 ≤ b n := fun n => by
+    have := moserPsi_mono ha k (hPmono n (n + 1) (Nat.le_succ n))
+    simp only [hb]
+    linarith
+  have htel : ∑ n ∈ Finset.range N, b n = moserPsi k a y - moserPsi k a x := by
+    have := Finset.sum_range_sub (fun n => moserPsi k a (P n)) N
+    simp only [hb]
+    rw [this, hP0, hPN]
+  -- each interior increment is small
+  set B : ℝ := Real.sqrt ((moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) / k)
+    with hB
+  have hBnn : 0 ≤ B := Real.sqrt_nonneg _
+  have hBsq : B ^ 2 = (moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) / k := by
+    rw [hB, Real.sq_sqrt (by positivity)]
+  have hsmall : ∀ n ∈ Finset.range (N - 1), b n ≤ B := by
+    intro n hn
+    have hn' : n + 1 < N := by
+      have := Finset.mem_range.1 hn
+      omega
+    have hvy : P (n + 1) ≤ y := hPle _ (le_of_lt hn')
+    have hkey := subinterval_le_moserTaylor ha hk (hPge n)
+      (hPmono n (n + 1) (Nat.le_succ n)) hvy
+    have hgap : h ≤ y - P (n + 1) := by
+      have : P (n + 1) ≤ P (N - 1) := hPmono _ _ (by omega)
+      have h2 : P (N - 1) + h = y := by
+        have : ((N : ℕ) - 1 : ℕ) + 1 = N := by omega
+        have h3 := hstep (N - 1)
+        rw [this] at h3
+        rw [hPN] at h3
+        linarith
+      linarith
+    have hstepn := hstep n
+    have hsq : k * (b n) ^ 2
+        ≤ moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x) := by
+      have hbn := hbnn n
+      have hmul : k * h * (b n) ^ 2 ≤ h * (moserPhi k a y - moserPhi k a x
+          - moserPhi' k a x * (y - x)) := by
+        have hc : (0:ℝ) ≤ k * (b n) ^ 2 := mul_nonneg hk0.le (sq_nonneg _)
+        calc k * h * (b n) ^ 2 = k * (b n) ^ 2 * h := by ring
+          _ ≤ k * (b n) ^ 2 * (y - P (n + 1)) := mul_le_mul_of_nonneg_left hgap hc
+          _ = k * (y - P (n + 1)) * (b n) ^ 2 := by ring
+          _ ≤ (P (n + 1) - P n) * (moserPhi k a y - moserPhi k a x
+                - moserPhi' k a x * (y - x)) := hkey
+          _ = h * (moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) := by
+                rw [hstepn]
+      nlinarith [hmul, hh0]
+    have hbn := hbnn n
+    have : (b n) ^ 2 ≤ B ^ 2 := by rw [hBsq]; rw [le_div_iff₀ hk0]; nlinarith [hsq]
+    nlinarith [this, hbn, hBnn]
+  -- the last increment is at most half the whole
+  have hlast : b (N - 1) ≤ (moserPsi k a y - moserPsi k a x) / 2 := by
+    have hNm : (N - 1 : ℕ) + 1 = N := by omega
+    have hup : b (N - 1) ≤ (P ((N - 1) + 1) - P (N - 1))
+        * max (moserW a x) (moserW a y) ^ ((k - 2) / 2) :=
+      moserPsi_sub_le ha hk (hPge _) (hPmono _ _ (Nat.le_succ _)) (hPle _ (by omega))
+    rw [hstep (N - 1)] at hup
+    have hseg := length_mul_rpow_le_moserPsi_sub ha hk hxy
+    have hMp : (0:ℝ) < max (moserW a x) (moserW a y) ^ ((k - 2) / 2) :=
+      Real.rpow_pos_of_pos (lt_of_lt_of_le (moserW_pos ha x) (le_max_left _ _)) _
+    have hbig : (y - x) * max (moserW a x) (moserW a y) ^ ((k - 2) / 2)
+        ≤ 8 * k * (moserPsi k a y - moserPsi k a x) := by
+      rw [div_mul_eq_mul_div, div_le_iff₀ (by linarith : (0:ℝ) < 8 * k)] at hseg
+      linarith
+    have hhm : h * max (moserW a x) (moserW a y) ^ ((k - 2) / 2)
+        ≤ 8 * k / (N : ℝ) * (moserPsi k a y - moserPsi k a x) := by
+      rw [hh, div_mul_eq_mul_div, div_le_iff₀ hN0]
+      have : 8 * k / (N : ℝ) * (moserPsi k a y - moserPsi k a x) * (N : ℝ)
+          = 8 * k * (moserPsi k a y - moserPsi k a x) := by field_simp
+      rw [this]
+      exact hbig
+    have hfrac : 8 * k / (N : ℝ) ≤ 1 / 2 := by
+      rw [div_le_div_iff₀ hN0 (by norm_num)]
+      linarith
+    have hpsinn : 0 ≤ moserPsi k a y - moserPsi k a x := by
+      linarith [moserPsi_mono ha k hxy]
+    nlinarith [hup, hhm, mul_le_mul_of_nonneg_right hfrac hpsinn]
+  -- put the pieces together
+  have hsum : ∑ n ∈ Finset.range (N - 1), b n ≤ ((N : ℝ) - 1) * B := by
+    have hcard : ((Finset.range (N - 1)).card : ℝ) = (N : ℝ) - 1 := by
+      rw [Finset.card_range, Nat.cast_sub hN1, Nat.cast_one]
+    calc ∑ n ∈ Finset.range (N - 1), b n ≤ ∑ _n ∈ Finset.range (N - 1), B :=
+          Finset.sum_le_sum hsmall
+      _ = ((Finset.range (N - 1)).card : ℝ) * B := by rw [Finset.sum_const, nsmul_eq_mul]
+      _ = ((N : ℝ) - 1) * B := by rw [hcard]
+  have hsplit : ∑ n ∈ Finset.range N, b n = (∑ n ∈ Finset.range (N - 1), b n) + b (N - 1) := by
+    conv_lhs => rw [show N = (N - 1) + 1 from by omega]
+    rw [Finset.sum_range_succ]
+  rw [htel] at hsplit
+  have hhalf : (moserPsi k a y - moserPsi k a x) / 2 ≤ ((N : ℝ) - 1) * B := by linarith
+  have hNm1 : (N : ℝ) - 1 ≤ 16 * k := by linarith
+  have hpsinn : 0 ≤ moserPsi k a y - moserPsi k a x := by linarith [moserPsi_mono ha k hxy]
+  have hfin : (moserPsi k a y - moserPsi k a x) ^ 2 ≤ 4 * ((N : ℝ) - 1) ^ 2 * B ^ 2 := by
+    have hd : moserPsi k a y - moserPsi k a x ≤ 2 * (((N : ℝ) - 1) * B) := by linarith
+    calc (moserPsi k a y - moserPsi k a x) ^ 2
+        = (moserPsi k a y - moserPsi k a x) * (moserPsi k a y - moserPsi k a x) := pow_two _
+      _ ≤ (2 * (((N : ℝ) - 1) * B)) * (2 * (((N : ℝ) - 1) * B)) :=
+          mul_self_le_mul_self hpsinn hd
+      _ = 4 * ((N : ℝ) - 1) ^ 2 * B ^ 2 := by ring
+  have hBk : 4 * ((N : ℝ) - 1) ^ 2 * B ^ 2
+      ≤ 1024 * k * (moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) := by
+    rw [hBsq]
+    have hN1R : (0:ℝ) ≤ (N : ℝ) - 1 := by linarith
+    have h1 : ((N : ℝ) - 1) ^ 2 ≤ (16 * k) ^ 2 := by
+      nlinarith [mul_nonneg (by linarith : (0:ℝ) ≤ 16 * k - ((N : ℝ) - 1))
+        (by linarith : (0:ℝ) ≤ 16 * k + ((N : ℝ) - 1))]
+    have hDk : (0:ℝ) ≤ (moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) / k :=
+      div_nonneg hDnn hk0.le
+    calc 4 * ((N : ℝ) - 1) ^ 2
+          * ((moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) / k)
+        = 4 * ((moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) / k)
+            * ((N : ℝ) - 1) ^ 2 := by ring
+      _ ≤ 4 * ((moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) / k)
+            * (16 * k) ^ 2 := mul_le_mul_of_nonneg_left h1 (by linarith)
+      _ = 1024 * k * (moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) := by
+            field_simp
+            ring
+  linarith
+
+/-- **the lower difference inequality**: the Taylor error of `Φ` at `x` is at least
+`(1024k)⁻¹` times the square of the increment of `Ψ`. -/
+theorem moserTaylor_ge (ha : a ≠ 0) {k : ℝ} (hk : 2 ≤ k) (x y : ℝ) :
+    (moserPsi k a y - moserPsi k a x) ^ 2
+      ≤ 1024 * k * (moserPhi k a y - moserPhi k a x - moserPhi' k a x * (y - x)) := by
+  rcases le_total x y with hxy | hxy
+  · exact moserTaylor_ge_aux ha hk hxy
+  · have h := moserTaylor_ge_aux (a := a) ha hk (x := -x) (y := -y) (by linarith)
+    rw [moserPsi_neg, moserPsi_neg, moserPhi_neg, moserPhi_neg, moserPhi'_neg] at h
+    have e1 : (-moserPsi k a y - -moserPsi k a x) ^ 2
+        = (moserPsi k a y - moserPsi k a x) ^ 2 := by ring
+    have e2 : -moserPhi' k a x * (-y - -x) = moserPhi' k a x * (y - x) := by ring
+    rw [e1, e2] at h
+    exact h
 
 end OrientedLines
