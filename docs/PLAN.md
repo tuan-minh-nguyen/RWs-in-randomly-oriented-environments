@@ -328,3 +328,34 @@ Still open in Layer G: the measurability of the dual form `A_*(U)`, which the
 same countable-dense argument should give through `(freevar)`; the reflection
 and permutation symmetries of the lattice and of the line environments; and the
 bound `𝐛_R ≥ σ_hom`, which needs Jensen for matrix inversion.
+
+## Layer H, as it stands
+
+Layer H closes the expectation side of Proposition 2.2 and opens Section 3.
+Proved, compiled and free of `sorry`:
+
+* the Legendre transform writes the value of a positive definite form at the
+  representative of a functional as a supremum of affine-quadratic functions,
+  attained at the representative; for the coarse-grained form this is `A(U)⁻¹`,
+  so the dual form is measurable in the plaquette coefficients by the same
+  countable-dense argument as the form itself, and integrable because it is
+  dominated by it;
+* taking expectations in `(dual)` gives `𝐄 S 𝐀(U)⁻¹ S ≤ 𝐄 𝐀(U)`;
+* Jensen's inequality for matrix inversion, `(𝐄 𝐀)⁻¹ ≤ 𝐄 𝐀⁻¹`, because a
+  supremum of expectations is at most the expectation of the supremum — the
+  operator convexity the manuscript appeals to is not needed, and is not in
+  Mathlib;
+* the two together give the expected matrix the duality property
+  `𝐄 𝐀 ≥ S (𝐄 𝐀)⁻¹ S`, and testing it at the single datum `c⁻¹ S P` turns an
+  upper bound `𝐄 𝐀 ≤ c I` into the lower bound `𝐄 𝐀 ≥ c⁻¹ I`, the case of
+  `(matlower)` the manuscript applies
+  (`OrientedLines/Discrete/Measurability.lean`);
+* the line variables are independent, the environment being a product measure
+  over the lines, so a finite line sum is sub-Gaussian with the sum of the
+  squared coefficients, by Hoeffding's lemma, and satisfies the Gaussian tail
+  bound (`OrientedLines/Model/SubGaussian.lean`).
+
+Still open: the reflection and permutation symmetries of the lattice and of the
+line environments, which the transfer mechanism of Layer G is waiting for; the
+extension of the exponential bound to square-summable arrays by Fatou, and the
+moment bounds of `(signmom)` that follow from it; and all of Sections 4 to 6.
