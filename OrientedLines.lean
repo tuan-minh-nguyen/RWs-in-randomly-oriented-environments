@@ -98,6 +98,7 @@ public import OrientedLines.Model.StandingHypotheses
 public import OrientedLines.Model.StationaryField
 public import OrientedLines.Model.StreamCoefficients
 public import OrientedLines.Model.SubGaussian
+public import OrientedLines.Model.SymmetricPart
 public import OrientedLines.Model.Translation
 public import OrientedLines.Model.WalkLaw
 public import OrientedLines.Model.WalkMean
