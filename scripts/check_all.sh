@@ -68,4 +68,8 @@ lake env lean /tmp/axiom_scan.lean
 rm -f /tmp/axiom_scan.lean
 
 echo
+echo "== the mathematics of the README survives GitHub's Markdown pass =="
+python3 scripts/check_readme_math.py .
+
+echo
 echo "ALL CHECKS PASSED"
