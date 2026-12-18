@@ -1,0 +1,116 @@
+module
+
+public import OrientedLines.Discrete.Subspaces
+
+/-!
+# The discrete maximum principle
+
+Lemma 4.3 and Proposition 5.1 bound the minimizing potentials by the maximum principle: the
+comparison functions solve scalar equations whose off-diagonal jump rates are nonnegative, so
+after subtracting an affine value at a corner they are controlled by their boundary values.
+
+The principle proved here is the weak one, for an operator
+
+`(L h)(x) = ∑_i [ c_i(x) (h(x+e_i) - h(x)) + c_i^-(x) (h(x-e_i) - h(x)) ]`
+
+with nonnegative coefficients. If `L h ≥ 0` at every interior vertex then `h` attains its
+maximum over the cell at a vertex that is not interior, provided one coefficient is strictly
+positive — enough to leave any interior vertex in a fixed direction.
+
+No connectivity argument and no induction is needed. Among the vertices where the maximum is
+attained, take one whose coordinate in that direction is largest. If it were interior, every
+term of `L h` there would be nonpositive while their sum is nonnegative, so each would vanish;
+the strictly positive coefficient would then force the neighbour one step further in that
+direction to attain the maximum too, and its coordinate is larger.
+
+## Main results
+
+* `OrientedLines.Discrete.Box.exists_notMem_interior_isMaxOn`: the maximum is attained off the
+  interior.
+* `OrientedLines.Discrete.Box.le_of_notMem_interior_le`: hence a bound on the boundary values
+  bounds the function.
+-/
+
+@[expose] public section
+
+namespace OrientedLines.Discrete
+
+namespace Box
+
+variable {d : ℕ} (U : Box d)
+
+/-- the operator of the maximum principle -/
+noncomputable def jumpOp (c cm : Site d → Fin d → ℝ) (h : Site d → ℝ) (x : Site d) : ℝ :=
+  ∑ i, (c x i * (h (x + unit i) - h x) + cm x i * (h (x - unit i) - h x))
+
+/-- **the discrete maximum principle**: a function whose jump operator is nonnegative in the
+interior attains its maximum over the cell at a vertex that is not interior. -/
+theorem exists_notMem_interior_isMaxOn (hne : U.vertices.Nonempty)
+    {h : Site d → ℝ} {c cm : Site d → Fin d → ℝ} (i₀ : Fin d)
+    (hc : ∀ x i, 0 ≤ c x i) (hcm : ∀ x i, 0 ≤ cm x i)
+    (hpos : ∀ x ∈ U.interior, 0 < c x i₀)
+    (hL : ∀ x ∈ U.interior, 0 ≤ jumpOp c cm h x) :
+    ∃ x ∈ U.vertices, x ∉ U.interior ∧ ∀ y ∈ U.vertices, h y ≤ h x := by
+  classical
+  obtain ⟨x₀, hx₀mem, hx₀max⟩ := U.vertices.exists_max_image h hne
+  set S := U.vertices.filter (fun x => h x = h x₀) with hS
+  have hSne : S.Nonempty := ⟨x₀, by simp [hS, hx₀mem]⟩
+  obtain ⟨x, hxS, hxmax⟩ := S.exists_max_image (fun x => x i₀) hSne
+  have hxmem : x ∈ U.vertices := (Finset.mem_filter.1 hxS).1
+  have hxM : h x = h x₀ := (Finset.mem_filter.1 hxS).2
+  have hle : ∀ y ∈ U.vertices, h y ≤ h x := fun y hy => by rw [hxM]; exact hx₀max y hy
+  refine ⟨x, hxmem, ?_, hle⟩
+  intro hxint
+  -- every term of the operator is nonpositive at a maximiser
+  have hterm : ∀ i : Fin d,
+      c x i * (h (x + unit i) - h x) + cm x i * (h (x - unit i) - h x) ≤ 0 := by
+    intro i
+    have h1 : h (x + unit i) - h x ≤ 0 :=
+      sub_nonpos.2 (hle _ (U.add_unit_mem_vertices hxint i))
+    have h2 : h (x - unit i) - h x ≤ 0 :=
+      sub_nonpos.2 (hle _ (U.sub_unit_mem_vertices hxint i))
+    have e1 : c x i * (h (x + unit i) - h x) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (hc x i) h1
+    have e2 : cm x i * (h (x - unit i) - h x) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (hcm x i) h2
+    linarith
+  -- so they all vanish
+  have hsum0 : jumpOp c cm h x = 0 :=
+    le_antisymm (Finset.sum_nonpos fun i _ => hterm i) (hL x hxint)
+  have hi₀ := (Finset.sum_eq_zero_iff_of_nonpos fun i _ => hterm i).1 hsum0 i₀
+    (Finset.mem_univ i₀)
+  -- the strictly positive coefficient forces the next vertex to attain the maximum
+  have h1 : h (x + unit i₀) - h x ≤ 0 :=
+    sub_nonpos.2 (hle _ (U.add_unit_mem_vertices hxint i₀))
+  have h2 : h (x - unit i₀) - h x ≤ 0 :=
+    sub_nonpos.2 (hle _ (U.sub_unit_mem_vertices hxint i₀))
+  have e2 : cm x i₀ * (h (x - unit i₀) - h x) ≤ 0 :=
+    mul_nonpos_of_nonneg_of_nonpos (hcm x i₀) h2
+  have e1 : c x i₀ * (h (x + unit i₀) - h x) = 0 := by
+    have e1' : c x i₀ * (h (x + unit i₀) - h x) ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos (hc x i₀) h1
+    linarith
+  have hnext : h (x + unit i₀) = h x₀ := by
+    have := (mul_eq_zero.1 e1).resolve_left (ne_of_gt (hpos x hxint))
+    rw [← hxM]
+    linarith
+  have hmemS : x + unit i₀ ∈ S := by
+    rw [hS, Finset.mem_filter]
+    exact ⟨U.add_unit_mem_vertices hxint i₀, hnext⟩
+  have := hxmax _ hmemS
+  rw [show (x + unit i₀) i₀ = x i₀ + 1 by simp [unit_self]] at this
+  omega
+
+/-- hence a bound on the vertices that are not interior bounds the function on the cell. -/
+theorem le_of_notMem_interior_le (hne : U.vertices.Nonempty)
+    {h : Site d → ℝ} {c cm : Site d → Fin d → ℝ} (i₀ : Fin d) {m : ℝ}
+    (hc : ∀ x i, 0 ≤ c x i) (hcm : ∀ x i, 0 ≤ cm x i)
+    (hpos : ∀ x ∈ U.interior, 0 < c x i₀)
+    (hL : ∀ x ∈ U.interior, 0 ≤ jumpOp c cm h x)
+    (hbd : ∀ x ∈ U.vertices, x ∉ U.interior → h x ≤ m) :
+    ∀ y ∈ U.vertices, h y ≤ m := by
+  obtain ⟨x, hxmem, hxint, hxmax⟩ :=
+    U.exists_notMem_interior_isMaxOn hne i₀ hc hcm hpos hL
+  exact fun y hy => le_trans (hxmax y hy) (hbd x hxmem hxint)
+
+end Box
+
+end OrientedLines.Discrete
