@@ -29,6 +29,8 @@ vanish there.
   orthogonal to the constant fields.
 * `OrientedLines.Discrete.Box.coarseForm_pure_flux_eq_of_const`: the minimum at a pure flux
   datum for a coefficient field constant in each direction, given `∇^*κ_U q = 0`.
+* `OrientedLines.Discrete.Box.edgeInner_grad_eq_zero_of_const_along`: a field constant along
+  its own direction satisfies that condition.
 -/
 
 @[expose] public section
@@ -133,6 +135,41 @@ theorem coarseForm_pure_flux_eq_of_const {σ : Site d → Fin d → ℝ} (hσpos
   exact U.coarseForm_pure_flux_eq hσpos κ q
     (fun _ hG => U.edgeInner_constField_mulHom_solZero hc q hG)
     (fun _ hF => U.edgeInner_constField_mulHom_streamOp hc q κ hκ hF)
+
+/-! ### Fields constant along their own direction -/
+
+/-- the converse of `adjDiv_eq_zero_of_forall_zeroBoundary`: a field whose divergence
+vanishes in the interior is orthogonal to the gradients of the zero-boundary potentials,
+because those potentials are supported there. -/
+theorem edgeInner_grad_eq_zero_of_adjDiv_interior {G : Site d → Fin d → ℝ}
+    (h : ∀ x ∈ U.interior, U.adjDiv G x = 0) {u : Site d → ℝ} (hu : u ∈ U.zeroBoundary) :
+    U.edgeInner G (grad u) = 0 := by
+  classical
+  rw [U.edgeInner_comm, U.edgeInner_grad, Box.inner]
+  have hzero : ∀ x ∈ U.vertices, U.vertexWeight x * u x * U.adjDiv G x = 0 := by
+    intro x _
+    by_cases hx : x ∈ U.interior
+    · rw [h x hx, mul_zero]
+    · rw [hu x hx, mul_zero, zero_mul]
+  rw [Finset.sum_congr rfl hzero, Finset.sum_const_zero, zero_div]
+
+/-- **a field constant along its own direction has vanishing divergence in the interior**.
+The weight `w_U(x,i)` is a product over the directions other than `i`, so it does not see
+the `i`-th coordinate of `x`; at an interior vertex the two terms of `∇^*` therefore cancel
+term by term. -/
+theorem adjDiv_eq_zero_of_const_along {G : Site d → Fin d → ℝ}
+    (hG : ∀ x i, G (x - unit i) i = G x i) {x : Site d} (hx : x ∈ U.interior) :
+    U.adjDiv G x = 0 := by
+  rw [U.adjDiv_interior hx]
+  exact Finset.sum_eq_zero fun i _ => by rw [hG x i, sub_self]
+
+/-- hence such a field is orthogonal to the gradients of the zero-boundary potentials: the
+form in which the free-direction computation needs `∇^*κ_R e_j = 0`. -/
+theorem edgeInner_grad_eq_zero_of_const_along {G : Site d → Fin d → ℝ}
+    (hG : ∀ x i, G (x - unit i) i = G x i) {u : Site d → ℝ} (hu : u ∈ U.zeroBoundary) :
+    U.edgeInner G (grad u) = 0 :=
+  U.edgeInner_grad_eq_zero_of_adjDiv_interior
+    (fun _ hx => U.adjDiv_eq_zero_of_const_along hG hx) hu
 
 end Box
 

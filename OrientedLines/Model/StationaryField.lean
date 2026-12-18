@@ -1,6 +1,6 @@
 module
 
-public import OrientedLines.Discrete.Subspaces
+public import OrientedLines.Discrete.FreeDirection
 public import OrientedLines.Model.DiscreteGradient
 
 /-!
@@ -23,8 +23,11 @@ model on `L²(ℙ)` and the cell on `Site d`, and what carries a statement acros
   the environment gradient.
 * `OrientedLines.stationaryField_adjGradient`: the adjoint derivative is the backward
   difference of the stationary field.
-* `OrientedLines.stationaryField_eq_zero_of_gradient_eq_zero`: a function killed by `∇_i` has
-  a stationary field constant along `i`, in both directions.
+* `OrientedLines.stationaryField_add_unit_of_gradient_eq_zero`: a function killed by `∇_i`
+  has a stationary field constant along `i`, in both directions.
+* `OrientedLines.edgeInner_grad_stationaryField_eq_zero`: hence a stream column whose entries
+  are stationary fields of functions killed by the gradient in their own direction satisfies
+  the hypothesis of the free-direction computation, `∇^*κ_R e_j = 0` in the interior.
 -/
 
 @[expose] public section
@@ -85,5 +88,18 @@ theorem stationaryField_sub_unit_of_gradient_eq_zero {i : Axis} {g : Environment
   have h := stationaryField_add_unit_of_gradient_eq_zero hg ω (x - unit i)
   rw [sub_add_cancel] at h
   exact h.symm
+
+/-- **the free-direction hypothesis for a stationary column**: if each entry of an edge field
+is the stationary field of a function of the environment killed by `∇_i` in its own direction
+`i`, then the field is orthogonal to the gradients of the zero-boundary potentials of every
+cell. This is the form in which the free-direction computation of Proposition 2.2 needs
+`∇^*κ_R e_j = 0`, and `sum_fieldGradStar_self_multiplierField` is what supplies the
+hypothesis for the free columns of `(rep)`. -/
+theorem edgeInner_grad_stationaryField_eq_zero (U : Box 3) {c : Axis → Environment dfix → ℝ}
+    (hc : ∀ i, gradient i (c i) = 0) (ω : Environment dfix) {u : Site 3 → ℝ}
+    (hu : u ∈ U.zeroBoundary) :
+    U.edgeInner (fun x i => stationaryField (c i) ω x) (grad u) = 0 :=
+  U.edgeInner_grad_eq_zero_of_const_along
+    (fun x i => stationaryField_sub_unit_of_gradient_eq_zero (hc i) ω x) hu
 
 end OrientedLines
