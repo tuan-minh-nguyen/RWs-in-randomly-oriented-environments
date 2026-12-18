@@ -35,6 +35,8 @@ model on `L²(ℙ)` and the cell on `Site d`, and what carries a statement acros
   of all the sites together are still null.
 * `OrientedLines.ae_edgeInner_grad_re_eq_zero`: the same taking the `L²` classes themselves,
   through a real pointwise representative.
+* `OrientedLines.ae_coarseForm_pure_flux_eq_of_stationary`: the free-direction computation of
+  Proposition 2.2 for a plaquette field built from functions of the environment.
 -/
 
 @[expose] public section
@@ -165,6 +167,70 @@ theorem ae_edgeInner_grad_stationaryField_eq_zero (U : Box 3)
     MeasureTheory.ae_all_iff.2 fun i => ae_forall_stationaryField_sub_unit_of_gradient (hc i)
   filter_upwards [hall] with ω hω u hu
   exact U.edgeInner_grad_eq_zero_of_const_along (fun x _ j => hω j x) hu
+
+/-- **a null set stays null along every translation**: the lattice is countable and `ℙ` is
+translation invariant, so a function vanishing almost everywhere vanishes at every site of
+almost every environment. -/
+theorem ae_forall_translate {g : Environment dfix → ℝ}
+    (hg : ∀ᵐ ω ∂(environmentLaw dfix), g ω = 0) :
+    ∀ᵐ ω ∂(environmentLaw dfix), ∀ y : Site 3, g (translate y ω) = 0 :=
+  MeasureTheory.ae_all_iff.2 fun y =>
+    (measurePreserving_translate (dfix := dfix) y).quasiMeasurePreserving.ae hg
+
+/-- the backward translation of a site, written with the lattice unit vector. -/
+theorem translate_neg_unitVec (i : Axis) (y : Site 3) (ω : Environment dfix) :
+    translate (-unitVec i) (translate y ω) = translate (y - unit i) ω := by
+  rw [translate_translate]
+  congr 1
+  funext j
+  show -unitVec i j + y j = y j - unit i j
+  simp [unit, unitVec]
+  ring
+
+/-! ### Stationary plaquette fields -/
+
+/-- the plaquette field of a cell built from functions of the environment: the entry
+`κ_{kl}` at the site `x` is `c_{kl}(τ_x ω)`. -/
+noncomputable def stationaryPlaquette (c : Axis → Axis → Environment dfix → ℝ)
+    (ω : Environment dfix) : Site 3 → Fin 3 → Fin 3 → ℝ :=
+  fun x k l => c k l (translate x ω)
+
+/-- **the free-direction computation for a stationary plaquette field**: if every entry the
+pure flux datum reaches is the stationary field of a function of the environment killed by
+`∇^*` in the direction it is paired with — which is what the free columns of `(rep)` supply —
+then for almost every environment the coarse-grained form at that datum is `⟨q, σ^{-1}q⟩_U`.
+This is the manuscript's `σ_{R,*}^{-1}(U) e_j = ν^{-1} e_j`, modulo exhibiting `κ_R` itself in
+this form. -/
+theorem ae_coarseForm_pure_flux_eq_of_stationary (U : Box 3) {σ : Site 3 → Fin 3 → ℝ}
+    (hσpos : ∀ x i, 0 < σ x i) {s : Fin 3 → ℝ} (hσ : ∀ x i, σ x i = s i)
+    {c : Axis → Axis → Environment dfix → ℝ} (q : Fin 3 → ℝ)
+    (h1 : ∀ i l : Axis, ∀ᵐ ω ∂(environmentLaw dfix),
+      q l * (s l)⁻¹ * adjGradient i (c i l) ω = 0)
+    (h2 : ∀ i k : Axis, ∀ᵐ ω ∂(environmentLaw dfix),
+      q k * (s k)⁻¹ * adjGradient i (c k i) ω = 0) :
+    ∀ᵐ ω ∂(environmentLaw dfix),
+      U.coarseForm σ (stationaryPlaquette c ω) 0 q
+        = U.edgeInner (constField q) (Box.mulHom (fun x i => (σ x i)⁻¹) (constField q)) := by
+  have g1 : ∀ᵐ ω ∂(environmentLaw dfix), ∀ i l : Axis, ∀ y : Site 3,
+      q l * (s l)⁻¹ * adjGradient i (c i l) (translate y ω) = 0 :=
+    MeasureTheory.ae_all_iff.2 fun i => MeasureTheory.ae_all_iff.2 fun l =>
+      ae_forall_translate (h1 i l)
+  have g2 : ∀ᵐ ω ∂(environmentLaw dfix), ∀ i k : Axis, ∀ y : Site 3,
+      q k * (s k)⁻¹ * adjGradient i (c k i) (translate y ω) = 0 :=
+    MeasureTheory.ae_all_iff.2 fun i => MeasureTheory.ae_all_iff.2 fun k =>
+      ae_forall_translate (h2 i k)
+  filter_upwards [g1, g2] with ω hω1 hω2
+  refine U.coarseForm_pure_flux_eq_of_stream hσpos hσ _ q (fun y i l => ?_) (fun y i k => ?_)
+  · have h := hω1 i l y
+    rw [adjGradient, translate_neg_unitVec] at h
+    show q l * (s l)⁻¹ * c i l (translate (y - unit i) ω)
+      = q l * (s l)⁻¹ * c i l (translate y ω)
+    linarith [h]
+  · have h := hω2 i k y
+    rw [adjGradient, translate_neg_unitVec] at h
+    show q k * (s k)⁻¹ * c k i (translate (y - unit i) ω)
+      = q k * (s k)⁻¹ * c k i (translate y ω)
+    linarith [h]
 
 /-! ### From the `L²` classes -/
 
