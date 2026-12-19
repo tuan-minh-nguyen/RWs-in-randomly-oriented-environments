@@ -90,4 +90,38 @@ theorem min_comparison {ι : Type*} {E₁ E₂ : ι → ℝ} {m M : ℝ} (hm : 0
   refine ⟨?_, (h₂ z₁).trans (hhigh z₁)⟩
   exact (mul_le_mul_of_nonneg_left (h₁ z₂) hm).trans (hlow z₂)
 
+/-! ### The adapted parameter of Step 2 -/
+
+/-- **the adapted parameter of Step 2**: for `ρ ≤ ν`, `(ratecomp)` pins the ratio between the
+fixed adapted parameter `νs(ρ)/ρ` and `s(ν)` between `1` and `(ν/ρ)²`. -/
+theorem ratio_bounds_of_ratecomp {ρ ν sρ sν : ℝ} (hρ : 0 < ρ) (hν : ρ ≤ ν) (hsρ : 0 < sρ)
+    (hlow : ρ / ν * sρ ≤ sν) (hhigh : sν ≤ ν / ρ * sρ) :
+    1 ≤ ν * sρ / (ρ * sν) ∧ ν * sρ / (ρ * sν) ≤ (ν / ρ) ^ 2 := by
+  have hν0 : 0 < ν := lt_of_lt_of_le hρ hν
+  have hsν : 0 < sν := lt_of_lt_of_le (by positivity) hlow
+  have hden : 0 < ρ * sν := by positivity
+  constructor
+  · rw [le_div_iff₀ hden]
+    have := mul_le_mul_of_nonneg_left hhigh hρ.le
+    calc 1 * (ρ * sν) = ρ * sν := by ring
+      _ ≤ ρ * (ν / ρ * sρ) := this
+      _ = ν * sρ := by field_simp
+  · rw [div_le_iff₀ hden]
+    have hmul := mul_le_mul_of_nonneg_left hlow (by positivity : (0:ℝ) ≤ (ν / ρ) ^ 2 * ρ)
+    calc ν * sρ = (ν / ρ) ^ 2 * ρ * (ρ / ν * sρ) := by field_simp
+      _ ≤ (ν / ρ) ^ 2 * ρ * sν := hmul
+      _ = (ν / ρ) ^ 2 * (ρ * sν) := by ring
+
+/-- and the ratio is at most `2` once the reference rate is large enough. -/
+theorem sq_ratio_le_two {ρ ν : ℝ} (hρ : Real.sqrt 2 + 1 ≤ ρ) (hν : ν ≤ ρ + 1)
+    (hρν : ρ ≤ ν) : (ν / ρ) ^ 2 ≤ 2 := by
+  have hs2 : (0:ℝ) < Real.sqrt 2 := Real.sqrt_pos.2 (by norm_num)
+  have hs2sq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
+  have hρ0 : (0:ℝ) < ρ := by nlinarith [hs2]
+  have hle : ν / ρ ≤ Real.sqrt 2 := by
+    rw [div_le_iff₀ hρ0]
+    nlinarith [hs2, hs2sq, hρ, hν]
+  have hnn : 0 ≤ ν / ρ := div_nonneg (by linarith) hρ0.le
+  nlinarith [hle, hnn, hs2sq]
+
 end OrientedLines.Analysis
