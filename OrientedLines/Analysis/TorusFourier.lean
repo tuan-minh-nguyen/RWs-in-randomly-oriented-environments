@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Integral.Pi
+public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 /-!
@@ -339,5 +340,42 @@ theorem norm_torusCoeff_eq (f : Lp ℂ 2 (torusMeasure ι T)) : ‖torusCoeff f�
     ext k
     rw [B.repr_apply_apply, torusCoeff_apply, show B k = torusCharLp k from congrFun hB k]
   rw [← h, B.repr.norm_map]
+
+/-- Negation preserves Haar probability on the torus. -/
+theorem measurePreserving_neg_torus :
+    MeasurePreserving (fun θ : ι → AddCircle T => -θ) (torusMeasure ι T) (torusMeasure ι T) :=
+  measurePreserving_pi (fun _ : ι => (haarAddCircle : Measure (AddCircle T)))
+    (fun _ : ι => (haarAddCircle : Measure (AddCircle T)))
+    (fun _ => Measure.measurePreserving_neg (haarAddCircle : Measure (AddCircle T)))
+
+omit hT in
+theorem torusChar_neg_arg (m : ι → ℤ) (θ : ι → AddCircle T) :
+    torusChar m (-θ) = (starRingEnd ℂ) (torusChar m θ) := by
+  rw [← torusChar_neg]
+  unfold torusChar
+  apply Finset.prod_congr rfl
+  intro j _
+  simp only [Pi.neg_apply, fourier_apply, smul_neg, neg_smul]
+
+/-- A multiplier satisfying the Fourier conjugation symmetry has real Fourier coefficients. -/
+theorem torusCoeff_im_eq_zero {f : (ι → AddCircle T) → ℂ}
+    (hf : MemLp f 2 (torusMeasure ι T))
+    (hs : ∀ θ, f (-θ) = (starRingEnd ℂ) (f θ)) (k : ι → ℤ) :
+    (torusCoeff (hf.toLp f) k).im = 0 := by
+  have hcoeff : torusCoeff (hf.toLp f) k =
+      ∫ θ, f θ * (starRingEnd ℂ) (torusChar k θ) ∂torusMeasure ι T := by
+    rw [torusCoeff_apply, L2.inner_def]
+    apply integral_congr_ae
+    filter_upwards [hf.coeFn_toLp, (memLp_torusChar k 2).coeFn_toLp] with θ h₁ h₂
+    rw [RCLike.inner_apply, h₁]
+    rw [torusCharLp, h₂]
+  rw [hcoeff, ← Complex.conj_eq_iff_im, ← integral_conj]
+  calc
+    _ = ∫ θ, f (-θ) * (starRingEnd ℂ) (torusChar k (-θ)) ∂torusMeasure ι T := by
+      apply integral_congr_ae
+      exact Filter.Eventually.of_forall fun θ => by dsimp; rw [map_mul, hs, torusChar_neg_arg]
+    _ = _ := (measurePreserving_neg_torus (ι := ι) (T := T)).integral_comp
+      (MeasurableEquiv.neg (ι → AddCircle T)).measurableEmbedding
+      (fun θ => f θ * (starRingEnd ℂ) (torusChar k θ))
 
 end OrientedLines.Analysis
