@@ -445,4 +445,61 @@ theorem sum_fieldGradStar_streamEntry (σ : {l : Axis // l ≠ i.1} → ℝ) (K 
           fieldGradStar j.1 (multiplierField i (cutLp K j)) from by simp,
     sum_fieldGradStar_cutLp_sub, neg_neg]
 
+/-! ### Parseval and the corrector for one oriented direction -/
+
+/-- Parseval's identity for the random field of a Fourier multiplier. -/
+theorem norm_multiplierField_eq (m : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T)) :
+    ‖multiplierField i m‖ = ‖m‖ := by
+  rw [multiplierField, (sliceField i).norm_map, norm_torusCoeff_eq]
+
+/-- The Fourier corrector of Section 6.3, constructed in complex `L²`. -/
+noncomputable def fourierCorrector (i : OrientedAxis dfix)
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T) :
+    Lp ℂ 2 (environmentLaw dfix) :=
+  multiplierField i (inverseCutLp K)
+
+theorem fieldGrad_fourierCorrector
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T)
+    {j : Axis} (hj : j ≠ i.1) :
+    fieldGrad j (fourierCorrector i K) = (-2 : ℂ) • multiplierField i (cutLp K ⟨j, hj⟩) := by
+  classical
+  rw [fourierCorrector, fieldGrad_multiplierField, transversePart_unitVec_of_ne hj,
+    charMul_sub_inverseCutLp, multiplierField_smul]
+
+theorem fieldGrad_self_fourierCorrector
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T) :
+    fieldGrad i.1 (fourierCorrector i K) = 0 :=
+  fieldGrad_self_multiplierField _
+
+/-- The `L²` norm of the corrector is exactly that of its inverse multiplier. -/
+theorem norm_fourierCorrector
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T) :
+    ‖fourierCorrector i K‖ = ‖inverseCutLp K‖ :=
+  norm_multiplierField_eq _
+
+/-- The gradient norm is twice that of the associated stream multiplier. -/
+theorem norm_fieldGrad_fourierCorrector
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T)
+    {j : Axis} (hj : j ≠ i.1) :
+    ‖fieldGrad j (fourierCorrector i K)‖ = 2 * ‖cutLp K ⟨j, hj⟩‖ := by
+  rw [fieldGrad_fourierCorrector K hj, norm_smul, norm_multiplierField_eq]
+  norm_num
+
+/-- The transverse Poisson equation `½ ∑_{j≠i} ∇*_j ∇_j u = φ_i - v_i`
+as an identity in complex `L²`, with the corrector constructed by the inverse multiplier. -/
+theorem fourierCorrector_poisson
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T) :
+    (1 / 2 : ℂ) • (∑ j : {l : Axis // l ≠ i.1},
+        fieldGradStar j.1 (fieldGrad j.1 (fourierCorrector i K))) =
+      lineDrift i - lowFreqDrift i K := by
+  classical
+  have h : ∀ j : {l : Axis // l ≠ i.1},
+      fieldGradStar j.1 (fieldGrad j.1 (fourierCorrector i K)) =
+        (-2 : ℂ) • fieldGradStar j.1 (multiplierField i (cutLp K j)) := by
+    intro j
+    rw [fieldGrad_fourierCorrector K j.2, fieldGradStar_smul]
+  rw [Finset.sum_congr rfl fun j _ => h j, ← Finset.smul_sum,
+    sum_fieldGradStar_cutLp_sub, smul_smul]
+  norm_num
+
 end OrientedLines
