@@ -251,4 +251,93 @@ theorem coeFn_charMul_single [DecidableEq ι] (k : ι) (m : Lp ℂ 2 (torusMeasu
   filter_upwards [coeFn_charMul (T := T) 0 m] with θ hθ
   rw [hθ, torusChar_zero, one_mul]
 
+/-! ### Completeness and Parseval's identity
+
+The density argument adapts Mathlib's `span_mFourierLp_closure_eq_top`
+(`Mathlib/Analysis/Fourier/AddCircleMulti.lean`, David Loeffler, Apache-2.0)
+from the unit torus to the manuscript's arbitrary positive period.
+-/
+
+open Set Algebra Submodule in
+private noncomputable def torusCharMap (m : ι → ℤ) : C(ι → AddCircle T, ℂ) :=
+  ⟨torusChar m, continuous_torusChar m⟩
+
+open Set Algebra Submodule in
+private noncomputable def torusCharAlgebra : StarSubalgebra ℂ C(ι → AddCircle T, ℂ) where
+  toSubalgebra := Algebra.adjoin ℂ (range (torusCharMap (ι := ι) (T := T)))
+  star_mem' := by
+    change Algebra.adjoin ℂ (range (torusCharMap (ι := ι) (T := T))) ≤
+      star (Algebra.adjoin ℂ (range (torusCharMap (ι := ι) (T := T))))
+    refine adjoin_le ?_
+    rintro _ ⟨m, rfl⟩
+    refine subset_adjoin ⟨-m, ?_⟩
+    ext1 θ
+    exact torusChar_neg m θ
+
+open Set Algebra Submodule in
+omit hT in
+private theorem torusCharAlgebra_toSubmodule :
+    (torusCharAlgebra (ι := ι) (T := T)).toSubalgebra.toSubmodule =
+      span ℂ (range (torusCharMap (ι := ι) (T := T))) := by
+  change (Algebra.adjoin ℂ (range (torusCharMap (ι := ι) (T := T)))).toSubmodule = _
+  apply adjoin_eq_span_of_subset
+  refine .trans (fun x ↦ Submonoid.closure_induction (fun _ ↦ id) ⟨0, ?_⟩ ?_) subset_span
+  · ext θ
+    exact torusChar_zero θ
+  · rintro _ _ _ _ ⟨m, rfl⟩ ⟨n, rfl⟩
+    refine ⟨m + n, ?_⟩
+    ext θ
+    change torusChar (m + n) θ = torusChar m θ * torusChar n θ
+    simp only [torusChar, Pi.add_apply, fourier_add, ← Finset.prod_mul_distrib]
+
+private theorem torusCharAlgebra_separatesPoints :
+    (torusCharAlgebra (ι := ι) (T := T)).SeparatesPoints := by
+  classical
+  intro x y hxy
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hxy
+  refine ⟨torusCharMap (Pi.single j 1), ?_, ?_⟩
+  · refine ⟨torusCharMap (Pi.single j 1), ?_, rfl⟩
+    change torusCharMap (Pi.single j 1) ∈
+      Algebra.adjoin ℂ (Set.range (torusCharMap (ι := ι) (T := T)))
+    exact Algebra.subset_adjoin ⟨Pi.single j 1, rfl⟩
+  change torusChar (Pi.single j 1) x ≠ torusChar (Pi.single j 1) y
+  rw [torusChar_single, torusChar_single, fourier_one, fourier_one]
+  exact fun h => hj (injective_toCircle hT.elim.ne' (Circle.coe_injective h))
+
+open Set Submodule in
+private theorem span_torusCharMap_closure_eq_top :
+    (span ℂ (range (torusCharMap (ι := ι) (T := T)))).topologicalClosure = ⊤ := by
+  rw [← torusCharAlgebra_toSubmodule]
+  exact congr_arg (Subalgebra.toSubmodule <| StarSubalgebra.toSubalgebra ·)
+    (ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints _
+      torusCharAlgebra_separatesPoints)
+
+private theorem toLp_torusCharMap (m : ι → ℤ) :
+    ContinuousMap.toLp (E := ℂ) 2 (torusMeasure ι T) ℂ (torusCharMap m) =
+      torusCharLp m := by
+  refine Lp.ext ?_
+  filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) (torusMeasure ι T) (torusCharMap m),
+    (memLp_torusChar (T := T) m 2).coeFn_toLp] with θ h₁ h₂
+  exact h₁.trans h₂.symm
+
+open Set Submodule in
+/-- The Fourier characters span a dense subspace of the torus's `L²` space. -/
+theorem span_torusCharLp_closure_eq_top :
+    (span ℂ (range (torusCharLp (ι := ι) (T := T)))).topologicalClosure = ⊤ := by
+  have hd : DenseRange (ContinuousMap.toLp (E := ℂ) 2 (torusMeasure ι T) ℂ) :=
+    ContinuousMap.toLp_denseRange ℂ (torusMeasure ι T) ℂ (by simp)
+  simpa only [map_span, ContinuousLinearMap.coe_coe, ← range_comp, Function.comp_def,
+    toLp_torusCharMap] using
+      hd.topologicalClosure_map_submodule (span_torusCharMap_closure_eq_top (ι := ι) (T := T))
+
+/-- Parseval's identity for the Fourier coefficients already used in the line fields. -/
+theorem norm_torusCoeff_eq (f : Lp ℂ 2 (torusMeasure ι T)) : ‖torusCoeff f‖ = ‖f‖ := by
+  let B : HilbertBasis (ι → ℤ) ℂ (Lp ℂ 2 (torusMeasure ι T)) :=
+    HilbertBasis.mk orthonormal_torusCharLp (span_torusCharLp_closure_eq_top (ι := ι) (T := T)).ge
+  have hB : ⇑B = torusCharLp (ι := ι) (T := T) := HilbertBasis.coe_mk _ _
+  have h : B.repr f = torusCoeff f := by
+    ext k
+    rw [B.repr_apply_apply, torusCoeff_apply, show B k = torusCharLp k from congrFun hB k]
+  rw [← h, B.repr.norm_map]
+
 end OrientedLines.Analysis
