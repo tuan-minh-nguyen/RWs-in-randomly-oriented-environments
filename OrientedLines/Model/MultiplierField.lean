@@ -502,4 +502,74 @@ theorem fourierCorrector_poisson
     sum_fieldGradStar_cutLp_sub, smul_smul]
   norm_num
 
+private theorem norm_sq_torusLp (m : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T)) :
+    ‖m‖ ^ 2 = ∫ θ, ‖m θ‖ ^ 2 ∂torusMeasure {j : Axis // j ≠ i.1} T := by
+  apply Complex.ofReal_injective
+  calc
+    ((‖m‖ ^ 2 : ℝ) : ℂ) = inner ℂ m m := by
+      rw [Complex.ofReal_pow]
+      exact (inner_self_eq_norm_sq_to_K (𝕜 := ℂ) m).symm
+    _ = _ := by
+      rw [L2.inner_def, ← integral_complex_ofReal]
+      exact integral_congr_ae (Filter.Eventually.of_forall fun θ => by
+        change inner ℂ (m θ) (m θ) = ((‖m θ‖ ^ 2 : ℝ) : ℂ)
+        rw [Complex.ofReal_pow]
+        exact inner_self_eq_norm_sq_to_K (𝕜 := ℂ) (m θ))
+
+/-- Exact second moment of the complex Fourier corrector, before estimating the
+integral of the inverse symbol. -/
+theorem norm_sq_fourierCorrector_integral
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T) :
+    ‖fourierCorrector i K‖ ^ 2 =
+      ∫ θ, ‖inverseCutMul K θ‖ ^ 2 ∂torusMeasure {j : Axis // j ≠ i.1} T := by
+  rw [norm_fourierCorrector, norm_sq_torusLp]
+  refine integral_congr_ae ?_
+  filter_upwards [(memLp_inverseCutMul K).coeFn_toLp] with θ hθ
+  rw [inverseCutLp, hθ]
+
+/-- The exact transverse gradient energy in (onevar), expressed as the integral of
+twice the reciprocal symbol over the cut-off set. -/
+theorem sum_norm_sq_fieldGrad_fourierCorrector
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T) :
+    (∑ j : {j : Axis // j ≠ i.1}, ‖fieldGrad j.1 (fourierCorrector i K)‖ ^ 2) =
+      ∫ θ, K.set.indicator (fun θ => 2 / denom (fun _ => (1 / 2 : ℝ)) θ) θ
+        ∂torusMeasure {j : Axis // j ≠ i.1} T := by
+  classical
+  have hterm : ∀ j : {j : Axis // j ≠ i.1},
+      ‖fieldGrad j.1 (fourierCorrector i K)‖ ^ 2 =
+        ∫ θ, 4 * ‖cutMul (fun _ => (1 / 2 : ℝ)) K.set j θ‖ ^ 2
+          ∂torusMeasure {j : Axis // j ≠ i.1} T := by
+    intro j
+    have heq : (∫ θ, ‖cutLp K j θ‖ ^ 2 ∂torusMeasure {j : Axis // j ≠ i.1} T) =
+        ∫ θ, ‖cutMul (fun _ => (1 / 2 : ℝ)) K.set j θ‖ ^ 2
+          ∂torusMeasure {j : Axis // j ≠ i.1} T := by
+      refine integral_congr_ae ?_
+      filter_upwards [(memLp_cutMul _ K.measurableSet' K.bound_pos K.le_denom j 2).coeFn_toLp]
+        with θ hθ
+      rw [cutLp, hθ]
+    rw [norm_fieldGrad_fourierCorrector K j.2, mul_pow, norm_sq_torusLp, heq, integral_const_mul]
+    norm_num
+  rw [Finset.sum_congr rfl fun j _ => hterm j, ← integral_finsetSum]
+  · refine integral_congr_ae (Filter.Eventually.of_forall fun θ => ?_)
+    by_cases hθ : θ ∈ K.set
+    · have hp := lt_of_lt_of_le K.bound_pos (K.le_denom θ hθ)
+      rw [Set.indicator_of_mem hθ]
+      have h : ∀ j : {j : Axis // j ≠ i.1},
+          4 * ‖cutMul (fun _ => (1 / 2 : ℝ)) K.set j θ‖ ^ 2 =
+            2 * ((1 / 2 : ℝ) * ‖1 - fourier (T := T) 1 (θ j)‖ ^ 2) /
+              (denom (fun _ => (1 / 2 : ℝ)) θ) ^ 2 := by
+        intro j
+        rw [cutMul, Set.indicator_of_mem hθ, norm_div, norm_mul]
+        simp only [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hp]
+        norm_num
+        ring
+      change (∑ j : {j : Axis // j ≠ i.1}, 4 * ‖cutMul (fun _ => (1 / 2 : ℝ)) K.set j θ‖ ^ 2) =
+        2 / denom (fun _ => (1 / 2 : ℝ)) θ
+      rw [Finset.sum_congr rfl fun j _ => h j, ← Finset.sum_div, ← Finset.mul_sum, ← denom]
+      field_simp
+    · simp [cutMul, Set.indicator_of_notMem hθ]
+  · intro j _
+    exact ((memLp_cutMul _ K.measurableSet' K.bound_pos K.le_denom j 2).integrable_norm_pow
+      (by norm_num : (2 : ℕ) ≠ 0)).const_mul 4
+
 end OrientedLines
