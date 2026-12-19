@@ -400,4 +400,32 @@ theorem integral_inv_trig_quadratic_sq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
   rw [hsplit, integral_cos_sq_div_sq ha hb, integral_sin_sq_div_sq ha hb,
     transverse_integral_sum a b ha hb]
 
+/-! ### The two angular integrals of `(varband)` -/
+
+/-- **the first angular integral of `(varband)`**: with numerator `a²cos²t` the integral is
+`π√(a/b)`, which for `a = s̄` and `b = ν` is the manuscript's `π√(s̄/ν)`. -/
+theorem integral_varband_cos {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    a ^ 2 * ∫ t in (0:ℝ)..(2 * π),
+        Real.cos t ^ 2 / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2
+      = π * Real.sqrt (a / b) := by
+  have hsa : 0 < Real.sqrt a := Real.sqrt_pos.2 ha
+  have hsb : 0 < Real.sqrt b := Real.sqrt_pos.2 hb
+  have hsa2 : Real.sqrt a * Real.sqrt a = a := Real.mul_self_sqrt ha.le
+  rw [integral_cos_sq_div_sq ha hb, Real.sqrt_div ha.le b]
+  field_simp
+  nlinarith [hsa2, hsa, hsb]
+
+/-- **the second angular integral of `(varband)`**: with numerator `b²sin²t` the integral is
+`π√(b/a)`, the manuscript's `π√(ν/s̄)`. -/
+theorem integral_varband_sin {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    b ^ 2 * ∫ t in (0:ℝ)..(2 * π),
+        Real.sin t ^ 2 / (a * Real.cos t ^ 2 + b * Real.sin t ^ 2) ^ 2
+      = π * Real.sqrt (b / a) := by
+  have hsa : 0 < Real.sqrt a := Real.sqrt_pos.2 ha
+  have hsb : 0 < Real.sqrt b := Real.sqrt_pos.2 hb
+  have hsb2 : Real.sqrt b * Real.sqrt b = b := Real.mul_self_sqrt hb.le
+  rw [integral_sin_sq_div_sq ha hb, Real.sqrt_div hb.le a]
+  field_simp
+  nlinarith [hsb2, hsa, hsb]
+
 end OrientedLines
