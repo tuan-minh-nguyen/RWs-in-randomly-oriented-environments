@@ -263,4 +263,46 @@ noncomputable def ballComplCutoff (hσ : ∀ j, 0 < σ j) {r : ℝ} (hr : 0 < r)
     (ballComplCutoff (T := T) hσ hr).set = {θ : ι → AddCircle T | r ≤ ‖θ‖} := by
   rw [ballComplCutoff, Cutoff.ofIsCompact_set]
 
+/-! ### The Fourier corrector of Section 6.3 -/
+
+/-- The inverse of the Laplacian symbol on the cut-off set, extended by zero. -/
+noncomputable def inverseCutMul (K : Cutoff σ T) (θ : ι → AddCircle T) : ℂ :=
+  K.set.indicator (fun θ => (denom σ θ : ℂ)⁻¹) θ
+
+theorem memLp_inverseCutMul (K : Cutoff σ T) : MemLp (inverseCutMul K) 2 (torusMeasure ι T) := by
+  refine (memLp_top_of_bound ?_ K.bound⁻¹ (Filter.Eventually.of_forall fun θ => ?_))
+    |>.mono_exponent le_top
+  · exact ((Complex.measurable_ofReal.comp (continuous_denom σ).measurable).inv.indicator
+      K.measurableSet').aestronglyMeasurable
+  · by_cases hθ : θ ∈ K.set
+    · have hpos := lt_of_lt_of_le K.bound_pos (K.le_denom θ hθ)
+      rw [inverseCutMul, Set.indicator_of_mem hθ, norm_inv, Complex.norm_real,
+        Real.norm_eq_abs, abs_of_pos hpos]
+      exact inv_anti₀ K.bound_pos (K.le_denom θ hθ)
+    · rw [inverseCutMul, Set.indicator_of_notMem hθ, norm_zero]
+      exact inv_nonneg.mpr K.bound_pos.le
+
+/-- The inverse symbol as a square-integrable multiplier. -/
+noncomputable def inverseCutLp (K : Cutoff σ T) : Lp ℂ 2 (torusMeasure ι T) :=
+  (memLp_inverseCutMul K).toLp _
+
+/-- At symmetric rate one, the gradient multiplier of the corrector is minus twice
+the corresponding stream multiplier. -/
+theorem charMul_sub_inverseCutLp [DecidableEq ι] (K : Cutoff (fun _ : ι => (1 / 2 : ℝ)) T)
+    (j : ι) : charMul (Pi.single j 1) (inverseCutLp K) - inverseCutLp K =
+      (-2 : ℂ) • cutLp K j := by
+  refine Lp.ext ?_
+  filter_upwards [Lp.coeFn_sub (charMul (Pi.single j 1) (inverseCutLp K)) (inverseCutLp K),
+    coeFn_charMul_single j (inverseCutLp K),
+    (memLp_inverseCutMul K).coeFn_toLp, Lp.coeFn_smul (-2 : ℂ) (cutLp K j),
+    (memLp_cutMul _ K.measurableSet' K.bound_pos K.le_denom j 2).coeFn_toLp]
+    with θ h₁ h₂ h₃ h₄ h₅
+  rw [h₁, Pi.sub_apply, h₂, h₄, Pi.smul_apply, smul_eq_mul, inverseCutLp, h₃, cutLp, h₅]
+  by_cases hθ : θ ∈ K.set
+  · simp only [inverseCutMul, cutMul, Set.indicator_of_mem hθ]
+    push_cast
+    rw [div_eq_mul_inv]
+    ring
+  · simp [inverseCutMul, cutMul, Set.indicator_of_notMem hθ]
+
 end OrientedLines.Analysis
