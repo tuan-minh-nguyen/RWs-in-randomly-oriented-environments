@@ -27,7 +27,7 @@ there is a separate, quantitative statement about the torus and is not proved he
 * `OrientedLines.Analysis.Cutoff.ofIsCompact`: any compact set avoiding the origin is such a
   cut-off, since the symbol is continuous and vanishes only at the origin.
 * `OrientedLines.Analysis.ballComplCutoff`: the cut-off of the manuscript, the complement of a
-  ball `‖θ‖ < R⁻¹` around the origin.
+  Euclidean ball of radius `R⁻¹` around the origin.
 -/
 
 @[expose] public section
@@ -252,16 +252,33 @@ noncomputable def Cutoff.ofIsCompact (hσ : ∀ j, 0 < σ j) {S : Set (ι → Ad
   rw [Cutoff.ofIsCompact]
   split <;> rfl
 
-/-- the cut-off of the manuscript: the complement of a ball around the origin -/
-noncomputable def ballComplCutoff (hσ : ∀ j, 0 < σ j) {r : ℝ} (hr : 0 < r) : Cutoff σ T :=
-  Cutoff.ofIsCompact (S := {θ : ι → AddCircle T | r ≤ ‖θ‖}) hσ
-    (IsClosed.isCompact (isClosed_le continuous_const continuous_norm))
-    (IsClosed.measurableSet (isClosed_le continuous_const continuous_norm))
-    (by simpa using hr.not_ge)
+/-- The complement of the open Euclidean ball of radius `r` on the torus.
+Each circle norm is the absolute value of the representative nearest to zero. -/
+noncomputable def ballComplCutoff (hσ : ∀ j, 0 < σ j) {r : ℝ} (hr : 0 < r) : Cutoff σ T := by
+  have hc : Continuous (fun θ : ι → AddCircle T => ∑ j, ‖θ j‖ ^ 2) :=
+    continuous_finsetSum _ fun j _ => ((continuous_apply j).norm).pow 2
+  have hclosed : IsClosed {θ : ι → AddCircle T | r ^ 2 ≤ ∑ j, ‖θ j‖ ^ 2} :=
+    isClosed_le continuous_const hc
+  exact Cutoff.ofIsCompact hσ hclosed.isCompact hclosed.measurableSet (by
+    simp only [Set.mem_ofPred_eq, Pi.zero_apply, norm_zero, zero_pow (by decide : 2 ≠ 0),
+      Finset.sum_const_zero, not_le]
+    positivity)
 
 @[simp] theorem ballComplCutoff_set (hσ : ∀ j, 0 < σ j) {r : ℝ} (hr : 0 < r) :
-    (ballComplCutoff (T := T) hσ hr).set = {θ : ι → AddCircle T | r ≤ ‖θ‖} := by
+    (ballComplCutoff (T := T) hσ hr).set = {θ : ι → AddCircle T | r ^ 2 ≤ ∑ j, ‖θ j‖ ^ 2} := by
   rw [ballComplCutoff, Cutoff.ofIsCompact_set]
+
+/-- On the symmetric fundamental domain, the cut-off is exactly the condition
+that the squared Euclidean length of the representative is at least `r²`. -/
+theorem ballComplCutoff_coe_mem (hσ : ∀ j, 0 < σ j) {r : ℝ} (hr : 0 < r)
+    (x : ι → ℝ) (hx : ∀ j, |x j| ≤ T / 2) :
+    (fun j => (x j : AddCircle T)) ∈ (ballComplCutoff (T := T) hσ hr).set ↔
+      r ^ 2 ≤ ∑ j, x j ^ 2 := by
+  rw [ballComplCutoff_set]
+  change (r ^ 2 ≤ ∑ j, ‖(x j : AddCircle T)‖ ^ 2) ↔ _
+  have hn : ∀ j, ‖(x j : AddCircle T)‖ = |x j| := fun j =>
+    (AddCircle.norm_coe_eq_abs_iff T hT.out.ne').2 (by simpa [abs_of_pos hT.out] using hx j)
+  simp [hn]
 
 /-! ### The Fourier corrector of Section 6.3 -/
 
@@ -304,5 +321,49 @@ theorem charMul_sub_inverseCutLp [DecidableEq ι] (K : Cutoff (fun _ : ι => (1 
     rw [div_eq_mul_inv]
     ring
   · simp [inverseCutMul, cutMul, Set.indicator_of_notMem hθ]
+
+omit hT in
+/-- The transverse Laplacian symbol is even. -/
+theorem denom_neg (σ : ι → ℝ) (θ : ι → AddCircle T) :
+    denom σ (-θ) = denom σ θ := by
+  unfold denom
+  apply Finset.sum_congr rfl
+  intro j _
+  have h : fourier (T := T) 1 ((-θ) j) =
+      (starRingEnd ℂ) (fourier 1 (θ j)) := by
+    rw [Pi.neg_apply, fourier_apply, smul_neg, fourier_neg']
+  rw [h]
+  have hn : ‖1 - (starRingEnd ℂ) (fourier (T := T) 1 (θ j))‖ =
+      ‖1 - fourier (T := T) 1 (θ j)‖ := by
+    simpa only [map_sub, map_one] using Complex.norm_conj (1 - fourier (T := T) 1 (θ j))
+  rw [hn]
+
+/-- Fourier coefficients of the inverse symbol on a symmetric cut-off are real. -/
+theorem inverseCutLp_coeff_im_eq_zero (K : Cutoff σ T)
+    (hK : ∀ θ, -θ ∈ K.set ↔ θ ∈ K.set) (k : ι → ℤ) :
+    (torusCoeff (inverseCutLp K) k).im = 0 := by
+  apply torusCoeff_im_eq_zero
+  intro θ
+  by_cases hθ : θ ∈ K.set
+  · simp [inverseCutMul, Set.indicator_of_mem ((hK θ).2 hθ),
+      Set.indicator_of_mem hθ, denom_neg]
+  · simp [inverseCutMul, Set.indicator_of_notMem hθ,
+      Set.indicator_of_notMem (mt (hK θ).1 hθ)]
+
+/-- The high-frequency projection also has real Fourier coefficients. -/
+theorem indicatorLp_coeff_im_eq_zero (K : Cutoff σ T)
+    (hK : ∀ θ, -θ ∈ K.set ↔ θ ∈ K.set) (k : ι → ℤ) :
+    (torusCoeff (indicatorLp K) k).im = 0 := by
+  apply torusCoeff_im_eq_zero
+  intro θ
+  by_cases hθ : θ ∈ K.set
+  · simp [Set.indicator_of_mem hθ, Set.indicator_of_mem ((hK θ).2 hθ)]
+  · simp [Set.indicator_of_notMem hθ, Set.indicator_of_notMem (mt (hK θ).1 hθ)]
+
+theorem ballComplCutoff_neg_mem (hσ : ∀ j, 0 < σ j) {r : ℝ} (hr : 0 < r)
+    (θ : ι → AddCircle T) :
+    -θ ∈ (ballComplCutoff (T := T) hσ hr).set ↔
+      θ ∈ (ballComplCutoff (T := T) hσ hr).set := by
+  simp [ballComplCutoff_set, norm_neg]
 
 end OrientedLines.Analysis
