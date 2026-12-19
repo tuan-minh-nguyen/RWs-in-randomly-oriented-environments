@@ -113,6 +113,58 @@ theorem abs_transverseSymbol_sub_le {a b : ℝ} (ha : |a| ≤ 1) (hb : |b| ≤ 1
   rw [abs_neg, abs_neg]
   linarith
 
+/-- The reciprocal symbol differs from its quadratic approximation by a bounded
+quantity on the punctured fundamental square. This controls the bounded remainder
+in the middle estimate of (onevar), uniformly in the Fourier cut-off. -/
+theorem inv_transverseSymbol_sub_le {a b : ℝ} (ha : |a| ≤ π) (hb : |b| ≤ π)
+    (hpos : 0 < a ^ 2 + b ^ 2) :
+    0 ≤ (transverseSymbol a b)⁻¹ - 2 * (a ^ 2 + b ^ 2)⁻¹ ∧
+      (transverseSymbol a b)⁻¹ - 2 * (a ^ 2 + b ^ 2)⁻¹ ≤ π ^ 2 / 2 := by
+  have hS := transverseSymbol_pos ha hb hpos
+  have hπ := Real.pi_pos
+  constructor
+  · exact sub_nonneg.mpr (le_inv_transverseSymbol ha hb hpos)
+  by_cases hab : |a| ≤ 1 ∧ |b| ≤ 1
+  · have hdiff := abs_transverseSymbol_sub_le hab.1 hab.2
+    have hquart : |a| ^ 4 + |b| ^ 4 ≤ (a ^ 2 + b ^ 2) ^ 2 := by
+      rw [show |a| ^ 4 = a ^ 4 by rw [← abs_pow, abs_of_nonneg (by positivity)], show |b| ^ 4 = b ^ 4 by rw [← abs_pow, abs_of_nonneg (by positivity)]]
+      nlinarith [sq_nonneg (a * b)]
+    have hnum : (a ^ 2 + b ^ 2) - 2 * transverseSymbol a b ≤
+        (5 / 48 : ℝ) * (a ^ 2 + b ^ 2) ^ 2 := by
+      have hh := (neg_abs_le (transverseSymbol a b - (a ^ 2 + b ^ 2) / 2))
+      linarith
+    have hden : 2 / π ^ 2 * (a ^ 2 + b ^ 2) ^ 2 ≤
+        (a ^ 2 + b ^ 2) * transverseSymbol a b := by
+      have h := mul_le_mul_of_nonneg_left (le_transverseSymbol ha hb) hpos.le
+      calc 2 / π ^ 2 * (a ^ 2 + b ^ 2) ^ 2 =
+          (a ^ 2 + b ^ 2) * (2 / π ^ 2 * (a ^ 2 + b ^ 2)) := by ring
+        _ ≤ _ := h
+    have hden' : (a ^ 2 + b ^ 2) ^ 2 ≤
+        (π ^ 2 / 2) * ((a ^ 2 + b ^ 2) * transverseSymbol a b) := by
+      have h := mul_le_mul_of_nonneg_left hden (by positivity : 0 ≤ π ^ 2 / 2)
+      calc (a ^ 2 + b ^ 2) ^ 2 =
+          (π ^ 2 / 2) * (2 / π ^ 2 * (a ^ 2 + b ^ 2) ^ 2) := by field_simp
+        _ ≤ _ := h
+    have hid : (transverseSymbol a b)⁻¹ - 2 * (a ^ 2 + b ^ 2)⁻¹ =
+        ((a ^ 2 + b ^ 2) - 2 * transverseSymbol a b) /
+          ((a ^ 2 + b ^ 2) * transverseSymbol a b) := by
+      field_simp
+    rw [hid, div_le_iff₀ (mul_pos hpos hS)]
+    nlinarith [sq_nonneg (a ^ 2 + b ^ 2)]
+  · push Not at hab
+    have hr : 1 ≤ a ^ 2 + b ^ 2 := by
+      by_cases h : |a| ≤ 1
+      · have hb' := hab h
+        nlinarith [sq_abs b, sq_nonneg a, abs_nonneg b]
+      · have ha' : 1 < |a| := lt_of_not_ge h
+        nlinarith [sq_abs a, sq_nonneg b, abs_nonneg a]
+    have hi : (a ^ 2 + b ^ 2)⁻¹ ≤ 1 := by
+      simpa using inv_anti₀ (by norm_num : (0:ℝ) < 1) hr
+    have h := mul_le_mul_of_nonneg_left hi (by positivity : 0 ≤ π ^ 2 / 2)
+    have hh := inv_transverseSymbol_le ha hb hpos
+    have hn : 0 ≤ 2 * (a ^ 2 + b ^ 2)⁻¹ := by positivity
+    linarith
+
 /-! ### The logarithmic radial integral -/
 
 /-- **the radial integral**: `∫_ε^δ r⁻² · r dr = log(δ/ε)`, the logarithmic divergence that
