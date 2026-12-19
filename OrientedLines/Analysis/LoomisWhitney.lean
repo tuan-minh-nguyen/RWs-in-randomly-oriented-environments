@@ -313,6 +313,17 @@ theorem lineBound₃_nonneg (n : ℕ) (f : ℕ → ℕ → ℕ → ℝ) (x y : �
     Finset.sum_nonneg fun _ _ => abs_nonneg _
   positivity
 
+/-- **the shift of an index in a sum, with its boundary correction**: without vanishing
+endpoints the shift costs the two end values.  This correction is what the manuscript's extra
+`‖z‖₂` term in the `L⁶` form comes from. -/
+theorem shift_sum_sub_add {n : ℕ} (u : ℕ → ℝ) (m : ℕ) :
+    (∑ t ∈ Finset.range n, u (t + 1) ^ m)
+      = (∑ t ∈ Finset.range n, u t ^ m) - u 0 ^ m + u n ^ m := by
+  have e1 := Finset.sum_range_succ' (fun t => u t ^ m) n
+  have e2 := Finset.sum_range_succ (fun t => u t ^ m) n
+  rw [e2] at e1
+  linarith
+
 /-- **the Gagliardo–Nirenberg inequality on a box without boundary conditions**: the manuscript
 applies the Sobolev inequality to a function that does not vanish on the boundary, and this is
 the form that then holds, each factor carrying the mean of the line beside its variation. -/
