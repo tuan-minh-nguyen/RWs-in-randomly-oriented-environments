@@ -4,6 +4,8 @@ public import OrientedLines.Analysis.CutoffMultiplier
 public import OrientedLines.Analysis.TorusFourier
 public import OrientedLines.Model.LineVariables
 public import OrientedLines.Model.Translation
+public import OrientedLines.Model.LaplacianL2
+public import OrientedLines.Model.SubGaussian
 
 /-!
 # The random field of a multiplier
@@ -41,7 +43,7 @@ of a multiplier index the lines of the axis `i` directly.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory OrientedLines.Analysis
-open scoped ENNReal
+open scoped ENNReal Nat
 
 namespace OrientedLines
 
@@ -571,5 +573,378 @@ theorem sum_norm_sq_fieldGrad_fourierCorrector
   · intro j _
     exact ((memLp_cutMul _ K.measurableSet' K.bound_pos K.le_denom j 2).integrable_norm_pow
       (by norm_num : (2 : ℕ) ≠ 0)).const_mul 4
+
+/-! ### The real corrector and the generator -/
+
+/-- Real Fourier coefficients correspond to a real-valued field, almost everywhere. -/
+theorem ae_im_sliceField_eq_zero (c : lp (fun _ : TorusIndex i.1 => ℂ) 2)
+    (hc : ∀ k, (c k).im = 0) :
+    ∀ᵐ ω ∂environmentLaw dfix, (sliceField i c ω).im = 0 := by
+  let P := Complex.imCLM.compLpL 2 (environmentLaw dfix)
+  have hterm : ∀ k : TorusIndex i.1, P (c k • lineLpC (sliceIndex i k)) = 0 := by
+    intro k
+    apply Lp.ext
+    filter_upwards [Complex.imCLM.coeFn_compLpL (c k • lineLpC (sliceIndex i k)),
+      Lp.coeFn_smul (c k) (lineLpC (sliceIndex i k)),
+      (memLp_lineVarC (sliceIndex i k) 2).coeFn_toLp,
+      Lp.coeFn_zero ℝ 2 (environmentLaw dfix)] with ω h₁ h₂ h₃ h₄
+    change (P (c k • lineLpC (sliceIndex i k))) ω = _
+    rw [h₁, h₂, h₄]
+    change (c k * lineLpC (sliceIndex i k) ω).im = 0
+    rw [lineLpC, h₃]
+    simp [lineVarC, Complex.mul_im, hc k]
+  have h := P.hasSum (hasSum_sliceField c)
+  simp only [hterm] at h
+  have hP : P (sliceField i c) = 0 := h.unique hasSum_zero
+  filter_upwards [Complex.imCLM.coeFn_compLpL (sliceField i c),
+    Lp.coeFn_zero ℝ 2 (environmentLaw dfix)] with ω h₁ h₂
+  change P (sliceField i c) ω = _ at h₁
+  rw [hP, h₂] at h₁
+  exact h₁.symm
+
+/-- For a symmetric cut-off the Fourier corrector is real. -/
+theorem ae_im_fourierCorrector_eq_zero
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T)
+    (hK : ∀ θ, -θ ∈ K.set ↔ θ ∈ K.set) :
+    ∀ᵐ ω ∂environmentLaw dfix, (fourierCorrector i K ω).im = 0 :=
+  ae_im_sliceField_eq_zero _ (inverseCutLp_coeff_im_eq_zero K hK)
+
+/-- The low-frequency drift is real for the same symmetric cut-off. -/
+theorem ae_im_lowFreqDrift_eq_zero
+    {σ : {j : Axis // j ≠ i.1} → ℝ} (K : Cutoff σ T)
+    (hK : ∀ θ, -θ ∈ K.set ↔ θ ∈ K.set) :
+    ∀ᵐ ω ∂environmentLaw dfix, (lowFreqDrift i K ω).im = 0 := by
+  rw [lowFreqDrift, multiplierField_sub, multiplierField_torusCharLp_zero]
+  have h := ae_im_sliceField_eq_zero (i := i) _ (indicatorLp_coeff_im_eq_zero K hK)
+  change ∀ᵐ ω ∂environmentLaw dfix, (multiplierField i (indicatorLp K) ω).im = 0 at h
+  filter_upwards [Lp.coeFn_sub (lineLpC ⟨i, transverseZero i.1⟩)
+      (multiplierField i (indicatorLp K)), (memLp_lineVarC ⟨i, transverseZero i.1⟩ 2).coeFn_toLp,
+    h] with ω h₁ h₂ h₃
+  rw [h₁, Pi.sub_apply, Complex.sub_im, lineLpC, h₂]
+  simp [lineVarC, h₃]
+
+/-- The real part map on the space of square-integrable functions of the environment. -/
+noncomputable def realPartLp : Lp ℂ 2 (environmentLaw dfix) →L[ℝ] EnvL2 dfix :=
+  Complex.reCLM.compLpL 2 (environmentLaw dfix)
+
+theorem coeFn_realPartLp (f : Lp ℂ 2 (environmentLaw dfix)) :
+    realPartLp f =ᵐ[environmentLaw dfix] fun ω => (f ω).re :=
+  Complex.reCLM.coeFn_compLpL f
+
+theorem norm_realPartLp_eq (f : Lp ℂ 2 (environmentLaw dfix))
+    (hf : ∀ᵐ ω ∂environmentLaw dfix, (f ω).im = 0) : ‖realPartLp f‖ = ‖f‖ := by
+  have heq : ∀ᵐ ω ∂environmentLaw dfix, ‖realPartLp f ω‖ = ‖f ω‖ := by
+    filter_upwards [coeFn_realPartLp f, hf] with ω h₁ h₂
+    rw [h₁]
+    have h : ((f ω).re : ℂ) = f ω := by
+      apply Complex.ext <;> simp [h₂]
+    rw [← Complex.norm_real, h]
+  exact le_antisymm (Lp.norm_le_norm_of_ae_le (heq.mono fun _ h => h.le))
+    (Lp.norm_le_norm_of_ae_le (heq.mono fun _ h => h.ge))
+
+theorem realPartLp_translate (x : Lattice) (f : Lp ℂ 2 (environmentLaw dfix)) :
+    realPartLp (translateLpC x f) = transLp x (realPartLp f) := by
+  apply Lp.ext
+  filter_upwards [coeFn_realPartLp (translateLpC x f),
+    Lp.coeFn_compMeasurePreserving f (measurePreserving_translate x),
+    coeFn_transLp x (realPartLp f),
+    (measurePreserving_translate x).quasiMeasurePreserving.ae (coeFn_realPartLp f)]
+    with ω h₁ h₂ h₃ h₄
+  rw [h₁, h₃]
+  rw [show translateLpC x f ω = f (translate x ω) from h₂]
+  exact h₄.symm
+
+theorem realPartLp_fieldGrad (j : Axis) (f : Lp ℂ 2 (environmentLaw dfix)) :
+    realPartLp (fieldGrad j f) = transLp (unitVec j) (realPartLp f) - realPartLp f := by
+  rw [fieldGrad, map_sub, realPartLp_translate]
+
+theorem realPartLp_fieldGradStar (j : Axis) (f : Lp ℂ 2 (environmentLaw dfix)) :
+    realPartLp (fieldGradStar j f) = transLp (-unitVec j) (realPartLp f) - realPartLp f := by
+  rw [fieldGradStar, map_sub, realPartLp_translate]
+
+/-- The real corrector in Section 6.3. -/
+noncomputable def realFourierCorrector (i : OrientedAxis dfix)
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T) : EnvL2 dfix :=
+  realPartLp (fourierCorrector i K)
+
+theorem transLp_self_realFourierCorrector
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T) :
+    transLp (unitVec i.1) (realFourierCorrector i K) = realFourierCorrector i K := by
+  have h := congrArg (realPartLp (dfix := dfix)) (fieldGrad_self_fourierCorrector (i := i) K)
+  rw [realPartLp_fieldGrad, map_zero, sub_eq_zero] at h
+  exact h
+
+theorem norm_sq_realFourierCorrector_integral
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T)
+    (hK : ∀ θ, -θ ∈ K.set ↔ θ ∈ K.set) :
+    ‖realFourierCorrector i K‖ ^ 2 =
+      ∫ θ, ‖inverseCutMul K θ‖ ^ 2 ∂torusMeasure {j : Axis // j ≠ i.1} T := by
+  rw [realFourierCorrector, norm_realPartLp_eq _ (ae_im_fourierCorrector_eq_zero K hK),
+    norm_sq_fourierCorrector_integral]
+
+theorem transLp_neg_self_realFourierCorrector
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T) :
+    transLp (-unitVec i.1) (realFourierCorrector i K) = realFourierCorrector i K := by
+  have h := congrArg (transLp (-unitVec i.1)) (transLp_self_realFourierCorrector K)
+  rw [transLp_transLp, add_neg_cancel, transLp_zero] at h
+  exact h.symm
+
+theorem ae_im_fieldGrad_eq_zero (j : Axis) (f : Lp ℂ 2 (environmentLaw dfix))
+    (hf : ∀ᵐ ω ∂environmentLaw dfix, (f ω).im = 0) :
+    ∀ᵐ ω ∂environmentLaw dfix, (fieldGrad j f ω).im = 0 := by
+  filter_upwards [Lp.coeFn_sub (translateLpC (unitVec j) f) f,
+    Lp.coeFn_compMeasurePreserving f (measurePreserving_translate (unitVec j)),
+    (measurePreserving_translate (unitVec j)).quasiMeasurePreserving.ae hf, hf]
+    with ω h₁ h₂ h₃ h₄
+  rw [fieldGrad, h₁, Pi.sub_apply, Complex.sub_im,
+    show translateLpC (unitVec j) f ω = f (translate (unitVec j) ω) from h₂, h₃, h₄, sub_zero]
+
+/-- The gradient energy of the real corrector is exactly the Fourier integral. -/
+theorem sum_norm_sq_realFourierCorrector_grad
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T)
+    (hK : ∀ θ, -θ ∈ K.set ↔ θ ∈ K.set) :
+    (∑ j : {j : Axis // j ≠ i.1},
+      ‖transLp (unitVec j.1) (realFourierCorrector i K) - realFourierCorrector i K‖ ^ 2) =
+      ∫ θ, K.set.indicator (fun θ => 2 / denom (fun _ => (1 / 2 : ℝ)) θ) θ
+        ∂torusMeasure {j : Axis // j ≠ i.1} T := by
+  simp only [realFourierCorrector, ← realPartLp_fieldGrad,
+    norm_realPartLp_eq _ (ae_im_fieldGrad_eq_zero _ _ (ae_im_fourierCorrector_eq_zero K hK))]
+  exact sum_norm_sq_fieldGrad_fourierCorrector K
+
+private theorem realPartLp_fieldGradStar_fieldGrad (j : Axis)
+    (f : Lp ℂ 2 (environmentLaw dfix)) :
+    realPartLp (fieldGradStar j (fieldGrad j f)) =
+      (2 : ℝ) • realPartLp f - transLp (unitVec j) (realPartLp f) -
+        transLp (-unitVec j) (realPartLp f) := by
+  rw [realPartLp_fieldGradStar, realPartLp_fieldGrad, map_sub, transLp_transLp,
+    add_neg_cancel, transLp_zero, two_smul]
+  abel
+
+/-- The real Fourier corrector solves the cut-off Poisson equation for the
+symmetric part of the environment generator. -/
+theorem laplacianLp_realFourierCorrector
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T) :
+    laplacianLp (realFourierCorrector i K) =
+      realPartLp (lineDrift i) - realPartLp (lowFreqDrift i K) := by
+  classical
+  have h := congrArg (realPartLp (dfix := dfix)) (fourierCorrector_poisson (i := i) K)
+  rw [← show (1 / 2 : ℝ) •
+      (∑ j : {j : Axis // j ≠ i.1}, fieldGradStar j.1 (fieldGrad j.1 (fourierCorrector i K))) =
+      (1 / 2 : ℂ) • _ from by rw [RCLike.real_smul_eq_coe_smul (K := ℂ)]; norm_num] at h
+  simp only [map_smul, map_sum, realPartLp_fieldGradStar_fieldGrad, map_sub] at h
+  rw [laplacianLp_apply, ← h, ← one_div]
+  congr 1
+  let F : Axis → EnvL2 dfix := fun j =>
+    (2 : ℝ) • realFourierCorrector i K - transLp (unitVec j) (realFourierCorrector i K) -
+      transLp (-unitVec j) (realFourierCorrector i K)
+  change (∑ j : Axis, F j) = ∑ j : {j : Axis // j ≠ i.1}, F j.1
+  rw [← Finset.sum_subtype (Finset.univ.erase i.1) (by simp) F]
+  symm
+  apply Finset.sum_subset (Finset.erase_subset _ _)
+  intro j _ hj
+  have : j = i.1 := by simpa using hj
+  subst j
+  simp [F, transLp_self_realFourierCorrector K, transLp_neg_self_realFourierCorrector K,
+    two_smul]
+
+/-- The field of the constant multiplier is the drift at the origin. -/
+theorem ae_realPartLp_lineDrift (i : OrientedAxis dfix) :
+    ∀ᵐ ω ∂environmentLaw dfix, realPartLp (lineDrift i) ω = (drift ω 0 i.1 : ℝ) := by
+  filter_upwards [coeFn_realPartLp (lineDrift i),
+    (memLp_lineVarC (⟨i, transverseZero i.1⟩ : LineIndex dfix) 2).coeFn_toLp] with ω h₁ h₂
+  rw [h₁, lineDrift, lineLpC, h₂]
+  have hz : transverse i.1 0 = transverseZero i.1 := by
+    apply Subtype.ext
+    funext j
+    simp [transverse, transverseZero]
+  simp [lineVarC, lineVar, drift, i.2, hz]
+
+/-- In the case of one oriented axis, the antisymmetric part of the environment
+generator vanishes on the real corrector. Thus this is the Poisson identity for
+the full generator, not only its symmetric part. -/
+theorem ae_envGenerator_realFourierCorrector
+    (i : OrientedAxis 1)
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T) :
+    ∀ᵐ ω ∂environmentLaw 1,
+      envGenerator (realFourierCorrector i K) ω =
+        -(drift ω 0 i.1 : ℝ) + realPartLp (lowFreqDrift i K) ω := by
+  let u := realFourierCorrector i K
+  have hp := coeFn_transLp (unitVec i.1) u
+  have hm := coeFn_transLp (-unitVec i.1) u
+  rw [show transLp (unitVec i.1) u = u from transLp_self_realFourierCorrector K] at hp
+  rw [show transLp (-unitVec i.1) u = u from transLp_neg_self_realFourierCorrector K] at hm
+  have hh := coeFn_laplacianLp u
+  rw [show laplacianLp u = realPartLp (lineDrift i) - realPartLp (lowFreqDrift i K)
+    from laplacianLp_realFourierCorrector K] at hh
+  filter_upwards [hp, hm, hh, Lp.coeFn_sub (realPartLp (lineDrift i)) (realPartLp (lowFreqDrift i K)),
+    ae_realPartLp_lineDrift i] with ω h₁ h₂ h₃ h₄ h₅
+  rw [envGenerator_eq, ← h₃, h₄, Pi.sub_apply, h₅]
+  have hz : ∀ j : Axis, (drift ω 0 j : ℝ) * u (translate (unitVec j) ω) -
+      (drift ω 0 j : ℝ) * u (translate (-unitVec j) ω) = 0 := by
+    intro j
+    by_cases hj : j = i.1
+    · subst j
+      rw [← h₁, ← h₂, sub_self]
+    · have hfree : ¬ (j : ℕ) < 1 := by
+        intro h
+        apply hj
+        apply Fin.ext
+        have hi := i.2
+        omega
+      simp [drift, hfree]
+  change -((drift ω 0 i.1 : ℝ) - realPartLp (lowFreqDrift i K) ω) +
+      (∑ j : Axis, ((drift ω 0 j : ℝ) * u (translate (unitVec j) ω) -
+        (drift ω 0 j : ℝ) * u (translate (-unitVec j) ω))) / 2 = _
+  simp only [hz, Finset.sum_const_zero, zero_div, add_zero]
+  ring
+
+/-! ### Moment bounds for the real fields -/
+
+private theorem realPartLp_smul_lineLpC (z : ℂ) (k : LineIndex dfix) :
+    realPartLp (z • lineLpC k) = z.re • lineLp k := by
+  apply Lp.ext
+  filter_upwards [coeFn_realPartLp (z • lineLpC k), Lp.coeFn_smul z (lineLpC k),
+    Lp.coeFn_smul z.re (lineLp k), (memLp_lineVarC k 2).coeFn_toLp,
+    (memLp_lineVar k 2).coeFn_toLp] with ω h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₂, h₃, Pi.smul_apply, Pi.smul_apply, lineLpC, h₄, lineLp, h₅]
+  simp [lineVarC, Complex.mul_re]
+
+/-- The real part of a slice field is the real line field with the real parts of
+its coefficients on that slice, and with zero coefficients on other lines. -/
+theorem realPartLp_sliceField_eq_lineField (c : lp (fun _ : TorusIndex i.1 => ℂ) 2) :
+    ∃ a : lp (fun _ : LineIndex dfix => ℝ) 2,
+      realPartLp (sliceField i c) = lineField dfix a := by
+  classical
+  let a : LineIndex dfix → ℝ := Function.extend (sliceIndex i) (fun k => (c k).re) 0
+  have hmem : ∀ k : TorusIndex i.1, a (sliceIndex i k) = (c k).re :=
+    (injective_sliceIndex i).extend_apply _ _
+  have hout : ∀ k ∉ Set.range (sliceIndex i), a k = 0 := by
+    intro k hk
+    exact Function.extend_apply' _ _ _ hk
+  have ha : Memℓp a 2 := by
+    apply memℓp_gen
+    apply ((injective_sliceIndex i).summable_iff
+      (f := fun k => ‖a k‖ ^ (2 : ℝ≥0∞).toReal) (fun k hk => by
+        rw [hout k hk]; norm_num)).1
+    change Summable (fun k : TorusIndex i.1 => ‖a (sliceIndex i k)‖ ^ (2 : ℝ≥0∞).toReal)
+    simp only [hmem]
+    apply Summable.of_nonneg_of_le (fun _ => by positivity) _ ((lp.memℓp c).summable (by norm_num))
+    intro k
+    have hnorm : ‖(c k).re‖ ≤ ‖c k‖ := by
+      simpa only [Real.norm_eq_abs] using (Complex.abs_re_le_norm (c k))
+    exact Real.rpow_le_rpow (norm_nonneg _) hnorm (by positivity)
+  let b : lp (fun _ : LineIndex dfix => ℝ) 2 := ⟨a, ha⟩
+  refine ⟨b, ?_⟩
+  have h := realPartLp.hasSum (hasSum_sliceField c)
+  simp only [realPartLp_smul_lineLpC] at h
+  have hs : HasSum (fun k : LineIndex dfix => b k • lineLp k) (realPartLp (sliceField i c)) := by
+    apply ((injective_sliceIndex i).hasSum_iff (fun k hk => by
+      change a k • lineLp k = 0
+      rw [hout k hk, zero_smul])).1
+    change HasSum (fun k : TorusIndex i.1 => a (sliceIndex i k) • lineLp (sliceIndex i k)) _
+    simpa only [hmem] using h
+  have hb := (orthonormal_lineLp (dfix := dfix)).orthogonalFamily.hasSum_linearIsometry b
+  exact hs.unique (by simpa only [lineField, LinearIsometry.toSpanSingleton_apply] using hb)
+
+/-- The real part of any multiplier field is sub-Gaussian with its variance as
+the sub-Gaussian parameter. -/
+theorem hasSubgaussianMGF_realPartLp_multiplierField
+    (m : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T)) :
+    HasSubgaussianMGF (realPartLp (multiplierField i m))
+      (‖realPartLp (multiplierField i m)‖₊ ^ 2) (environmentLaw dfix) := by
+  obtain ⟨a, ha⟩ := realPartLp_sliceField_eq_lineField (torusCoeff m)
+  rw [multiplierField, ha, (lineField dfix).nnnorm_map]
+  exact hasSubgaussianMGF_lineField a
+
+/-- The absolute moments of a real multiplier field are bounded by the
+corresponding powers of its standard deviation. -/
+theorem integral_abs_realPartLp_multiplierField_pow_le
+    (m : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T)) {k : ℕ} (hk : k ≠ 0) :
+    ∫ ω, |realPartLp (multiplierField i m) ω| ^ k ∂environmentLaw dfix ≤
+      2 * Real.exp (1 / 2) * (k ! : ℝ) * ‖realPartLp (multiplierField i m)‖ ^ k := by
+  obtain ⟨a, ha⟩ := realPartLp_sliceField_eq_lineField (torusCoeff m)
+  rw [multiplierField, ha, (lineField dfix).norm_map]
+  by_cases hz : a = 0
+  · rw [hz, map_zero, norm_zero, zero_pow hk, mul_zero]
+    have he : (∫ ω, |(0 : EnvL2 dfix) ω| ^ k ∂environmentLaw dfix) = 0 := by
+      calc
+        _ = ∫ ω : Environment dfix, (0 : ℝ) ∂environmentLaw dfix := by
+          apply integral_congr_ae
+          filter_upwards [Lp.coeFn_zero ℝ 2 (environmentLaw dfix)] with ω hω
+          simp [zero_pow hk]
+        _ = 0 := integral_zero _ _
+    rw [he]
+  · exact integral_abs_lineField_pow_le hz k
+
+/-- The fourth moment of each transverse gradient is bounded by a universal
+constant times the square of its energy, as required in (onevar). -/
+theorem integral_pow_four_realFourierCorrector_grad
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T)
+    {j : Axis} (hj : j ≠ i.1) :
+    ∫ ω, |(transLp (unitVec j) (realFourierCorrector i K) - realFourierCorrector i K) ω| ^ 4
+      ∂environmentLaw dfix ≤
+      48 * Real.exp (1 / 2) *
+        ‖transLp (unitVec j) (realFourierCorrector i K) - realFourierCorrector i K‖ ^ 4 := by
+  rw [realFourierCorrector, ← realPartLp_fieldGrad, fourierCorrector,
+    fieldGrad_multiplierField, transversePart_unitVec_of_ne hj]
+  have h := integral_abs_realPartLp_multiplierField_pow_le
+    (i := i) (charMul (Pi.single (⟨j, hj⟩ : {l : Axis // l ≠ i.1}) 1) (inverseCutLp K) -
+      inverseCutLp K) (by decide : (4 : ℕ) ≠ 0)
+  norm_num [Nat.factorial] at h
+  convert h using 1; ring
+
+/-- The fourth moment of the transverse gradient is bounded by the square of
+the total gradient energy, with a universal constant. -/
+theorem integral_fourth_realFourierCorrector_grad
+    (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T) :
+    ∫ ω, (∑ j : {j : Axis // j ≠ i.1},
+      |(transLp (unitVec j.1) (realFourierCorrector i K) - realFourierCorrector i K) ω| ^ 2) ^ 2
+      ∂environmentLaw dfix ≤
+      96 * Real.exp (1 / 2) *
+        (∑ j : {j : Axis // j ≠ i.1},
+          ‖transLp (unitVec j.1) (realFourierCorrector i K) - realFourierCorrector i K‖ ^ 2) ^ 2 := by
+  classical
+  let J := {j : Axis // j ≠ i.1}
+  let g : J → EnvL2 dfix := fun j =>
+    transLp (unitVec j.1) (realFourierCorrector i K) - realFourierCorrector i K
+  have hcard : Fintype.card J = 2 := by
+    change Fintype.card {j : Axis // ¬ j = i.1} = 2
+    rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
+    decide
+  have hint : ∀ j : J, Integrable (fun ω => |g j ω| ^ 4) (environmentLaw dfix) := by
+    intro j
+    have h : MemLp (g j) 4 (environmentLaw dfix) := by
+      change MemLp (transLp (unitVec j.1) (realFourierCorrector i K) - realFourierCorrector i K) 4 _
+      rw [realFourierCorrector, ← realPartLp_fieldGrad, fourierCorrector,
+        fieldGrad_multiplierField, transversePart_unitVec_of_ne j.2]
+      exact (hasSubgaussianMGF_realPartLp_multiplierField _).memLp 4
+    simpa only [Real.norm_eq_abs] using h.integrable_norm_pow (by decide : (4 : ℕ) ≠ 0)
+  change (∫ ω, (∑ j : J, |g j ω| ^ 2) ^ 2 ∂environmentLaw dfix) ≤
+    96 * Real.exp (1 / 2) * (∑ j : J, ‖g j‖ ^ 2) ^ 2
+  calc
+    _ ≤ ∫ ω, 2 * (∑ j : J, |g j ω| ^ 4) ∂environmentLaw dfix := by
+      apply integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => sq_nonneg _)
+        ((integrable_finsetSum _ fun j _ => hint j).const_mul 2)
+      exact Filter.Eventually.of_forall fun ω => by
+        have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset J)
+          (fun _ => (1 : ℝ)) (fun j => |g j ω| ^ 2)
+        have h4 : ∀ j : J, |g j ω| ^ 4 = (|g j ω| ^ 2) ^ 2 := by
+          intro j
+          ring
+        simp_rw [h4]
+        simpa [hcard] using h
+    _ = 2 * ∑ j : J, ∫ ω, |g j ω| ^ 4 ∂environmentLaw dfix := by
+      rw [integral_const_mul, integral_finsetSum _ (fun j _ => hint j)]
+    _ ≤ 2 * ∑ j : J, (48 * Real.exp (1 / 2) * ‖g j‖ ^ 4) := by
+      gcongr
+      exact integral_pow_four_realFourierCorrector_grad K j.2
+    _ = 96 * Real.exp (1 / 2) * ∑ j : J, ‖g j‖ ^ 4 := by
+      rw [← Finset.mul_sum]
+      ring
+    _ ≤ _ := by
+      gcongr
+      have h := Finset.sum_sq_le_sq_sum_of_nonneg (s := (Finset.univ : Finset J))
+        (f := fun j => ‖g j‖ ^ 2) (fun _ _ => sq_nonneg _)
+      simpa only [← pow_mul, Nat.reduceMul] using h
 
 end OrientedLines
