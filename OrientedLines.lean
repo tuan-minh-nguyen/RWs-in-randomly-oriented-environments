@@ -88,6 +88,8 @@ public import OrientedLines.Discrete.AdjointFluxPairing
 public import OrientedLines.Discrete.AdjointCutoffEnergy
 public import OrientedLines.Analysis.AdjointExpected
 public import OrientedLines.Discrete.AdjointExpectedContraction
+public import OrientedLines.Discrete.CellTranslation
+public import OrientedLines.Discrete.UniformPartition
 public import OrientedLines.Discrete.AnisotropicPoincare
 public import OrientedLines.Discrete.Dual
 public import OrientedLines.Discrete.Energy
