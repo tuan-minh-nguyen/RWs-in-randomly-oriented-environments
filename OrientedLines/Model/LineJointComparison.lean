@@ -602,3 +602,45 @@ theorem exists_joint_line_block_response_rate {n : ℕ} (hn : 1≤n) {J : Fin n 
 
 
 end OrientedLines
+
+open MeasureTheory ProbabilityTheory Filter Finset MvPolynomial ContinuousLinearMap
+open scoped ENNReal NNReal Topology RealInnerProductSpace
+namespace OrientedLines
+open Analysis Discrete
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
+variable {K : Type*} [Fintype K] [DecidableEq K]
+set_option maxHeartbeats 1000000 in
+theorem exists_joint_line_block_response_rate_power {n : ℕ} (hn : 1≤n) {J : Fin n → Type*} [∀ j, Fintype (J j)] [∀ j, DecidableEq (J j)]
+    (e : ℕ ≃ LineIndex dfix) (m₀ : StreamMultipliers dfix T)
+    (U : (j : Fin n) → J j → Box 3) (hU : ∀ j l, 0 < (U j l).volume) {ν : ℝ} (hν : 1≤ν)
+    {V M P₀ : ℝ} (hV : 0≤V) (hm₀ : ∀ i j, ‖m₀ i j‖^2≤V) (hM : 1≤M) (hVM : 16*V≤M^2)
+    (hP₀ : 0≤P₀) (P : (j : Fin n) → J j → Datum 3) (hP : ∀ j, ∑ l,datumNormSq (P j l)≤P₀^2)
+    (a : K → lp (fun _ : LineIndex dfix => ℝ) 2)
+    (hA₂ : ∀ k, ‖a k‖^2≤1) {η : ℝ} (hη : 0≤η)
+    (hA : ∀ k b, |a k b|≤η) (hcancel : ∀ k x i j, ⟪a k,streamLineCoeffs m₀ x i j⟫=0)
+    (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support,|p.coeff d|≤1)
+    (B : (j : Fin n) → ResponseDirectSum (fun l => (U j l).ResponseSpace) →L[ℝ] ResponseDirectSum (fun l => (U j l).ResponseSpace))
+    (hB : ∀ j,‖B j‖≤1) (hsym : ∀ j x y,⟪B j x,y⟫=⟪x,B j y⟫)
+    (R₀ A₀ S : ℝ) (hR₀ : 1≤R₀) (hA₀ : 0≤A₀) (hηR : η≤A₀/R₀)
+    (hS : 1≤S) (hνS : ν≤S) (hMS : M≤S) (hPS : P₀≤S) (hVS : V≤S) (hAS : A₀≤S) :
+    let Z := fun (ω : Environment dfix) k => lineField dfix (a k) ω
+    let ρ := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1
+    let κ := stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m₀ i j)))
+    let Y := fun ω j => transformedMinimizer
+      (responseBlockVariations (fun l => (U j l).ResponseSpace) (fun l => (U j l).responseVariations ν))
+      (WithLp.toLp 2 (fun l => (U j l).responseBase ν (P j l)))
+      (1+responseBlockOp (fun l => (U j l).ResponseSpace) (fun l => (U j l).responseCoefficient ν (κ ω)))
+    let F := fun ω => ∏ j,⟪Y ω j,B j (Y ω j)⟫
+    ∃ G : (ℕ → ℝ) → K → ℝ, HasGaussianLaw G ρ ∧
+      (∀ k, (∫ z,G z k ∂ρ)=0) ∧
+      (∀ j k, (∫ z,G z j*G z k ∂ρ)=⟪a j,a k⟫) ∧
+      |jointMomentDifference (environmentLaw dfix) (fun ω => eval (Z ω) p) (∫ z,eval (G z) p ∂ρ) F|≤
+        (100000000*(n+m+1:ℝ)^2*S^4)^(300*(n+m+1))*R₀^(-(1:ℝ)/(n+1)) := by
+  obtain ⟨G,hLaw,hmean,hcov,hcomp⟩ := exists_joint_line_block_response_rate hn e m₀ U hU hν hV hm₀ hM hVM hP₀ P hP a hA₂ hη hA hcancel p m hm hp hcoeff B hB hsym R₀ A₀ hR₀ hA₀ hηR
+  refine ⟨G,hLaw,hmean,hcov,?_⟩
+  exact hcomp.trans (mul_le_mul_of_nonneg_right
+    (line_response_prefactor_bounds hn hm hS hν hνS hM hMS hP₀ hPS hV hVS hA₀ hAS).1
+    (Real.rpow_nonneg (by linarith) _))
+
+end OrientedLines
