@@ -77,14 +77,6 @@ def parse() -> dict:
                 order.append(key)
                 current_result = key
                 open_result = key
-            elif base in DISPLAY_ENVS:
-                for label in LABEL.findall(line):
-                    nodes[label] = {"id": label, "kind": "display", "label": label,
-                                    "section": section, "subsection": subsection,
-                                    "line_start": number, "line_end": number,
-                                    "refs": [], "cites": [], "proof": None,
-                                    "inside": open_result}
-                    order.append(label)
             elif base == "proof":
                 # `\begin{proof}[Proof of X \ref{label}]` names its own result;
                 # a bare `\begin{proof}` belongs to the result just stated.
@@ -92,6 +84,17 @@ def parse() -> dict:
                 proof_of = named[0].strip() if named else current_result
                 proof_start = number
                 in_proof = True
+        # Displays can span several lines, and the manuscript often puts
+        # \label on a line after \begin{align}. Record every such label.
+        if any(env.rstrip("*") in DISPLAY_ENVS for env, _ in env_stack):
+            for label in LABEL.findall(line):
+                if label not in nodes:
+                    nodes[label] = {"id": label, "kind": "display", "label": label,
+                                    "section": section, "subsection": subsection,
+                                    "line_start": number, "line_end": number,
+                                    "refs": [], "cites": [], "proof": None,
+                                    "inside": open_result}
+                    order.append(label)
         for env in END.findall(line):
             base = env.rstrip("*")
             while env_stack and env_stack[-1][0].rstrip("*") != base:
@@ -304,8 +307,7 @@ def markdown(graph: dict, report: dict) -> str:
             "Nothing here is an error; they are observations the extraction makes cheaply.", "",
             f"* Labels defined but never referenced ({len(report['labels_never_referenced'])}): "
             + ", ".join("`" + label + "`" for label in report["labels_never_referenced"]) + ".",
-            "  A result among them is still used if one of its displays is cited; "
-            "`matbounds` is cited that way, never by its own number.",
+            "  A result among them is still used if one of its displays is cited.",
             f"* Results cited in running text rather than inside a proof: "
             + ", ".join("`" + label + "`" for label in report["prose_refs_to_results"]) + ".",
             "", "## Edges", "",
