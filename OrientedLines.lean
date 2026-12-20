@@ -136,6 +136,7 @@ public import OrientedLines.Model.EnvironmentProcess
 public import OrientedLines.Model.Ergodicity
 public import OrientedLines.Model.ExponentialClock
 public import OrientedLines.Model.FacePotential
+public import OrientedLines.Model.StationaryFace
 public import OrientedLines.Model.ForwardBackward
 public import OrientedLines.Model.JumpChainStep
 public import OrientedLines.Model.LaplacianL2
