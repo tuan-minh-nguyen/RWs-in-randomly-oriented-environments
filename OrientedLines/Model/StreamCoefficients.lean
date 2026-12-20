@@ -2,6 +2,9 @@ module
 
 public import OrientedLines.Model.StationaryField
 public import OrientedLines.Discrete.InteriorRelaxedMinimiser
+import OrientedLines.Model.WalkMean
+import OrientedLines.Analysis.FourierEnergy
+import OrientedLines.Analysis.UnionBound
 
 /-!
 # The stream coefficients of §2.4
@@ -320,5 +323,98 @@ theorem ae_cutoff_relaxed_potential_bounds (U : Box 3) (hU : 0 < U.volume)
   exact U.interior_relaxed_potential_bounds 0 hU hν _ h.1 _ h.2.1 h.2.2 hbound hz hmin
 
 end CutoffStream
+
+/-! ### Probability of the complementary event in Lemma 4.3 -/
+
+section CutoffEvent
+
+open OrientedLines.Analysis ProbabilityTheory
+
+local instance : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
+
+theorem lowFreqDrift_tail_disk (i : OrientedAxis dfix)
+    {σ : {j : Axis // j ≠ i.1} → ℝ} (hσ : ∀ j, 0 < σ j)
+    {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) :
+    let K := ballComplCutoff (T := 2 * Real.pi) hσ (Real.sqrt_pos.2 ha)
+    (environmentLaw dfix).real {ω | 1 < |realPartLp (lowFreqDrift i K) ω|} ≤
+      2 * Real.exp (-2 * Real.pi / a) := by
+  let K := ballComplCutoff (T := 2 * Real.pi) hσ (Real.sqrt_pos.2 ha)
+  let X := realPartLp (lowFreqDrift i K)
+  have hJ : Fintype.card {j : Axis // j ≠ i.1} = 2 := by
+    change Fintype.card {j : Axis // ¬ j = i.1} = 2
+    rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
+    decide
+  have hK : ∀ θ, -θ ∈ K.set ↔ θ ∈ K.set := ballComplCutoff_neg_mem _ _
+  have hmass : (torusMeasure {j : Axis // j ≠ i.1} (2 * Real.pi)).real K.setᶜ =
+      a / (4 * Real.pi) := by
+    have h := cutoff_compl_measure_real hJ ha ha1
+    simpa only [ballComplCutoff_set,K] using h
+  have hnorm : ‖X‖ ^ 2 = a / (4 * Real.pi) := by
+    change ‖realPartLp (lowFreqDrift i K)‖ ^ 2 = _
+    rw [norm_sq_realLowFreqDrift K hK,hmass]
+  have hmgf : HasSubgaussianMGF X (‖X‖₊ ^ 2) (environmentLaw dfix) :=
+    hasSubgaussianMGF_realPartLp_multiplierField _
+  have hp := hmgf.measure_ge_le (ε := 1) zero_le_one
+  have hm := hmgf.neg.measure_ge_le (ε := 1) zero_le_one
+  have he : -(1 : ℝ) ^ 2 / (2 * (a / (4 * Real.pi))) = -2 * Real.pi / a := by
+    field_simp
+    ring
+  simp only [NNReal.coe_pow,coe_nnnorm,hnorm,he] at hp hm
+  exact measureReal_abs_gt_le
+    ((measureReal_mono (fun ω (h : 1 < X ω) => h.le)).trans hp)
+    ((measureReal_mono (fun ω (h : 1 < -X ω) => h.le)).trans hm)
+
+theorem cutoffFineDrift_bad_event (U : Box 3)
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    (hσ : ∀ i j, 0 < σ i j) {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) :
+    let K := fun i => ballComplCutoff (T := 2 * Real.pi) (hσ i) (Real.sqrt_pos.2 ha)
+    (environmentLaw dfix).real {ω | ∃ x ∈ U.interior, ∃ j : Axis,
+      1 < |cutoffFineDrift σ K j (translate x ω)|} ≤
+      (U.interior.card : ℝ) * Fintype.card (OrientedAxis dfix) *
+        (2 * Real.exp (-2 * Real.pi / a)) := by
+  classical
+  let K := fun i => ballComplCutoff (T := 2 * Real.pi) (hσ i) (Real.sqrt_pos.2 ha)
+  let S := U.interior.product (Finset.univ : Finset (OrientedAxis dfix))
+  let A : Site 3 × OrientedAxis dfix → Set (Environment dfix) :=
+    fun q => {ω | 1 < |realPartLp (lowFreqDrift q.2 (K q.2)) (translate q.1 ω)|}
+  have htail (q : Site 3 × OrientedAxis dfix) :
+      (environmentLaw dfix).real (A q) ≤ 2 * Real.exp (-2 * Real.pi / a) := by
+    let X := realPartLp (lowFreqDrift q.2 (K q.2))
+    let E : Set (Environment dfix) := {ω | 1 < |X ω|}
+    have hE : NullMeasurableSet E (environmentLaw dfix) :=
+      nullMeasurableSet_lt aemeasurable_const (Lp.aestronglyMeasurable X).aemeasurable.abs
+    change (environmentLaw dfix).real (translate q.1 ⁻¹' E) ≤ _
+    rw [(measurePreserving_translate q.1).measureReal_preimage hE]
+    exact lowFreqDrift_tail_disk q.2 (hσ q.2) ha ha1
+  have hsub : ∀ᵐ ω ∂environmentLaw dfix,
+      (∃ x ∈ U.interior, ∃ j : Axis, 1 < |cutoffFineDrift σ K j (translate x ω)|) →
+        ω ∈ ⋃ q ∈ S, A q := by
+    filter_upwards [ae_cutoffFineDrift_eq σ K] with ω hω
+    rintro ⟨x,hx,j,hj⟩
+    by_cases hi : (j : ℕ) < dfix
+    · let i : OrientedAxis dfix := ⟨j,hi⟩
+      have heq := hω x i
+      change cutoffFineDrift σ K j (translate x ω) = _ at heq
+      have hd := abs_drift_le ω x j
+      rw [heq,abs_div,abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2)] at hj
+      have ht : |(drift ω x i.1 : ℝ) - realPartLp (lowFreqDrift i (K i)) (translate x ω)| ≤
+          |(drift ω x j : ℝ)| + |realPartLp (lowFreqDrift i (K i)) (translate x ω)| := by
+        simpa only [sub_eq_add_neg,abs_neg] using
+          abs_add_le (drift ω x j : ℝ) (-realPartLp (lowFreqDrift i (K i)) (translate x ω))
+      have hh : 1 < |realPartLp (lowFreqDrift i (K i)) (translate x ω)| := by
+        linarith only [hj, hd, ht]
+      exact Set.mem_iUnion₂.mpr ⟨(x,i),Finset.mem_product.mpr ⟨hx,Finset.mem_univ _⟩,hh⟩
+    · simp [cutoffFineDrift,hi] at hj
+      linarith
+  change (environmentLaw dfix).real {ω | ∃ x ∈ U.interior, ∃ j : Axis,
+    1 < |cutoffFineDrift σ K j (translate x ω)|} ≤ _
+  refine (ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae hsub)).trans ?_
+  have h := measureReal_biUnion_le_card_mul (μ := environmentLaw dfix) S A (fun q _ => htail q)
+  have hcard : S.card = U.interior.card * Fintype.card (OrientedAxis dfix) := by
+    exact Finset.card_product _ _
+  rw [hcard, Nat.cast_mul] at h
+  exact h
+
+end CutoffEvent
 
 end OrientedLines
