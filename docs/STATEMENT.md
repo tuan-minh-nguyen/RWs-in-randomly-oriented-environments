@@ -1,5 +1,7 @@
 # Theorem 1.1 in Lean: frozen statement and proof status
 
+The statement of Theorem 1.1 in the author-supplied manuscript revision at commit `e2e41e0` is textually identical to the frozen source statement; the original audit references below remain historical.
+
 Source: `paper/main.tex` at commit `3f0ec70`, Section 1.1 (lines 53–92) and
 Theorem 1.1 (lines 95–133). Lean 4.33.1, Mathlib
 `0df444a360eaa60ab8c11dca51a86af692955474`. Checked on 17 December 2026: all

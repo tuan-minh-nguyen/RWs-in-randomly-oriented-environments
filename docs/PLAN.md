@@ -1,7 +1,7 @@
 # Plan of the formalisation of Theorem 1.1
 
 Source: `paper/main.tex` at commit `3f0ec70` (59 pages). Statement numbers and
-line ranges refer to this file. Status of 19 December 2026.
+line ranges refer to this file. Status of 19 December 2026. This is the original plan; for the revised manuscript at commit `e2e41e0` (20 December 2026) and current verification status, see the [README](../README.md). In that revision the earlier Proposition 2.2 is Proposition 2.3, the earlier Proposition 3.2 is Proposition 3.3, and the flux-block invariance and line restriction are separated into Lemmas 2.2 and 3.2.
 
 ```text
 DRAFT_ANCHORS: 1 (Frozen/InvariancePrinciple.lean, theorem-1.1-invariance-principle)

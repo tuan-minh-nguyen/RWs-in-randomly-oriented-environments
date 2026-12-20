@@ -5,7 +5,7 @@ public import OrientedLines.Discrete.Symmetry
 /-!
 # Changing the stream operator by a gauge
 
-The final assertion of Proposition 2.1 is that the block `σ_*⁻¹(U)` of the coarse-grained
+Lemma 2.2 is that the block `σ_*⁻¹(U)` of the coarse-grained
 matrix does not see a change of the stream operator by an antisymmetric `ℓ_U` with
 `∇^*ℓ_U∇f = 0` in the interior for every vertex function `f`.
 
@@ -68,7 +68,7 @@ noncomputable def streamDiff (κ κ' : Site d → Fin d → Fin d → ℝ) :
 theorem streamDiff_apply (κ κ' : Site d → Fin d → Fin d → ℝ) (F : Site d → Fin d → ℝ) :
     U.streamDiff κ κ' F = U.streamOp κ' F - U.streamOp κ F := rfl
 
-/-- **the final assertion of Proposition 2.1 for the energies**: if the difference of two
+/-- **Lemma 2.2 for the energies**: if the difference of two
 stream operators carries `L²_{pot,0}(U)` into `L²_{sol,0}(U)`, the two give the same
 minimal energy at a pure flux datum. -/
 theorem coarseForm_eq_of_stream_diff_mem_solZero {σ : Site d → Fin d → ℝ}
@@ -110,7 +110,7 @@ theorem coarseForm_eq_of_stream_diff_mem_solZero {σ : Site d → Fin d → ℝ}
       abel
     rw [hfst, hsnd]
 
-/-- **the final assertion of Proposition 2.1**: two stream operators whose difference
+/-- **Lemma 2.2**: two stream operators whose difference
 carries `L²_{pot,0}(U)` into `L²_{sol,0}(U)` give the same block `σ_*⁻¹(U)`. -/
 theorem sinvForm_eq_of_stream_diff_mem_solZero (hU : 0 < U.volume)
     {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)

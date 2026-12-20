@@ -5,9 +5,9 @@ public import OrientedLines.Discrete.StreamDivergence
 public import OrientedLines.Discrete.Symmetry
 
 /-!
-# The free directions of Proposition 2.2
+# The free directions of Proposition 2.3
 
-Proposition 2.2 identifies the pure flux block exactly in a free direction: for `j > d_fix`
+Proposition 2.3 identifies the pure flux block exactly in a free direction: for `j > d_fix`
 and every cell `U`, `σ_{R,*}^{-1}(U) e_j = ν^{-1} e_j`. Its proof exhibits the constant pair
 `F = 0`, `γ = e_j` as the minimiser of the variational problem at the datum `(0, e_j)`,
 checking the two Euler equations, and `coarseForm_pure_flux_eq` already records that step.

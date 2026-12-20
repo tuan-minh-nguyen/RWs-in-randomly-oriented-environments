@@ -649,3 +649,79 @@ theorem coarseForm_pure_flux_eq_of_reflect_drift (ν : ℝ)
     ring
 
 end OrientedLines.Discrete.Box
+
+namespace OrientedLines.Discrete.Box
+variable {d : ℕ} (U : Box d)
+
+theorem skew_operator_mem_solZero
+    (L : (Site d → Fin d → ℝ) →ₗ[ℝ] (Site d → Fin d → ℝ))
+    (hsupp : ∀ F, L F ∈ U.edgeSupported)
+    (hskew : ∀ F G, U.edgeInner (L F) G = -U.edgeInner F (L G))
+    (hdiv : ∀ f x, x ∈ U.interior → U.adjDiv (L (grad f)) x = 0)
+    {F : Site d → Fin d → ℝ} (hF : F ∈ U.potZero) :
+    L F ∈ U.solZero := by
+  obtain ⟨u,hu,rfl⟩ := U.mem_potZero.1 hF
+  rw [U.mem_solZero]
+  refine ⟨hsupp _,fun f => ?_⟩
+  rw [hskew,U.edgeInner_comm (grad u), U.edgeInner_grad_eq_zero_of_adjDiv_interior (hdiv f) hu, neg_zero]
+
+/-- The pure-flux variational form for an arbitrary linear stream operator on the cell. -/
+noncomputable def coarseOperatorFluxForm
+    (σ : Site d → Fin d → ℝ)
+    (K : (Site d → Fin d → ℝ) →ₗ[ℝ] (Site d → Fin d → ℝ)) (q : Fin d → ℝ) : ℝ :=
+  sInf {e : ℝ | ∃ z : EdgePair d, U.IsAdmissible 0 q z ∧
+    U.edgeInner z.1 (mulHom σ z.1) +
+      U.edgeInner (z.2-K z.1) (mulHom (fun x i => (σ x i)⁻¹) (z.2-K z.1)) = e}
+
+theorem coarseOperatorFluxForm_streamHom
+    (σ : Site d → Fin d → ℝ) (κ : Site d → Fin d → Fin d → ℝ) (q : Fin d → ℝ) :
+    U.coarseOperatorFluxForm σ (U.streamHom κ) q = U.coarseForm σ κ 0 q := rfl
+
+theorem coarseOperatorFluxForm_add_eq
+    (σ : Site d → Fin d → ℝ)
+    (K L : (Site d → Fin d → ℝ) →ₗ[ℝ] (Site d → Fin d → ℝ))
+    (hL : ∀ F ∈ U.potZero,L F ∈ U.solZero) (q : Fin d → ℝ) :
+    U.coarseOperatorFluxForm σ K q = U.coarseOperatorFluxForm σ (K+L) q := by
+  unfold coarseOperatorFluxForm
+  congr 1
+  ext e
+  change (∃ z : EdgePair d, U.IsAdmissible 0 q z ∧ _) ↔
+    (∃ z : EdgePair d, U.IsAdmissible 0 q z ∧ _)
+  have hc : (constField (0 : Fin d → ℝ) : Site d → Fin d → ℝ) = 0 := by
+    funext x i
+    simp [constField]
+  have hadm (z : EdgePair d) (hz : U.IsAdmissible 0 q z) : z.1∈U.potZero := by
+    simpa only [hc,sub_zero] using hz.1
+  constructor
+  · rintro ⟨z,hz,he⟩
+    refine ⟨(z.1,z.2+L z.1),⟨hz.1,?_⟩,?_⟩
+    · change z.2+L z.1-constField q ∈ U.solZero
+      rw [show z.2+L z.1-constField q=(z.2-constField q)+L z.1 by abel]
+      exact U.solZero.add_mem hz.2 (hL _ (hadm z hz))
+    · change U.edgeInner z.1 (mulHom σ z.1) + U.edgeInner (z.2+L z.1-(K+L) z.1)
+        (mulHom (fun x i => (σ x i)⁻¹) (z.2+L z.1-(K+L) z.1)) = e
+      rw [show z.2+L z.1-(K+L) z.1=z.2-K z.1 by rw [LinearMap.add_apply]; abel]
+      exact he
+  · rintro ⟨z,hz,he⟩
+    refine ⟨(z.1,z.2-L z.1),⟨hz.1,?_⟩,?_⟩
+    · change z.2-L z.1-constField q ∈ U.solZero
+      rw [show z.2-L z.1-constField q=(z.2-constField q)-L z.1 by abel]
+      exact U.solZero.sub_mem hz.2 (hL _ (hadm z hz))
+    · change U.edgeInner z.1 (mulHom σ z.1) + U.edgeInner (z.2-L z.1-K z.1)
+        (mulHom (fun x i => (σ x i)⁻¹) (z.2-L z.1-K z.1)) = e
+      rw [show z.2-L z.1-K z.1=z.2-(K+L) z.1 by rw [LinearMap.add_apply]; abel]
+      exact he
+
+/-- Lemma 2.2: the pure-flux form, and therefore its polarized matrix, is unchanged. -/
+theorem coarseOperatorFluxForm_invariance
+    (σ : Site d → Fin d → ℝ)
+    (K L : (Site d → Fin d → ℝ) →ₗ[ℝ] (Site d → Fin d → ℝ))
+    (hsupp : ∀ F, L F ∈ U.edgeSupported)
+    (hskew : ∀ F G, U.edgeInner (L F) G = -U.edgeInner F (L G))
+    (hdiv : ∀ f x, x ∈ U.interior → U.adjDiv (L (grad f)) x = 0) :
+    (∀ F ∈ U.potZero, L F ∈ U.solZero) ∧
+      (∀ q, U.coarseOperatorFluxForm σ K q = U.coarseOperatorFluxForm σ (K+L) q) := by
+  let hm := fun F hF => U.skew_operator_mem_solZero L hsupp hskew hdiv (F:=F) hF
+  exact ⟨hm, U.coarseOperatorFluxForm_add_eq σ K L hm⟩
+
+end OrientedLines.Discrete.Box

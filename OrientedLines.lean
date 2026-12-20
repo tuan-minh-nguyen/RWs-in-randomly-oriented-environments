@@ -180,6 +180,7 @@ public import OrientedLines.Model.StreamCoefficients
 public import OrientedLines.Model.MultiplierCoefficients
 public import OrientedLines.Model.LineStreamResponse
 public import OrientedLines.Model.LineEnumeration
+public import OrientedLines.Model.LineStreamMoments
 public import OrientedLines.Model.AnchoredStream
 public import OrientedLines.Model.CutoffSymmetry
 public import OrientedLines.Model.CutoffPotentialBounds
