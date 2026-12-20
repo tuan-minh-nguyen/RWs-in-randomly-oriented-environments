@@ -81,6 +81,7 @@ public import OrientedLines.Discrete.Corrector
 public import OrientedLines.Discrete.DivForm
 public import OrientedLines.Discrete.AdjointContraction
 public import OrientedLines.Discrete.AdjointResponse
+public import OrientedLines.Discrete.AdjointMoments
 public import OrientedLines.Discrete.AnisotropicPoincare
 public import OrientedLines.Discrete.Dual
 public import OrientedLines.Discrete.Energy
