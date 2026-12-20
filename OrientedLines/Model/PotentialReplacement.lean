@@ -98,6 +98,9 @@ theorem exists_single_cell_map_pair_replacement (e : ℕ≃LineIndex dfix)
     let Z := fun (ω : Environment dfix) k=>lineField dfix (a k) ω
     ∃ G : (ℕ→ℝ)→K→ℝ, HasGaussianLaw G ρ ∧
       (∀ k,(∫ z,G z k ∂ρ)=0) ∧ (∀ k l,(∫ z,G z k*G z l ∂ρ)=⟪a k,a l⟫) ∧
+      (∀ (p : MvPolynomial K ℝ) (d b₀ : ℕ) (_hd : 1≤d) (_hp : p.totalDegree≤d)
+        (_hcoeff : coeffAbsSum p≤S^b₀) (_hdS : (d:ℝ)+2≤S),
+        |(∫ ω,eval (Z ω) p ∂μ)-(∫ z,eval (G z) p ∂ρ)|≤S^(b₀+3300*(d+2))*R^(-(1:ℝ)/2)) ∧
       ∀ (p₀ q₀ : I→Axis→ℝ) (_hc : ∑ l,((∑ i,p₀ l i^2)+(∑ i,q₀ l i^2))≤1)
         (p : MvPolynomial K ℝ) (d b₀ : ℕ) (_hd : 1≤d) (_hp : p.totalDegree≤d)
         (_hcoeff : coeffAbsSum p≤S^b₀) (_hdS : (d:ℝ)+2≤S)
@@ -112,7 +115,12 @@ theorem exists_single_cell_map_pair_replacement (e : ℕ≃LineIndex dfix)
   dsimp only
   obtain ⟨G,hLaw,hmean,hcov,hrep⟩ := exists_single_cell_replacement (I:=I) e m₀ U hU hν hV hm₀
     s a hA₂ hη hA hcancel R A S hR hA₀ hηR hS hνS hVS hAS hs
-  refine ⟨G,hLaw,hmean,hcov,?_⟩
+  refine ⟨G,hLaw,hmean,hcov,?_,?_⟩
+  · intro p d b₀ hd hp hcoeff hdS
+    have h := hrep 0 0 (by simp) p d b₀ 0 hd hp hcoeff hdS
+      constantResponseProjection norm_constantResponseProjection_le constantResponseProjection_symm 0 (by simp)
+    simpa only [inner_constantResponseProjection,sub_zero,one_mul,integral_const,probReal_univ,
+      one_smul,add_zero] using h
   intro p₀ q₀ hc p d b₀ hd hp hcoeff hdS L M hL hM
   have hnorm : ‖responseMapPair L M‖≤1 := (norm_responseMapPair_le L M).trans
     (by simpa using mul_le_mul hL hM (norm_nonneg M) zero_le_one)
@@ -182,6 +190,9 @@ theorem exists_single_cell_potential_replacement (e : ℕ≃LineIndex dfix)
     let Z := fun (ω : Environment dfix) k=>lineField dfix (a k) ω
     ∃ G : (ℕ→ℝ)→K→ℝ, HasGaussianLaw G ρ ∧
       (∀ k,(∫ z,G z k ∂ρ)=0) ∧ (∀ k l,(∫ z,G z k*G z l ∂ρ)=⟪a k,a l⟫) ∧
+      (∀ (p : MvPolynomial K ℝ) (d b₀ : ℕ) (_hd : 1≤d) (_hp : p.totalDegree≤d)
+        (_hcoeff : coeffAbsSum p≤S^b₀) (_hdS : (d:ℝ)+2≤S),
+        |(∫ ω,eval (Z ω) p ∂μ)-(∫ z,eval (G z) p ∂ρ)|≤S^(b₀+3300*(d+2))*R^(-(1:ℝ)/2)) ∧
       ∀ (p₀ q₀ : I→Axis→ℝ) (_hc : ∑ l,((∑ i,p₀ l i^2)+(∑ i,q₀ l i^2))≤1)
         (p : MvPolynomial K ℝ) (d b₀ : ℕ) (_hd : 1≤d) (_hp : p.totalDegree≤d)
         (_hcoeff : coeffAbsSum p≤S^b₀) (_hdS : (d:ℝ)+2≤S)
@@ -193,9 +204,9 @@ theorem exists_single_cell_potential_replacement (e : ℕ≃LineIndex dfix)
       |(∫ ω,X ω*eval (Z ω) p ∂μ)-(∫ ω,X ω ∂μ)*(∫ z,eval (G z) p ∂ρ)|≤
         4*S^(b₀+3300*(d+2))*R^(-(1:ℝ)/2) := by
   dsimp only
-  obtain ⟨G,hLaw,hmean,hcov,hrep⟩ := exists_single_cell_map_pair_replacement (I:=I) (E:=U.VertexSpace)
+  obtain ⟨G,hLaw,hmean,hcov,hpoly,hrep⟩ := exists_single_cell_map_pair_replacement (I:=I) (E:=U.VertexSpace)
     e m₀ U hU hν hV hm₀ s a hA₂ hη hA hcancel R A S hR hA₀ hηR hS hνS hVS hAS hs
-  refine ⟨G,hLaw,hmean,hcov,?_⟩
+  refine ⟨G,hLaw,hmean,hcov,hpoly,?_⟩
   intro p₀ q₀ hc p d b₀ hd hp hcoeff hdS i j w hw
   let L := U.scaledPotentialComponent ν R i
   let M := (responseMultiplier w).comp (U.scaledPotentialComponent ν R j)
@@ -415,6 +426,9 @@ theorem exists_single_cell_finite_profile_replacement (e : ℕ≃LineIndex dfix)
     let Z := fun (ω : Environment dfix) k=>lineField dfix (a k) ω
     ∃ G : (ℕ→ℝ)→K→ℝ, HasGaussianLaw G ρ ∧
       (∀ k,(∫ z,G z k ∂ρ)=0) ∧ (∀ k l,(∫ z,G z k*G z l ∂ρ)=⟪a k,a l⟫) ∧
+      (∀ (p : MvPolynomial K ℝ) (d b₀ : ℕ) (_hd : 1≤d) (_hp : p.totalDegree≤d)
+        (_hcoeff : coeffAbsSum p≤S^b₀) (_hdS : (d:ℝ)+2≤S),
+        |(∫ ω,eval (Z ω) p ∂μ)-(∫ z,eval (G z) p ∂ρ)|≤S^(b₀+3300*(d+2))*R^(-(1:ℝ)/2)) ∧
       ∀ (p₀ q₀ : I→Axis→ℝ) (_hc : ∑ l,((∑ i,p₀ l i^2)+(∑ i,q₀ l i^2))≤1)
         (p : J→MvPolynomial K ℝ) (d b₀ : ℕ) (_hd : 1≤d) (_hp : ∀ j,(p j).totalDegree≤d)
         (_hcoeff : ∀ j,coeffAbsSum (p j)≤S^b₀) (_hdS : (2*d:ℝ)+2≤S)
@@ -427,9 +441,9 @@ theorem exists_single_cell_finite_profile_replacement (e : ℕ≃LineIndex dfix)
         (∫ ω,∫ γ,∑ x:↥U.vertices,W x*(∑ j,t j*w j x*u ω (l j) x.val*eval (G γ) (p j))^2 ∂ρ ∂μ)|≤
         (∑ j,|t j|)^2*(4*S^(b₀+b₀+3300*(2*d+2))*R^(-(1:ℝ)/2)) := by
   dsimp only
-  obtain ⟨G,hLaw,hmean,hcov,hrep⟩ := exists_single_cell_potential_replacement (I:=I)
+  obtain ⟨G,hLaw,hmean,hcov,hpoly,hrep⟩ := exists_single_cell_potential_replacement (I:=I)
     e m₀ U hU hν hV hm₀ s a hA₂ hη hA hcancel R A S hR hsize hA₀ hηR hS hνS hVS hAS hs
-  refine ⟨G,hLaw,hmean,hcov,?_⟩
+  refine ⟨G,hLaw,hmean,hcov,hpoly,?_⟩
   intro p₀ q₀ hc p d b₀ hd hp hcoeff hdS l w hw t
   let P : I→Datum 3 := fun l=>(fun i=>p₀ l i/Real.sqrt (s i),fun i=>Real.sqrt (s i)*q₀ l i)
   let u := fun (ω : Environment dfix) l x=>(U.minimisingPotential hU (fun _ _=> (show 0<ν by linarith))
