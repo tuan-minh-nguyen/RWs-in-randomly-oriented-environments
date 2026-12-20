@@ -189,6 +189,8 @@ public import OrientedLines.Model.LineRestriction
 public import OrientedLines.Model.CutoffMoments
 public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.RectangleColors
+public import OrientedLines.Analysis.IndependentMoments
+public import OrientedLines.Model.RectangleConcentration
 public import OrientedLines.Model.LineEnumeration
 public import OrientedLines.Model.LineStreamMoments
 public import OrientedLines.Model.LineJointComparison
