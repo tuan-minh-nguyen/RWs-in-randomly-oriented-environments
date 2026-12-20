@@ -971,3 +971,29 @@ theorem tendsto_weighted_operator_sum_zero_of_basis_covariance
     exact (mul_eq_zero.mp h.symm).resolve_left hv₀.ne'
   simpa only [ht] using hT
 end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open MeasureTheory
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
+/-- Symmetry in law of the bounded environment variable forces its two
+odd moments used by the replacement estimate to vanish. -/
+theorem odd_moments_zero_of_symmetric_law (ξ : X → ℝ) (hξ : Measurable ξ)
+    (hsym : Measure.map ξ μ=Measure.map (fun x => -ξ x) μ) :
+    (∫ x,ξ x ∂μ)=0 ∧ (∫ x,ξ x^3 ∂μ)=0 := by
+  have h₁ : (∫ x,ξ x ∂μ)=(∫ x,-ξ x ∂μ) := by
+    calc
+      _ = ∫ y : ℝ,y ∂(Measure.map ξ μ) := (integral_map hξ.aemeasurable measurable_id.aestronglyMeasurable).symm
+      _ = ∫ y : ℝ,y ∂(Measure.map (fun x => -ξ x) μ) := by rw [hsym]
+      _ = _ := integral_map hξ.neg.aemeasurable measurable_id.aestronglyMeasurable
+  have h₃ : (∫ x,ξ x^3 ∂μ)=(∫ x,(-ξ x)^3 ∂μ) := by
+    calc
+      _ = ∫ y : ℝ,y^3 ∂(Measure.map ξ μ) := (integral_map hξ.aemeasurable (measurable_id.pow_const 3).aestronglyMeasurable).symm
+      _ = ∫ y : ℝ,y^3 ∂(Measure.map (fun x => -ξ x) μ) := by rw [hsym]
+      _ = _ := integral_map hξ.neg.aemeasurable (measurable_id.pow_const 3).aestronglyMeasurable
+  rw [integral_neg] at h₁
+  have he (x : X) : (-ξ x)^3=-(ξ x^3) := by ring
+  simp_rw [he] at h₃
+  rw [integral_neg] at h₃
+  constructor <;> linarith
+end OrientedLines.Analysis
