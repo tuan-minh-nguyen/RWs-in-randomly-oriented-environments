@@ -425,3 +425,117 @@ theorem exists_lpNorm_responseCoefficient_restriction_le :
       ring
 
 end OrientedLines
+
+open MeasureTheory Set Finset OrientedLines.Analysis
+open scoped ENNReal NNReal
+namespace OrientedLines
+open Discrete
+variable {dfix : ℕ} {T : ℝ} [Fact (0<T)]
+theorem finite_retainedLines (U : Box 3) (D : ℝ) :
+    (retainedLines (dfix:=dfix) U D).Finite := by
+  classical
+  let S (i : OrientedAxis dfix) (x : U.vertices) : Finset (TorusIndex i.1) :=
+    Fintype.piFinset (fun j => Finset.Icc (x.val j.val - ⌈D⌉) (x.val j.val + ⌈D⌉))
+  let A (i : OrientedAxis dfix) (x : U.vertices) : Set (LineIndex dfix) :=
+    sliceIndex i '' (S i x : Set (TorusIndex i.1))
+  have hfin : (⋃ i, ⋃ x, A i x).Finite :=
+    Set.finite_iUnion fun i => Set.finite_iUnion fun x => (S i x).finite_toSet.image (sliceIndex i)
+  refine hfin.subset ?_
+  intro b hb
+  obtain ⟨i,z⟩ := b
+  obtain ⟨x,hx,h⟩ := hb
+  refine Set.mem_iUnion.mpr ⟨i, Set.mem_iUnion.mpr ⟨⟨x,hx⟩, ?_⟩⟩
+  refine ⟨transverseEquiv i.1 z, ?_, ?_⟩
+  · change transverseEquiv i.1 z ∈ S i ⟨x,hx⟩
+    dsimp only [S]
+    rw [Fintype.mem_piFinset]
+    intro j
+    rw [Finset.mem_Icc]
+    have hj := abs_le.mp (h j.1 j.2)
+    have hD := Int.le_ceil D
+    change x j.1-⌈D⌉≤z.val j.1 ∧ z.val j.1≤x j.1+⌈D⌉
+    change -D≤(z.val j.1:ℝ)-(x j.1:ℝ) ∧ (z.val j.1:ℝ)-(x j.1:ℝ)≤D at hj
+    have h₁ : (x j.1:ℝ)-(⌈D⌉:ℝ)≤(z.val j.1:ℝ) := by linarith [hj.1]
+    have h₂ : (z.val j.1:ℝ)≤(x j.1:ℝ)+(⌈D⌉:ℝ) := by linarith [hj.2]
+    exact ⟨by exact_mod_cast h₁,by exact_mod_cast h₂⟩
+  · simp [sliceIndex]
+
+theorem ae_lineField_retained_sum (A : Set (LineIndex dfix)) (hA : A.Finite)
+    (a : lp (fun _ : LineIndex dfix => ℝ) 2) :
+    lineField dfix (a-omittedLineCoeffs A a) =ᵐ[environmentLaw dfix]
+      fun ω => ∑ b ∈ hA.toFinset, a b * lineVar b ω := by
+  classical
+  let c := a-omittedLineCoeffs A a
+  have hc (b : LineIndex dfix) : c b = if b∈A then a b else 0 := by
+    simp only [c,lp.coeFn_sub,Pi.sub_apply,omittedLineCoeffs_apply]
+    by_cases h : b∈A <;> simp [h]
+  have hsum : lineField dfix c = ∑ b ∈ hA.toFinset, c b • lineLp b :=
+    (hasSum_lineField c).unique (hasSum_sum_of_ne_finset_zero (fun b hb => by
+      have h : b∉A := fun h => hb (hA.mem_toFinset.mpr h)
+      rw [hc,if_neg h,zero_smul]))
+  rw [hsum]
+  filter_upwards [coeFn_sum_smul_lineLp (fun b => c b) hA.toFinset] with ω hω
+  rw [hω]
+  apply Finset.sum_congr rfl
+  intro b hb
+  rw [hc,if_pos (hA.mem_toFinset.mp hb)]
+
+theorem ae_stationaryPlaquette_restricted_sum (m : StreamMultipliers dfix T)
+    (U : Box 3) (D : ℝ) :
+    ∀ᵐ ω ∂environmentLaw dfix, ∀ x k l,
+      lineField dfix (streamLineCoeffs m x k l-
+        omittedLineCoeffs (retainedLines U D) (streamLineCoeffs m x k l)) ω =
+      ∑ b ∈ (finite_retainedLines U D).toFinset, streamLineCoeffs m x k l b * lineVar b ω := by
+  refine ae_all_iff.mpr (fun x => ae_all_iff.mpr (fun k => ae_all_iff.mpr (fun l => ?_)))
+  exact ae_lineField_retained_sum _ _ _
+
+end OrientedLines
+
+open MeasureTheory ProbabilityTheory Set Finset OrientedLines.Analysis
+open scoped ENNReal NNReal
+namespace OrientedLines
+variable {dfix : ℕ} {J : Type*}
+theorem iIndepFun_retained_lineTuples (S : J → Finset (LineIndex dfix))
+    (hS : Pairwise fun i j => Disjoint (S i) (S j)) :
+    iIndepFun (fun j (ω : Environment dfix) (b : S j) => lineVar b.val ω)
+      (environmentLaw dfix) := by
+  classical
+  let μ := environmentLaw dfix
+  let I := Σ j, ↥(S j)
+  let e : I → LineIndex dfix := fun b => b.2.val
+  have he : Function.Injective e := by
+    rintro ⟨i,b⟩ ⟨j,c⟩ h
+    by_cases hij : i=j
+    · subst j
+      congr
+      exact Subtype.ext h
+    · exact False.elim (Finset.disjoint_left.mp (hS hij) b.property
+        (show b.val∈S j by rw [show b.val=c.val from h]; exact c.property))
+  let F : Environment dfix → I → ℝ := fun ω b => lineVar (e b) ω
+  let Q : (j : J) → S j → Measure ℝ := fun j b => μ.map (lineVar b.val)
+  have hQ : ∀ j b, IsProbabilityMeasure (Q j b) :=
+    fun j b => Measure.isProbabilityMeasure_map (measurable_lineVar b.val).aemeasurable
+  let := hQ
+  have hF : Measurable F := measurable_pi_lambda _ fun b => measurable_lineVar _
+  have hmap : μ.map F = Measure.infinitePi fun b : I => Q b.1 b.2 :=
+    ((iIndepFun_lineVar dfix).precomp he).map_fun_eq_infinitePi_map fun b => measurable_lineVar _
+  let C := MeasurableEquiv.piCurry (fun (j : J) (_ : S j) => ℝ)
+  let G : Environment dfix → (j : J) → S j → ℝ :=
+    fun ω j b => lineVar b.val ω
+  have hC : (C ∘ F)=G := rfl
+  have hmapG : μ.map G=Measure.infinitePi (fun j => Measure.infinitePi (Q j)) := by
+    rw [← hC,← Measure.map_map C.measurable hF,hmap]
+    exact Measure.infinitePi_map_piCurry Q
+  have hmarg j : μ.map (fun ω => G ω j)=Measure.infinitePi (Q j) := by
+    change μ.map ((fun v => v j) ∘ G)=_
+    rw [← Measure.map_map (measurable_pi_apply j) (hC ▸ C.measurable.comp hF),hmapG]
+    exact Measure.infinitePi_map_eval _ _
+  have hm (j : J) : Measurable (fun (ω : Environment dfix) (b : S j) => lineVar b.val ω) :=
+    measurable_pi_lambda _ fun b => measurable_lineVar b.val
+  exact (iIndepFun_iff_map_fun_eq_infinitePi_map hm).mpr (by
+    change μ.map G=_
+    rw [hmapG]
+    congr 1
+    funext j
+    exact (hmarg j).symm)
+end OrientedLines
