@@ -481,6 +481,58 @@ variable {B K : Type*} [Fintype B] [DecidableEq B] [Fintype K] [DecidableEq K]
 /-- The coarse-polynomial hypotheses of the finite joint comparison follow from
 the coefficient normalization and row squared-sum bounds. Only the fine energy
 derivative envelopes and their cross-moment bounds remain. -/
+theorem abs_joint_sign_comparison_of_fine_envelopes_residual (A : K → B → ℝ)
+    (F : (B → ℝ) → ℝ) (F₁ F₂ F₃ : B → (B → ℝ) → ℝ)
+    (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1 ≤ m) (hp : p.totalDegree ≤ m)
+    (hcoeff : (∑ d∈p.support,|p.coeff d|) ≤ 1)
+    (η C₀ C₁ C₂ C₃ ρ : ℝ) (hη : 0 ≤ η) (hρ : 0≤ρ)
+    (hA : ∀ j b, |A j b| ≤ η) (hA₂ : ∀ j, ∑ b,(A j b)^2 ≤ 1)
+    (d₀ : (B → Bool) → ℝ) (d₁ d₂ d₃ : (B → Bool) → B → ℝ)
+    (hd₀ : ∀ e, 0 ≤ d₀ e)
+    (hd₁ : ∀ e b, 0 ≤ d₁ e b) (hd₂ : ∀ e b, 0 ≤ d₂ e b) (hd₃ : ∀ e b, 0 ≤ d₃ e b)
+    (hF : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F (Function.update ξ b u)) (F₁ b (Function.update ξ b s)) s)
+    (hF₁ : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F₁ b (Function.update ξ b u)) (F₂ b (Function.update ξ b s)) s)
+    (hF₂ : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F₂ b (Function.update ξ b u)) (F₃ b (Function.update ξ b s)) s)
+    (hc : ∀ e j, |∑ b, A j b*F₁ b (signArray e)| ≤ ρ*d₀ e)
+    (hD₀ : ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → |F (Function.update (signArray e) b s)| ≤ d₀ e)
+    (hD₁ : ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → |F₁ b (Function.update (signArray e) b s)| ≤ d₁ e b)
+    (hD₂ : ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → |F₂ b (Function.update (signArray e) b s)| ≤ d₂ e b)
+    (hD₃ : ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → |F₃ b (Function.update (signArray e) b s)| ≤ d₃ e b)
+    (H : (B → Bool) → ℝ)
+    (hH : ∀ e, (m:ℝ)^4*(1+2*η+∑ j,|coarseForms A (signArray e) j|)^m*
+      ((Fintype.card K+1:ℝ)^(m-1)*(1+(Fintype.card K:ℝ)*(2*Real.exp (1/2)*(m.factorial:ℝ)))) ≤ H e)
+    (hC₀ : signAverage (fun e => H e*d₀ e) ≤ C₀)
+    (hC₁ : signAverage (fun e => H e*Real.sqrt (∑ b, (d₁ e b)^2)) ≤ C₁)
+    (hC₂ : signAverage (fun e => H e*(∑ b, d₂ e b)) ≤ C₂)
+    (hC₃ : signAverage (fun e => H e*(∑ b, d₃ e b)) ≤ C₃) :
+    let W : ℝ := Fintype.card K
+    let L := W*η
+    |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
+      signAverage (fun e => F (signArray e)) *
+        (∫ x, eval (fun j => ∑ b, A j b*x b) p ∂standardGaussianLaw B)| ≤
+       (2/3)*(L*C₃+3*L^2*C₂+3*L^2*W*C₁+L^2*W^2*C₀)+W*ρ*C₀ := by
+  have hH₀ (e : B → Bool) : 0 ≤ H e := (by positivity : 0 ≤
+    (m:ℝ)^4*(1+2*η+∑ j,|coarseForms A (signArray e) j|)^m*
+      ((Fintype.card K+1:ℝ)^(m-1)*(1+(Fintype.card K:ℝ)*(2*Real.exp (1/2)*(m.factorial:ℝ))))).trans (hH e)
+  apply abs_joint_sign_comparison_of_envelopes_residual A F F₁ F₂ F₃ p H d₀ d₁ d₂ d₃ η C₀ C₁ C₂ C₃ ρ
+    hη hρ hA hA₂ hH₀ hd₀ hd₁ hd₂ hd₃ hF hF₁ hF₂ hc hD₀ hD₁ hD₂ hD₃
+  · intro t ht e b s hs j
+    exact (abs_interpolatedMoment_foldl_pderiv_update_le A η hη hA hA₂ p m hm hp hcoeff
+      [j] (by simp) e b s t hs ⟨ht.1.le,ht.2.le⟩).trans (hH e)
+  · intro t ht e b s hs j k
+    exact (abs_interpolatedMoment_foldl_pderiv_update_le A η hη hA hA₂ p m hm hp hcoeff
+      [j,k] (by simp) e b s t hs ⟨ht.1.le,ht.2.le⟩).trans (hH e)
+  · intro t ht e b s hs j k l
+    exact (abs_interpolatedMoment_foldl_pderiv_update_le A η hη hA hA₂ p m hm hp hcoeff
+      [j,k,l] (by simp) e b s t hs ⟨ht.1.le,ht.2.le⟩).trans (hH e)
+  · intro t ht e b s hs j k l r
+    exact (abs_interpolatedMoment_foldl_pderiv_update_le A η hη hA hA₂ p m hm hp hcoeff
+      [j,k,l,r] (by simp) e b s t hs ⟨ht.1.le,ht.2.le⟩).trans (hH e)
+  · exact hC₀
+  · exact hC₁
+  · exact hC₂
+  · exact hC₃
+
 theorem abs_joint_sign_comparison_of_fine_envelopes (A : K → B → ℝ)
     (F : (B → ℝ) → ℝ) (F₁ F₂ F₃ : B → (B → ℝ) → ℝ)
     (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1 ≤ m) (hp : p.totalDegree ≤ m)
@@ -511,27 +563,9 @@ theorem abs_joint_sign_comparison_of_fine_envelopes (A : K → B → ℝ)
       signAverage (fun e => F (signArray e)) *
         (∫ x, eval (fun j => ∑ b, A j b*x b) p ∂standardGaussianLaw B)| ≤
        (2/3)*(L*C₃+3*L^2*C₂+3*L^2*W*C₁+L^2*W^2*C₀) := by
-  have hH₀ (e : B → Bool) : 0 ≤ H e := (by positivity : 0 ≤
-    (m:ℝ)^4*(1+2*η+∑ j,|coarseForms A (signArray e) j|)^m*
-      ((Fintype.card K+1:ℝ)^(m-1)*(1+(Fintype.card K:ℝ)*(2*Real.exp (1/2)*(m.factorial:ℝ))))).trans (hH e)
-  apply abs_joint_sign_comparison_of_envelopes A F F₁ F₂ F₃ p H d₀ d₁ d₂ d₃ η C₀ C₁ C₂ C₃
-    hη hA hA₂ hH₀ hd₀ hd₁ hd₂ hd₃ hF hF₁ hF₂ hc hD₀ hD₁ hD₂ hD₃
-  · intro t ht e b s hs j
-    exact (abs_interpolatedMoment_foldl_pderiv_update_le A η hη hA hA₂ p m hm hp hcoeff
-      [j] (by simp) e b s t hs ⟨ht.1.le,ht.2.le⟩).trans (hH e)
-  · intro t ht e b s hs j k
-    exact (abs_interpolatedMoment_foldl_pderiv_update_le A η hη hA hA₂ p m hm hp hcoeff
-      [j,k] (by simp) e b s t hs ⟨ht.1.le,ht.2.le⟩).trans (hH e)
-  · intro t ht e b s hs j k l
-    exact (abs_interpolatedMoment_foldl_pderiv_update_le A η hη hA hA₂ p m hm hp hcoeff
-      [j,k,l] (by simp) e b s t hs ⟨ht.1.le,ht.2.le⟩).trans (hH e)
-  · intro t ht e b s hs j k l r
-    exact (abs_interpolatedMoment_foldl_pderiv_update_le A η hη hA hA₂ p m hm hp hcoeff
-      [j,k,l,r] (by simp) e b s t hs ⟨ht.1.le,ht.2.le⟩).trans (hH e)
-  · exact hC₀
-  · exact hC₁
-  · exact hC₂
-  · exact hC₃
+  simpa using abs_joint_sign_comparison_of_fine_envelopes_residual A F F₁ F₂ F₃ p m hm hp hcoeff
+    η C₀ C₁ C₂ C₃ 0 hη (by norm_num) hA hA₂ d₀ d₁ d₂ d₃ hd₀ hd₁ hd₂ hd₃ hF hF₁ hF₂
+    (fun e j => by simp [hc]) hD₀ hD₁ hD₂ hD₃ H hH hC₀ hC₁ hC₂ hC₃
 
 end OrientedLines
 namespace OrientedLines

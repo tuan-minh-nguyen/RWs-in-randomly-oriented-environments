@@ -244,19 +244,21 @@ open MeasureTheory ProbabilityTheory MvPolynomial
 variable {B K : Type*} [Fintype B] [DecidableEq B] [Fintype K] [DecidableEq K]
 
 omit [DecidableEq B] [DecidableEq K] in
-/-- The sum of the first derivatives in the fine variables. Under the covariance
-cancellation of F, only the Gaussian covariance term remains. -/
-theorem sum_jointCoordDeriv1 (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
-    (F₁ : B → (B → ℝ) → ℝ) (ξ : B → ℝ) (j : K) (p : MvPolynomial K ℝ) (t : ℝ)
-    (hc : ∑ b, A j b*F₁ b ξ = 0) :
+/-- The sum of the first derivatives in the fine variables, retaining the residual
+from truncation of the coefficient array. -/
+theorem sum_jointCoordDeriv1_residual (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
+    (F₁ : B → (B → ℝ) → ℝ) (ξ : B → ℝ) (j : K) (p : MvPolynomial K ℝ) (t : ℝ) :
     (∑ b, A j b*jointCoordDeriv1 A F F₁ b ξ p t) =
+      (∑ b, A j b*F₁ b ξ)*interpolatedMoment A ξ p t+
       F ξ*Real.sqrt t*(∑ k, (∑ b, A j b*A k b)*interpolatedMoment A ξ (pderiv k p) t) := by
   simp only [jointCoordDeriv1,mul_add,Finset.sum_add_distrib,coarseDerivative,
     interpolatedMoment_sum,interpolatedMoment_C_mul]
-  have hzero : (∑ b, A j b*(F₁ b ξ*interpolatedMoment A ξ p t)) = 0 := by
+  have hfirst : (∑ b, A j b*(F₁ b ξ*interpolatedMoment A ξ p t)) =
+      (∑ b, A j b*F₁ b ξ)*interpolatedMoment A ξ p t := by
     simp_rw [← mul_assoc (A j _)]
-    rw [← Finset.sum_mul,hc,zero_mul]
-  rw [hzero,zero_add]
+    rw [← Finset.sum_mul]
+  rw [hfirst]
+  congr 1
   calc
     _ = ∑ b, ∑ k, F ξ*Real.sqrt t*(A j b*A k b*interpolatedMoment A ξ (pderiv k p) t) := by
       apply Finset.sum_congr rfl
@@ -267,11 +269,46 @@ theorem sum_jointCoordDeriv1 (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
       ring
     _ = ∑ k, ∑ b, F ξ*Real.sqrt t*(A j b*A k b*interpolatedMoment A ξ (pderiv k p) t) :=
       Finset.sum_comm
-    _ = _ := by
-      simp_rw [← Finset.mul_sum,← Finset.sum_mul]
+    _ = _ := by simp_rw [← Finset.mul_sum,← Finset.sum_mul]
+
+theorem sum_jointCoordDeriv1 (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
+    (F₁ : B → (B → ℝ) → ℝ) (ξ : B → ℝ) (j : K) (p : MvPolynomial K ℝ) (t : ℝ)
+    (hc : ∑ b, A j b*F₁ b ξ = 0) :
+    (∑ b, A j b*jointCoordDeriv1 A F F₁ b ξ p t) =
+      F ξ*Real.sqrt t*(∑ k, (∑ b, A j b*A k b)*interpolatedMoment A ξ (pderiv k p) t) := by
+  simpa [hc] using sum_jointCoordDeriv1_residual A F F₁ ξ j p t
 
 omit [DecidableEq B] [DecidableEq K] in
-/-- Exact cancellation at a fixed array of signs. -/
+/-- The interpolation identity at a fixed array of signs, with a residual. -/
+theorem jointInterpolation_residual_identity (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
+    (F₁ : B → (B → ℝ) → ℝ) (e : B → Bool) (p : MvPolynomial K ℝ) (t : ℝ)
+    (ht : 0<t) :
+    F (signArray e)*((1/(2*Real.sqrt t))*(∑ j, coarseForms A (signArray e) j*
+        interpolatedMoment A (signArray e) (pderiv j p) t) -
+      (1/2)*(∑ j, ∑ k, (∑ b, A j b*A k b)*
+        interpolatedMoment A (signArray e) (pderiv k (pderiv j p)) t)) =
+      (1/(2*Real.sqrt t))*((∑ j, ∑ b, A j b*(
+        signValue (e b)*(F (signArray e)*interpolatedMoment A (signArray e) (pderiv j p) t) -
+        jointCoordDeriv1 A F F₁ b (signArray e) (pderiv j p) t)) +
+        ∑ j, (∑ b, A j b*F₁ b (signArray e))*interpolatedMoment A (signArray e) (pderiv j p) t) := by
+  let ξ := signArray e
+  have h1 (j : K) :
+      (∑ b, A j b*(signValue (e b)*(F ξ*interpolatedMoment A ξ (pderiv j p) t))) =
+        F ξ*(coarseForms A ξ j*interpolatedMoment A ξ (pderiv j p) t) := by
+    unfold coarseForms
+    simp_rw [Finset.sum_mul,Finset.mul_sum]
+    exact Finset.sum_congr rfl fun b _ => by dsimp [ξ,signArray]; ring
+  have h2 (j : K) := sum_jointCoordDeriv1_residual A F F₁ ξ j (pderiv j p) t
+  change _ = (1/(2*Real.sqrt t))*((∑ j, ∑ b, A j b*(
+        signValue (e b)*(F ξ*interpolatedMoment A ξ (pderiv j p) t) -
+        jointCoordDeriv1 A F F₁ b ξ (pderiv j p) t)) +
+        ∑ j, (∑ b, A j b*F₁ b ξ)*interpolatedMoment A ξ (pderiv j p) t)
+  simp_rw [mul_sub,Finset.sum_sub_distrib,h1,h2]
+  simp_rw [Finset.sum_add_distrib,← Finset.mul_sum]
+  have ht0 : Real.sqrt t ≠ 0 := (Real.sqrt_pos.2 ht).ne'
+  field_simp
+  ring
+
 theorem jointInterpolation_remainder_identity (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
     (F₁ : B → (B → ℝ) → ℝ) (e : B → Bool) (p : MvPolynomial K ℝ) (t : ℝ)
     (ht : 0<t) (hc : ∀ j, ∑ b, A j b*F₁ b (signArray e) = 0) :
@@ -282,25 +319,24 @@ theorem jointInterpolation_remainder_identity (A : K → B → ℝ) (F : (B → 
       (1/(2*Real.sqrt t))*(∑ j, ∑ b, A j b*(
         signValue (e b)*(F (signArray e)*interpolatedMoment A (signArray e) (pderiv j p) t) -
         jointCoordDeriv1 A F F₁ b (signArray e) (pderiv j p) t)) := by
-  let ξ := signArray e
-  have h1 (j : K) :
-      (∑ b, A j b*(signValue (e b)*(F ξ*interpolatedMoment A ξ (pderiv j p) t))) =
-        F ξ*(coarseForms A ξ j*interpolatedMoment A ξ (pderiv j p) t) := by
-    unfold coarseForms
-    simp_rw [Finset.sum_mul,Finset.mul_sum]
-    exact Finset.sum_congr rfl fun b _ => by dsimp [ξ,signArray]; ring
-  have h2 (j : K) := sum_jointCoordDeriv1 A F F₁ ξ j (pderiv j p) t (hc j)
-  change _ = (1/(2*Real.sqrt t))*(∑ j, ∑ b, A j b*(
-        signValue (e b)*(F ξ*interpolatedMoment A ξ (pderiv j p) t) -
-        jointCoordDeriv1 A F F₁ b ξ (pderiv j p) t))
-  simp_rw [mul_sub,Finset.sum_sub_distrib,h1,h2]
-  simp_rw [← Finset.mul_sum]
-  have ht0 : Real.sqrt t ≠ 0 := (Real.sqrt_pos.2 ht).ne'
-  field_simp
-  ring
+  simpa [hc] using jointInterpolation_residual_identity A F F₁ e p t ht
 
-/-- The derivative of the joint expectation after both covariance cancellations.
-Only the conditional replacement errors remain. -/
+/-- The derivative of the joint expectation with the first-order residual retained. -/
+theorem hasDerivAt_jointInterpolation_residual (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
+    (F₁ : B → (B → ℝ) → ℝ) (p : MvPolynomial K ℝ) (t : ℝ)
+    (ht : 0<t) (ht' : t<1) :
+    HasDerivAt (jointInterpolatedMoment A F p)
+      ((1/(2*Real.sqrt t))*((∑ j, ∑ b, A j b*(
+        signAverage (fun e => signValue (e b)*(F (signArray e)*
+          interpolatedMoment A (signArray e) (pderiv j p) t)) -
+        signAverage (fun e => jointCoordDeriv1 A F F₁ b (signArray e) (pderiv j p) t)))+
+        ∑ j, signAverage (fun e => (∑ b, A j b*F₁ b (signArray e))*
+          interpolatedMoment A (signArray e) (pderiv j p) t))) t := by
+  refine (hasDerivAt_jointInterpolatedMoment A F p t ht ht').congr_deriv ?_
+  simp_rw [jointInterpolation_residual_identity A F F₁ _ p t ht]
+  rw [signAverage_const_mul,signAverage_add,signAverage_sum]
+  simp_rw [signAverage_sum,signAverage_const_mul,signAverage_sub]
+
 theorem hasDerivAt_jointInterpolation_remainder (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
     (F₁ : B → (B → ℝ) → ℝ) (p : MvPolynomial K ℝ) (t : ℝ)
     (ht : 0<t) (ht' : t<1) (hc : ∀ e j, ∑ b, A j b*F₁ b (signArray e) = 0) :
@@ -309,10 +345,7 @@ theorem hasDerivAt_jointInterpolation_remainder (A : K → B → ℝ) (F : (B �
         signAverage (fun e => signValue (e b)*(F (signArray e)*
           interpolatedMoment A (signArray e) (pderiv j p) t)) -
         signAverage (fun e => jointCoordDeriv1 A F F₁ b (signArray e) (pderiv j p) t)))) t := by
-  refine (hasDerivAt_jointInterpolatedMoment A F p t ht ht').congr_deriv ?_
-  simp_rw [jointInterpolation_remainder_identity A F F₁ _ p t ht (hc _)]
-  rw [signAverage_const_mul,signAverage_sum]
-  simp_rw [signAverage_sum,signAverage_const_mul,signAverage_sub]
+  simpa [hc,signAverage] using hasDerivAt_jointInterpolation_residual A F F₁ p t ht ht'
 
 omit [Fintype K] [DecidableEq K] in
 theorem jointInterpolatedMoment_one (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
@@ -337,24 +370,25 @@ theorem jointInterpolatedMoment_zero (A : K → B → ℝ) (F : (B → ℝ) → 
 /-- Finite-sign form of the interpolation inequality in Proposition 3.1.
 The hypothesis on M is the third derivative bound, and its weighted sum is
 the quantity estimated by the coefficient and moment bounds of Step 1. -/
-theorem abs_joint_sign_gaussian_comparison (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
+theorem abs_joint_sign_gaussian_comparison_residual (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
     (F₁ F₂ F₃ : B → (B → ℝ) → ℝ) (p : MvPolynomial K ℝ)
-    (M : ℝ → K → B → (B → Bool) → ℝ) (C : ℝ)
+    (M : ℝ → K → B → (B → Bool) → ℝ) (C δ : ℝ) (hδ : 0≤δ)
     (hF : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F (Function.update ξ b u)) (F₁ b (Function.update ξ b s)) s)
     (hF₁ : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F₁ b (Function.update ξ b u)) (F₂ b (Function.update ξ b s)) s)
     (hF₂ : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F₂ b (Function.update ξ b u)) (F₃ b (Function.update ξ b s)) s)
-    (hc : ∀ e j, ∑ b, A j b*F₁ b (signArray e) = 0)
+    (hc : ∀ t ∈ Set.Ioo (0:ℝ) 1, |∑ j, signAverage (fun e => (∑ b, A j b*F₁ b (signArray e))*
+          interpolatedMoment A (signArray e) (pderiv j p) t)| ≤ δ)
     (hM : ∀ t ∈ Set.Ioo (0:ℝ) 1, ∀ j b e s, s ∈ Set.Icc (-1:ℝ) 1 →
       |jointCoordDeriv3 A F F₁ F₂ F₃ b (Function.update (signArray e) b s) (pderiv j p) t| ≤ M t j b e)
     (hC : ∀ t ∈ Set.Ioo (0:ℝ) 1, (∑ j, ∑ b, |A j b| *signAverage (M t j b)) ≤ C) :
     |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
       signAverage (fun e => F (signArray e)) *
-        (∫ x, eval (fun j => ∑ b, A j b*x b) p ∂standardGaussianLaw B)| ≤ (2/3)*C := by
+        (∫ x, eval (fun j => ∑ b, A j b*x b) p ∂standardGaussianLaw B)| ≤ (2/3)*C+δ := by
   rw [← jointInterpolatedMoment_one,← jointInterpolatedMoment_zero]
   have hder (t : ℝ) (ht : t ∈ Set.Ioo (0:ℝ) 1) :=
-    hasDerivAt_jointInterpolation_remainder A F F₁ p t ht.1 ht.2 hc
+    hasDerivAt_jointInterpolation_residual A F F₁ p t ht.1 ht.2
   have hbound (t : ℝ) (ht : t ∈ Set.Ioo (0:ℝ) 1) :
-      |deriv (jointInterpolatedMoment A F p) t| ≤ (C/3)/Real.sqrt t := by
+      |deriv (jointInterpolatedMoment A F p) t| ≤ (C/3+δ/2)/Real.sqrt t := by
     rw [(hder t ht).deriv,abs_mul,abs_of_nonneg (by positivity : 0 ≤ 1/(2*Real.sqrt t))]
     let R : K → B → ℝ := fun j b =>
       signAverage (fun e => signValue (e b)*(F (signArray e)*interpolatedMoment A (signArray e) (pderiv j p) t)) -
@@ -380,8 +414,12 @@ theorem abs_joint_sign_gaussian_comparison (A : K → B → ℝ) (F : (B → ℝ
           intro b _
           ring
         _ ≤ _ := mul_le_mul_of_nonneg_left (hC t ht) (by norm_num)
+    have hs' : |(∑ j, ∑ b, A j b*R j b)+
+        ∑ j, signAverage (fun e => (∑ b, A j b*F₁ b (signArray e))*
+          interpolatedMoment A (signArray e) (pderiv j p) t)| ≤ (2/3)*C+δ :=
+      (abs_add_le _ _).trans (add_le_add hs (hc t ht))
     calc
-      _ ≤ (1/(2*Real.sqrt t))*((2/3)*C) := mul_le_mul_of_nonneg_left hs (by positivity)
+      _ ≤ (1/(2*Real.sqrt t))*((2/3)*C+δ) := mul_le_mul_of_nonneg_left hs' (by positivity)
       _ = _ := by ring
   have ht₀ : (1/2:ℝ) ∈ Set.Ioo 0 1 := by norm_num
   have hC₀ : 0 ≤ C := le_trans (show
@@ -392,10 +430,26 @@ theorem abs_joint_sign_gaussian_comparison (A : K → B → ℝ) (F : (B → ℝ
             (fun e => le_trans (abs_nonneg _) (hM _ ht₀ j b e 0 (by norm_num)))
           simpa [signAverage] using h))
     (hC _ ht₀)
-  have h := abs_endpoint_sub_le_of_deriv_inv_sqrt (div_nonneg hC₀ (by norm_num : (0:ℝ) ≤ 3))
+  have h := abs_endpoint_sub_le_of_deriv_inv_sqrt (show 0≤C/3+δ/2 by positivity)
     (continuous_jointInterpolatedMoment A F p).continuousOn
     (fun t ht => (hder t ht).differentiableAt) hbound
   linarith
+
+theorem abs_joint_sign_gaussian_comparison (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
+    (F₁ F₂ F₃ : B → (B → ℝ) → ℝ) (p : MvPolynomial K ℝ)
+    (M : ℝ → K → B → (B → Bool) → ℝ) (C : ℝ)
+    (hF : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F (Function.update ξ b u)) (F₁ b (Function.update ξ b s)) s)
+    (hF₁ : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F₁ b (Function.update ξ b u)) (F₂ b (Function.update ξ b s)) s)
+    (hF₂ : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F₂ b (Function.update ξ b u)) (F₃ b (Function.update ξ b s)) s)
+    (hc : ∀ e j, ∑ b, A j b*F₁ b (signArray e) = 0)
+    (hM : ∀ t ∈ Set.Ioo (0:ℝ) 1, ∀ j b e s, s ∈ Set.Icc (-1:ℝ) 1 →
+      |jointCoordDeriv3 A F F₁ F₂ F₃ b (Function.update (signArray e) b s) (pderiv j p) t| ≤ M t j b e)
+    (hC : ∀ t ∈ Set.Ioo (0:ℝ) 1, (∑ j, ∑ b, |A j b| *signAverage (M t j b)) ≤ C) :
+    |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
+      signAverage (fun e => F (signArray e)) *
+        (∫ x, eval (fun j => ∑ b, A j b*x b) p ∂standardGaussianLaw B)| ≤ (2/3)*C := by
+  simpa only [add_zero] using abs_joint_sign_gaussian_comparison_residual A F F₁ F₂ F₃ p M C 0
+    (by norm_num) hF hF₁ hF₂ (fun t ht => by simp [hc,signAverage]) hM hC
 
 end OrientedLines
 
@@ -630,17 +684,17 @@ theorem signAverage_mul_le_sqrt (f g : (B → Bool) → ℝ)
 
 /-- The finite comparison with the actual moment and derivative-sum bounds separated.
 The four cross moments can be bounded by Cauchy--Schwarz and the energy moments. -/
-theorem abs_joint_sign_comparison_of_envelopes (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
+theorem abs_joint_sign_comparison_of_envelopes_residual (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
     (F₁ F₂ F₃ : B → (B → ℝ) → ℝ) (p : MvPolynomial K ℝ)
     (H d₀ : (B → Bool) → ℝ) (d₁ d₂ d₃ : (B → Bool) → B → ℝ)
-    (η C₀ C₁ C₂ C₃ : ℝ) (hη : 0 ≤ η)
+    (η C₀ C₁ C₂ C₃ ρ : ℝ) (hη : 0 ≤ η) (hρ : 0≤ρ)
     (hA : ∀ j b, |A j b| ≤ η) (hA₂ : ∀ j, ∑ b, (A j b)^2 ≤ 1)
     (hH : ∀ e, 0 ≤ H e) (hd₀ : ∀ e, 0 ≤ d₀ e)
     (hd₁ : ∀ e b, 0 ≤ d₁ e b) (hd₂ : ∀ e b, 0 ≤ d₂ e b) (hd₃ : ∀ e b, 0 ≤ d₃ e b)
     (hF : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F (Function.update ξ b u)) (F₁ b (Function.update ξ b s)) s)
     (hF₁ : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F₁ b (Function.update ξ b u)) (F₂ b (Function.update ξ b s)) s)
     (hF₂ : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F₂ b (Function.update ξ b u)) (F₃ b (Function.update ξ b s)) s)
-    (hc : ∀ e j, ∑ b, A j b*F₁ b (signArray e) = 0)
+    (hc : ∀ e j, |∑ b, A j b*F₁ b (signArray e)| ≤ ρ*d₀ e)
     (hD₀ : ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → |F (Function.update (signArray e) b s)| ≤ d₀ e)
     (hD₁ : ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → |F₁ b (Function.update (signArray e) b s)| ≤ d₁ e b)
     (hD₂ : ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → |F₂ b (Function.update (signArray e) b s)| ≤ d₂ e b)
@@ -662,7 +716,7 @@ theorem abs_joint_sign_comparison_of_envelopes (A : K → B → ℝ) (F : (B →
     |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
       signAverage (fun e => F (signArray e)) *
         (∫ x, eval (fun j => ∑ b, A j b*x b) p ∂standardGaussianLaw B)| ≤
-       (2/3)*(L*C₃+3*L^2*C₂+3*L^2*W*C₁+L^2*W^2*C₀) := by
+       (2/3)*(L*C₃+3*L^2*C₂+3*L^2*W*C₁+L^2*W^2*C₀)+W*ρ*C₀ := by
   dsimp only
   let W : ℝ := Fintype.card K
   let L := W*η
@@ -674,7 +728,39 @@ theorem abs_joint_sign_comparison_of_envelopes (A : K → B → ℝ) (F : (B →
   have ha (b : B) : 0 ≤ a b := Finset.sum_nonneg fun j _ => abs_nonneg _
   have haL (b : B) : a b ≤ L := coarseAbsCoeff_le A η hA b
   have haW : ∑ b, (a b)^2 ≤ W^2 := sum_coarseAbsCoeff_sq_le A hA₂
-  apply abs_joint_sign_gaussian_comparison A F F₁ F₂ F₃ p (fun _ _ b => M b) _ hF hF₁ hF₂ hc
+  have hC₀' : 0≤C₀ := by
+    have hh := signAverage_mono (f := fun _ => 0) (g:=fun e => H e*d₀ e)
+      (fun e => mul_nonneg (hH e) (hd₀ e))
+    have hz : signAverage (fun _ : B → Bool => (0:ℝ))=0 := by simp [signAverage]
+    rw [hz] at hh
+    exact hh.trans hC₀
+  apply abs_joint_sign_gaussian_comparison_residual A F F₁ F₂ F₃ p (fun _ _ b => M b) _
+    (W*ρ*C₀) (by positivity) hF hF₁ hF₂
+  · intro t ht
+    have hp (j : K) (e : B → Bool) :
+        |(∑ b, A j b*F₁ b (signArray e))*interpolatedMoment A (signArray e) (pderiv j p) t| ≤ H e*(ρ*d₀ e) := by
+      by_cases hb : Nonempty B
+      · obtain ⟨b⟩ := hb
+        have hs : signArray e b ∈ Set.Icc (-1:ℝ) 1 := by
+          cases he : e b <;> simp [signArray,signValue,he]
+        have hp' := hp₁ t ht e b (signArray e b) hs j
+        rw [Function.update_eq_self] at hp'
+        rw [abs_mul,mul_comm]
+        exact mul_le_mul hp' (hc e j) (abs_nonneg _) (hH e)
+      · let := not_nonempty_iff.mp hb
+        simp only [Finset.univ_eq_empty,Finset.sum_empty,zero_mul,abs_zero]
+        exact mul_nonneg (hH e) (mul_nonneg hρ (hd₀ e))
+    calc
+      _ ≤ ∑ j, |signAverage (fun e => (∑ b, A j b*F₁ b (signArray e))*
+          interpolatedMoment A (signArray e) (pderiv j p) t)| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ j : K, ρ*C₀ := by
+        apply Finset.sum_le_sum
+        intro j _
+        refine (abs_signAverage_le _).trans ((signAverage_mono (hp j)).trans ?_)
+        have he (e : B → Bool) : H e*(ρ*d₀ e)=ρ*(H e*d₀ e) := by ring
+        simp_rw [he,signAverage_const_mul]
+        exact mul_le_mul_of_nonneg_left hC₀ hρ
+      _ = W*ρ*C₀ := by simp [W,Finset.sum_const,nsmul_eq_mul,mul_assoc]
   · intro t ht j b e s hs
     exact abs_jointCoordDeriv3_le A F F₁ F₂ F₃ (Function.update (signArray e) b s) b
       (pderiv j p) t (d₀ e) (d₁ e b) (d₂ e b) (d₃ e b) (H e)
@@ -709,5 +795,42 @@ theorem abs_joint_sign_comparison_of_envelopes (A : K → B → ℝ) (F : (B →
           3*L^2*W*(H e*Real.sqrt (∑ b, (d₁ e b)^2))+L^2*W^2*(H e*d₀ e) := by ring
         simp_rw [h,signAverage_add,signAverage_const_mul]
       _ ≤ _ := by gcongr
+
+theorem abs_joint_sign_comparison_of_envelopes (A : K → B → ℝ) (F : (B → ℝ) → ℝ)
+    (F₁ F₂ F₃ : B → (B → ℝ) → ℝ) (p : MvPolynomial K ℝ)
+    (H d₀ : (B → Bool) → ℝ) (d₁ d₂ d₃ : (B → Bool) → B → ℝ)
+    (η C₀ C₁ C₂ C₃ : ℝ) (hη : 0 ≤ η)
+    (hA : ∀ j b, |A j b| ≤ η) (hA₂ : ∀ j, ∑ b, (A j b)^2 ≤ 1)
+    (hH : ∀ e, 0 ≤ H e) (hd₀ : ∀ e, 0 ≤ d₀ e)
+    (hd₁ : ∀ e b, 0 ≤ d₁ e b) (hd₂ : ∀ e b, 0 ≤ d₂ e b) (hd₃ : ∀ e b, 0 ≤ d₃ e b)
+    (hF : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F (Function.update ξ b u)) (F₁ b (Function.update ξ b s)) s)
+    (hF₁ : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F₁ b (Function.update ξ b u)) (F₂ b (Function.update ξ b s)) s)
+    (hF₂ : ∀ b ξ s, s ∈ Set.Icc (-1:ℝ) 1 → HasDerivAt (fun u => F₂ b (Function.update ξ b u)) (F₃ b (Function.update ξ b s)) s)
+    (hc : ∀ e j, ∑ b, A j b*F₁ b (signArray e) = 0)
+    (hD₀ : ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → |F (Function.update (signArray e) b s)| ≤ d₀ e)
+    (hD₁ : ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → |F₁ b (Function.update (signArray e) b s)| ≤ d₁ e b)
+    (hD₂ : ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → |F₂ b (Function.update (signArray e) b s)| ≤ d₂ e b)
+    (hD₃ : ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → |F₃ b (Function.update (signArray e) b s)| ≤ d₃ e b)
+    (hp₁ : ∀ t ∈ Set.Ioo (0:ℝ) 1, ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → ∀ j,
+      |interpolatedMoment A (Function.update (signArray e) b s) (pderiv j p) t| ≤ H e)
+    (hp₂ : ∀ t ∈ Set.Ioo (0:ℝ) 1, ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → ∀ j k,
+      |interpolatedMoment A (Function.update (signArray e) b s) (pderiv k (pderiv j p)) t| ≤ H e)
+    (hp₃ : ∀ t ∈ Set.Ioo (0:ℝ) 1, ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → ∀ j k l,
+      |interpolatedMoment A (Function.update (signArray e) b s) (pderiv l (pderiv k (pderiv j p))) t| ≤ H e)
+    (hp₄ : ∀ t ∈ Set.Ioo (0:ℝ) 1, ∀ e b s, s ∈ Set.Icc (-1:ℝ) 1 → ∀ j k l m,
+      |interpolatedMoment A (Function.update (signArray e) b s) (pderiv m (pderiv l (pderiv k (pderiv j p)))) t| ≤ H e)
+    (hC₀ : signAverage (fun e => H e*d₀ e) ≤ C₀)
+    (hC₁ : signAverage (fun e => H e*Real.sqrt (∑ b, (d₁ e b)^2)) ≤ C₁)
+    (hC₂ : signAverage (fun e => H e*(∑ b, d₂ e b)) ≤ C₂)
+    (hC₃ : signAverage (fun e => H e*(∑ b, d₃ e b)) ≤ C₃) :
+    let W : ℝ := Fintype.card K
+    let L := W*η
+    |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
+      signAverage (fun e => F (signArray e)) *
+        (∫ x, eval (fun j => ∑ b, A j b*x b) p ∂standardGaussianLaw B)| ≤
+       (2/3)*(L*C₃+3*L^2*C₂+3*L^2*W*C₁+L^2*W^2*C₀) := by
+  simpa using abs_joint_sign_comparison_of_envelopes_residual A F F₁ F₂ F₃ p H d₀ d₁ d₂ d₃
+    η C₀ C₁ C₂ C₃ 0 hη (by norm_num) hA hA₂ hH hd₀ hd₁ hd₂ hd₃ hF hF₁ hF₂
+    (fun e j => by simp [hc]) hD₀ hD₁ hD₂ hD₃ hp₁ hp₂ hp₃ hp₄ hC₀ hC₁ hC₂ hC₃
 
 end OrientedLines

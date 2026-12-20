@@ -7,6 +7,8 @@ public import OrientedLines.Analysis.CoarseMoments
 
 @[expose] public section
 
+set_option maxHeartbeats 1000000
+
 namespace OrientedLines.Analysis
 open RealInnerProductSpace ContinuousLinearMap Finset
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
@@ -218,25 +220,36 @@ theorem streamEnergyProductPartial_zero (js : List J) (V : J → Submodule ℝ H
     streamEnergyProductPartial js V x L 0 b ξ = streamEnergyProduct js V x L ξ := by
   simp [streamEnergyProductPartial,iteratedDeriv_zero]
 
+theorem abs_sum_streamEnergy_deriv_le (V : Submodule ℝ H) (x : H)
+    (L : B → H →L[ℝ] H) (hL : ∀ b c z, L b (L c z)=0)
+    (a ξ : B → ℝ) :
+    |∑ b, a b * deriv (fun t => streamEnergy V x L (Function.update ξ b t)) (ξ b)| ≤
+      2*streamEnergy V x L ξ*‖∑ b, a b • L b‖ := by
+  simp_rw [← iteratedDeriv_one,iteratedDeriv_streamEnergy_update V x L hL ξ _ 1 (by decide),sub_self]
+  simp_rw [← (hasDerivAt_pertEnergyDeriv _ _ _ (hL _ _) 0 (by decide) 0).deriv]
+  rw [sum_first_pertEnergy_zero univ _ L _ (fun b => hL b b) a,abs_mul,abs_of_nonneg (by norm_num : (0:ℝ)≤2)]
+  let Y := transformedMinimizer V x (linearStreamTransform L ξ)
+  let T := ∑ b, a b • L b
+  have hh : |⟪Y,T Y⟫| ≤ ‖Y‖*‖T Y‖ := abs_real_inner_le_norm _ _
+  have hT := T.le_opNorm Y
+  change 2*|⟪Y,T Y⟫|≤2*‖Y‖^2*‖T‖
+  calc
+    _ ≤ 2*(‖Y‖*‖T Y‖) := by gcongr
+    _ ≤ 2*(‖Y‖*(‖T‖*‖Y‖)) := by gcongr
+    _ = _ := by ring
+
 theorem sum_streamEnergy_deriv_zero (V : Submodule ℝ H) (x : H)
     (L : B → H →L[ℝ] H) (hL : ∀ b c z, L b (L c z)=0)
     (a ξ : B → ℝ) (ha : ∑ b, a b • L b = 0) :
     ∑ b, a b * deriv (fun t => streamEnergy V x L (Function.update ξ b t)) (ξ b) = 0 := by
-  simp_rw [← iteratedDeriv_one, iteratedDeriv_streamEnergy_update V x L hL ξ _ 1 (by decide),sub_self]
-  simp_rw [← (hasDerivAt_pertEnergyDeriv _ _ _ (hL _ _) 0 (by decide) 0).deriv]
-  exact sum_first_pertEnergy_zero_of_cancel univ _ L _ (fun b => hL b b) a ha
+  have h := abs_sum_streamEnergy_deriv_le V x L hL a ξ
+  rw [ha,norm_zero,mul_zero,abs_nonpos_iff] at h
+  exact h
 
-theorem sum_streamEnergyProductPartial_zero (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+theorem streamEnergyProductPartial_cons (j : J) (js : List J) (V : J → Submodule ℝ H) (x : J → H)
     (L : J → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
-    (a ξ : B → ℝ) (ha : ∀ j ∈ js, ∑ b, a b • L j b = 0) :
-    ∑ b, a b * streamEnergyProductPartial js V x L 1 b ξ = 0 := by
-  induction js with
-  | nil => simp [streamEnergyProductPartial,streamEnergyProduct,iteratedDeriv_one]
-  | cons j js ih =>
-    have hfirst := sum_streamEnergy_deriv_zero (V j) (x j) (L j) (hL j) a ξ (ha j (by simp))
-    have htail := ih (fun k hk => ha k (by simp [hk]))
-    have hder (b : B) :
-        streamEnergyProductPartial (j::js) V x L 1 b ξ =
+    (ξ : B → ℝ) (b : B) :
+    streamEnergyProductPartial (j::js) V x L 1 b ξ =
           deriv (fun t => streamEnergy (V j) (x j) (L j) (Function.update ξ b t)) (ξ b) *
             streamEnergyProduct js V x L ξ +
           streamEnergy (V j) (x j) (L j) ξ * streamEnergyProductPartial js V x L 1 b ξ := by
@@ -255,15 +268,57 @@ theorem sum_streamEnergyProductPartial_zero (js : List J) (V : J → Submodule �
       change deriv (fun t => streamEnergy (V j) (x j) (L j) (Function.update ξ b t) *
         streamEnergyProduct js V x L (Function.update ξ b t)) (ξ b) = _
       simpa only [Pi.mul_def,Function.update_eq_self,zero_add,streamEnergyProductPartial,iteratedDeriv_one] using hm
-    simp_rw [hder,mul_add,← mul_assoc,Finset.sum_add_distrib,← Finset.sum_mul]
-    have he : ∑ b, a b * streamEnergy (V j) (x j) (L j) ξ *
-        streamEnergyProductPartial js V x L 1 b ξ =
-        streamEnergy (V j) (x j) (L j) ξ *
-          ∑ b, a b * streamEnergyProductPartial js V x L 1 b ξ := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun b _ => by ring
-    rw [he,hfirst,htail]
-    ring
+
+theorem sum_streamEnergyProductPartial_cons (j : J) (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (a ξ : B → ℝ) :
+    ∑ b, a b * streamEnergyProductPartial (j::js) V x L 1 b ξ =
+      (∑ b, a b*deriv (fun t => streamEnergy (V j) (x j) (L j) (Function.update ξ b t)) (ξ b))*
+        streamEnergyProduct js V x L ξ +
+      streamEnergy (V j) (x j) (L j) ξ*(∑ b, a b*streamEnergyProductPartial js V x L 1 b ξ) := by
+  simp_rw [streamEnergyProductPartial_cons j js V x L hL ξ,mul_add,← mul_assoc,Finset.sum_add_distrib,← Finset.sum_mul]
+  congr 1
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun b _ => by ring
+
+omit [CompleteSpace H] [DecidableEq B] in
+theorem streamEnergyProduct_nonneg (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (ξ : B → ℝ) :
+    0≤streamEnergyProduct js V x L ξ := by
+  unfold streamEnergyProduct
+  exact List.prod_nonneg fun t ht => by
+    obtain ⟨j,_,rfl⟩ := List.mem_map.mp ht
+    exact sq_nonneg _
+
+theorem abs_sum_streamEnergyProductPartial_le (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (a ξ : B → ℝ) {r : ℝ} (_hr : 0≤r) (ha : ∀ j∈js, ‖∑ b, a b • L j b‖≤r) :
+    |∑ b, a b*streamEnergyProductPartial js V x L 1 b ξ| ≤
+      2*(js.length:ℝ)*r*streamEnergyProduct js V x L ξ := by
+  induction js with
+  | nil => simp [streamEnergyProductPartial,streamEnergyProduct,iteratedDeriv_one]
+  | cons j js ih =>
+    have hj := abs_sum_streamEnergy_deriv_le (V j) (x j) (L j) (hL j) a ξ
+    have ht := ih fun k hk => ha k (by simp [hk])
+    have hpos := streamEnergyProduct_nonneg js V x L ξ
+    have hjpos : 0≤streamEnergy (V j) (x j) (L j) ξ := sq_nonneg _
+    rw [sum_streamEnergyProductPartial_cons j js V x L hL a ξ]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul,abs_mul,abs_of_nonneg hpos,abs_of_nonneg hjpos]
+    have hj' := hj.trans (mul_le_mul_of_nonneg_left (ha j (by simp)) (by positivity))
+    calc
+      _ ≤ (2*streamEnergy (V j) (x j) (L j) ξ*r)*streamEnergyProduct js V x L ξ+
+          streamEnergy (V j) (x j) (L j) ξ*(2*(js.length:ℝ)*r*streamEnergyProduct js V x L ξ) := by gcongr
+      _ = _ := by simp [streamEnergyProduct,List.prod_cons]; ring
+
+theorem sum_streamEnergyProductPartial_zero (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (a ξ : B → ℝ) (ha : ∀ j ∈ js, ∑ b, a b • L j b = 0) :
+    ∑ b, a b * streamEnergyProductPartial js V x L 1 b ξ = 0 := by
+  have h := abs_sum_streamEnergyProductPartial_le js V x L hL a ξ (r:=0)
+    (by norm_num) (fun j hj => by rw [ha j hj,norm_zero])
+  simp only [mul_zero,zero_mul,abs_nonpos_iff] at h
+  exact h
 
 end OrientedLines.Analysis
 
@@ -433,18 +488,47 @@ open scoped BigOperators
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
 variable {B K : Type*} [Fintype B] [DecidableEq B] [Fintype K] [DecidableEq K]
 
+variable {J : Type*}
+omit [CompleteSpace H] [DecidableEq B] in
+theorem streamEnergyProduct_le_pow (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (ξ : B → ℝ) {E : ℝ} (hE : 0≤E)
+    (h : ∀ j∈js, streamEnergy (V j) (x j) (L j) ξ≤E) :
+    streamEnergyProduct js V x L ξ ≤ E^js.length := by
+  induction js with
+  | nil => simp [streamEnergyProduct]
+  | cons j js ih =>
+    have hh := ih (fun k hk => h k (by simp [hk]))
+    have hn := streamEnergyProduct_nonneg js V x L ξ
+    change streamEnergy (V j) (x j) (L j) ξ * streamEnergyProduct js V x L ξ≤_
+    rw [List.length_cons,pow_succ']
+    exact mul_le_mul (h j (by simp)) hh hn hE
+
+omit [CompleteSpace H] [DecidableEq B] in
+theorem streamEnergyProduct_le_bound (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (ξ : B → ℝ) {C D E : ℝ} (hC : 0≤C) (hD : 0≤D) (hE : 0≤E)
+    (h : ∀ j∈js, streamEnergy (V j) (x j) (L j) ξ≤E) :
+    streamEnergyProduct js V x L ξ ≤ streamProductBound C D E js.length := by
+  refine (streamEnergyProduct_le_pow js V x L ξ hE h).trans ?_
+  unfold streamProductBound
+  apply pow_le_pow_left₀ hE
+  have hK : 1≤(1+(1+2*C)^2+2596*(1+2*C)^16*D+(2*1298^2)*(1+2*C)^34*D) := by
+    have h₁ : 0≤2596*(1+2*C)^16*D := by positivity
+    have h₂ : 0≤(2*1298^2)*(1+2*C)^34*D := by positivity
+    linarith [sq_nonneg (1+2*C)]
+  nlinarith [mul_nonneg hE (sub_nonneg.mpr hK)]
+
 /-- Finite independent-sign comparison for products of the actual affine
 minimum energies. The hypotheses are the operator cancellation, squared-sum
 bound, and the individual moment bound, with no assumed derivative estimates. -/
-theorem abs_joint_streamEnergyProduct_comparison {n : ℕ} (hn : 1≤n)
+theorem abs_joint_streamEnergyProduct_comparison_residual {n : ℕ} (hn : 1≤n)
     (V : Fin n → Submodule ℝ H) (x : Fin n → H)
     (L : Fin n → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
     (A : K → B → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
     (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support, |p.coeff d| ≤ 1)
-    {C D Q η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η)
+    {C D Q η r : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η) (hr : 0≤r)
     (hbound : ∀ j b, ‖L j b‖≤C)
     (hsum : ∀ j y, ∑ b, (‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2) ≤ D*‖y‖^2)
-    (hcancel : ∀ j k, ∑ b, A k b • L j b = 0)
+    (hcancel : ∀ j k, ‖∑ b, A k b • L j b‖ ≤ r)
     (hmom : ∀ j, signAverage (fun e => (streamEnergy (V j) (x j) (L j) (signArray e))^(2*n)) ≤ Q)
     (hA : ∀ k b, |A k b|≤η) (hA₂ : ∀ k, ∑ b, (A k b)^2≤1) :
     let W : ℝ := Fintype.card K
@@ -456,7 +540,7 @@ theorem abs_joint_streamEnergyProduct_comparison {n : ℕ} (hn : 1≤n)
     |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
       signAverage (fun e => F (signArray e)) *
         (∫ z, eval (fun j => ∑ b, A j b*z b) p ∂standardGaussianLaw B)| ≤
-      (2/3)*(W*η*N+3*(W*η)^2*N+3*(W*η)^2*W*N+(W*η)^2*W^2*N) := by
+      (2/3)*(W*η*N+3*(W*η)^2*N+3*(W*η)^2*W*N+(W*η)^2*W^2*N)+W*(2*n*r)*N := by
   classical
   dsimp only
   let W : ℝ := Fintype.card K
@@ -515,14 +599,20 @@ theorem abs_joint_streamEnergyProduct_comparison {n : ℕ} (hn : 1≤n)
   change |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
       signAverage (fun e => F (signArray e)) *
         (∫ z, eval (fun j => ∑ b, A j b*z b) p ∂standardGaussianLaw B)| ≤
-      (2/3)*(W*η*N+3*(W*η)^2*N+3*(W*η)^2*W*N+(W*η)^2*W^2*N)
-  apply abs_joint_sign_comparison_of_fine_envelopes A F F₁ F₂ F₃ p m hm hp hcoeff
-    η N N N N hη hA hA₂ g d₁ d₂ d₃ hg hd₁ hd₂ hd₃ (H := Hc)
+      (2/3)*(W*η*N+3*(W*η)^2*N+3*(W*η)^2*W*N+(W*η)^2*W^2*N)+W*(2*n*r)*N
+  apply abs_joint_sign_comparison_of_fine_envelopes_residual A F F₁ F₂ F₃ p m hm hp hcoeff
+    η N N N N (2*n*r) hη (by positivity) hA hA₂ g d₁ d₂ d₃ hg hd₁ hd₂ hd₃ (H := Hc)
   · intro b ξ s _
     simpa only [streamEnergyProductPartial_zero] using hasDerivAt_streamEnergyProductPartial js V x L hL ξ b s 0 (by decide)
   · exact fun b ξ s _ => hasDerivAt_streamEnergyProductPartial js V x L hL ξ b s 1 (by decide)
   · exact fun b ξ s _ => hasDerivAt_streamEnergyProductPartial js V x L hL ξ b s 2 (by decide)
-  · exact fun e j => sum_streamEnergyProductPartial_zero js V x L hL (A j) (signArray e) (fun k _ => hcancel k j)
+  · intro e j
+    have hh := abs_sum_streamEnergyProductPartial_le js V x L hL (A j) (signArray e) hr (fun k _ => hcancel k j)
+    have hFbound : F (signArray e) ≤ g e := by
+      simpa [F,js,g] using streamEnergyProduct_le_bound js V x L (signArray e) hC hD (hE e) (fun k _ => hmajor e k)
+    refine hh.trans ?_
+    rw [show js.length=n by simp [js]]
+    exact mul_le_mul_of_nonneg_left hFbound (by positivity)
   · intro e b s hs
     have h := hD₀ e b (s-signArray e b) (hshift e b s hs)
     simpa only [hre,streamEnergyProductPartial_zero] using h
@@ -539,6 +629,30 @@ theorem abs_joint_streamEnergyProduct_comparison {n : ℕ} (hn : 1≤n)
   · exact hcross₁
   · exact hcross₂
   · exact hcross₃
+
+theorem abs_joint_streamEnergyProduct_comparison {n : ℕ} (hn : 1≤n)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (A : K → B → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support, |p.coeff d| ≤ 1)
+    {C D Q η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j y, ∑ b, (‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2) ≤ D*‖y‖^2)
+    (hcancel : ∀ j k, ∑ b, A k b • L j b = 0)
+    (hmom : ∀ j, signAverage (fun e => (streamEnergy (V j) (x j) (L j) (signArray e))^(2*n)) ≤ Q)
+    (hA : ∀ k b, |A k b|≤η) (hA₂ : ∀ k, ∑ b, (A k b)^2≤1) :
+    let W : ℝ := Fintype.card K
+    let k := 8*(1+(1+2*C)^2+2596*(1+2*C)^16*D+(2*1298^2)*(1+2*C)^34*D)
+    let M := k^(2*n)*(n+1:ℝ)^(2*n-1)*(1+n*Q)
+    let N := (m:ℝ)^4*((W+1)^(m-1)*(1+W*(2*Real.exp (1/2)*(m.factorial:ℝ))))*
+      Real.sqrt ((W+1)^(2*m-1)*((1+2*η)^(2*m)+W*(2*Real.exp (1/2)*((2*m:ℕ).factorial:ℝ)))) * Real.sqrt M
+    let F := streamEnergyProduct (List.finRange n) V x L
+    |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
+      signAverage (fun e => F (signArray e)) *
+        (∫ z, eval (fun j => ∑ b, A j b*z b) p ∂standardGaussianLaw B)| ≤
+      (2/3)*(W*η*N+3*(W*η)^2*N+3*(W*η)^2*W*N+(W*η)^2*W^2*N) := by
+  simpa using abs_joint_streamEnergyProduct_comparison_residual hn V x L hL A p m hm hp hcoeff
+    hC hD hQ hη (r:=0) (by norm_num) hbound hsum (fun j k => by rw [hcancel j k,norm_zero]) hmom hA hA₂
 
 end OrientedLines.Analysis
 
@@ -615,6 +729,51 @@ noncomputable def streamProductMoment (C D Q : ℝ) (n : ℕ) : ℝ :=
     (n+1:ℝ)^(2*n-1)*(1+n*Q)
 
 /-- The error bound for a single monomial depends only on its degree. -/
+theorem abs_joint_streamEnergy_monomial_comparison_residual {n : ℕ} (hn : 1≤n)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (A : K → B → ℝ) (d : K →₀ ℕ) (m : ℕ) (hm : 1≤m) (hd : d.sum (fun _ j => j) ≤ m)
+    {C D Q η r : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η) (hη₁ : η≤1) (hr : 0≤r)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j y, ∑ b, (‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2) ≤ D*‖y‖^2)
+    (hcancel : ∀ j k, ‖∑ b, A k b • L j b‖ ≤ r)
+    (hmom : ∀ j, signAverage (fun e => (streamEnergy (V j) (x j) (L j) (signArray e))^(2*n)) ≤ Q)
+    (hA : ∀ k b, |A k b|≤η) (hA₂ : ∀ k, ∑ b, (A k b)^2≤1) :
+    let F := streamEnergyProduct (List.finRange n) V x L
+    let p := monomial d (1:ℝ)
+    |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
+      signAverage (fun e => F (signArray e)) *
+        (∫ z, eval (fun j => ∑ b, A j b*z b) p ∂standardGaussianLaw B)| ≤
+      (η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) + (m:ℝ)*(2*n*r)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) := by
+  classical
+  dsimp only
+  obtain ⟨e,he,hdeg⟩ := exists_monomial_on_support d
+  let I := ↥d.support
+  let A' : I → B → ℝ := fun k => A k.1
+  let p : MvPolynomial I ℝ := monomial e 1
+  have hp : p.totalDegree≤m := by
+    rw [show p = monomial e 1 by rfl, totalDegree_monomial _ one_ne_zero,hdeg]
+    exact hd
+  have hcoeff : ∑ d∈p.support, |p.coeff d|≤1 := by
+    simp [p,support_monomial,coeff_monomial]
+  have hh := abs_joint_streamEnergyProduct_comparison_residual hn V x L hL A' p m hm hp hcoeff
+    hC hD hQ hη hr hbound hsum (fun j k => hcancel j k.1) hmom
+    (fun k => hA k.1) (fun k => hA₂ k.1)
+  let W : ℝ := Fintype.card I
+  have hW : 0≤W := by dsimp [W]; positivity
+  have hWm : W≤(m:ℝ) := by
+    dsimp [W,I]
+    rw [Fintype.card_coe]
+    exact_mod_cast (card_support_le_degree d).trans hd
+  have herr := affineComparisonMoment_error_le (M:=streamProductMoment C D Q n) hW hWm hη hη₁ m
+  have hrename : rename (Subtype.val : I → K) p = monomial d 1 := by
+    rw [show p = monomial e 1 by rfl,rename_monomial,he]
+  rw [← hrename]
+  simp_rw [eval_rename]
+  have hNN := affineComparisonMoment_mono (M:=streamProductMoment C D Q n) hW hWm hη hη₁ m
+  have hN := affineComparisonMoment_nonneg (M:=streamProductMoment C D Q n) hW hη m
+  exact hh.trans (add_le_add herr (by gcongr; exact hNN))
+
 theorem abs_joint_streamEnergy_monomial_comparison {n : ℕ} (hn : 1≤n)
     (V : Fin n → Submodule ℝ H) (x : Fin n → H)
     (L : Fin n → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
@@ -631,55 +790,31 @@ theorem abs_joint_streamEnergy_monomial_comparison {n : ℕ} (hn : 1≤n)
       signAverage (fun e => F (signArray e)) *
         (∫ z, eval (fun j => ∑ b, A j b*z b) p ∂standardGaussianLaw B)| ≤
       η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) := by
-  classical
-  dsimp only
-  obtain ⟨e,he,hdeg⟩ := exists_monomial_on_support d
-  let I := ↥d.support
-  let A' : I → B → ℝ := fun k => A k.1
-  let p : MvPolynomial I ℝ := monomial e 1
-  have hp : p.totalDegree≤m := by
-    rw [show p = monomial e 1 by rfl, totalDegree_monomial _ one_ne_zero,hdeg]
-    exact hd
-  have hcoeff : ∑ d∈p.support, |p.coeff d|≤1 := by
-    simp [p,support_monomial,coeff_monomial]
-  have hh := abs_joint_streamEnergyProduct_comparison hn V x L hL A' p m hm hp hcoeff
-    hC hD hQ hη hbound hsum (fun j k => hcancel j k.1) hmom
-    (fun k => hA k.1) (fun k => hA₂ k.1)
-  let W : ℝ := Fintype.card I
-  have hW : 0≤W := by dsimp [W]; positivity
-  have hWm : W≤(m:ℝ) := by
-    dsimp [W,I]
-    rw [Fintype.card_coe]
-    exact_mod_cast (card_support_le_degree d).trans hd
-  have herr := affineComparisonMoment_error_le (M:=streamProductMoment C D Q n) hW hWm hη hη₁ m
-  have hrename : rename (Subtype.val : I → K) p = monomial d 1 := by
-    rw [show p = monomial e 1 by rfl,rename_monomial,he]
-  rw [← hrename]
-  simp_rw [eval_rename]
-  exact hh.trans herr
+  simpa using abs_joint_streamEnergy_monomial_comparison_residual hn V x L hL A d m hm hd
+    hC hD hQ hη hη₁ (r:=0) (by norm_num) hbound hsum (fun j k => by rw [hcancel j k,norm_zero]) hmom hA hA₂
 
 /-- Linearity and the coefficient bound reduce the comparison for an arbitrary
 polynomial to the comparison for monomials on their own supports. -/
-theorem abs_joint_streamEnergy_polynomial_comparison {n : ℕ} (hn : 1≤n)
+theorem abs_joint_streamEnergy_polynomial_comparison_residual {n : ℕ} (hn : 1≤n)
     (V : Fin n → Submodule ℝ H) (x : Fin n → H)
     (L : Fin n → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
     (A : K → B → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
     (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support, |p.coeff d|≤1)
-    {C D Q η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η) (hη₁ : η≤1)
+    {C D Q η r : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η) (hη₁ : η≤1) (hr : 0≤r)
     (hbound : ∀ j b, ‖L j b‖≤C)
     (hsum : ∀ j y, ∑ b, (‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2) ≤ D*‖y‖^2)
-    (hcancel : ∀ j k, ∑ b, A k b • L j b = 0)
+    (hcancel : ∀ j k, ‖∑ b, A k b • L j b‖ ≤ r)
     (hmom : ∀ j, signAverage (fun e => (streamEnergy (V j) (x j) (L j) (signArray e))^(2*n)) ≤ Q)
     (hA : ∀ k b, |A k b|≤η) (hA₂ : ∀ k, ∑ b, (A k b)^2≤1) :
     let F := streamEnergyProduct (List.finRange n) V x L
     |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
       signAverage (fun e => F (signArray e)) *
         (∫ z, eval (fun j => ∑ b, A j b*z b) p ∂standardGaussianLaw B)| ≤
-      η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) := by
+      (η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) + (m:ℝ)*(2*n*r)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) := by
   classical
   dsimp only
   let F := streamEnergyProduct (List.finRange n) V x L
-  let Err := η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n))
+  let Err := (η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) + (m:ℝ)*(2*n*r)*affineComparisonMoment m 1 m (streamProductMoment C D Q n))
   have herr : 0≤Err := by
     have h := affineComparisonMoment_nonneg (M:=streamProductMoment C D Q n) (by positivity : 0≤(m:ℝ)) (by norm_num : (0:ℝ)≤1) m
     dsimp [Err]; positivity
@@ -688,8 +823,8 @@ theorem abs_joint_streamEnergy_polynomial_comparison {n : ℕ} (hn : 1≤n)
       signAverage (fun e => F (signArray e)) *
         (∫ z, eval (fun j => ∑ b, A j b*z b) q ∂standardGaussianLaw B)
   have hmon (d : K →₀ ℕ) (hd : d∈p.support) : |diff (monomial d 1)|≤Err :=
-    abs_joint_streamEnergy_monomial_comparison hn V x L hL A d m hm ((le_totalDegree hd).trans hp)
-      hC hD hQ hη hη₁ hbound hsum hcancel hmom hA hA₂
+    abs_joint_streamEnergy_monomial_comparison_residual hn V x L hL A d m hm ((le_totalDegree hd).trans hp)
+      hC hD hQ hη hη₁ hr hbound hsum hcancel hmom hA hA₂
   have hint (q : MvPolynomial K ℝ) : Integrable (fun z : B → ℝ =>
       eval (fun j => ∑ b, A j b*z b) q) (standardGaussianLaw B) := by
     simpa using integrable_gaussian_affine_poly A (fun _ => 0) q
@@ -720,6 +855,25 @@ theorem abs_joint_streamEnergy_polynomial_comparison {n : ℕ} (hn : 1≤n)
   refine (Finset.sum_le_sum fun d hd => mul_le_mul_of_nonneg_left (hmon d hd) (abs_nonneg _)).trans ?_
   rw [← Finset.sum_mul]
   simpa using mul_le_mul_of_nonneg_right hcoeff herr
+
+theorem abs_joint_streamEnergy_polynomial_comparison {n : ℕ} (hn : 1≤n)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (A : K → B → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support, |p.coeff d|≤1)
+    {C D Q η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η) (hη₁ : η≤1)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j y, ∑ b, (‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2) ≤ D*‖y‖^2)
+    (hcancel : ∀ j k, ∑ b, A k b • L j b = 0)
+    (hmom : ∀ j, signAverage (fun e => (streamEnergy (V j) (x j) (L j) (signArray e))^(2*n)) ≤ Q)
+    (hA : ∀ k b, |A k b|≤η) (hA₂ : ∀ k, ∑ b, (A k b)^2≤1) :
+    let F := streamEnergyProduct (List.finRange n) V x L
+    |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
+      signAverage (fun e => F (signArray e)) *
+        (∫ z, eval (fun j => ∑ b, A j b*z b) p ∂standardGaussianLaw B)| ≤
+      η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) := by
+  simpa using abs_joint_streamEnergy_polynomial_comparison_residual hn V x L hL A p m hm hp hcoeff
+    hC hD hQ hη hη₁ (r:=0) (by norm_num) hbound hsum (fun j k => by rw [hcancel j k,norm_zero]) hmom hA hA₂
 end OrientedLines.Analysis
 
 namespace OrientedLines.Analysis
@@ -755,5 +909,76 @@ theorem abs_joint_streamEnergy_polynomial_comparison_linear {n : ℕ} (hn : 1≤
   apply mul_le_mul_of_nonneg_right (min_le_left _ _)
   have h := affineComparisonMoment_nonneg (M:=streamProductMoment C D Q n) (by positivity : 0≤(m:ℝ)) (by norm_num : (0:ℝ)≤1) m
   positivity
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open ContinuousLinearMap
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+
+omit [CompleteSpace H] in
+/-- Comparison of two minimum energies when their transformed fields differ
+by a deterministic bounded operator. -/
+theorem transformedMinimizer_norm_sq_le_of_transform (V : Submodule ℝ H) (x : H)
+    (T T' R : H →L[ℝ] H) (h : ∀ z, T' z = T z+R (T z)) :
+    ‖transformedMinimizer V x T'‖^2 ≤ (1+‖R‖)^2*‖transformedMinimizer V x T‖^2 := by
+  obtain ⟨v,hv⟩ := transformedMinimizer_mem_affine V x T
+  have hm := transformedMinimizer_norm_le V x T' v
+  rw [h,← hv] at hm
+  refine hm.trans ?_
+  have hh := norm_add_le (transformedMinimizer V x T) (R (transformedMinimizer V x T))
+  have hR := R.le_opNorm (transformedMinimizer V x T)
+  have hnorm : ‖transformedMinimizer V x T+R (transformedMinimizer V x T)‖ ≤
+      (1+‖R‖)*‖transformedMinimizer V x T‖ := by linarith
+  exact (pow_le_pow_left₀ (norm_nonneg _) hnorm 2).trans_eq (by ring)
+
+/-- Absolute energy difference under a nilpotent perturbation, without requiring
+the unperturbed transform to have a uniformly bounded inverse. -/
+theorem abs_transformedMinimizer_energy_sub_le (V : Submodule ℝ H) (x : H)
+    (T T' R : H →L[ℝ] H) (hR : ∀ z, R (R z)=0) (h : ∀ z, T' z=T z+R (T z)) :
+    |‖transformedMinimizer V x T'‖^2-‖transformedMinimizer V x T‖^2| ≤
+      (2*‖R‖+‖R‖^2)*(‖transformedMinimizer V x T‖^2+‖transformedMinimizer V x T'‖^2) := by
+  have h' (z : H) : T z=T' z+(-R) (T' z) := by
+    rw [h z,neg_apply,map_add,hR,add_zero]
+    abel
+  have h₁ := transformedMinimizer_norm_sq_le_of_transform V x T T' R h
+  have h₂ := transformedMinimizer_norm_sq_le_of_transform V x T' T (-R) h'
+  rw [norm_neg] at h₂
+  set a := ‖transformedMinimizer V x T‖^2
+  set b := ‖transformedMinimizer V x T'‖^2
+  have ha : 0≤a := by positivity
+  have hb : 0≤b := by positivity
+  have hr : 0≤2*‖R‖+‖R‖^2 := by positivity
+  apply abs_le.mpr
+  constructor
+  · nlinarith [mul_nonneg hr ha, mul_nonneg hr hb]
+  · nlinarith [mul_nonneg hr ha, mul_nonneg hr hb]
+
+/-- Convergence of the two minimum energies when a sequence of transforms
+converges in operator norm, and all differences annihilate the common stream. -/
+theorem tendsto_transformedMinimizer_energy {ι : Type*} {l : Filter ι}
+    (V : Submodule ℝ H) (x : H) (T : H →L[ℝ] H)
+    (Tn Rn : ι → H →L[ℝ] H)
+    (h : ∀ n z, Tn n z=T z+Rn n (T z)) (hR : ∀ n z, Rn n (Rn n z)=0)
+    (ht : Filter.Tendsto Rn l (nhds 0)) :
+    Filter.Tendsto (fun n => ‖transformedMinimizer V x (Tn n)‖^2) l
+      (nhds (‖transformedMinimizer V x T‖^2)) := by
+  let E := ‖transformedMinimizer V x T‖^2
+  have hnorm : Filter.Tendsto (fun n => ‖Rn n‖) l (nhds 0) := by simpa using ht.norm
+  have hcoeff : Filter.Tendsto (fun n => 2*‖Rn n‖+‖Rn n‖^2) l (nhds 0) := by
+    simpa using (hnorm.const_mul 2).add (hnorm.pow 2)
+  have hb : Filter.Tendsto (fun n => E+(1+‖Rn n‖)^2*E) l (nhds (E+E)) := by
+    simpa using (Filter.Tendsto.const_add 1 hnorm).pow 2 |>.mul_const E |>.const_add E
+  have hbound := hcoeff.mul hb
+  have hle (n : ι) :
+      |‖transformedMinimizer V x (Tn n)‖^2-E| ≤
+        (2*‖Rn n‖+‖Rn n‖^2)*(E+(1+‖Rn n‖)^2*E) :=
+    (abs_transformedMinimizer_energy_sub_le V x T (Tn n) (Rn n) (hR n) (h n)).trans
+      (mul_le_mul_of_nonneg_left (add_le_add (le_refl E)
+        (transformedMinimizer_norm_sq_le_of_transform V x T (Tn n) (Rn n) (h n))) (by positivity))
+  have hzero : Filter.Tendsto (fun n => |‖transformedMinimizer V x (Tn n)‖^2-E|) l (nhds 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (by simpa using hbound)
+      (fun _ => abs_nonneg _) hle
+  exact tendsto_iff_norm_sub_tendsto_zero.mpr (by simpa [Real.norm_eq_abs] using hzero)
 
 end OrientedLines.Analysis
