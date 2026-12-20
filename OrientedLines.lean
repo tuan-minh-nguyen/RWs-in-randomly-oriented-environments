@@ -94,6 +94,9 @@ public import OrientedLines.Discrete.UniformRefinement
 public import OrientedLines.Discrete.SmoothSlabCutoff
 public import OrientedLines.Discrete.SlabGeometry
 public import OrientedLines.Discrete.SlabNorm
+public import OrientedLines.Discrete.NormalizedUpper
+public import OrientedLines.Discrete.SlabQuantitative
+public import OrientedLines.Analysis.ContractionConstants
 public import OrientedLines.Discrete.AnisotropicPoincare
 public import OrientedLines.Discrete.Dual
 public import OrientedLines.Discrete.Energy
