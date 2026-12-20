@@ -416,3 +416,100 @@ theorem rectangle_scale_choice (p N : ℕ) {s R ℓ β : ℝ}
       nlinarith only [mul_le_mul_of_nonneg_left (show (3:ℝ)≤s^2 by linarith) (pow_nonneg hs0.le N)]
 
 end OrientedLines
+
+namespace OrientedLines
+open MeasureTheory Finset OrientedLines.Analysis Discrete
+open scoped ENNReal RealInnerProductSpace
+local instance : Fact (0<2*Real.pi) := ⟨by positivity⟩
+set_option maxHeartbeats 2000000 in
+theorem exists_cutoff_quadratic_moment_bounds (C₀ : ℝ) (hC₀ : 0<C₀) :
+    ∃ C E : ℝ, 0<C ∧ 0<E ∧ ∀ {J : Type*} [Fintype J] {dfix : ℕ} (hd : dfix=2 ∨ dfix=3)
+      (U : Box 3) (R : ℕ) (hR : 2≤R) (hsize : ∀ j,U.size j=R) (hn : U.plaquettes.Nonempty)
+      (S ν D : ℝ) (hν : 1≤ν) (hS : ν≤S) (hD : 4*R≤D)
+      (hRange : if dfix=2 then 1+Real.log (R:ℝ)≤C₀*Real.sqrt ν*S^(3/2:ℝ)
+        else 1+Real.log (R:ℝ)≤C₀*S^2)
+      (hr : 0<1/(R:ℝ)) (k : ℕ) (hk : 1≤k) (p q : J → Axis→ℝ)
+      (hc : ∑ j, ((∑ i,p j i^2)+(∑ i,q j i^2))≤1)
+      (B : ResponseDirectSum (fun _ : J => U.ResponseSpace) →L[ℝ]
+        ResponseDirectSum (fun _ : J => U.ResponseSpace)) (hB : ‖B‖≤1),
+      let a := fun j : Axis => if j.val<dfix then S else ν
+      let K := fun i : OrientedAxis dfix => ballComplCutoff (T:=2*Real.pi)
+        (σ:=fun j : {j : Axis // j≠i.1} => a j.val)
+        (fun j => by change 0 < (if j.val.val<dfix then S else ν); split <;> linarith) hr
+      let m : StreamMultipliers dfix (2*Real.pi) := fun i j => cutLp (K i) j
+      let κ := stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m i j)))
+      let P : J → Datum 3 := fun j => (fun i => p j i/Real.sqrt (a i),fun i => Real.sqrt (a i)*q j i)
+      let Y := fun ω => WithLp.toLp 2 (fun j => transformedMinimizer (U.responseVariations ν) (U.responseBase ν (P j))
+        (1+U.responseCoefficient ν (κ ω)))
+      let X := fun ω => ⟪Y ω,B (Y ω)⟫
+      let X' := fun ω => retainedDirectSumQuadratic m U D ν P B (fun b => lineVar b.val ω)
+      MemLp X (↑k : ℝ≥0∞) (environmentLaw dfix) ∧
+      MemLp X' (↑k : ℝ≥0∞) (environmentLaw dfix) ∧
+      lpNorm X' (↑k : ℝ≥0∞) (environmentLaw dfix)≤C*S^2*(k:ℝ)^2 ∧
+      lpNorm (fun ω => X ω-X' ω) (↑k : ℝ≥0∞) (environmentLaw dfix)≤
+        E*S^8*(k:ℝ)^4*Real.sqrt ((R:ℝ)/D) := by
+  classical
+  obtain ⟨A,L,hA,hL,hbounds⟩ := exists_cutoff_directSum_moment_bounds C₀ hC₀
+  refine ⟨L^2,2*A*L,by positivity,by positivity,?_⟩
+  intro J inst dfix hd U R hR hsize hn S ν D hν hS hD hRange hr k hk p q hc B hB
+  dsimp only
+  let a := fun j : Axis => if j.val<dfix then S else ν
+  let K := fun i : OrientedAxis dfix => ballComplCutoff (T:=2*Real.pi)
+    (σ:=fun j : {j : Axis // j≠i.1} => a j.val)
+    (fun j => by change 0 < (if j.val.val<dfix then S else ν); split <;> linarith) hr
+  let m : StreamMultipliers dfix (2*Real.pi) := fun i j => cutLp (K i) j
+  let κ := stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m i j)))
+  let κ' := fun (ω : Environment dfix) x i j => lineField dfix
+    (streamLineCoeffs m x i j-omittedLineCoeffs (retainedLines U D) (streamLineCoeffs m x i j)) ω
+  let P : J → Datum 3 := fun j => (fun i => p j i/Real.sqrt (a i),fun i => Real.sqrt (a i)*q j i)
+  let Y := fun ω => WithLp.toLp 2 (fun j => transformedMinimizer (U.responseVariations ν) (U.responseBase ν (P j))
+        (1+U.responseCoefficient ν (κ ω)))
+  let Y' := fun ω => WithLp.toLp 2 (fun j => transformedMinimizer (U.responseVariations ν) (U.responseBase ν (P j))
+        (1+U.responseCoefficient ν (κ' ω)))
+  let X := fun ω => ⟪Y ω,B (Y ω)⟫
+  let X₀ := fun ω => ⟪Y' ω,B (Y' ω)⟫
+  let X' := fun ω => retainedDirectSumQuadratic m U D ν P B (fun b => lineVar b.val ω)
+  have hU : 0<U.volume := U.volume_pos_iff.mpr (fun j => by rw [hsize]; omega)
+  have hκ x i j : AEStronglyMeasurable (fun ω => κ ω x i j) (environmentLaw dfix) :=
+    (Lp.aestronglyMeasurable (lineField dfix (streamLineCoeffs m x i j))).congr (ae_lineField_streamLineCoeffs m x i j)
+  have hκ' x i j : AEStronglyMeasurable (fun ω => κ' ω x i j) (environmentLaw dfix) :=
+    Lp.aestronglyMeasurable (lineField dfix (streamLineCoeffs m x i j-omittedLineCoeffs (retainedLines U D) (streamLineCoeffs m x i j)))
+  have hY : AEStronglyMeasurable Y (environmentLaw dfix) := aestronglyMeasurable_responseDirectSum U hU ν P hκ
+  have hY' : AEStronglyMeasurable Y' (environmentLaw dfix) := aestronglyMeasurable_responseDirectSum U hU ν P hκ'
+  have hh := hbounds hd U R hR hsize hn S ν D hν hS hD hRange hr k hk p q hc
+  have hh' : MemLp (fun ω => ‖Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix) ∧
+      MemLp (fun ω => ‖Y' ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix) ∧
+      MemLp (fun ω => ‖Y' ω-Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix) ∧
+      lpNorm (fun ω => ‖Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix)≤L*S*k ∧
+      lpNorm (fun ω => ‖Y' ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix)≤L*S*k ∧
+      lpNorm (fun ω => ‖Y' ω-Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix)≤A*S^7*(k:ℝ)^3*Real.sqrt ((R:ℝ)/D) := hh
+  clear hh
+  obtain ⟨hNY,hNY',hNd,hb,hb',hdiff⟩ := hh' 
+  have hS0 : 0<S := by linarith
+  have hk0 : 0<k := hk
+  have hm := lpNorm_quadratic_le_sq B hB hk0 hY hNY
+  have hm' := lpNorm_quadratic_le_sq B hB hk0 hY' hNY'
+  have hpert := lpNorm_quadratic_sub_le B hB hk0 hY' hY hNd hNY' hNY
+  have hae : X' =ᵐ[environmentLaw dfix] X₀ := ae_retainedDirectSumQuadratic_eq m U hU D ν P B
+  have hX' : MemLp X' (↑k : ℝ≥0∞) (environmentLaw dfix) := (memLp_congr_ae hae).2 hm'.1
+  have hd' : (fun ω => X ω-X' ω) =ᵐ[environmentLaw dfix] (fun ω => -(X₀ ω-X ω)) := by
+    filter_upwards [hae] with ω hω
+    rw [hω]
+    ring
+  refine ⟨hm.1,hX',?_,?_⟩
+  · calc
+      _ = lpNorm X₀ (↑k : ℝ≥0∞) (environmentLaw dfix) := lpNorm_congr_ae_line hae hm'.1
+      _ ≤ (L*S*k)^2 := hm'.2.trans (pow_le_pow_left₀ lpNorm_nonneg hb' 2)
+      _ = _ := by ring
+  · have he := lpNorm_congr_ae_line hd' hpert.1.neg
+    rw [he]
+    rw [lpNorm_fun_neg]
+    calc
+      _ ≤ lpNorm (fun ω => ‖Y' ω-Y ω‖) (↑(2*k) : ℝ≥0∞) (environmentLaw dfix) *
+        (lpNorm (fun ω => ‖Y' ω‖) (↑(2*k) : ℝ≥0∞) (environmentLaw dfix)+
+         lpNorm (fun ω => ‖Y ω‖) (↑(2*k) : ℝ≥0∞) (environmentLaw dfix)) := hpert.2
+      _ ≤ (A*S^7*(k:ℝ)^3*Real.sqrt ((R:ℝ)/D))*(L*S*k+L*S*k) :=
+        mul_le_mul hdiff (add_le_add hb' hb) (add_nonneg lpNorm_nonneg lpNorm_nonneg) (by positivity)
+      _ = _ := by ring
+
+end OrientedLines

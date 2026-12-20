@@ -6,6 +6,7 @@ public import OrientedLines.Analysis.BlockSymmetry
 public import OrientedLines.Analysis.CanonicalForm
 public import OrientedLines.Analysis.ComplexRate
 public import OrientedLines.Analysis.CountableSeries
+public import OrientedLines.Analysis.BoundedSeriesMoments
 public import OrientedLines.Analysis.CountableGaussian
 public import OrientedLines.Analysis.CountableStreamEnergy
 public import OrientedLines.Analysis.ResponseConjugation
@@ -187,6 +188,7 @@ public import OrientedLines.Model.MultiplierCoefficients
 public import OrientedLines.Model.LineStreamResponse
 public import OrientedLines.Model.LineRestriction
 public import OrientedLines.Model.CutoffMoments
+public import OrientedLines.Model.DyadicStream
 public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.RectangleColors
 public import OrientedLines.Analysis.IndependentMoments
