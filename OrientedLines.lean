@@ -84,6 +84,7 @@ public import OrientedLines.Discrete.AdjointResponse
 public import OrientedLines.Discrete.AdjointMoments
 public import OrientedLines.Discrete.AdjointCutoff
 public import OrientedLines.Discrete.CutoffNorm
+public import OrientedLines.Discrete.AdjointFluxPairing
 public import OrientedLines.Discrete.AnisotropicPoincare
 public import OrientedLines.Discrete.Dual
 public import OrientedLines.Discrete.Energy
