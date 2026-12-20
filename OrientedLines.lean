@@ -7,12 +7,15 @@ public import OrientedLines.Analysis.CanonicalForm
 public import OrientedLines.Analysis.ComplexRate
 public import OrientedLines.Analysis.CountableSeries
 public import OrientedLines.Analysis.BoundedSeriesMoments
+public import OrientedLines.Analysis.GenericVectorMoments
 public import OrientedLines.Analysis.CountableGaussian
 public import OrientedLines.Analysis.CountableStreamEnergy
 public import OrientedLines.Analysis.ResponseConjugation
 public import OrientedLines.Analysis.ResponseComparison
 public import OrientedLines.Analysis.CountableResponse
 public import OrientedLines.Analysis.DirectSumResponse
+public import OrientedLines.Analysis.ConstantResponse
+public import OrientedLines.Analysis.BoundedResponseComparison
 public import OrientedLines.Analysis.ResponseConstants
 public import OrientedLines.Analysis.Contraction
 public import OrientedLines.Analysis.Covariance
