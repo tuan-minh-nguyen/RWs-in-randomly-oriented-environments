@@ -54,6 +54,8 @@ public import OrientedLines.Analysis.Renormalisation
 public import OrientedLines.Analysis.ReplacementStep
 public import OrientedLines.Analysis.GaussianQuadratic
 public import OrientedLines.Analysis.GaussianPolynomial
+public import OrientedLines.Analysis.PolynomialCoefficients
+public import OrientedLines.Analysis.PolynomialMoments
 public import OrientedLines.Analysis.SignReplacement
 public import OrientedLines.Analysis.JointInterpolation
 public import OrientedLines.Analysis.CoarseMoments
@@ -196,9 +198,11 @@ public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.RectangleColors
 public import OrientedLines.Analysis.IndependentMoments
 public import OrientedLines.Model.RectangleConcentration
+public import OrientedLines.Model.RectangleReplacement
 public import OrientedLines.Model.LineEnumeration
 public import OrientedLines.Model.LineStreamMoments
 public import OrientedLines.Model.LineJointComparison
+public import OrientedLines.Model.LineCenteredComparison
 public import OrientedLines.Model.AnchoredStream
 public import OrientedLines.Model.CutoffSymmetry
 public import OrientedLines.Model.CutoffPotentialBounds
