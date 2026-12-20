@@ -154,6 +154,7 @@ public import OrientedLines.Model.SkeletonRewards
 public import OrientedLines.Model.StandingHypotheses
 public import OrientedLines.Model.StationaryField
 public import OrientedLines.Model.StreamCoefficients
+public import OrientedLines.Model.CutoffSymmetry
 public import OrientedLines.Model.CutoffPotentialBounds
 public import OrientedLines.Model.SubGaussian
 public import OrientedLines.Model.SymmetricPart

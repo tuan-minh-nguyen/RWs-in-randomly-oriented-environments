@@ -208,7 +208,7 @@ theorem meanCoarseBil_mixed_eq_zero (hU : 0 < U.volume) {σ : Site d → Fin d �
     (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
     (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ)
     {r : Ω ≃ᵐ Ω} (hr : MeasurePreserving r μ μ)
-    (hκrev : ∀ ω, κ (r ω) = fun x i j => -κ ω x i j) (p q : Fin d → ℝ) :
+    (hκrev : ∀ᵐ ω ∂μ, κ (r ω) = fun x i j => -κ ω x i j) (p q : Fin d → ℝ) :
     U.meanCoarseBil μ hU hσ κ (p, 0) (0, q) = 0 := by
   have hpol : ∀ ω, 4 * U.coarseBil hU hσ (κ ω) (p, 0) (0, q)
       = U.coarseForm σ (κ ω) p q - U.coarseForm σ (κ ω) p (-q) := by
@@ -232,10 +232,9 @@ theorem meanCoarseBil_mixed_eq_zero (hU : 0 < U.volume) {σ : Site d → Fin d �
       = ∫ ω, U.coarseForm σ (κ ω) p q ∂μ := by
     have hstep : ∫ ω, U.coarseForm σ (fun x i j => -κ ω x i j) p q ∂μ
         = ∫ ω, U.coarseForm σ (κ (r ω)) p q ∂μ :=
-      integral_congr_ae (Filter.Eventually.of_forall fun ω => by
-        show U.coarseForm σ (fun x i j => -κ ω x i j) p q
-          = U.coarseForm σ (κ (r ω)) p q
-        rw [hκrev ω])
+      integral_congr_ae (by
+        filter_upwards [hκrev] with ω hω
+        rw [hω])
     rw [hstep]
     exact hr.integral_comp' (fun ω => U.coarseForm σ (κ ω) p q)
   have hint1 := U.integrable_coarseForm (fun x i => (hσ x i).le) hκm hκ ((p, q) : Datum d)
