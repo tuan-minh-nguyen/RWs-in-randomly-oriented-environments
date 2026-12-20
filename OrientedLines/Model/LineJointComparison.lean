@@ -644,3 +644,80 @@ theorem exists_joint_line_block_response_rate_power {n : ℕ} (hn : 1≤n) {J : 
     (Real.rpow_nonneg (by linarith) _))
 
 end OrientedLines
+
+namespace OrientedLines
+open Finset Discrete
+/-- The normalized data of a finite direct sum have total squared norm at most
+the largest diagonal coefficient. -/
+theorem sum_datumNormSq_normalized_le {J : Type*} [Fintype J]
+    (a : Axis → ℝ) {S : ℝ} (ha : ∀ i, 1≤a i ∧ a i≤S)
+    (p q : J → Axis → ℝ) (hc : ∑ j, ((∑ i,p j i^2)+(∑ i,q j i^2))≤1) :
+    ∑ j,datumNormSq (fun i => p j i/Real.sqrt (a i),fun i => Real.sqrt (a i)*q j i)≤S := by
+  have hS : 1≤S := (ha (0:Axis)).1.trans (ha (0:Axis)).2
+  have hp (j : J) (i : Axis) : (p j i/Real.sqrt (a i))^2≤S*p j i^2 := by
+    rw [div_pow,Real.sq_sqrt (by linarith [(ha i).1])]
+    have h := (div_le_self (sq_nonneg (p j i)) (ha i).1)
+    exact h.trans (by nlinarith only [hS,sq_nonneg (p j i)])
+  have hq (j : J) (i : Axis) : (Real.sqrt (a i)*q j i)^2≤S*q j i^2 := by
+    rw [mul_pow,Real.sq_sqrt (by linarith [(ha i).1])]
+    exact mul_le_mul_of_nonneg_right (ha i).2 (sq_nonneg _)
+  calc
+    _ ≤ ∑ j,S*((∑ i,p j i^2)+(∑ i,q j i^2)) := by
+      apply Finset.sum_le_sum
+      intro j _
+      rw [datumNormSq,mul_add,Finset.mul_sum,Finset.mul_sum]
+      exact add_le_add (Finset.sum_le_sum fun i _ => hp j i) (Finset.sum_le_sum fun i _ => hq j i)
+    _ = S*(∑ j,((∑ i,p j i^2)+(∑ i,q j i^2))) := by rw [Finset.mul_sum]
+    _ ≤ S := by simpa using mul_le_mul_of_nonneg_left hc (show 0≤S by linarith)
+end OrientedLines
+
+open MeasureTheory ProbabilityTheory Filter Finset MvPolynomial ContinuousLinearMap
+open scoped ENNReal NNReal Topology RealInnerProductSpace
+namespace OrientedLines
+open Analysis Discrete
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
+variable {K : Type*} [Fintype K] [DecidableEq K]
+set_option maxHeartbeats 1000000 in
+theorem exists_joint_line_block_normalized_response_rate_power {n : ℕ} (hn : 1≤n) {J : Fin n → Type*} [∀ j, Fintype (J j)] [∀ j, DecidableEq (J j)]
+    (e : ℕ ≃ LineIndex dfix) (m₀ : StreamMultipliers dfix T)
+    (U : (j : Fin n) → J j → Box 3) (hU : ∀ j l, 0 < (U j l).volume) {ν : ℝ} (hν : 1≤ν)
+    {V M : ℝ} (hV : 0≤V) (hm₀ : ∀ i j, ‖m₀ i j‖^2≤V) (hM : 1≤M) (hVM : 16*V≤M^2)
+    (a₀ : Axis → ℝ) (p₀ q₀ : (j : Fin n) → J j → Axis → ℝ)
+    (hc : ∀ j, ∑ l, ((∑ i,p₀ j l i^2)+(∑ i,q₀ j l i^2))≤1)
+    (a : K → lp (fun _ : LineIndex dfix => ℝ) 2)
+    (hA₂ : ∀ k, ‖a k‖^2≤1) {η : ℝ} (hη : 0≤η)
+    (hA : ∀ k b, |a k b|≤η) (hcancel : ∀ k x i j, ⟪a k,streamLineCoeffs m₀ x i j⟫=0)
+    (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support,|p.coeff d|≤1)
+    (B : (j : Fin n) → ResponseDirectSum (fun l => (U j l).ResponseSpace) →L[ℝ] ResponseDirectSum (fun l => (U j l).ResponseSpace))
+    (hB : ∀ j,‖B j‖≤1) (hsym : ∀ j x y,⟪B j x,y⟫=⟪x,B j y⟫)
+    (R₀ A₀ S : ℝ) (hR₀ : 1≤R₀) (hA₀ : 0≤A₀) (hηR : η≤A₀/R₀)
+    (hS : 1≤S) (hνS : ν≤S) (hMS : M≤S) (hVS : V≤S) (hAS : A₀≤S)
+    (ha₀ : ∀ i, 1≤a₀ i ∧ a₀ i≤S) :
+    let P : (j : Fin n) → J j → Datum 3 := fun j l => (fun i => p₀ j l i/Real.sqrt (a₀ i),fun i => Real.sqrt (a₀ i)*q₀ j l i)
+    let Z := fun (ω : Environment dfix) k => lineField dfix (a k) ω
+    let ρ := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1
+    let κ := stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m₀ i j)))
+    let Y := fun ω j => transformedMinimizer
+      (responseBlockVariations (fun l => (U j l).ResponseSpace) (fun l => (U j l).responseVariations ν))
+      (WithLp.toLp 2 (fun l => (U j l).responseBase ν (P j l)))
+      (1+responseBlockOp (fun l => (U j l).ResponseSpace) (fun l => (U j l).responseCoefficient ν (κ ω)))
+    let F := fun ω => ∏ j,⟪Y ω j,B j (Y ω j)⟫
+    ∃ G : (ℕ → ℝ) → K → ℝ, HasGaussianLaw G ρ ∧
+      (∀ k, (∫ z,G z k ∂ρ)=0) ∧
+      (∀ j k, (∫ z,G z j*G z k ∂ρ)=⟪a j,a k⟫) ∧
+      |jointMomentDifference (environmentLaw dfix) (fun ω => eval (Z ω) p) (∫ z,eval (G z) p ∂ρ) F|≤
+        (100000000*(n+m+1:ℝ)^2*S^4)^(300*(n+m+1))*R₀^(-(1:ℝ)/(n+1)) := by
+  dsimp only
+  let P : (j : Fin n) → J j → Datum 3 := fun j l =>
+    (fun i => p₀ j l i/Real.sqrt (a₀ i),fun i => Real.sqrt (a₀ i)*q₀ j l i)
+  have hP : ∀ j, ∑ l,datumNormSq (P j l)≤(Real.sqrt S)^2 := by
+    intro j
+    rw [Real.sq_sqrt (by linarith)]
+    exact sum_datumNormSq_normalized_le a₀ ha₀ (p₀ j) (q₀ j) (hc j)
+  have hPS : Real.sqrt S≤S := Real.sqrt_le_iff.mpr ⟨by linarith,by nlinarith only [hS]⟩
+  exact exists_joint_line_block_response_rate_power hn e m₀ U hU hν hV hm₀ hM hVM
+    (Real.sqrt_nonneg S) P hP a hA₂ hη hA hcancel p m hm hp hcoeff B hB hsym
+    R₀ A₀ S hR₀ hA₀ hηR hS hνS hMS hPS hVS hAS
+
+end OrientedLines

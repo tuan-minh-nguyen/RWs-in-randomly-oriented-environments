@@ -146,7 +146,7 @@ theorem card_rectangle_colors (M L : ℕ) :
 /-- A choice of modulus with the required transverse separation and the
 quadratic color-count bound from Proposition 3.3. -/
 theorem exists_rectangleColor_modulus {R D : ℝ} (hR : 0<R) (hD : 4*R≤D) (M : ℕ) :
-    ∃ L : ℕ, 0<L ∧ 2*D/R+1<L ∧
+    ∃ L : ℕ, 0<L ∧ 2*D/R+1<L ∧ (L:ℝ)≤3*D/R ∧
       (Fintype.card (Fin (3*M)×Fin L×Fin L):ℝ)≤27*M*(D/R)^2 := by
   let L := ⌈2*D/R+1⌉₊+1
   have hD0 : 0≤D := by linarith
@@ -162,7 +162,8 @@ theorem exists_rectangleColor_modulus {R D : ℝ} (hR : 0<R) (hD : 4*R≤D) (M :
     have h := Nat.ceil_lt_add_one hX
     rw [mul_div_assoc] at h ⊢
     linarith
-  refine ⟨L,by dsimp [L]; omega,hL,?_⟩
+  refine ⟨L,by dsimp [L]; omega,hL,?_,?_⟩
+  · simpa [mul_div_assoc] using hL'
   rw [card_rectangle_colors]
   push_cast
   calc
@@ -196,3 +197,28 @@ theorem rectangleColor_ratio_le {R D β : ℝ} {M N L : ℕ}
       ring
 
 end OrientedLines
+
+namespace OrientedLines
+open Discrete
+/-- Exact number of cubes in an aligned rectangular partition. -/
+theorem card_rectangle_partition {U : Box 3} (P : Partition U) (M N : ℕ)
+    (h0 : (P.grid 0).m=M) (h1 : (P.grid 1).m=M) (h2 : (P.grid 2).m=N) :
+    Fintype.card P.Index=M^2*N := by
+  change Fintype.card (∀ i : Axis, Fin ((P.grid i).m))=_
+  rw [Fintype.card_pi]
+  simp [Fin.prod_univ_three,h0,h1,h2,pow_two]
+end OrientedLines
+
+namespace OrientedLines.Discrete.Box
+/-- Every positive-sided three-dimensional box contains a plaquette. -/
+theorem plaquettes_nonempty_of_size_pos (U : Box 3) (h : ∀ i, 0<U.size i) :
+    U.plaquettes.Nonempty := by
+  refine ⟨(U.corner,0,1), U.mem_plaquettes.mpr ?_⟩
+  have h' (i : Fin 3) : (1:ℤ)≤U.size i := by exact_mod_cast h i
+  refine ⟨U.mem_vertices.mpr (fun i => by change U.corner i ≤ U.corner i ∧ U.corner i ≤ U.corner i + U.size i; omega),by change (0:Fin 3)<1; decide,?_,?_,?_⟩
+  all_goals
+    rw [U.mem_vertices]
+    intro i
+    have hi := h' i
+    fin_cases i <;> simp [unit,Pi.add_apply] at * <;> omega
+end OrientedLines.Discrete.Box

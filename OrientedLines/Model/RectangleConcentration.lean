@@ -2,7 +2,7 @@ module
 
 public import OrientedLines.Analysis.IndependentMoments
 public import OrientedLines.Model.RectangleColors
-public import OrientedLines.Model.RestrictionStability
+public import OrientedLines.Model.DirectSumMoments
 
 /-! # Concentration for retained line variables
 
@@ -276,5 +276,143 @@ theorem lpNorm_rectangle_average_le_of_restriction {dfix : ℕ} {U : Discrete.Bo
   have herror := lpNorm_centeredWeightedAverage_sub_le hn hδ hC hX hX' hW hDiff hWC
   exact (lpNorm_le_lpNorm_add_lpNorm_sub' hmcore (by exact_mod_cast (show 1≤2*m by omega))).trans
     (add_le_add hcore' herror)
+
+end OrientedLines
+
+open MeasureTheory ProbabilityTheory Finset OrientedLines.Analysis
+open scoped ENNReal RealInnerProductSpace
+namespace OrientedLines
+open Discrete
+
+variable {dfix : ℕ} {T : ℝ} [Fact (0<T)] {J : Type*} [Fintype J]
+
+/-- A quadratic form in a finite direct sum of restricted minimizing fields. -/
+noncomputable def retainedDirectSumQuadratic (m : StreamMultipliers dfix T) (U : Box 3) (D ν : ℝ)
+    (P : J → Datum 3) (B : ResponseDirectSum (fun _ : J => U.ResponseSpace) →L[ℝ]
+        ResponseDirectSum (fun _ : J => U.ResponseSpace))
+    (z : (finite_retainedLines (dfix:=dfix) U D).toFinset → ℝ) : ℝ :=
+  let Y := WithLp.toLp 2 (fun j => transformedMinimizer (U.responseVariations ν) (U.responseBase ν (P j))
+    (1+U.responseCoefficientCLM ν (U.plaquetteRestrict (retainedPlaquette m U D z))))
+  ⟪Y,B Y⟫
+
+theorem continuous_retainedDirectSumQuadratic (m : StreamMultipliers dfix T) (U : Box 3) (D ν : ℝ)
+    (P : J → Datum 3) (B : ResponseDirectSum (fun _ : J => U.ResponseSpace) →L[ℝ]
+        ResponseDirectSum (fun _ : J => U.ResponseSpace)) :
+    Continuous (retainedDirectSumQuadratic m U D ν P B) := by
+  let Y := fun z => WithLp.toLp 2 (fun j => transformedMinimizer (U.responseVariations ν) (U.responseBase ν (P j))
+    (1+U.responseCoefficientCLM ν (U.plaquetteRestrict (retainedPlaquette m U D z))))
+  have hY : Continuous Y := (PiLp.continuous_toLp 2 _).comp (continuous_pi fun j =>
+    (U.continuous_responseMinimizer ν (P j)).comp (continuous_retainedPlaquetteRestrict m U D))
+  exact hY.inner (B.continuous.comp hY)
+
+theorem ae_retainedDirectSumQuadratic_eq (m : StreamMultipliers dfix T) (U : Box 3)
+    (hU : 0<U.volume) (D ν : ℝ) (P : J → Datum 3)
+    (B : ResponseDirectSum (fun _ : J => U.ResponseSpace) →L[ℝ]
+        ResponseDirectSum (fun _ : J => U.ResponseSpace)) :
+    ∀ᵐ ω ∂environmentLaw dfix,
+      retainedDirectSumQuadratic m U D ν P B (fun b => lineVar b.val ω) =
+      let Y := WithLp.toLp 2 (fun j => transformedMinimizer (U.responseVariations ν) (U.responseBase ν (P j))
+        (1+U.responseCoefficient ν (fun x k l => lineField dfix (streamLineCoeffs m x k l-
+          omittedLineCoeffs (retainedLines U D) (streamLineCoeffs m x k l)) ω)))
+      ⟪Y,B Y⟫ := by
+  filter_upwards [ae_retainedPlaquette_eq m U D] with ω hω
+  simp only [retainedDirectSumQuadratic, U.responseCoefficientCLM_apply hU, hω]
+
+/-- Measurability of the direct sum of transformed cell responses. -/
+theorem aestronglyMeasurable_responseDirectSum {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    (U : Box 3) (hU : 0<U.volume) (ν : ℝ) (P : J → Datum 3)
+    {κ : Ω → Site 3 → Fin 3 → Fin 3 → ℝ}
+    (hκ : ∀ x i j, AEStronglyMeasurable (fun ω => κ ω x i j) μ) :
+    AEStronglyMeasurable (fun ω => WithLp.toLp 2 (fun j =>
+      transformedMinimizer (U.responseVariations ν) (U.responseBase ν (P j))
+        (1+U.responseCoefficient ν (κ ω)))) μ := by
+  have h := aemeasurable_pi_lambda _ (fun j => (U.aestronglyMeasurable_responseMinimizer hU ν (P j) hκ).aemeasurable)
+  exact ((PiLp.continuous_toLp 2 _).measurable.comp_aemeasurable h).aestronglyMeasurable
+
+end OrientedLines
+
+namespace OrientedLines
+open MeasureTheory
+open scoped ENNReal RealInnerProductSpace
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+
+theorem lpNorm_quadratic_le_sq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    {X : Ω → H} (B : H →L[ℝ] H) (hB : ‖B‖≤1) {k : ℕ} (hk : 0<k)
+    (hX : AEStronglyMeasurable X μ)
+    (hNX : MemLp (fun ω => ‖X ω‖) (↑(2*k) : ℝ≥0∞) μ) :
+    MemLp (fun ω => ⟪X ω,B (X ω)⟫) (↑k : ℝ≥0∞) μ ∧
+      lpNorm (fun ω => ⟪X ω,B (X ω)⟫) (↑k : ℝ≥0∞) μ ≤
+        (lpNorm (fun ω => ‖X ω‖) (↑(2*k) : ℝ≥0∞) μ)^2 := by
+  have hm : AEStronglyMeasurable (fun ω => ⟪X ω,B (X ω)⟫) μ := hX.inner (B.continuous.comp_aestronglyMeasurable hX)
+  have hsq := lpNorm_sq_eq_double hk hNX
+  have hpoint ω : ‖⟪X ω,B (X ω)⟫‖≤‖X ω‖^2 := by
+    rw [Real.norm_eq_abs,pow_two]
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
+    exact (B.le_opNorm _).trans (by nlinarith [norm_nonneg (X ω)])
+  exact ⟨hsq.1.mono' hm (Filter.Eventually.of_forall hpoint),
+    (lpNorm_mono_real hsq.1 hpoint).trans_eq hsq.2⟩
+
+end OrientedLines
+
+
+namespace OrientedLines
+
+/-- A polynomial bound can be made arbitrarily small by first choosing the
+restriction distance and then taking a sufficient rectangle side length. -/
+theorem rectangle_scale_choice (p N : ℕ) {s R ℓ β : ℝ}
+    (hs : 2≤s) (hR : 0<R) (_hβ : 0≤β) (hβs : β≤2*Real.sqrt s)
+    (hell : R*s^(2*(p+N+2)+p+N+3)≤ℓ) :
+    let D := R*s^(2*(p+N+2))
+    4*R≤D ∧ s^p*(Real.sqrt (R/D)+Real.sqrt β*D/ℓ)≤1/s^N := by
+  dsimp only
+  let b := p+N+2
+  let D := R*s^(2*b)
+  have hs0 : 0<s := by linarith
+  have hs1 : 1≤s := by linarith
+  have hD : 0<D := by dsimp [D]; positivity
+  have hb : 2≤b := by dsimp [b]; omega
+  have hD4 : 4*R≤D := by
+    dsimp [D]
+    have hpow : 2≤2*b := by omega
+    calc
+      _ ≤ R*s^2 := by nlinarith only [hR,hs,show (2:ℝ)^2≤s^2 from pow_le_pow_left₀ (by norm_num) hs 2]
+      _ ≤ _ := mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hs1 hpow) hR.le
+  refine ⟨hD4,?_⟩
+  change s^p*(Real.sqrt (R/D)+Real.sqrt β*D/ℓ)≤1/s^N
+  have hroot : Real.sqrt (R/D)=1/s^b := by
+    rw [show R/D=1/(s^b)^2 by dsimp [D]; rw [Nat.mul_comm 2 b,pow_mul]; field_simp]
+    rw [Real.sqrt_div (by norm_num),Real.sqrt_one,Real.sqrt_sq (by positivity)]
+  have hβroot : Real.sqrt β≤2*s := by
+    apply Real.sqrt_le_iff.mpr
+    refine ⟨by positivity,?_⟩
+    have hsqrt : Real.sqrt s≤s := (Real.sqrt_le_iff.mpr ⟨hs0.le,by nlinarith only [hs1]⟩)
+    exact hβs.trans (by nlinarith only [hs,hsqrt])
+  have hell' : R*s^(2*b+p+N+3)≤ℓ := hell
+  have hell0 : 0<ℓ := (show 0<R*s^(2*b+p+N+3) by positivity).trans_le hell'
+  have hrati : D/ℓ≤1/s^(p+N+3) := by
+    apply (div_le_div_iff₀ hell0 (by positivity : 0<s^(p+N+3))).2
+    dsimp [D]
+    rw [show 2*b+p+N+3=2*b+(p+N+3) by omega,pow_add] at hell'
+    simpa [mul_assoc] using hell'
+  calc
+    _ ≤ s^p*(1/s^b+(2*s)*(1/s^(p+N+3))) := by
+      rw [hroot]
+      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      apply add_le_add (le_refl _)
+      rw [mul_div_assoc]
+      exact mul_le_mul hβroot hrati (by positivity) (by positivity)
+    _ = 3/s^(N+2) := by
+      dsimp [b]
+      rw [show p+N+2=p+(N+2) by omega,show p+N+3=p+(N+2)+1 by omega,
+        pow_add,pow_succ,pow_add]
+      field_simp
+      ring
+    _ ≤ 1/s^N := by
+      rw [pow_add]
+      apply (div_le_div_iff₀ (by positivity) (by positivity)).2
+      have hsq : (4:ℝ)≤s^2 := by nlinarith only [hs]
+      nlinarith only [mul_le_mul_of_nonneg_left (show (3:ℝ)≤s^2 by linarith) (pow_nonneg hs0.le N)]
 
 end OrientedLines

@@ -277,14 +277,13 @@ local instance : Fact (0<2*Real.pi) := ⟨by positivity⟩
 
 /-- Both restriction estimates hold for the normalized minimizing field of the actual
 cutoff line model. The constant depends only on the upper scale constant in (range). -/
-theorem exists_lpNorm_cutoff_minimizer_restriction_le (C₀ : ℝ) (hC₀ : 0<C₀) :
+theorem exists_lpNorm_cutoff_minimizer_restriction_scaled_le (C₀ : ℝ) (hC₀ : 0<C₀) :
     ∃ C : ℝ, 0<C ∧ ∀ {dfix : ℕ} (hd : dfix=2 ∨ dfix=3)
       (U : Box 3) (R : ℕ) (hR : 2≤R) (hsize : ∀ j,U.size j=R) (hn : U.plaquettes.Nonempty)
       (S ν D : ℝ) (hν : 1≤ν) (hS : ν≤S) (hD : 4*R≤D)
       (hRange : if dfix=2 then 1+Real.log (R:ℝ)≤C₀*Real.sqrt ν*S^(3/2:ℝ)
         else 1+Real.log (R:ℝ)≤C₀*S^2)
-      (hr : 0<1/(R:ℝ)) (k : ℕ) (hk : 1≤k) (p q : Axis→ℝ)
-      (hc : (∑ j,p j^2)+(∑ j,q j^2)≤1),
+      (hr : 0<1/(R:ℝ)) (k : ℕ) (hk : 1≤k) (p q : Axis→ℝ),
       let a := fun j : Axis => if j.val<dfix then S else ν
       let K := fun i : OrientedAxis dfix => ballComplCutoff (T:=2*Real.pi)
         (σ:=fun j : {j : Axis // j≠i.1} => a j.val)
@@ -301,7 +300,7 @@ theorem exists_lpNorm_cutoff_minimizer_restriction_le (C₀ : ℝ) (hC₀ : 0<C�
         (1+U.responseCoefficient ν (κ' ω))
       MemLp (fun ω => ‖Y' ω-Y ω‖) k (environmentLaw dfix) ∧
       lpNorm (fun ω => ‖Y' ω-Y ω‖) k (environmentLaw dfix)≤
-        C*S^7*(k:ℝ)^3*Real.sqrt ((R:ℝ)/D) := by
+        C*S^7*(k:ℝ)^3*Real.sqrt ((R:ℝ)/D)*Real.sqrt ((∑ j,p j^2)+(∑ j,q j^2)) := by
   obtain ⟨C₁,hC₁,h₁⟩ := exists_lpNorm_responseCoefficient_restriction_le
   let C₂ := 2+2304*(Real.exp 2)^2*(2*Real.pi*(5*C₀))
   let A₀ := C₁*Real.sqrt (4+C₀)
@@ -349,12 +348,9 @@ theorem exists_lpNorm_cutoff_minimizer_restriction_le (C₀ : ℝ) (hC₀ : 0<C�
   have hcut := log_cutoff_range hν hS (by linarith : (1:ℝ)≤R) hC₀.le hRange
   have hE := lpNorm_stationary_cutoff_normalized_coarseForm_le U hsize' hd hν hS
     (show 0≤5*C₀ by positivity) hr hr1 hcut k hk p q
-  have heBound : lpNorm (fun ω => U.coarseForm (fun _ _ => ν) (κ ω) P.1 P.2) k (environmentLaw dfix) ≤ C₂*(k:ℝ)*S := by
-    refine hE.2.trans ?_
-    dsimp [C₂]
-    calc
-      _ ≤ (2+2304*(Real.exp 2)^2*(2*Real.pi*(5*C₀)))*(k:ℝ)*S*1 := by gcongr
-      _ = _ := by ring
+  let c2 := (∑ j,p j^2)+(∑ j,q j^2)
+  have hc2 : 0≤c2 := by dsimp [c2]; positivity
+  have heBound : lpNorm (fun ω => U.coarseForm (fun _ _ => ν) (κ ω) P.1 P.2) k (environmentLaw dfix) ≤ C₂*(k:ℝ)*S*c2 := hE.2
   have hm x i j : MemLp (fun ω => κ ω x i j) ((4*k:ℕ):ℝ≥0∞) (environmentLaw dfix) := by
     have h := (hasSubgaussianMGF_lineField (streamLineCoeffs m x i j)).memLp ((4*k:ℕ):NNReal)
     exact_mod_cast (memLp_congr_ae (ae_lineField_streamLineCoeffs m x i j)).1 h
@@ -377,21 +373,58 @@ theorem exists_lpNorm_cutoff_minimizer_restriction_le (C₀ : ℝ) (hC₀ : 0<C�
       gcongr <;> linarith
     exact hmid.trans (restriction_rate_polynomial hC₁.le hC₀.le hS1 hR2 hD hL k hk)
   have hkR : (1:ℝ)≤k := by exact_mod_cast hk
-  have hB : Real.sqrt (lpNorm (fun ω => U.coarseForm (fun _ _ => ν) (κ ω) P.1 P.2) k (environmentLaw dfix))≤B₀*S*k := by
+  have hB : Real.sqrt (lpNorm (fun ω => U.coarseForm (fun _ _ => ν) (κ ω) P.1 P.2) k (environmentLaw dfix))≤B₀*S*k*Real.sqrt c2 := by
     refine Real.sqrt_le_iff.2 ⟨by positivity,?_⟩
-    rw [mul_pow,mul_pow,show B₀^2=C₂ from Real.sq_sqrt hC₂.le]
+    rw [mul_pow,mul_pow,mul_pow,show B₀^2=C₂ from Real.sq_sqrt hC₂.le,Real.sq_sqrt hc2]
     refine heBound.trans ?_
     calc
-      _ ≤ C₂*(k:ℝ)^2*S^2 := by gcongr <;> nlinarith
+      _ ≤ C₂*(k:ℝ)^2*S^2*c2 := by gcongr <;> nlinarith
       _ = _ := by ring
   refine ⟨hh.1,hh.2.trans ?_⟩
   calc
-    _ ≤ (3*M+M^2)*(B₀*S*k) := by
+    _ ≤ (3*M+M^2)*(B₀*S*k*Real.sqrt c2) := by
       apply mul_le_mul
       · exact add_le_add (mul_le_mul_of_nonneg_left hΔ2 (by norm_num))
           (pow_le_pow_left₀ lpNorm_nonneg hΔ4 2)
       · exact hB
       · positivity
       · dsimp [M]; positivity
-    _ ≤ _ := restriction_stability_polynomial hA₀.le hB₀.le hS1 hR0 (by linarith) hk
+    _ = ((3*M+M^2)*(B₀*S*k))*Real.sqrt c2 := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right (restriction_stability_polynomial hA₀.le hB₀.le hS1 hR0 (by linarith) hk) (Real.sqrt_nonneg _)
+/-- Lemma 3.2 for data of norm at most one. -/
+theorem exists_lpNorm_cutoff_minimizer_restriction_le (C₀ : ℝ) (hC₀ : 0<C₀) :
+    ∃ C : ℝ, 0<C ∧ ∀ {dfix : ℕ} (hd : dfix=2 ∨ dfix=3)
+      (U : Box 3) (R : ℕ) (hR : 2≤R) (hsize : ∀ j,U.size j=R) (hn : U.plaquettes.Nonempty)
+      (S ν D : ℝ) (hν : 1≤ν) (hS : ν≤S) (hD : 4*R≤D)
+      (hRange : if dfix=2 then 1+Real.log (R:ℝ)≤C₀*Real.sqrt ν*S^(3/2:ℝ)
+        else 1+Real.log (R:ℝ)≤C₀*S^2)
+      (hr : 0<1/(R:ℝ)) (k : ℕ) (hk : 1≤k) (p q : Axis→ℝ)
+      (hc : (∑ j,p j^2)+(∑ j,q j^2)≤1),
+      let a := fun j : Axis => if j.val<dfix then S else ν
+      let K := fun i : OrientedAxis dfix => ballComplCutoff (T:=2*Real.pi)
+        (σ:=fun j : {j : Axis // j≠i.1} => a j.val)
+        (fun j => by change 0 < (if j.val.val<dfix then S else ν); split <;> linarith) hr
+      let m : StreamMultipliers dfix (2*Real.pi) := fun i j => cutLp (K i) j
+      let A := retainedLines (dfix:=dfix) U D
+      let κ := stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m i j)))
+      let κ' := fun (ω : Environment dfix) x i j => lineField dfix
+        (streamLineCoeffs m x i j-omittedLineCoeffs A (streamLineCoeffs m x i j)) ω
+      let P : Datum 3 := (fun j => p j/Real.sqrt (a j),fun j => Real.sqrt (a j)*q j)
+      let Y := fun ω => transformedMinimizer (U.responseVariations ν) (U.responseBase ν P)
+        (1+U.responseCoefficient ν (κ ω))
+      let Y' := fun ω => transformedMinimizer (U.responseVariations ν) (U.responseBase ν P)
+        (1+U.responseCoefficient ν (κ' ω))
+      MemLp (fun ω => ‖Y' ω-Y ω‖) k (environmentLaw dfix) ∧
+      lpNorm (fun ω => ‖Y' ω-Y ω‖) k (environmentLaw dfix)≤
+        C*S^7*(k:ℝ)^3*Real.sqrt ((R:ℝ)/D) := by
+  obtain ⟨C,hC,h⟩ := exists_lpNorm_cutoff_minimizer_restriction_scaled_le C₀ hC₀
+  refine ⟨C,hC,?_⟩
+  intro dfix hd U R hR hsize hn S ν D hν hS hD hRange hr k hk p q hc
+  have hh := h hd U R hR hsize hn S ν D hν hS hD hRange hr k hk p q
+  exact ⟨hh.1,hh.2.trans (by
+    have hS0 : 0≤S := by linarith
+    have hroot : Real.sqrt ((∑ j,p j^2)+(∑ j,q j^2))≤1 := by
+      simpa using Real.sqrt_le_sqrt hc
+    simpa using mul_le_mul_of_nonneg_left hroot (by positivity :
+      0≤C*S^7*(k:ℝ)^3*Real.sqrt ((R:ℝ)/D)))⟩
 end OrientedLines
