@@ -2,6 +2,7 @@ module
 
 public import OrientedLines.Model.LineStreamMoments
 public import OrientedLines.Analysis.DirectSumResponse
+public import OrientedLines.Analysis.ResponseConstants
 
 /-! # Joint comparison for the actual finite-cell line responses -/
 
@@ -298,5 +299,118 @@ theorem covariance_lineField_stream_eq_inner
   apply integral_congr_ae
   filter_upwards [ae_lineField_streamLineCoeffs m x k l] with ω hω
   rw [hω]
+
+end OrientedLines
+
+open MeasureTheory ProbabilityTheory Set Filter Finset MvPolynomial
+open scoped ENNReal NNReal Topology RealInnerProductSpace
+namespace OrientedLines
+open Analysis Discrete
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
+
+theorem lineTrialMomentBound_le {ν M P₀ S : ℝ} {n m : ℕ}
+    (hS : 1≤S) (hν : 1≤ν) (hνS : ν≤S) (hM : 1≤M) (hMS : M≤S)
+    (hP₀ : 0≤P₀) (hPS : P₀≤S) :
+    lineTrialMomentBound ν M P₀ (2*n) ≤ 100000000*(n+m+1:ℝ)^2*S^4 := by
+  have hS₀ : 0≤S := by linarith
+  have hνinv : ν⁻¹≤1 := inv_le_one_of_one_le₀ hν
+  have hE : Real.exp (1/2) ≤ 3 := by
+    have hh := Real.exp_bound_div_one_sub_of_interval (x:=1/2) (by norm_num) (by norm_num)
+    norm_num at hh
+    linarith
+  let W := (n+m+1:ℝ)
+  have hW : 1≤W := by dsimp [W]; linarith [Nat.cast_nonneg (α:=ℝ) n,Nat.cast_nonneg (α:=ℝ) m]
+  have hB : 2*Real.exp (1/2)*(2*(2*n:ℕ):ℝ)*M≤24*W*S := by
+    calc
+      _ = 2*Real.exp (1/2)*(4*(n:ℝ))*M := by push_cast; ring
+      _ ≤ 2*3*(4*W)*S := by
+        have hnW : (n:ℝ)≤W := by dsimp [W]; linarith [Nat.cast_nonneg (α:=ℝ) m]
+        gcongr
+      _ = _ := by ring
+  have hfirst : ν*(3*P₀^2)≤3*S^3 := by
+    calc
+      _ ≤ S*(3*S^2) := by gcongr
+      _ = _ := by ring
+  have hsecond : 2*ν⁻¹*(3*P₀^2)≤6*S^2 := by
+    calc
+      _ ≤ 2*1*(3*S^2) := by gcongr
+      _ = _ := by ring
+  have hthird : 6*ν⁻¹*(8*(3*P₀)*(2*Real.exp (1/2)*(2*(2*n:ℕ):ℝ)*M))^2 ≤
+      1990656*W^2*S^4 := by
+    calc
+      _ ≤ 6*1*(8*(3*S)*(24*W*S))^2 := by gcongr
+      _ = _ := by ring
+  have hA : S^3≤W^2*S^4 := by
+    calc
+      S^3 ≤ S^4 := pow_le_pow_right₀ hS (by norm_num)
+      _ ≤ W^2*S^4 := by
+        have hh : 1≤W^2 := one_le_pow₀ hW
+        simpa only [one_mul] using mul_le_mul_of_nonneg_right hh (pow_nonneg hS₀ 4)
+  have hB' : S^2≤W^2*S^4 := (pow_le_pow_right₀ hS (by norm_num : (2:ℕ)≤3)).trans hA
+  unfold lineTrialMomentBound
+  change ν*(3*P₀^2)+2*ν⁻¹*(3*P₀^2)+6*ν⁻¹*(8*(3*P₀)*(2*Real.exp (1/2)*(2*(2*n:ℕ):ℝ)*M))^2 ≤ _
+  nlinarith [mul_nonneg (sq_nonneg W) (pow_nonneg hS₀ 4)]
+
+theorem line_response_prefactor_bounds {ν M P₀ V A₀ S : ℝ} {n m : ℕ}
+    (hn : 1≤n) (hm : 1≤m) (hS : 1≤S) (hν : 1≤ν) (hνS : ν≤S)
+    (hM : 1≤M) (hMS : M≤S) (hP₀ : 0≤P₀) (hPS : P₀≤S)
+    (hV : 0≤V) (hVS : V≤S) (hA : 0≤A₀) (hAS : A₀≤S) :
+    let K := 100000000*(n+m+1:ℝ)^2*S^4
+    let C := Real.sqrt (2304*V)
+    let D := 2304*V
+    let Q := (lineTrialMomentBound ν M P₀ (2*n))^(2*n)
+    let M₀ := (n+1:ℝ)^(2*n-1)*(1+n*Q)
+    let W := (m+1:ℝ)^(2*m-1)*(1+m*(2*Real.exp (1/2)*((2*m:ℕ).factorial:ℝ)))
+    let J := (2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m
+      (streamProductMoment (4*C) (32*D) (4^(2*n)*Q) n)
+    (n*2^n*Real.sqrt M₀*Real.sqrt W+2^n*J*A₀*4^n≤K^(300*(n+m+1))) ∧
+    (2^n*A₀*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m
+      (streamProductMoment C D Q n))≤K^(300*(n+m+1))) := by
+  dsimp only
+  let K := 100000000*(n+m+1:ℝ)^2*S^4
+  let C := Real.sqrt (2304*V)
+  let D := 2304*V
+  let Q := (lineTrialMomentBound ν M P₀ (2*n))^(2*n)
+  have h1 : (1:ℝ)≤n+m+1 := by linarith [Nat.cast_nonneg (α:=ℝ) n,Nat.cast_nonneg (α:=ℝ) m]
+  have hW : 1≤(n+m+1:ℝ)^2 := one_le_pow₀ h1
+  have hS4 : 1≤S^4 := one_le_pow₀ hS
+  have hK : 100000000≤K := by dsimp [K]; nlinarith [mul_nonneg (sub_nonneg.mpr hW) (sub_nonneg.mpr hS4)]
+  have hKS : 100000000*S≤K := by
+    have hh : S≤S^4 := by
+      simpa only [pow_one] using pow_le_pow_right₀ hS (by norm_num : (1:ℕ)≤4)
+    dsimp [K]
+    nlinarith [mul_nonneg (sub_nonneg.mpr hW) (show 0≤S^4 by positivity)]
+  have hnK : (n:ℝ)+1≤K := by
+    have hh : (n:ℝ)+1≤(n+m+1:ℝ)^2 := by
+      have h₀ : (n:ℝ)≤n+m := by linarith [Nat.cast_nonneg (α:=ℝ) m]
+      nlinarith
+    dsimp [K]
+    nlinarith [mul_nonneg (show 0≤(n+m+1:ℝ)^2 by positivity) (sub_nonneg.mpr hS4)]
+  have hmK : (2*m:ℕ)≤K := by
+    push_cast
+    have hh : 2*(m:ℝ)≤(n+m+1:ℝ)^2 := by nlinarith
+    dsimp [K]
+    nlinarith [mul_nonneg (show 0≤(n+m+1:ℝ)^2 by positivity) (sub_nonneg.mpr hS4)]
+  have hExp : 2*Real.exp (1/2)≤K := by
+    have hh := Real.exp_bound_div_one_sub_of_interval (x:=1/2) (by norm_num) (by norm_num)
+    norm_num at hh
+    linarith
+  have hC : 0≤C := Real.sqrt_nonneg _
+  have hD : 0≤D := by dsimp [D]; positivity
+  have hQ : 0≤Q := pow_nonneg (lineTrialMomentBound_nonneg (zero_lt_one.trans_le hν)) _
+  have hCK : C≤K := by
+    have hh : C≤48*S := by
+      apply (sq_le_sq₀ hC (by positivity)).mp
+      dsimp [C]
+      rw [Real.sq_sqrt (by positivity)]
+      nlinarith [mul_nonneg (sub_nonneg.mpr hS) (show 0≤S by positivity)]
+    linarith
+  have hDK : D≤K := by dsimp [D]; linarith
+  have hQK : Q≤K^(2*n) :=
+    pow_le_pow_left₀ (lineTrialMomentBound_nonneg (zero_lt_one.trans_le hν))
+      (lineTrialMomentBound_le hS hν hνS hM hMS hP₀ hPS) _
+  have hAK : A₀≤K := by linarith
+  exact ⟨countable_response_prefactor_le_power hn hm hK hExp hnK hmK hC hD hQ hA hCK hDK hQK hAK,
+    countable_polarisation_prefactor_le_power hn hm hK hExp hnK hmK hC hD hQ hA hCK hDK hQK hAK⟩
 
 end OrientedLines

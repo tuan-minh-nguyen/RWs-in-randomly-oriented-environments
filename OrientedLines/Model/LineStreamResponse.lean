@@ -4,6 +4,7 @@ public import OrientedLines.Model.MultiplierCoefficients
 public import OrientedLines.Model.StreamCoefficients
 public import OrientedLines.Discrete.PlaquetteOperator
 public import OrientedLines.Analysis.CountableSeries
+public import Mathlib.Analysis.Real.Pi.Bounds
 
 /-! # Line coefficients of the stationary stream
 
@@ -375,4 +376,49 @@ theorem tendstoInMeasure_stream_operator_nat (e : ℕ ≃ LineIndex dfix)
     exact U.responseCoefficientCLM_apply hU ν (stationaryPlaquette
       (streamCoeff (fun i j => multiplierField i (m i j))) ω)
 
+end OrientedLines
+
+open MeasureTheory Set
+open scoped ENNReal NNReal RealInnerProductSpace
+namespace OrientedLines
+open Analysis
+variable {dfix : ℕ}
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+
+theorem abs_lowFreq_multiplierLineCoeffs_le (i : OrientedAxis dfix) {R : ℝ} (hR : 1≤R)
+    (a : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} (2*Real.pi)))
+    (ha : ∀ k, (torusCoeff a k).im = 0)
+    (hs : ∀ᵐ θ ∂torusMeasure {j : Axis // j ≠ i.1} (2*Real.pi),
+      (R⁻¹)^2 ≤ ∑ j, ‖θ j‖^2 → a θ = 0)
+    (b : LineIndex dfix) :
+    |multiplierLineCoeffs i a b| ≤ ‖multiplierLineCoeffs i a‖/R := by
+  let r := R⁻¹
+  have hr : 0<r := inv_pos.mpr (zero_lt_one.trans_le hR)
+  have hr1 : r≤1 := inv_le_one_of_one_le₀ hR
+  let K := ballComplCutoff (T:=2*Real.pi) (σ:=fun _ : {j : Axis // j ≠ i.1} => (1/2:ℝ))
+    (fun _ => by norm_num) hr
+  have hsupport : ∀ᵐ θ ∂torusMeasure {j : Axis // j ≠ i.1} (2*Real.pi), θ ∉ K.setᶜ → a θ=0 := by
+    filter_upwards [hs] with θ hθ hmem
+    have hm : θ∈K.set := by simpa using hmem
+    rw [show K.set={θ | r^2≤∑ j,‖θ j‖^2} from ballComplCutoff_set _ hr] at hm
+    apply hθ
+    change r^2 ≤ ∑ j, ‖θ j‖^2 at hm
+    exact hm
+  have hJ : Fintype.card {j : Axis // j ≠ i.1} = 2 := by
+    rw [Fintype.card_subtype_compl,Fintype.card_subtype_eq]
+    decide
+  have hmass : (torusMeasure {j : Axis // j ≠ i.1} (2*Real.pi)).real K.setᶜ = r^2/(4*Real.pi) := by
+    have hh := cutoff_compl_measure_real hJ (sq_pos_of_pos hr) (show r^2≤1 from pow_le_one₀ hr.le hr1)
+    simpa only [Real.sqrt_sq hr.le,K] using hh
+  have hroot : Real.sqrt (r^2/(4*Real.pi))≤r := by
+    apply (sq_le_sq₀ (Real.sqrt_nonneg _) hr.le).mp
+    rw [Real.sq_sqrt (by positivity)]
+    rw [div_le_iff₀ (by positivity)]
+    have hp : 1≤4*Real.pi := by linarith [Real.pi_gt_three]
+    nlinarith [mul_nonneg (sq_nonneg r) (sub_nonneg.mpr hp)]
+  have hh := abs_multiplierLineCoeffs_le_of_support i a ha K.measurableSet'.compl hsupport b
+  rw [hmass] at hh
+  refine hh.trans ((mul_le_mul_of_nonneg_right hroot (norm_nonneg _)).trans_eq ?_)
+  dsimp [r]
+  rw [div_eq_mul_inv,mul_comm]
 end OrientedLines
