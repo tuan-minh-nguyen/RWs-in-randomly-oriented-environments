@@ -8,7 +8,7 @@ public import OrientedLines.Discrete.FreeDirection
 
 A change of stream preserving the divergence on gradients in the interior
 preserves the pure-flux minimum. The skew symmetry makes the difference
-orthogonal to all gradients. An axis permutation preserves the weighted
+orthogonal to all gradients. Axis permutations and reflections preserve the weighted
 inner products and the potential and solenoidal variations.
 -/
 
@@ -352,6 +352,300 @@ theorem coarseForm_pure_flux_eq_of_perm_drift (ν : ℝ)
     change -U.edgeInner (E (grad u)) (U.streamOp κ' (E (grad g))) -
       U.edgeInner (E (U.streamOp κ (grad u))) (E (grad g)) = 0
     rw [U.edgeInner_edgePerm τ hc hs,hsk κ (grad u) (grad g),hpair g]
+    ring
+
+end OrientedLines.Discrete.Box
+
+namespace OrientedLines.Discrete.Box
+variable {d : ℕ} (U : Box d) (k : Fin d)
+
+/-- Reflect the rectangular cell about the midpoint in direction k. -/
+def siteReflect : Site d ≃ Site d where
+  toFun x j := if j = k then 2*U.corner k + U.size k - x k else x j
+  invFun x j := if j = k then 2*U.corner k + U.size k - x k else x j
+  left_inv x := by
+    funext j
+    by_cases hj : j=k
+    · subst j; simp
+    · simp [hj]
+  right_inv x := by
+    funext j
+    by_cases hj : j=k
+    · subst j; simp
+    · simp [hj]
+
+@[simp] theorem siteReflect_apply_self (x : Site d) :
+    U.siteReflect k x k = 2*U.corner k+U.size k-x k := by simp [siteReflect]
+
+theorem siteReflect_apply_of_ne {j : Fin d} (h : j ≠ k) (x : Site d) :
+    U.siteReflect k x j = x j := by simp [siteReflect,h]
+
+@[simp] theorem siteReflect_siteReflect (x : Site d) :
+    U.siteReflect k (U.siteReflect k x) = x := (U.siteReflect k).left_inv x
+
+theorem siteReflect_add_unit (x : Site d) (i : Fin d) :
+    U.siteReflect k (x+unit i) =
+      if i = k then U.siteReflect k x-unit i else U.siteReflect k x+unit i := by
+  funext j
+  by_cases hi : i=k
+  · subst i
+    by_cases hj : j=k
+    · subst j; simp; omega
+    · simp [siteReflect_apply_of_ne, hj]
+  · simp only [if_neg hi]
+    by_cases hj : j=k
+    · subst j; simp [unit_of_ne (Ne.symm hi)]
+    · simp [siteReflect_apply_of_ne, hj]
+
+theorem siteReflect_sub_unit (x : Site d) (i : Fin d) :
+    U.siteReflect k (x-unit i) =
+      if i = k then U.siteReflect k x+unit i else U.siteReflect k x-unit i := by
+  have h := U.siteReflect_add_unit k (x-unit i) i
+  rw [sub_add_cancel] at h
+  by_cases hi : i=k
+  · rw [if_pos hi] at h ⊢
+    rw [h,sub_add_cancel]
+  · rw [if_neg hi] at h ⊢
+    rw [h,add_sub_cancel_right]
+
+/-- The lower endpoint of the reflected edge. -/
+def edgeReflectBase (x : Site d) (i : Fin d) : Site d :=
+  if i = k then U.siteReflect k x-unit i else U.siteReflect k x
+
+@[simp] theorem edgeReflectBase_involutive (x : Site d) (i : Fin d) :
+    U.edgeReflectBase k (U.edgeReflectBase k x i) i = x := by
+  by_cases hi : i=k
+  · simp only [edgeReflectBase,if_pos hi,siteReflect_sub_unit,siteReflect_siteReflect,add_sub_cancel_right]
+  · simp [edgeReflectBase,hi]
+
+def edgeReflectIndex : Site d × Fin d ≃ Site d × Fin d where
+  toFun e := (U.edgeReflectBase k e.1 e.2,e.2)
+  invFun e := (U.edgeReflectBase k e.1 e.2,e.2)
+  left_inv e := by ext <;> simp
+  right_inv e := by ext <;> simp
+
+/-- Pull back edge fields, changing the sign of the edges in the reflected direction. -/
+noncomputable def edgeReflect : EdgeField d ≃ₗ[ℝ] EdgeField d where
+  toFun F x i := if i=k then -F (U.edgeReflectBase k x i) i else F (U.edgeReflectBase k x i) i
+  invFun F x i := if i=k then -F (U.edgeReflectBase k x i) i else F (U.edgeReflectBase k x i) i
+  left_inv F := by
+    funext x i
+    by_cases h : i=k <;> simp [h]
+  right_inv F := by
+    funext x i
+    by_cases h : i=k <;> simp [h]
+  map_add' F G := by
+    funext x i
+    by_cases h : i=k <;> simp [h, add_comm]
+  map_smul' r F := by
+    funext x i
+    by_cases h : i=k <;> simp [h]
+
+@[simp] theorem edgeReflect_edgeReflect (F : EdgeField d) :
+    U.edgeReflect k (U.edgeReflect k F) = F := (U.edgeReflect k).left_inv F
+
+theorem edgeReflect_grad (f : Site d → ℝ) :
+    U.edgeReflect k (grad f) = grad (f ∘ U.siteReflect k) := by
+  funext x i
+  change (if i=k then -grad f (U.edgeReflectBase k x i) i else grad f (U.edgeReflectBase k x i) i) =
+    f (U.siteReflect k (x+unit i)) - f (U.siteReflect k x)
+  by_cases hi : i=k
+  · simp only [if_pos hi,edgeReflectBase,grad,sub_add_cancel,siteReflect_add_unit]
+    ring
+  · simp [if_neg hi,edgeReflectBase,grad,siteReflect_add_unit]
+
+theorem mem_vertices_siteReflect_iff (x : Site d) :
+    U.siteReflect k x ∈ U.vertices ↔ x ∈ U.vertices := by
+  rw [mem_vertices,mem_vertices]
+  constructor <;> intro h j
+  · by_cases hj : j=k
+    · subst j; have hh := h k; simp at hh; omega
+    · simpa [U.siteReflect_apply_of_ne k hj] using h j
+  · by_cases hj : j=k
+    · subst j; simp; have hh := h k; omega
+    · simpa [U.siteReflect_apply_of_ne k hj] using h j
+
+theorem mem_interior_siteReflect_iff (x : Site d) :
+    U.siteReflect k x ∈ U.interior ↔ x ∈ U.interior := by
+  rw [mem_interior,mem_interior]
+  constructor <;> intro h j
+  · by_cases hj : j=k
+    · subst j; have hh := h k; simp at hh; omega
+    · simpa [U.siteReflect_apply_of_ne k hj] using h j
+  · by_cases hj : j=k
+    · subst j; simp; have hh := h k; omega
+    · simpa [U.siteReflect_apply_of_ne k hj] using h j
+
+theorem mem_edges_edgeReflectIndex_iff (x : Site d) (i : Fin d) :
+    (U.edgeReflectBase k x i,i) ∈ U.edges ↔ (x,i) ∈ U.edges := by
+  rw [mem_edges,mem_edges]
+  by_cases hi : i=k
+  · simp only [edgeReflectBase,if_pos hi,sub_add_cancel]
+    rw [← show U.siteReflect k (x+unit i) = U.siteReflect k x-unit i by simp [siteReflect_add_unit,hi]]
+    rw [U.mem_vertices_siteReflect_iff,U.mem_vertices_siteReflect_iff,and_comm]
+  · simp only [edgeReflectBase,if_neg hi]
+    rw [← show U.siteReflect k (x+unit i) = U.siteReflect k x+unit i by simp [siteReflect_add_unit,hi]]
+    rw [U.mem_vertices_siteReflect_iff,U.mem_vertices_siteReflect_iff]
+
+theorem faceWeight_siteReflect (x : Site d) (j : Fin d) :
+    U.faceWeight (U.siteReflect k x) j = U.faceWeight x j := by
+  by_cases hj : j=k
+  · subst j; unfold faceWeight
+    have h : U.siteReflect k x k = U.corner k ∨ U.siteReflect k x k = U.corner k+U.size k ↔
+        x k = U.corner k ∨ x k = U.corner k+U.size k := by simp; omega
+    rw [if_congr h rfl rfl]
+  · simp [faceWeight,U.siteReflect_apply_of_ne k hj]
+
+theorem vertexWeight_siteReflect (x : Site d) :
+    U.vertexWeight (U.siteReflect k x) = U.vertexWeight x := by
+  unfold vertexWeight
+  exact Finset.prod_congr rfl fun i _ => U.faceWeight_siteReflect k x i
+
+theorem edgeWeight_edgeReflectBase (x : Site d) (i : Fin d) :
+    U.edgeWeight (U.edgeReflectBase k x i) i = U.edgeWeight x i := by
+  unfold edgeWeight
+  refine Finset.prod_congr rfl fun j hj => ?_
+  have hji : j ≠ i := by simpa using hj
+  have he : U.edgeReflectBase k x i j = U.siteReflect k x j := by
+    by_cases hi : i=k
+    · subst i; simp [edgeReflectBase,unit_of_ne hji]
+    · simp [edgeReflectBase,hi]
+  unfold faceWeight
+  rw [he]
+  exact U.faceWeight_siteReflect k x j
+
+theorem inner_siteReflect (f g : Site d → ℝ) :
+    U.inner (f ∘ U.siteReflect k) (g ∘ U.siteReflect k) = U.inner f g := by
+  unfold inner
+  congr 1
+  apply Finset.sum_equiv (U.siteReflect k)
+  · intro x
+    exact (U.mem_vertices_siteReflect_iff k x).symm
+  · intro x _
+    simp only [Function.comp_apply]
+    rw [U.vertexWeight_siteReflect]
+
+theorem edgeInner_edgeReflect (F G : EdgeField d) :
+    U.edgeInner (U.edgeReflect k F) (U.edgeReflect k G) = U.edgeInner F G := by
+  unfold edgeInner
+  congr 1
+  apply Finset.sum_equiv (U.edgeReflectIndex k)
+  · rintro ⟨x,i⟩
+    exact (U.mem_edges_edgeReflectIndex_iff k x i).symm
+  · rintro ⟨x,i⟩ _
+    change U.edgeWeight x i *
+      (if i=k then -F (U.edgeReflectBase k x i) i else F (U.edgeReflectBase k x i) i) *
+      (if i=k then -G (U.edgeReflectBase k x i) i else G (U.edgeReflectBase k x i) i) =
+      U.edgeWeight (U.edgeReflectBase k x i) i * F (U.edgeReflectBase k x i) i * G (U.edgeReflectBase k x i) i
+    rw [U.edgeWeight_edgeReflectBase]
+    by_cases hi : i=k <;> simp [hi]
+
+theorem zeroBoundary_comp_siteReflect {u : Site d → ℝ} (hu : u ∈ U.zeroBoundary) :
+    u ∘ U.siteReflect k ∈ U.zeroBoundary := by
+  intro x hx
+  exact hu _ (fun h => hx ((U.mem_interior_siteReflect_iff k x).1 h))
+
+theorem potZero_edgeReflect_iff (F : EdgeField d) :
+    F ∈ U.potZero ↔ U.edgeReflect k F ∈ U.potZero := by
+  have h (G : EdgeField d) (hG : G ∈ U.potZero) : U.edgeReflect k G ∈ U.potZero := by
+    obtain ⟨u,hu,rfl⟩ := U.mem_potZero.1 hG
+    rw [U.edgeReflect_grad]
+    exact U.grad_mem_potZero (U.zeroBoundary_comp_siteReflect k hu)
+  exact ⟨h F,fun hf => by simpa using h _ hf⟩
+
+theorem solZero_edgeReflect_iff (F : EdgeField d) :
+    F ∈ U.solZero ↔ U.edgeReflect k F ∈ U.solZero := by
+  have h (G : EdgeField d) (hG : G ∈ U.solZero) : U.edgeReflect k G ∈ U.solZero := by
+    refine ⟨?_,?_⟩
+    · intro x i hx
+      have h0 := hG.1 (U.edgeReflectBase k x i) i (fun h => hx ((U.mem_edges_edgeReflectIndex_iff k x i).1 h))
+      change (if i=k then -G (U.edgeReflectBase k x i) i else G (U.edgeReflectBase k x i) i) = 0
+      simp [h0]
+    · intro f
+      have he : U.edgeReflect k (grad (f ∘ U.siteReflect k)) = grad f := by
+        rw [U.edgeReflect_grad]
+        congr 1
+        funext x
+        simp [Function.comp_apply]
+      rw [← he,U.edgeInner_edgeReflect]
+      exact hG.2 _
+  exact ⟨h F,fun hf => by simpa using h _ hf⟩
+
+/-- Reflection covariance of the pure-flux variational problem: only the
+transformation of the drift is needed, not a specific stream representative. -/
+theorem coarseForm_pure_flux_eq_of_reflect_drift (ν : ℝ)
+    (κ κ' : Site d → Fin d → Fin d → ℝ)
+    (hk : ∀ x i j, κ x i j = -κ x j i)
+    (hk' : ∀ x i j, κ' x i j = -κ' x j i)
+    (v v' : Site d → Fin d → ℝ)
+    (hv : ∀ x i, v (x+unit i) i = v x i)
+    (hv' : ∀ x i, v' (x+unit i) i = v' x i)
+    (hd : ∀ x i, (∑ j, (κ x i j-κ (x-unit j) i j)) = -4*v x i)
+    (hd' : ∀ x i, (∑ j, (κ' x i j-κ' (x-unit j) i j)) = -4*v' x i)
+    (hreflect : ∀ x i, v' x i = if i=k then -v (U.siteReflect k x) i else v (U.siteReflect k x) i)
+    (q : Fin d → ℝ) :
+    U.coarseForm (fun _ _ => ν) κ 0 q =
+      U.coarseForm (fun _ _ => ν) κ' 0 (fun i => if i=k then -q i else q i) := by
+  have hq : U.edgeReflect k (constField q) =
+      constField (fun i => if i=k then -q i else q i) := rfl
+  refine U.coarseForm_pure_flux_eq_of_edge_change ν κ κ' (U.edgeReflect k) q _
+    (U.edgeInner_edgeReflect k) (U.potZero_edgeReflect_iff k)
+    (U.solZero_edgeReflect_iff k) hq ?_
+  intro F hF
+  obtain ⟨u,hu,rfl⟩ := U.mem_potZero.1 hF
+  let E := U.edgeReflect k
+  have hdiv (x : Site d) (hx : x ∈ U.interior) (f : Site d → ℝ) :
+      U.adjDiv (U.streamOp κ' (grad (f ∘ U.siteReflect k))) x =
+      U.adjDiv (U.streamOp κ (grad f)) (U.siteReflect k x) := by
+    have h := U.adjDiv_alpha_interior ((U.mem_interior_siteReflect_iff k x).2 hx)
+      κ hk v hv hd 0 f
+    have h' := U.adjDiv_alpha_interior hx κ' hk' v' hv' hd' 0 (f ∘ U.siteReflect k)
+    simp only [zero_smul,zero_add,zero_div,zero_mul,Function.comp_apply] at h h'
+    have hh : (∑ i, v' x i * (f (U.siteReflect k (x+unit i))-f (U.siteReflect k (x-unit i)))) =
+      ∑ i, v (U.siteReflect k x) i * (f (U.siteReflect k x+unit i)-f (U.siteReflect k x-unit i)) := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [hreflect x i,U.siteReflect_add_unit,U.siteReflect_sub_unit]
+      by_cases hi : i=k
+      · simp [hi]; ring
+      · simp [hi]
+    rw [hh] at h'
+    linarith
+  have hpair (f : Site d → ℝ) :
+      U.edgeInner (E (grad u)) (U.streamOp κ' (E (grad f))) =
+      U.edgeInner (grad u) (U.streamOp κ (grad f)) := by
+    change U.edgeInner (U.edgeReflect k (grad u)) (U.streamOp κ' (U.edgeReflect k (grad f))) = _
+    rw [U.edgeReflect_grad,U.edgeReflect_grad,U.edgeInner_grad,U.edgeInner_grad,
+      ← U.inner_siteReflect k u (U.adjDiv (U.streamOp κ (grad f)))]
+    unfold inner
+    congr 1
+    refine Finset.sum_congr rfl fun x _ => ?_
+    by_cases hx : x ∈ U.interior
+    · rw [hdiv x hx f]
+      rfl
+    · have hn : U.siteReflect k x ∉ U.interior := fun h => hx ((U.mem_interior_siteReflect_iff k x).1 h)
+      simp [Function.comp_apply,hu _ hn]
+  refine ⟨U.edgeSupported.sub_mem (U.streamOp_mem_edgeSupported κ' _) ?_,?_⟩
+  · intro x i hx
+    have h0 := U.streamOp_mem_edgeSupported κ (grad u) (U.edgeReflectBase k x i) i
+      (fun h => hx ((U.mem_edges_edgeReflectIndex_iff k x i).1 h))
+    change (if i=k then -U.streamOp κ (grad u) (U.edgeReflectBase k x i) i else
+      U.streamOp κ (grad u) (U.edgeReflectBase k x i) i) = 0
+    simp [h0]
+  · intro f
+    have he : E (grad (f ∘ U.siteReflect k)) = grad f := by
+      dsimp [E]; rw [U.edgeReflect_grad]
+      congr 1
+      funext x
+      simp [Function.comp_apply]
+    let g := f ∘ U.siteReflect k
+    have hsk (m : Site d → Fin d → Fin d → ℝ) (A B : Site d → Fin d → ℝ) :
+        U.edgeInner (U.streamOp m A) B = -U.edgeInner A (U.streamOp m B) := by
+      rw [U.edgeInner_comm (U.streamOp m A),U.edgeInner_streamOp,U.streamForm_skew m B A,← U.edgeInner_streamOp]
+    change U.edgeInner (U.streamOp κ' (E (grad u)) - E (U.streamOp κ (grad u))) (grad f) = 0
+    rw [← he,U.edgeInner_sub_left,hsk κ' (E (grad u)) (E (grad g))]
+    change -U.edgeInner (E (grad u)) (U.streamOp κ' (E (grad g))) -
+      U.edgeInner (E (U.streamOp κ (grad u))) (E (grad g)) = 0
+    rw [U.edgeInner_edgeReflect k,hsk κ (grad u) (grad g),hpair g]
     ring
 
 end OrientedLines.Discrete.Box

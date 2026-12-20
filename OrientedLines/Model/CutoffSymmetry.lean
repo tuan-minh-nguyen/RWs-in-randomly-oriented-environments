@@ -4,13 +4,14 @@ public import OrientedLines.Model.StreamCoefficients
 public import OrientedLines.Model.LineSymmetry
 public import OrientedLines.Discrete.CellSymmetry
 public import OrientedLines.Discrete.Symmetry
+public import OrientedLines.Analysis.CanonicalForm
 
 /-!
 # Symmetries of the Fourier stream
 
 The pure-flux form is independent of the positive Fourier weights for a
 fixed cutoff set. The line-field expansion transforms in L² under
-reversal and under permutations preserving the oriented axes.
+reversal, reflection and under permutations preserving the oriented axes.
 -/
 
 @[expose] public section
@@ -535,4 +536,290 @@ theorem meanCoarseBil_cutoff_mixed_eq_zero (U : Box 3) (hU : 0 < U.volume)
   exact U.meanCoarseBil_mixed_eq_zero hU (fun _ _ => hν) (measurable_cutoff_plaquette σ K)
     (fun x i j => (memLp_cutoff_plaquette σ K x i j).mono_exponent (by norm_num))
     (r := reverseEquiv) measurePreserving_reverse (ae_cutoff_plaquette_reverse σ K) p q
+end OrientedLines
+
+namespace OrientedLines
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
+
+/-- Reflection of the transverse Fourier index. -/
+def transverseIndexReflect (k i : Axis) : TorusIndex i ≃ TorusIndex i :=
+  Equiv.piCongrRight (fun j : {j : Axis // j ≠ i} => if j.1=k then Equiv.neg ℤ else Equiv.refl ℤ)
+
+theorem transverseIndexReflect_apply (k i : Axis) (m : TorusIndex i) (j : {j : Axis // j ≠ i}) :
+    transverseIndexReflect k i m j = if j.1=k then -m j else m j := by
+  by_cases h : j.1=k <;> simp [transverseIndexReflect,h]
+
+/-- The same reflection of the transverse torus. -/
+def transverseTorusReflect (k i : Axis) (θ : {j : Axis // j ≠ i} → AddCircle T) :
+    {j : Axis // j ≠ i} → AddCircle T := fun j => if j.1=k then -θ j else θ j
+
+theorem measurePreserving_transverseTorusReflect (k i : Axis) :
+    MeasurePreserving (transverseTorusReflect (T := T) k i)
+      (torusMeasure {j : Axis // j ≠ i} T) (torusMeasure {j : Axis // j ≠ i} T) := by
+  unfold transverseTorusReflect torusMeasure
+  apply measurePreserving_pi (ι := {j : Axis // j ≠ i})
+    (fun _ => (AddCircle.haarAddCircle : Measure (AddCircle T)))
+    (fun _ => (AddCircle.haarAddCircle : Measure (AddCircle T)))
+    (f := fun j (t : AddCircle T) => if j.1=k then -t else t)
+  intro j
+  by_cases h : j.1=k
+  · simpa only [if_pos h] using Measure.measurePreserving_neg (AddCircle.haarAddCircle (T := T))
+  · simp only [if_neg h]
+    change MeasurePreserving id _ _
+    exact MeasurePreserving.id _
+
+theorem transverseIndexReflect_planeReflect (k i : Axis) (m : TorusIndex i) :
+    (transverseEquiv i).symm (transverseIndexReflect k i m) =
+      planeReflect k i ((transverseEquiv i).symm m) := by
+  apply Subtype.ext
+  funext j
+  by_cases hj : j=i
+  · subst j
+    exact ((transverseEquiv i).symm _).2.trans (planeReflect k i _).2.symm
+  · by_cases hk : j=k
+    · subst j
+      simp [transverseEquiv,hj,planeReflect,transverseIndexReflect_apply]
+    · simp [transverseEquiv,hj,planeReflect,reflectLattice_of_ne hk,transverseIndexReflect_apply,hk]
+
+omit [Fact (0 < T)] in
+theorem torusChar_transverseReflect (k i : Axis) (m : TorusIndex i)
+    (θ : {j : Axis // j ≠ i} → AddCircle T) :
+    torusChar (transverseIndexReflect k i m) (transverseTorusReflect k i θ) = torusChar m θ := by
+  unfold torusChar
+  refine Finset.prod_congr rfl fun j _ => ?_
+  by_cases h : j.1=k
+  · simp [transverseIndexReflect_apply,transverseTorusReflect,h, fourier_apply]
+  · simp [transverseIndexReflect_apply,transverseTorusReflect,h]
+
+theorem ae_high_multiplier_reflect (k : Axis) (i : OrientedAxis dfix)
+    {s : {j : Axis // j ≠ i.1} → ℝ} (hs : ∀ j, 0 < s j) {r : ℝ} (hr : 0 < r) :
+    ∀ᵐ ω ∂environmentLaw dfix,
+      (multiplierField i (indicatorLp (ballComplCutoff (T := T) hs hr))) (reflectEnv k ω) =
+      (if i.1=k then -1 else 1) * (multiplierField i (indicatorLp (ballComplCutoff (T := T) hs hr))) ω := by
+  let K := ballComplCutoff (T := T) hs hr
+  have hm (θ : {j : Axis // j ≠ i.1} → AddCircle T) :
+      transverseTorusReflect k i.1 θ ∈ K.set ↔ θ ∈ K.set := by
+    simp only [K,ballComplCutoff_set,Set.mem_ofPred_eq]
+    have h : (∑ j, ‖transverseTorusReflect k i.1 θ j‖^2) = ∑ j, ‖θ j‖^2 := by
+      refine Finset.sum_congr rfl fun j _ => ?_
+      by_cases hj : j.1=k <;> simp [transverseTorusReflect,hj]
+    rw [h]
+  apply ae_multiplierField_reindex i i (indicatorLp K) (indicatorLp K)
+    (transverseIndexReflect k i.1) (reflectEnv k) (measurePreserving_reflectEnv k)
+    (if i.1=k then -1 else 1)
+  · intro m ω
+    unfold lineVarC lineVar
+    simp only [sliceIndex,transverseIndexReflect_planeReflect]
+    simp only [reflectEnv,flipAxis,reindexEnv]
+    by_cases h : i.1=k
+    · rw [if_pos h,decide_eq_true h]
+      cases ω i (planeReflect k i.1 ((transverseEquiv i.1).symm m)) <;> norm_num [sgn]
+    · rw [if_neg h,decide_eq_false h]
+      simp
+  · intro m
+    exact torusCoeff_indicator_eq_of_equiv K K
+      (transverseTorusReflect k i.1) (measurePreserving_transverseTorusReflect k i.1)
+      m (transverseIndexReflect k i.1 m) (torusChar_transverseReflect k i.1 m) hm
+
+theorem reflectLattice_add (k : Axis) (x y : Lattice) :
+    reflectLattice k (x+y) = reflectLattice k x+reflectLattice k y := by
+  funext j
+  by_cases h : j=k
+  · subst j; simp [add_comm]
+  · simp [reflectLattice_of_ne h]
+
+theorem translate_reflectEnv (k : Axis) (ω : Environment dfix) (x : Lattice) :
+    translate x (reflectEnv k ω) = reflectEnv k (translate (reflectLattice k x) ω) := by
+  funext i u
+  change xor (decide (i.1=k)) (ω i (planeReflect k i.1 (planeShift i.1 x u))) =
+    xor (decide (i.1=k)) (ω i (planeShift i.1 (reflectLattice k x) (planeReflect k i.1 u)))
+  congr 2
+  change planeReflect k i.1 (transverse i.1 (x+u.1)) =
+    transverse i.1 (reflectLattice k x+(planeReflect k i.1 u).1)
+  rw [planeReflect_transverse,reflectLattice_add]
+  rfl
+
+theorem ae_cutoffFineDrift_reflect
+    (k : Axis)
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    (hs : ∀ i j, 0 < σ i j) {r : ℝ} (hr : 0 < r) :
+    let K := fun i => ballComplCutoff (T := T) (hs i) hr
+    ∀ᵐ ω ∂environmentLaw dfix, ∀ (x : Site 3) (a : Axis),
+      cutoffFineDrift σ K a (translate x (reflectEnv k ω)) =
+        if a=k then -cutoffFineDrift σ K a (translate (reflectLattice k x) ω)
+        else cutoffFineDrift σ K a (translate (reflectLattice k x) ω) := by
+  dsimp only
+  let K := fun i => ballComplCutoff (T := T) (hs i) hr
+  have h (a : Axis) : ∀ᵐ ω ∂environmentLaw dfix,
+      cutoffFineDrift σ K a (reflectEnv k ω) =
+        if a=k then -cutoffFineDrift σ K a ω else cutoffFineDrift σ K a ω := by
+    by_cases ha : (a:ℕ) < dfix
+    · let i : OrientedAxis dfix := ⟨a,ha⟩
+      filter_upwards [ae_high_multiplier_reflect (T := T) k i (hs i) hr] with ω hω
+      rw [cutoffFineDrift_eq_high,dif_pos ha,cutoffFineDrift_eq_high,dif_pos ha]
+      by_cases h : a=k
+      · rw [if_pos h] at hω ⊢
+        have hp := congrArg (fun z : ℂ => z.re/2) hω
+        simp only [neg_mul,one_mul,Complex.neg_re] at hp
+        linarith
+      · rw [if_neg h] at hω ⊢
+        simpa only [one_mul] using congrArg (fun z : ℂ => z.re/2) hω
+    · exact Filter.Eventually.of_forall fun ω => by simp [cutoffFineDrift,ha]
+  have hh := ae_all_iff.2 fun x : Site 3 =>
+    (measurePreserving_translate (dfix := dfix) (reflectLattice k x)).quasiMeasurePreserving.ae (ae_all_iff.2 h)
+  filter_upwards [hh] with ω hω x a
+  rw [translate_reflectEnv]
+  exact hω x a
+
+end OrientedLines
+
+namespace OrientedLines
+variable {dfix : ℕ}
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+
+/-- Reflection invariance of the expected pure-flux form for the actual
+Fourier cutoff, also for cells which are not centred at the origin. -/
+theorem integral_coarseForm_flux_reflect (U : Box 3) (ν : ℝ) (hν : 0 < ν)
+    (k : Axis)
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    (hs : ∀ i j, 0 < σ i j) {r : ℝ} (hr : 0 < r) (q : Axis → ℝ) :
+    let K := fun i => ballComplCutoff (T := 2*Real.pi) (hs i) hr
+    let κ := fun ω => stationaryPlaquette (streamCoeff (fun i j => multiplierField i (cutLp (K i) j))) ω
+    (∫ ω, U.coarseForm (fun _ _ => ν) (κ ω) 0 q ∂environmentLaw dfix) =
+    ∫ ω, U.coarseForm (fun _ _ => ν) (κ ω) 0 (signFlip k q) ∂environmentLaw dfix := by
+  dsimp only
+  let K := fun i => ballComplCutoff (T := 2*Real.pi) (hs i) hr
+  let κ := fun ω => stationaryPlaquette (streamCoeff (fun i j => multiplierField i (cutLp (K i) j))) ω
+  let c := U.siteReflect k 0
+  let R : Environment dfix → Environment dfix := reflectEnv k ∘ translate c
+  have hR : MeasurePreserving R (environmentLaw dfix) (environmentLaw dfix) :=
+    (measurePreserving_reflectEnv k).comp (measurePreserving_translate c)
+  have hsite (x : Site 3) : reflectLattice k x+c = U.siteReflect k x := by
+    funext j
+    by_cases h : j=k
+    · subst j
+      simp [c]
+      omega
+    · simp [c,reflectLattice_of_ne h,U.siteReflect_apply_of_ne k h]
+  have h := ae_cutoff_stream_curl σ K
+  have hh := hR.quasiMeasurePreserving.ae h
+  have hreflect := (measurePreserving_translate (dfix := dfix) c).quasiMeasurePreserving.ae
+    (ae_cutoffFineDrift_reflect (T := 2*Real.pi) k σ hs hr)
+  have he : ∀ᵐ ω ∂environmentLaw dfix,
+      U.coarseForm (fun _ _ => ν) (κ ω) 0 q =
+      U.coarseForm (fun _ _ => ν) (κ (R ω)) 0 (signFlip k q) := by
+    filter_upwards [h,hh,hreflect] with ω h₁ h₂ h₃
+    obtain ⟨hk,hv,hd⟩ := h₁
+    obtain ⟨hk',hv₂,hd'⟩ := h₂
+    have hv' (x : Site 3) (i : Axis) :
+        cutoffFineDrift σ K i (translate x (R ω)) =
+        if i=k then -cutoffFineDrift σ K i (translate (U.siteReflect k x) ω)
+        else cutoffFineDrift σ K i (translate (U.siteReflect k x) ω) := by
+      simpa only [R,Function.comp_apply,translate_translate,hsite] using h₃ x i
+    exact U.coarseForm_pure_flux_eq_of_reflect_drift k ν _ _ hk hk'
+      _ _ hv hv₂ hd hd' hv' q
+  rw [integral_congr_ae he]
+  let f := fun ω => U.coarseForm (fun _ _ => ν) (κ ω) 0 (signFlip k q)
+  have hm : Measurable f := U.measurable_coarseForm (fun _ _ => hν.le)
+    (measurable_cutoff_plaquette σ K) (0,signFlip k q)
+  have hi := integral_map (μ := environmentLaw dfix) (φ := R)
+    (f := f) hR.measurable.aemeasurable hm.aestronglyMeasurable
+  rw [hR.map_eq] at hi
+  exact hi.symm
+
+end OrientedLines
+namespace OrientedLines
+variable {dfix : ℕ}
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+
+/-- Proposition 2.2 (canon): the full expected form has the stated diagonal
+flux block, vanishing mixed blocks, and the lower bound on its gradient block.
+The same normalization is valid for every choice of positive Fourier weights. -/
+theorem exists_cutoff_expected_canonical (U : Box 3) (hsize : ∀ j, 0 < U.size j)
+    (hc : ∀ i j, U.corner i = U.corner j) (hsize' : ∀ i j, U.size i = U.size j)
+    (ν : ℝ) (hν : 0 < ν) (hd : 0 < dfix) {r : ℝ} (hr : 0 < r) :
+    ∃ s : ℝ, ν ≤ s ∧
+      ∀ (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+        (hs : ∀ i j, 0 < σ i j),
+      let K := fun i => ballComplCutoff (T := 2*Real.pi) (hs i) hr
+      let κ := fun ω => stationaryPlaquette (streamCoeff (fun j k => multiplierField j (cutLp (K j) k))) ω
+      let a := fun i : Axis => if (i:ℕ) < dfix then s else ν
+      let A := U.meanCoarseBil (environmentLaw dfix) (U.volume_pos_iff.2 hsize) (fun _ _ => hν) κ
+      (∀ P Q : Datum 3, A P Q = A (P.1,0) (Q.1,0) + ∑ i, (a i)⁻¹*(P.2 i*Q.2 i)) ∧
+      (∀ p : Axis → ℝ, (∑ i,a i*(p i)^2) ≤ A (p,0) (p,0)) := by
+  obtain ⟨s,hsν,hnorm⟩ := exists_cutoff_flux_normalisation (dfix := dfix) U hsize hc hsize' ν hν hd hr
+  refine ⟨s,hsν,?_⟩
+  intro σ hs
+  dsimp only
+  let K := fun i => ballComplCutoff (T := 2*Real.pi) (hs i) hr
+  let κ := fun ω => stationaryPlaquette (streamCoeff (fun j k => multiplierField j (cutLp (K j) k))) ω
+  let a := fun i : Axis => if (i:ℕ) < dfix then s else ν
+  let μ := environmentLaw dfix
+  have hU := U.volume_pos_iff.2 hsize
+  have hκm := measurable_cutoff_plaquette σ K
+  have hκ (x : Site 3) (i j : Axis) := (memLp_cutoff_plaquette σ K x i j).mono_exponent (show (2:ENNReal) ≤ 4 by norm_num)
+  let A := U.meanCoarseBilHom μ hU (fun _ _ => hν) hκm hκ
+  let F := U.meanFluxForm μ hU (fun _ _ => hν) hκm hκ
+  have hFe (q : Axis → ℝ) : F q q = ∫ ω, U.coarseForm (fun _ _ => ν) (κ ω) 0 q ∂μ := by
+    change (∫ ω,U.coarseBil hU (fun _ _ => hν) (κ ω) (0,q) (0,q) ∂μ) = _
+    apply integral_congr_ae
+    filter_upwards [] with ω
+    exact (U.coarseForm_eq_coarseBil hU (fun _ _ => hν) (κ ω) (0,q)).symm
+  have hflip (k : Axis) (q : Axis → ℝ) : F (signFlip k q) (signFlip k q) = F q q := by
+    rw [hFe,hFe]
+    exact (integral_coarseForm_flux_reflect U ν hν k σ hs hr q).symm
+  have hsymm : ∀ p q, F p q = F q p := U.meanFluxForm_comm μ hU (fun _ _ => hν) hκm hκ
+  have ha (i : Axis) : 0 < a i := by
+    dsimp [a]; split <;> linarith
+  have hdiag (i : Axis) : diagEntry F i = (a i)⁻¹ := by
+    have h := integral_coarseForm_flux_single_smul U hU ν hν κ i (Real.sqrt (a i))
+    rw [Real.sq_sqrt (ha i).le] at h
+    have hh := hnorm σ hs i
+    dsimp only at hh
+    change (∫ ω, U.coarseForm (fun _ _ => ν) (κ ω) 0 (Pi.single i (Real.sqrt (a i))) ∂μ) = 1 at hh
+    rw [hh, ← hFe] at h
+    change F (Pi.single i 1) (Pi.single i 1) = (a i)⁻¹
+    calc
+      _ = (a i)⁻¹ * (a i * F (Pi.single i 1) (Pi.single i 1)) := by
+        rw [← mul_assoc,inv_mul_cancel₀ (ha i).ne',one_mul]
+      _ = _ := by rw [← h,mul_one]
+  have hF (q q' : Axis → ℝ) : F q q' = ∑ i,(a i)⁻¹*(q i*q' i) := by
+    rw [apply_eq_sum_diag_of_signFlip hsymm hflip]
+    simp only [hdiag]
+  have hmixed (p q : Axis → ℝ) : A (p,0) (0,q) = 0 :=
+    meanCoarseBil_cutoff_mixed_eq_zero U hU hν σ K p q
+  have hmixed' (p q : Axis → ℝ) : A (0,q) (p,0) = 0 := by
+    change U.meanCoarseBil μ hU (fun _ _ => hν) κ (0,q) (p,0) = 0
+    rw [U.meanCoarseBil_comm]
+    exact hmixed p q
+  constructor
+  · rintro ⟨p,q⟩ ⟨p',q'⟩
+    change A (p,q) (p',q') = A (p,0) (p',0) + ∑ i,(a i)⁻¹*(q i*q' i)
+    have hp : ((p,q) : Datum 3) = (p,0)+(0,q) := by ext <;> simp
+    have hp' : ((p',q') : Datum 3) = (p',0)+(0,q') := by ext <;> simp
+    simp only [hp,hp',map_add,LinearMap.add_apply,hmixed,hmixed',zero_add,add_zero]
+    change A (p,0) (p',0)+F q q' = _
+    rw [hF]
+  · intro p
+    change (∑ i,a i*(p i)^2) ≤ A (p,0) (p,0)
+    let q := fun i : Axis => a i*p i
+    let P : Datum 3 := (p,0)
+    let R : Datum 3 := (0,q)
+    have hterm := le_ciSup (U.bddAbove_legendre_mean hsize hU (fun _ _ => hν) hκm hκ (swapPair P)) R
+    have hdual := U.legendre_mean_le_meanCoarseBil hsize hU (fun _ _ => hν) hκm hκ P
+    have h := hterm.trans hdual
+    change 2*datumDotHom (swapPair P) R - F q q ≤ A P P at h
+    have hd1 : datumDotHom (swapPair P) R = ∑ i,a i*(p i)^2 := by
+      change datumDot (swapPair P) R = _
+      simp [P,R,swapPair,datumDot,dotProduct]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      dsimp [q]; ring
+    have hd2 : F q q = ∑ i,a i*(p i)^2 := by
+      rw [hF]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      dsimp [q]
+      field_simp [(ha i).ne']
+    rw [hd1,hd2] at h
+    linarith
+
 end OrientedLines
