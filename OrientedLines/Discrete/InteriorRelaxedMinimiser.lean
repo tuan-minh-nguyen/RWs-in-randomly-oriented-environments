@@ -3,6 +3,7 @@ module
 public import OrientedLines.Discrete.RelaxedEnergy
 public import OrientedLines.Discrete.PairBound
 public import OrientedLines.Discrete.MaximumPrinciple
+public import OrientedLines.Discrete.FreeDirection
 
 /-!
 # The interior-divergence relaxation in Lemma 4.3
@@ -449,6 +450,176 @@ theorem interior_relaxed_scalar_dirichlet (hU : 0 < U.volume) {ν : ℝ} (hν : 
     exact fun f hf => (hweak (grad f) (U.grad_mem_potZero hf)).1
   · apply U.adjDiv_eq_zero_of_forall_zeroBoundary hU _ hx
     exact fun f hf => (hweak (grad f) (U.grad_mem_potZero hf)).2
+
+/-- The maximum principle on a finite lattice cell with a strictly positive forward rate. -/
+theorem le_of_cell_generator_eq_zero (i₀ : Fin d)
+    {a b : Site d → Fin d → ℝ} {f : Site d → ℝ} {B : ℝ}
+    (ha : ∀ x ∈ U.interior, ∀ i, 0 ≤ a x i)
+    (hb : ∀ x ∈ U.interior, ∀ i, 0 ≤ b x i)
+    (hpos : ∀ x ∈ U.interior, 0 < a x i₀)
+    (hL : ∀ x ∈ U.interior,
+      (∑ i, (a x i * (f (x + unit i) - f x) +
+        b x i * (f (x - unit i) - f x))) = 0)
+    (hB : ∀ x ∈ U.vertices, x ∉ U.interior → f x ≤ B)
+    {x : Site d} (hx : x ∈ U.vertices) : f x ≤ B := by
+  classical
+  obtain ⟨z,hz,hmax⟩ := Finset.exists_max_image U.vertices f ⟨x,hx⟩
+  let s := U.vertices.filter (fun y => f y = f z)
+  obtain ⟨y,hy,hymax⟩ := Finset.exists_max_image s (fun y => y i₀)
+    ⟨z,Finset.mem_filter.mpr ⟨hz,rfl⟩⟩
+  have hyv := (Finset.mem_filter.mp hy).1
+  have hyf := (Finset.mem_filter.mp hy).2
+  have hbd : y ∉ U.interior := by
+    intro hi
+    have hplus (i : Fin d) : a y i * (f (y + unit i) - f y) ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos (ha y hi i)
+        (sub_nonpos.mpr (by rw [hyf]; exact hmax _ (U.add_unit_mem_vertices hi i)))
+    have hminus (i : Fin d) : b y i * (f (y - unit i) - f y) ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos (hb y hi i)
+        (sub_nonpos.mpr (by rw [hyf]; exact hmax _ (U.sub_unit_mem_vertices hi i)))
+    have hsum := (Finset.sum_eq_zero_iff_of_nonpos
+      (s := Finset.univ)
+      (fun i _ => add_nonpos (hplus i) (hminus i))).mp (hL y hi) i₀ (Finset.mem_univ _)
+    have hzero : a y i₀ * (f (y + unit i₀) - f y) = 0 := by
+      linarith [hplus i₀,hminus i₀]
+    have heq : f (y + unit i₀) = f y :=
+      sub_eq_zero.mp ((mul_eq_zero.mp hzero).resolve_left (ne_of_gt (hpos y hi)))
+    have hn : y + unit i₀ ∈ s :=
+      Finset.mem_filter.mpr ⟨U.add_unit_mem_vertices hi i₀, heq.trans hyf⟩
+    have h := hymax _ hn
+    simp only [Pi.add_apply,unit_self] at h
+    omega
+  exact (hmax x hx).trans (hyf ▸ hB y hyv hbd)
+
+theorem abs_le_of_cell_generator_eq_zero (i₀ : Fin d)
+    {a b : Site d → Fin d → ℝ} {f : Site d → ℝ} {B : ℝ}
+    (ha : ∀ x ∈ U.interior, ∀ i, 0 ≤ a x i)
+    (hb : ∀ x ∈ U.interior, ∀ i, 0 ≤ b x i)
+    (hpos : ∀ x ∈ U.interior, 0 < a x i₀)
+    (hL : ∀ x ∈ U.interior,
+      (∑ i, (a x i * (f (x + unit i) - f x) +
+        b x i * (f (x - unit i) - f x))) = 0)
+    (hB : ∀ x ∈ U.vertices, x ∉ U.interior → |f x| ≤ B)
+    {x : Site d} (hx : x ∈ U.vertices) : |f x| ≤ B := by
+  have hupper := U.le_of_cell_generator_eq_zero i₀ ha hb hpos hL
+    (fun y hy hy' => (abs_le.mp (hB y hy hy')).2) hx
+  have hlower := U.le_of_cell_generator_eq_zero i₀ (f := fun y => -f y) ha hb hpos
+    (fun y hy => by
+      calc
+        _ = -(∑ i, (a y i * (f (y + unit i) - f y) +
+            b y i * (f (y - unit i) - f y))) := by
+          rw [← Finset.sum_neg_distrib]
+          exact Finset.sum_congr rfl fun i _ => by ring
+        _ = 0 := by rw [hL y hy, neg_zero])
+    (fun y hy hy' => by linarith [(abs_le.mp (hB y hy hy')).1]) hx
+  exact abs_le.mpr ⟨by linarith, hupper⟩
+
+private theorem streamOp_neg_coeff (κ : Site d → Fin d → Fin d → ℝ)
+    (Q : Site d → Fin d → ℝ) :
+    U.streamOp (-κ) Q = -U.streamOp κ Q := by
+  funext x i
+  simp only [streamOp, streamNum, Pi.neg_apply, mul_neg, neg_mul,
+    Finset.sum_neg_distrib, neg_div]
+
+theorem cell_generator_eq_zero_of_div_eq_zero
+    (κ : Site d → Fin d → Fin d → ℝ) (hκ : ∀ z i j, κ z i j = -κ z j i)
+    (v : Site d → Fin d → ℝ) (hv : ∀ z i, v (z + unit i) i = v z i)
+    (hcurl : ∀ z i, (∑ j, (κ z i j - κ (z - unit j) i j)) = -4 * v z i)
+    (ν : ℝ) (f : Site d → ℝ)
+    (hL : ∀ x ∈ U.interior, U.adjDiv (ν • grad f + U.streamOp κ (grad f)) x = 0) :
+    ∀ x ∈ U.interior,
+      (∑ i, ((ν / 2 + v x i) * (f (x + unit i) - f x) +
+        (ν / 2 - v x i) * (f (x - unit i) - f x))) = 0 := by
+  intro x hx
+  have h := U.adjDiv_alpha_interior hx κ hκ v hv hcurl ν f
+  rw [hL x hx,mul_zero] at h
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib] at h
+  rw [h]
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+theorem abs_relaxedAffineData_le (p : Fin d → ℝ)
+    {x : Site d} (hx : x ∈ U.vertices) :
+    |U.relaxedAffineData p x| ≤ ∑ j, |p j| * (U.size j : ℝ) := by
+  unfold relaxedAffineData
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+  obtain ⟨hl,hu⟩ := U.mem_vertices.mp hx j
+  have hl' : (U.corner j : ℝ) ≤ (x j : ℝ) := by exact_mod_cast hl
+  have hu' : (x j : ℝ) ≤ (U.corner j : ℝ) + (U.size j : ℝ) := by exact_mod_cast hu
+  rw [abs_mul, abs_of_nonneg (sub_nonneg.mpr hl')]
+  exact mul_le_mul_of_nonneg_left (by linarith only [hu']) (abs_nonneg _)
+
+/-- Bounds for the two relaxed potentials on the bounded-drift event of Lemma 4.3. -/
+theorem interior_relaxed_potential_bounds (i₀ : Fin d)
+    (hU : 0 < U.volume) {ν : ℝ} (hν : 0 < ν)
+    (κ : Site d → Fin d → Fin d → ℝ) (hκ : ∀ z i j, κ z i j = -κ z j i)
+    (v : Site d → Fin d → ℝ) (hv : ∀ z i, v (z + unit i) i = v z i)
+    (hcurl : ∀ z i, (∑ j, (κ z i j - κ (z - unit j) i j)) = -4 * v z i)
+    (hvbound : ∀ x ∈ U.interior, ∀ i, |v x i| < ν / 2)
+    {p : Fin d → ℝ} {z : EdgePair d}
+    (hz : U.IsInteriorRelaxed p z)
+    (hmin : ∀ z', U.IsInteriorRelaxed p z' →
+      U.energy (fun _ _ => ν) κ z ≤ U.energy (fun _ _ => ν) κ z') :
+    ∃ u ∈ U.zeroBoundary, ∃ ψ ∈ U.zeroBoundary,
+      z.1 = constField p + grad u ∧ grad ψ = ν⁻¹ • U.residualHom κ z ∧
+      ∀ x ∈ U.vertices,
+        |u x| ≤ 2 * (∑ j, |p j| * (U.size j : ℝ)) ∧
+        |ψ x| ≤ ∑ j, |p j| * (U.size j : ℝ) := by
+  let B := ∑ j, |p j| * (U.size j : ℝ)
+  have hB : ∀ x ∈ U.vertices, |U.relaxedAffineData p x| ≤ B :=
+    fun _ hx => U.abs_relaxedAffineData_le p hx
+  obtain ⟨u,hu,ψ,hψ,hf,hgrad,hdir⟩ := U.interior_relaxed_scalar_dirichlet hU hν κ hz hmin
+  let hp := U.relaxedAffineData p + u + ψ
+  let hm := U.relaxedAffineData p + u - ψ
+  have hLp := U.cell_generator_eq_zero_of_div_eq_zero κ hκ v hv hcurl ν hp
+    (fun x hx => (hdir x hx).1)
+  have hκ' : ∀ z i j, (-κ) z i j = -(-κ) z j i := by
+    intro z i j
+    simp only [Pi.neg_apply, neg_neg]
+    rw [hκ z i j, neg_neg]
+  have hv' : ∀ z i, (-v) (z + unit i) i = (-v) z i := by
+    intro z i
+    simp only [Pi.neg_apply,hv]
+  have hcurl' : ∀ z i, (∑ j, ((-κ) z i j - (-κ) (z - unit j) i j)) = -4 * (-v) z i := by
+    intro z i
+    calc
+      _ = -(∑ j, (κ z i j - κ (z - unit j) i j)) := by
+        rw [← Finset.sum_neg_distrib]
+        exact Finset.sum_congr rfl fun j _ => by simp only [Pi.neg_apply]; ring
+      _ = _ := by rw [hcurl]; simp only [Pi.neg_apply]; ring
+  have hLm := U.cell_generator_eq_zero_of_div_eq_zero (-κ) hκ' (-v) hv' hcurl' ν hm
+    (fun x hx => by
+      rw [U.streamOp_neg_coeff, ← sub_eq_add_neg]
+      exact (hdir x hx).2)
+  have hpa : ∀ x ∈ U.interior, ∀ i, 0 < ν / 2 + v x i := by
+    intro x hx i
+    linarith [(abs_lt.mp (hvbound x hx i)).1]
+  have hpb : ∀ x ∈ U.interior, ∀ i, 0 < ν / 2 - v x i := by
+    intro x hx i
+    linarith [(abs_lt.mp (hvbound x hx i)).2]
+  have hbdp : ∀ x ∈ U.vertices, x ∉ U.interior → |hp x| ≤ B := by
+    intro x hx hx'
+    simpa [hp, U.mem_zeroBoundary.mp hu x hx', U.mem_zeroBoundary.mp hψ x hx'] using hB x hx
+  have hbdm : ∀ x ∈ U.vertices, x ∉ U.interior → |hm x| ≤ B := by
+    intro x hx hx'
+    simpa [hm, U.mem_zeroBoundary.mp hu x hx', U.mem_zeroBoundary.mp hψ x hx'] using hB x hx
+  refine ⟨u,hu,ψ,hψ,hf,hgrad,fun x hx => ?_⟩
+  have hpB := U.abs_le_of_cell_generator_eq_zero i₀
+    (fun y hy i => (hpa y hy i).le) (fun y hy i => (hpb y hy i).le)
+    (fun y hy => hpa y hy i₀) hLp hbdp hx
+  have hmB := U.abs_le_of_cell_generator_eq_zero i₀
+    (a := fun y i => ν / 2 - v y i) (b := fun y i => ν / 2 + v y i)
+    (fun y hy i => (hpb y hy i).le) (fun y hy i => (hpa y hy i).le)
+    (fun y hy => hpb y hy i₀)
+    (by simpa only [Pi.neg_apply,← sub_eq_add_neg,sub_neg_eq_add] using hLm) hbdm hx
+  change |u x| ≤ 2 * B ∧ |ψ x| ≤ B
+  have hp' := abs_le.mp hpB
+  have hm' := abs_le.mp hmB
+  have hA := abs_le.mp (hB x hx)
+  simp only [hp,hm,Pi.add_apply,Pi.sub_apply] at hp' hm'
+  exact ⟨abs_le.mpr ⟨by linarith [hp'.1,hm'.1,hA.2],by linarith [hp'.2,hm'.2,hA.1]⟩,
+    abs_le.mpr ⟨by linarith [hp'.1,hm'.2],by linarith [hp'.2,hm'.1]⟩⟩
 
 end OrientedLines.Discrete.Box
 
