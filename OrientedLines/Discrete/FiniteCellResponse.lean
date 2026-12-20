@@ -313,3 +313,30 @@ theorem finite_streamEnergy_eq_coarseForm {B : Type*} [Fintype B] [DecidableEq B
   rfl
 
 end OrientedLines.Discrete.Box
+
+open scoped RealInnerProductSpace
+open ContinuousLinearMap
+namespace OrientedLines.Discrete
+open Analysis
+variable {d : ℕ}
+theorem Box.norm_responseMinimizer_sub_le (U : Box d) (ν : ℝ) (P : Datum d)
+    (κ κ' : Site d → Fin d → Fin d → ℝ) :
+    let A := U.responseCoefficient ν κ
+    let A' := U.responseCoefficient ν κ'
+    let D := U.responseCoefficient ν (κ'-κ)
+    ‖transformedMinimizer (U.responseVariations ν) (U.responseBase ν P) (1+A') -
+      transformedMinimizer (U.responseVariations ν) (U.responseBase ν P) (1+A)‖ ≤
+      ‖D‖*(3+‖D‖)*‖transformedMinimizer (U.responseVariations ν) (U.responseBase ν P) (1+A)‖ := by
+  intro A A' D
+  apply norm_transformedMinimizer_shear_sub_le _ _ _ _ D
+  · exact U.responseCoefficient_mul_zero ν _ _
+  · intro z
+    have hd : D=A'-A := by
+      change U.responseCoefficientLinear ν (κ'-κ)=U.responseCoefficientLinear ν κ'-U.responseCoefficientLinear ν κ
+      exact map_sub _ _ _
+    have hDz : D (A z)=0 := U.responseCoefficient_mul_zero ν _ _ z
+    simp only [add_apply,one_apply_eq_self,map_add,hDz,add_zero]
+    rw [hd,sub_apply]
+    abel
+
+end OrientedLines.Discrete

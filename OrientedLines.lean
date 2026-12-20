@@ -19,6 +19,7 @@ public import OrientedLines.Analysis.CutoffMultiplier
 public import OrientedLines.Analysis.DyadicEighthMaximal
 public import OrientedLines.Analysis.DyadicSums
 public import OrientedLines.Analysis.FourierEnergy
+public import OrientedLines.Analysis.FourierTail
 public import OrientedLines.Analysis.FourthPower
 public import OrientedLines.Analysis.GaugeChange
 public import OrientedLines.Analysis.IIDHeadTail

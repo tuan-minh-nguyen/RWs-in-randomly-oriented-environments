@@ -999,3 +999,79 @@ theorem tendsto_transformedMinimizer_energy {ι : Type*} {l : Filter ι}
   exact tendsto_iff_norm_sub_tendsto_zero.mpr (by simpa [Real.norm_eq_abs] using hzero)
 
 end OrientedLines.Analysis
+
+open scoped RealInnerProductSpace
+open ContinuousLinearMap
+namespace OrientedLines.Analysis
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
+
+omit [FiniteDimensional ℝ H] in
+theorem norm_shear_back_le (D : H →L[ℝ] H) (hD : ∀ z, D (D z)=0) (z : H) :
+    ‖z‖≤(1+‖D‖)*‖z+D z‖ := by
+  have he : z = (z+D z)-D (z+D z) := by rw [map_add,hD,add_zero,add_sub_cancel_right]
+  calc
+    ‖z‖ = ‖(z+D z)-D (z+D z)‖ := congrArg norm he
+    _ ≤ ‖z+D z‖+‖D (z+D z)‖ := norm_sub_le _ _
+    _ ≤ ‖z+D z‖+‖D‖*‖z+D z‖ := add_le_add_right (D.le_opNorm _) _
+    _ = _ := by ring
+
+theorem norm_shear_response_sub_le (D : H →L[ℝ] H) (hD : ∀ z, D (D z)=0)
+    (Y z : H) (hYz : ⟪Y,z⟫=0)
+    (horth : ⟪Y+D Y+(z+D z),z+D z⟫=0) :
+    ‖(Y+D Y+(z+D z))-Y‖ ≤ ‖D‖*(3+‖D‖)*‖Y‖ := by
+  let u := z+D z
+  have hz : ‖z‖ ≤ (1+‖D‖)*‖u‖ := norm_shear_back_le D hD z
+  have he : ‖u‖^2=-(⟪D Y,u⟫+⟪Y,D z⟫) := by
+    change ⟪Y+D Y+u,u⟫=0 at horth
+    rw [inner_add_left,inner_add_left,real_inner_self_eq_norm_sq] at horth
+    have hY : ⟪Y,u⟫=⟪Y,D z⟫ := by dsimp [u]; rw [inner_add_right,hYz,zero_add]
+    rw [hY] at horth
+    linarith
+  have h1 : -⟪D Y,u⟫≤‖D‖*‖Y‖*‖u‖ :=
+    (neg_le_abs _).trans ((abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (D.le_opNorm _) (norm_nonneg _)))
+  have h2 : -⟪Y,D z⟫≤‖Y‖*(‖D‖*((1+‖D‖)*‖u‖)) :=
+    (neg_le_abs _).trans ((abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left
+      ((D.le_opNorm _).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg _))) (norm_nonneg _)))
+  have hu : ‖u‖≤‖D‖*(2+‖D‖)*‖Y‖ := by
+    by_cases h : ‖u‖=0
+    · rw [h]; positivity
+    · have hp : 0<‖u‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm h)
+      apply (mul_le_mul_iff_left₀ hp).mp
+      calc
+        ‖u‖*‖u‖ = -(⟪D Y,u⟫+⟪Y,D z⟫) := by rw [← pow_two,he]
+        _ ≤ ‖D‖*‖Y‖*‖u‖+‖Y‖*(‖D‖*((1+‖D‖)*‖u‖)) := by linarith
+        _ = _ := by ring
+  change ‖Y+D Y+u-Y‖≤_
+  rw [show Y+D Y+u-Y=D Y+u by abel]
+  calc
+    _ ≤ ‖D Y‖+‖u‖ := norm_add_le _ _
+    _ ≤ ‖D‖*‖Y‖+‖D‖*(2+‖D‖)*‖Y‖ := add_le_add (D.le_opNorm _) hu
+    _ = _ := by ring
+
+theorem norm_transformedMinimizer_shear_sub_le (V : Submodule ℝ H) (x : H)
+    (T T' D : H →L[ℝ] H) (hD : ∀ z, D (D z)=0)
+    (hT : ∀ z, T' z=T z+D (T z)) :
+    ‖transformedMinimizer V x T'-transformedMinimizer V x T‖ ≤
+      ‖D‖*(3+‖D‖)*‖transformedMinimizer V x T‖ := by
+  let Y := transformedMinimizer V x T
+  let Y' := transformedMinimizer V x T'
+  obtain ⟨v,hv⟩ := transformedMinimizer_mem_affine V x T
+  obtain ⟨v',hv'⟩ := transformedMinimizer_mem_affine V x T'
+  let z := T ((v':H)-v)
+  have hz : z ∈ transformedVariation V T := ⟨_,V.sub_mem v'.property v.property,rfl⟩
+  have hz' : z+D z ∈ transformedVariation V T' := ⟨_,V.sub_mem v'.property v.property,hT _⟩
+  have he : Y'=Y+D Y+(z+D z) := by
+    change transformedMinimizer V x T'=transformedMinimizer V x T+D (transformedMinimizer V x T)+(z+D z)
+    rw [hv,hv',hT]
+    dsimp [z]
+    rw [map_sub]
+    simp only [map_add,map_sub]
+    abel
+  have hYz : ⟪Y,z⟫=0 := transformedMinimizer_orthogonal V x T ⟨z,hz⟩
+  have horth : ⟪Y+D Y+(z+D z),z+D z⟫=0 := by
+    rw [← he]
+    exact transformedMinimizer_orthogonal V x T' ⟨_,hz'⟩
+  change ‖Y'-Y‖≤‖D‖*(3+‖D‖)*‖Y‖
+  rw [he]
+  exact norm_shear_response_sub_le D hD Y z hYz horth
+end OrientedLines.Analysis

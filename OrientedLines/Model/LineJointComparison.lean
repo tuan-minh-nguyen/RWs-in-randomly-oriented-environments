@@ -466,3 +466,139 @@ theorem integral_partial_lineBlockEnergy_uniform (e : ℕ ≃ LineIndex dfix)
     (mul_le_mul_of_nonneg_right hP (lineTrialMomentBound_nonneg hν))
 
 end OrientedLines
+
+open MeasureTheory ProbabilityTheory Filter Finset MvPolynomial ContinuousLinearMap
+open scoped ENNReal NNReal Topology RealInnerProductSpace
+namespace OrientedLines
+open Analysis Discrete
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
+section
+variable {J : Type*} [Fintype J] [DecidableEq J]
+
+set_option maxHeartbeats 500000 in
+theorem tendstoInMeasure_lineBlock_operator_sign
+    (e : ℕ ≃ LineIndex dfix) (m : StreamMultipliers dfix T) (U : J → Box 3)
+    (hU : ∀ j, 0 < (U j).volume) (ν : ℝ) :
+    let H := fun j => (U j).ResponseSpace
+    let L := fun j b => (U j).responseCoefficient ν (fun x k l => streamLineCoeffs m x k l (e b))
+    let S := fun j ω => (U j).responseCoefficient ν
+      (stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m i j))) ((lineOrientationEquiv e).symm ω))
+    let ξ := fun b : Bool => (sgn b:ℝ)
+    TendstoInMeasure (Measure.infinitePi fun _ : ℕ => fairOrientation)
+      (fun N ω => ∑ b∈range N,ξ (ω b) • responseBlockOp H (fun j => L j b)) atTop
+      (fun ω => responseBlockOp H (fun j => S j ω)) := by
+  intro H L S ξ
+  have ht0 (j : J) : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => fairOrientation)
+      (fun N ω => ∑ b∈range N,ξ (ω b) • L j b) atTop (S j) :=
+    tendstoInMeasure_stream_operator_sign e m (U j) (hU j) ν
+  have he : (fun (N : ℕ) (ω : ℕ → Bool) => ∑ b∈range N,ξ (ω b) • responseBlockOp H (fun j => L j b)) =
+      (fun (N : ℕ) (ω : ℕ → Bool) => responseBlockOp H (fun j => ∑ b∈range N,ξ (ω b) • L j b)) := by
+    funext N ω
+    exact (responseBlockOp_sum H (range N) L (fun b => ξ (ω b))).symm
+  rw [he]
+  exact tendstoInMeasure_responseBlock (J:=J) (Ω:=ℕ → Bool) (μ:=Measure.infinitePi fun _ : ℕ => fairOrientation) H
+    (fun j N ω => ∑ b∈range N,ξ (ω b) • L j b) S ht0
+
+
+end
+variable {K : Type*} [Fintype K] [DecidableEq K]
+set_option maxHeartbeats 2000000 in
+theorem exists_joint_line_block_response_rate {n : ℕ} (hn : 1≤n) {J : Fin n → Type*} [∀ j, Fintype (J j)] [∀ j, DecidableEq (J j)]
+    (e : ℕ ≃ LineIndex dfix) (m₀ : StreamMultipliers dfix T)
+    (U : (j : Fin n) → J j → Box 3) (hU : ∀ j l, 0 < (U j l).volume) {ν : ℝ} (hν : 1≤ν)
+    {V M P₀ : ℝ} (hV : 0≤V) (hm₀ : ∀ i j, ‖m₀ i j‖^2≤V) (hM : 1≤M) (hVM : 16*V≤M^2)
+    (_hP₀ : 0≤P₀) (P : (j : Fin n) → J j → Datum 3) (hP : ∀ j, ∑ l,datumNormSq (P j l)≤P₀^2)
+    (a : K → lp (fun _ : LineIndex dfix => ℝ) 2)
+    (hA₂ : ∀ k, ‖a k‖^2≤1) {η : ℝ} (hη : 0≤η)
+    (hA : ∀ k b, |a k b|≤η) (hcancel : ∀ k x i j, ⟪a k,streamLineCoeffs m₀ x i j⟫=0)
+    (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support,|p.coeff d|≤1)
+    (B : (j : Fin n) → ResponseDirectSum (fun l => (U j l).ResponseSpace) →L[ℝ] ResponseDirectSum (fun l => (U j l).ResponseSpace))
+    (hB : ∀ j,‖B j‖≤1) (hsym : ∀ j x y,⟪B j x,y⟫=⟪x,B j y⟫)
+    (R₀ A₀ : ℝ) (hR₀ : 1≤R₀) (hA₀ : 0≤A₀) (hηR : η≤A₀/R₀) :
+    let C := Real.sqrt (2304*V)
+    let D := 2304*V
+    let Q := (lineTrialMomentBound ν M P₀ (2*n))^(2*n)
+    let Z := fun (ω : Environment dfix) k => lineField dfix (a k) ω
+    let ρ := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1
+    let κ := stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m₀ i j)))
+    let Y := fun ω j => transformedMinimizer
+      (responseBlockVariations (fun l => (U j l).ResponseSpace) (fun l => (U j l).responseVariations ν))
+      (WithLp.toLp 2 (fun l => (U j l).responseBase ν (P j l)))
+      (1+responseBlockOp (fun l => (U j l).ResponseSpace) (fun l => (U j l).responseCoefficient ν (κ ω)))
+    let F := fun ω => ∏ j,⟪Y ω j,B j (Y ω j)⟫
+    let M₀ := (n+1:ℝ)^(2*n-1)*(1+n*Q)
+    let W := (m+1:ℝ)^(2*m-1)*(1+m*(2*Real.exp (1/2)*((2*m:ℕ).factorial:ℝ)))
+    let J := (2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m
+      (streamProductMoment (4*C) (32*D) (4^(2*n)*Q) n)
+    ∃ G : (ℕ → ℝ) → K → ℝ, HasGaussianLaw G ρ ∧
+      (∀ k, (∫ z,G z k ∂ρ)=0) ∧
+      (∀ j k, (∫ z,G z j*G z k ∂ρ)=⟪a j,a k⟫) ∧
+      |jointMomentDifference (environmentLaw dfix) (fun ω => eval (Z ω) p) (∫ z,eval (G z) p ∂ρ) F|≤
+        (n*2^n*Real.sqrt M₀*Real.sqrt W+2^n*J*A₀*4^n)*R₀^(-(1:ℝ)/(n+1)) := by
+  classical
+  dsimp only
+  let C := Real.sqrt (2304*V)
+  let D := 2304*V
+  let Q := (lineTrialMomentBound ν M P₀ (2*n))^(2*n)
+  let Q' := (lineTrialMomentBound ν M P₀ (4*n))^(4*n)
+  have hν₀ : 0<ν := zero_lt_one.trans_le hν
+  have hC : 0≤C := Real.sqrt_nonneg _
+  have hD : 0≤D := by dsimp [D]; positivity
+  have hQ : 0≤Q := pow_nonneg (lineTrialMomentBound_nonneg hν₀) _
+  have hQ' : 0≤Q' := pow_nonneg (lineTrialMomentBound_nonneg hν₀) _
+  let H₀ := fun j l => (U j l).ResponseSpace
+  let H := fun j => ResponseDirectSum (H₀ j)
+  let V' := fun j => responseBlockVariations (H₀ j) (fun l => (U j l).responseVariations ν)
+  let x := fun j => WithLp.toLp 2 (fun l => (U j l).responseBase ν (P j l))
+  let L₀ := fun j l b => (U j l).responseCoefficient ν (fun x k l => streamLineCoeffs m₀ x k l (e b))
+  let L := fun j b => responseBlockOp (H₀ j) (fun l => L₀ j l b)
+  let κ := stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m₀ i j)))
+  let S₀ := fun ω j l => (U j l).responseCoefficient ν (κ ((lineOrientationEquiv e).symm ω))
+  let S := fun ω j => responseBlockOp (H₀ j) (fun l => S₀ ω j l)
+  let A := fun k b => a k (e b)
+  let Z := fun (ω : ℕ → Bool) k => lineField dfix (a k) ((lineOrientationEquiv e).symm ω)
+  let ξ := fun b : Bool => (sgn b:ℝ)
+  have hL : ∀ j b c z,L j b (L j c z)=0 := fun j b c z =>
+    responseBlockOp_mul_zero (H₀ j) _ _ (fun l z => (U j l).responseCoefficient_mul_zero ν _ _ z) z
+  have hbound : ∀ j b, ‖L j b‖≤C := fun j b =>
+    norm_responseBlockOp_le (H₀ j) _ hC fun l => (line_response_opNorm_and_sum e m₀ (U j l) (hU j l) hν hV hm₀).1 b
+  have hsum : ∀ j (s : Finset ℕ) (z : H j), ∑ b∈s,(‖L j b z‖^2+‖ContinuousLinearMap.adjoint (L j b) z‖^2)≤D*‖z‖^2 :=
+    fun j s z => sum_sq_responseBlockOp_le (H₀ j) s (L₀ j) (fun l => (line_response_opNorm_and_sum e m₀ (U j l) (hU j l) hν hV hm₀).2 s) z
+  have hc : ∀ j k,Tendsto (fun N => ∑ b∈range N,A k b • L j b) atTop (𝓝 0) :=
+    fun j k => tendsto_responseBlockOp_sum_zero (H₀ j) (L₀ j) (A k) (fun l => (hasSum_line_response_cancel e (U j l) (hU j l) ν m₀ (a k) (hcancel k)).tendsto_sum_nat)
+  have hAs (k : K) : Summable (fun b => (A k b)^2) := (hasSum_sq_lineCoeffs_nat e (a k)).summable
+  have hA₂' (k : K) : ∑' b,(A k b)^2≤1 := (hasSum_sq_lineCoeffs_nat e (a k)).tsum_eq.le.trans (hA₂ k)
+  have hZt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => fairOrientation)
+      (fun N ω k => ∑ b∈range N,A k b*ξ (ω b)) atTop Z :=
+    tendstoInMeasure_pi fun k => tendstoInMeasure_lineField_sign e (a k)
+  have hSt : ∀ j,TendstoInMeasure (Measure.infinitePi fun _ : ℕ => fairOrientation)
+      (fun N ω => ∑ b∈range N,ξ (ω b) • L j b) atTop (fun ω => S ω j) :=
+    fun j => tendstoInMeasure_lineBlock_operator_sign e m₀ (U j) (hU j) ν
+  obtain ⟨G,hGt,hLaw,hmean,hcov⟩ := exists_gaussian_line_coarse e a
+  refine ⟨G,hLaw,hmean,hcov,?_⟩
+  have hGt' : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)
+      (fun N z k => ∑ b∈range N,(Real.sqrt (∫ x,ξ x^2 ∂fairOrientation)*A k b)*z b) atTop G := by
+    simpa only [ξ,integral_sgn_pow_two_fairOrientation,Real.sqrt_one,one_mul] using hGt
+  have hmom (N : ℕ) (j : Fin n) :
+      (∫ ω, (partialStreamEnergy (V' j) (x j) (L j) ξ N ω)^(2*n) ∂(Measure.infinitePi fun _ : ℕ => fairOrientation))≤Q :=
+    integral_partial_lineBlockEnergy_uniform e m₀ (U j) (hU j) hν₀ hV hm₀ hM hVM (P j) (hP j) N (2*n) (by omega)
+  have hmom' (N : ℕ) (j : Fin n) :
+      (∫ ω, (partialStreamEnergy (V' j) (x j) (L j) ξ N ω)^(4*n) ∂(Measure.infinitePi fun _ : ℕ => fairOrientation))≤Q' :=
+    integral_partial_lineBlockEnergy_uniform e m₀ (U j) (hU j) hν₀ hV hm₀ hM hVM (P j) (hP j) N (4*n) (by omega)
+  have hh := abs_countable_quadratic_response_rate_of_limits_dependent fairOrientation hn H ξ
+    continuous_real_sgn abs_real_sgn integral_sgn_fairOrientation integral_sgn_pow_three_fairOrientation
+    V' x L hL A p m hm hp hcoeff hC hD hQ hQ' hη hbound hsum hc hmom hmom'
+    (fun k b => hA k (e b)) hAs hA₂' S Z G hSt hZt hGt' B hB hsym R₀ A₀ hR₀ hA₀ hηR
+  dsimp only at hh
+  let f := fun ω : Environment dfix => ∏ j,
+    ⟪transformedMinimizer (V' j) (x j) (1+responseBlockOp (H₀ j) (fun l => (U j l).responseCoefficient ν (κ ω))),
+        B j (transformedMinimizer (V' j) (x j) (1+responseBlockOp (H₀ j) (fun l => (U j l).responseCoefficient ν (κ ω))))⟫
+  let q := fun ω : Environment dfix => eval (fun k => lineField dfix (a k) ω) p
+  have he := jointMomentDifference_lineOrientationEquiv e q f (∫ z,eval (G z) p ∂(Measure.infinitePi fun _ : ℕ => gaussianReal 0 1))
+  rw [← he]
+  exact hh
+
+
+
+end OrientedLines
