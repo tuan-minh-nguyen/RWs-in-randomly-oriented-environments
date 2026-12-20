@@ -555,4 +555,93 @@ theorem cutoff_compl_measure_real (hι : Fintype.card ι = 2)
   apply mul_left_cancel₀ (a := Real.pi) Real.pi_pos.ne'
   linear_combination -hre
 
+/-- A logarithmic variance bound for any cutoff multiplier with bounded positive weights. -/
+theorem norm_sq_cutLp_le (hι : Fintype.card ι = 2)
+    {σ : ι → ℝ} {s a : ℝ} (hσ : ∀ j, 1 ≤ σ j) (hs : ∀ j, σ j ≤ s)
+    (hs0 : 0 ≤ s) (ha : 0 < a) (ha1 : a ≤ 1) (j : ι) :
+    let K := ballComplCutoff (T := 2 * Real.pi) (fun j => lt_of_lt_of_le zero_lt_one (hσ j))
+      (Real.sqrt_pos.2 ha)
+    ‖cutLp K j‖ ^ 2 ≤ s * (Real.pi⁻¹ * Real.log (1/a) + Real.pi ^ 2) := by
+  let K := ballComplCutoff (T := 2 * Real.pi) (fun j => lt_of_lt_of_le zero_lt_one (hσ j))
+      (Real.sqrt_pos.2 ha)
+  let K₀ := ballComplCutoff (T := 2 * Real.pi)
+    (fun _ : ι => by norm_num : ∀ _ : ι, 0 < (1/2 : ℝ)) (Real.sqrt_pos.2 ha)
+  let m := cutLp K j
+  let μ := torusMeasure ι (2 * Real.pi)
+  let F := fun θ => K₀.set.indicator (fun θ => 2 / denom (fun _ => (1/2 : ℝ)) θ) θ
+  have hset : K.set = K₀.set := by simp [K,K₀]
+  have hFint : Integrable F μ := by
+    have hm : Measurable F := (measurable_const.div (continuous_denom _).measurable).indicator K₀.measurableSet'
+    refine (integrable_const (2 / K₀.bound)).mono' hm.aestronglyMeasurable ?_
+    filter_upwards [] with θ
+    by_cases hθ : θ ∈ K₀.set
+    · dsimp only [F]
+      rw [Set.indicator_of_mem hθ,Real.norm_eq_abs,abs_of_nonneg (div_nonneg (by norm_num)
+        ((K₀.bound_pos.le).trans (K₀.le_denom θ hθ)))]
+      exact div_le_div_of_nonneg_left (by norm_num) K₀.bound_pos (K₀.le_denom θ hθ)
+    · dsimp only [F]
+      rw [Set.indicator_of_notMem hθ,norm_zero]
+      exact div_nonneg (by norm_num) K₀.bound_pos.le
+  have hnorm : ‖m‖ ^ 2 = ∫ θ, ‖m θ‖ ^ 2 ∂μ := by
+    apply Complex.ofReal_injective
+    calc
+      ((‖m‖ ^ 2 : ℝ) : ℂ) = inner ℂ m m := by
+        rw [Complex.ofReal_pow]
+        exact (inner_self_eq_norm_sq_to_K (𝕜 := ℂ) m).symm
+      _ = _ := by
+        rw [L2.inner_def, ← integral_complex_ofReal]
+        exact integral_congr_ae (Filter.Eventually.of_forall fun θ => by
+          change inner ℂ (m θ) (m θ) = ((‖m θ‖ ^ 2 : ℝ) : ℂ)
+          rw [Complex.ofReal_pow]
+          exact inner_self_eq_norm_sq_to_K (𝕜 := ℂ) (m θ))
+  have hpoint : ∀ θ, ‖cutMul σ K.set j θ‖ ^ 2 ≤ s * F θ := by
+    intro θ
+    by_cases hθ : θ ∈ K.set
+    · have hθ₀ : θ ∈ K₀.set := hset ▸ hθ
+      have hD : 0 < denom σ θ := K.bound_pos.trans_le (K.le_denom θ hθ)
+      have hD₀ : 0 < denom (fun _ => (1/2 : ℝ)) θ := K₀.bound_pos.trans_le (K₀.le_denom θ hθ₀)
+      have hj : σ j * ‖1 - fourier (T := 2 * Real.pi) 1 (θ j)‖ ^ 2 ≤ denom σ θ := by
+        unfold denom
+        exact Finset.single_le_sum (fun k _ => mul_nonneg (zero_le_one.trans (hσ k)) (sq_nonneg ‖1 - fourier (T := 2 * Real.pi) 1 (θ k)‖))
+          (Finset.mem_univ j)
+      have hcompare : 2 * denom (fun _ => (1/2 : ℝ)) θ ≤ denom σ θ := by
+        unfold denom
+        rw [Finset.mul_sum]
+        apply Finset.sum_le_sum
+        intro k _
+        nlinarith only [mul_le_mul_of_nonneg_right (hσ k) (sq_nonneg ‖1 - fourier (T := 2 * Real.pi) 1 (θ k)‖)]
+      dsimp only [F]
+      rw [cutMul, Set.indicator_of_mem hθ,Set.indicator_of_mem hθ₀,norm_div,norm_mul,
+        Complex.norm_real,Complex.norm_real,Real.norm_eq_abs,Real.norm_eq_abs,
+        abs_of_nonneg (zero_le_one.trans (hσ j)),abs_of_pos hD,div_pow,mul_pow]
+      calc
+        _ ≤ σ j / denom σ θ := by
+          apply (div_le_div_iff₀ (sq_pos_of_pos hD) hD).2
+          have hh := mul_le_mul_of_nonneg_left hj (mul_nonneg (zero_le_one.trans (hσ j)) hD.le)
+          nlinarith only [hh]
+        _ ≤ s / (2 * denom (fun _ => (1/2 : ℝ)) θ) :=
+          div_le_div₀ hs0 (hs j) (by positivity) hcompare
+        _ ≤ s * (2 / denom (fun _ => (1/2 : ℝ)) θ) := by
+          rw [show s / (2 * denom (fun _ => (1/2 : ℝ)) θ) = (s / denom (fun _ => (1/2 : ℝ)) θ) / 2 by ring,
+            show s * (2 / denom (fun _ => (1/2 : ℝ)) θ) = 2 * (s / denom (fun _ => (1/2 : ℝ)) θ) by ring]
+          linarith only [div_nonneg hs0 hD₀.le]
+    · have hθ₀ : θ ∉ K₀.set := hset ▸ hθ
+      dsimp only [F]
+      rw [cutMul,Set.indicator_of_notMem hθ,Set.indicator_of_notMem hθ₀,norm_zero,zero_pow (by decide),mul_zero]
+  change ‖m‖ ^ 2 ≤ _
+  rw [hnorm]
+  have hm : MemLp (⇑m) 2 μ := Lp.memLp m
+  have hmul : Integrable (fun θ => ‖m θ‖ ^ 2) μ := hm.integrable_norm_pow (by decide : (2 : ℕ) ≠ 0)
+  have hcoe : ⇑m =ᵐ[μ] cutMul σ K.set j :=
+    (memLp_cutMul σ K.measurableSet' K.bound_pos K.le_denom j 2).coeFn_toLp
+  have hle := integral_mono_ae hmul (hFint.const_mul s) (show ∀ᵐ θ ∂μ, ‖m θ‖ ^ 2 ≤ s * F θ from by
+    filter_upwards [hcoe] with θ hθ
+    rw [hθ]
+    exact hpoint θ)
+  rw [integral_const_mul] at hle
+  refine hle.trans (mul_le_mul_of_nonneg_left ?_ hs0)
+  have h := (cutoff_gradientEnergy hι ha ha1).2
+  change (∫ θ, F θ ∂μ) - Real.pi⁻¹ * Real.log (1 / a) ≤ Real.pi ^ 2 at h
+  linarith only [h]
+
 end OrientedLines.Analysis

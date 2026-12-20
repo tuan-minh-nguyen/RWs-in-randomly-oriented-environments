@@ -81,6 +81,7 @@ public import OrientedLines.Discrete.Subspaces
 public import OrientedLines.Discrete.Symmetry
 public import OrientedLines.Discrete.TransportPairing
 public import OrientedLines.Discrete.TrialBound
+public import OrientedLines.Discrete.TrialMoments
 public import OrientedLines.Martingale.BoundedFreedmanRunningMaximum
 public import OrientedLines.Martingale.QuadraticVariation
 public import OrientedLines.Model.AdjointGenerator
@@ -153,6 +154,7 @@ public import OrientedLines.Model.SkeletonRewards
 public import OrientedLines.Model.StandingHypotheses
 public import OrientedLines.Model.StationaryField
 public import OrientedLines.Model.StreamCoefficients
+public import OrientedLines.Model.CutoffPotentialBounds
 public import OrientedLines.Model.SubGaussian
 public import OrientedLines.Model.SymmetricPart
 public import OrientedLines.Model.Translation

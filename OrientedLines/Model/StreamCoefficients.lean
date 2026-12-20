@@ -1,7 +1,7 @@
 module
 
 public import OrientedLines.Model.StationaryField
-public import OrientedLines.Discrete.PotentialMoments
+public import OrientedLines.Discrete.TrialMoments
 import OrientedLines.Model.WalkMean
 import OrientedLines.Analysis.FourierEnergy
 import OrientedLines.Analysis.UnionBound
@@ -570,5 +570,218 @@ theorem integral_cutoff_pair_potential_le (U : Box 3)
     linarith only [le_of_not_gt h,hν]
   obtain ⟨z,hz,_⟩ := U.existsUnique_interiorRelaxed_min hU (fun _ _ => hn) (κ ω) p
   exact ⟨z,hz.1,hz.2,hω hd p z hz.1 hz.2⟩
+
+end OrientedLines
+
+namespace OrientedLines
+
+open MeasureTheory Analysis Discrete
+open scoped ENNReal
+
+variable {dfix : ℕ}
+local instance : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
+
+theorem norm_realPartLp_le (f : Lp ℂ 2 (environmentLaw dfix)) :
+    ‖realPartLp f‖ ≤ ‖f‖ := by
+  apply Lp.norm_le_norm_of_ae_le
+  filter_upwards [coeFn_realPartLp f] with ω hω
+  rw [hω, Real.norm_eq_abs]
+  exact Complex.abs_re_le_norm _
+
+theorem integral_streamEntry_cutoff_pow_four_le
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    {s a : ℝ} (hσ : ∀ i j, 1 ≤ σ i j) (hs : ∀ i j, σ i j ≤ s)
+    (hs0 : 0 ≤ s) (ha : 0 < a) (ha1 : a ≤ 1) (k l : Axis) :
+    let K := fun i => ballComplCutoff (T := 2*Real.pi)
+      (fun j => zero_lt_one.trans_le (hσ i j)) (Real.sqrt_pos.2 ha)
+    ∫ ω, (streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) k l ω)^4
+        ∂environmentLaw dfix ≤ 256 * (s * (Real.pi⁻¹ * Real.log (1/a) + Real.pi^2))^2 := by
+  dsimp only
+  let K := fun i => ballComplCutoff (T := 2*Real.pi)
+      (fun j => zero_lt_one.trans_le (hσ i j)) (Real.sqrt_pos.2 ha)
+  by_cases hk : (k : ℕ) < dfix
+  · by_cases hl : l ≠ k
+    · let i : OrientedAxis dfix := ⟨k,hk⟩
+      let j : {j : Axis // j ≠ i.1} := ⟨l,hl⟩
+      let f := multiplierField i (cutLp (K i) j)
+      have hcard : Fintype.card {j : Axis // j ≠ i.1} = 2 := by
+        change Fintype.card {j : Axis // ¬ j = i.1} = 2
+        rw [Fintype.card_subtype_compl,Fintype.card_subtype_eq]
+        decide
+      have hm := norm_sq_cutLp_le hcard (hσ i) (hs i) hs0 ha ha1 j
+      have hn : ‖realPartLp f‖ ^ 2 ≤ s * (Real.pi⁻¹ * Real.log (1/a) + Real.pi^2) := by
+        have h := norm_realPartLp_le f
+        have h' : ‖realPartLp f‖ ^ 2 ≤ ‖f‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h _
+        exact h'.trans (by simpa only [f, norm_multiplierField_eq] using hm)
+      have heq : (fun ω => (streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) k l ω)^4) =ᵐ[environmentLaw dfix]
+          fun ω => |realPartLp f ω| ^ (4 : ℕ) := by
+        filter_upwards [coeFn_realPartLp f] with ω hω
+        rw [streamEntry',dif_pos hk,dif_pos hl,hω, (by decide : Even 4).pow_abs]
+      change ∫ ω, (streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) k l ω)^4 ∂environmentLaw dfix ≤ _
+      rw [integral_congr_ae heq]
+      have h := integral_abs_realPartLp_multiplierField_pow_le (i := i) (cutLp (K i) j) (by decide : (4:ℕ) ≠ 0)
+      norm_num [Nat.factorial] at h
+      refine h.trans ?_
+      have hsq := pow_le_pow_left₀ (sq_nonneg ‖realPartLp f‖) hn 2
+      have hexp : Real.exp (1/2 : ℝ) ≤ 3 := (Real.exp_bound_div_one_sub_of_interval (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num)).trans (by norm_num)
+      change 2 * Real.exp (1/2) * 24 * ‖realPartLp f‖ ^ 4 ≤ _
+      calc
+        _ ≤ 144 * (‖realPartLp f‖ ^ 2)^2 := by nlinarith only [mul_le_mul_of_nonneg_right hexp (pow_nonneg (norm_nonneg (realPartLp f)) 4)]
+        _ ≤ 144 * (s * (Real.pi⁻¹ * Real.log (1/a) + Real.pi^2))^2 := mul_le_mul_of_nonneg_left hsq (by norm_num)
+        _ ≤ _ := by nlinarith only [sq_nonneg (s * (Real.pi⁻¹ * Real.log (1/a) + Real.pi^2))]
+    · change ∫ ω, (streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) k l ω)^4 ∂environmentLaw dfix ≤ _
+      simp only [streamEntry',dif_pos hk,dif_neg hl,zero_pow (by decide : (4:ℕ) ≠ 0),integral_zero]
+      positivity
+  · change ∫ ω, (streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) k l ω)^4 ∂environmentLaw dfix ≤ _
+    simp only [streamEntry',dif_neg hk,zero_pow (by decide : (4:ℕ) ≠ 0),integral_zero]
+    positivity
+
+
+/-- Uniform L4 estimate for plaquette coefficients of the actual cutoff stream. -/
+theorem lpNorm_cutoff_plaquette_four_le
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    {s a : ℝ} (hσ : ∀ i j, 1 ≤ σ i j) (hs : ∀ i j, σ i j ≤ s)
+    (hs0 : 0 ≤ s) (ha : 0 < a) (ha1 : a ≤ 1) (x : Site 3) (k l : Axis) :
+    let K := fun i => ballComplCutoff (T := 2*Real.pi)
+      (fun j => zero_lt_one.trans_le (hσ i j)) (Real.sqrt_pos.2 ha)
+    lpNorm (fun ω => stationaryPlaquette (streamCoeff (fun i j => multiplierField i (cutLp (K i) j))) ω x k l)
+      4 (environmentLaw dfix) ≤ 16 * Real.sqrt (s * (Real.pi⁻¹ * Real.log (1/a) + Real.pi^2)) := by
+  dsimp only
+  let K := fun i => ballComplCutoff (T := 2*Real.pi)
+    (fun j => zero_lt_one.trans_le (hσ i j)) (Real.sqrt_pos.2 ha)
+  let V := s * (Real.pi⁻¹ * Real.log (1/a) + Real.pi^2)
+  have hV : 0 ≤ V := mul_nonneg hs0 (by
+    have hl : 0 ≤ Real.log (1/a) := Real.log_nonneg (by
+      rw [le_div_iff₀ ha]; linarith)
+    positivity)
+  let f := streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) l k
+  let g := streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) k l
+  have hf : MemLp f 4 (environmentLaw dfix) := memLp_streamEntry_cutoff σ K l k
+  have hg : MemLp g 4 (environmentLaw dfix) := memLp_streamEntry_cutoff σ K k l
+  have hf' : lpNorm f 4 (environmentLaw dfix) ≤ 4 * Real.sqrt V := by
+    have h := integral_streamEntry_cutoff_pow_four_le σ hσ hs hs0 ha ha1 l k
+    have h' := lpNorm_pow_eq_integral_even (n := 4) (by decide) (by decide) hf.aestronglyMeasurable
+    norm_num at h'
+    change ∫ ω, f ω ^ 4 ∂environmentLaw dfix ≤ 256*V^2 at h
+    rw [← h'] at h
+    have he : (4*Real.sqrt V)^4 = 256*V^2 := by
+      rw [mul_pow,show Real.sqrt V ^ 4 = (Real.sqrt V ^ 2)^2 by ring,Real.sq_sqrt hV]
+      norm_num
+    rw [← he] at h
+    exact le_of_pow_le_pow_left₀ (by decide : (4:ℕ) ≠ 0) (by positivity) h
+  have hg' : lpNorm g 4 (environmentLaw dfix) ≤ 4 * Real.sqrt V := by
+    have h := integral_streamEntry_cutoff_pow_four_le σ hσ hs hs0 ha ha1 k l
+    have h' := lpNorm_pow_eq_integral_even (n := 4) (by decide) (by decide) hg.aestronglyMeasurable
+    norm_num at h'
+    change ∫ ω, g ω ^ 4 ∂environmentLaw dfix ≤ 256*V^2 at h
+    rw [← h'] at h
+    have he : (4*Real.sqrt V)^4 = 256*V^2 := by
+      rw [mul_pow,show Real.sqrt V ^ 4 = (Real.sqrt V ^ 2)^2 by ring,Real.sq_sqrt hV]
+      norm_num
+    rw [← he] at h
+    exact le_of_pow_le_pow_left₀ (by decide : (4:ℕ) ≠ 0) (by positivity) h
+  let H := fun ω => 2 * (f ω - g ω)
+  let Hx := fun ω => H (translate x ω)
+  have hH : MemLp H 4 (environmentLaw dfix) := (hf.sub hg).const_mul 2
+  have hHx : MemLp Hx 4 (environmentLaw dfix) := hH.comp_measurePreserving (measurePreserving_translate x)
+  have htrans : lpNorm Hx 4 (environmentLaw dfix) = lpNorm H 4 (environmentLaw dfix) := by
+    have he₁ := lpNorm_pow_eq_integral_even (n := 4) (by decide) (by decide) hHx.aestronglyMeasurable
+    have he₂ := lpNorm_pow_eq_integral_even (n := 4) (by decide) (by decide) hH.aestronglyMeasurable
+    norm_num at he₁ he₂
+    have hm : AEStronglyMeasurable (fun ω => H ω ^ 4)
+        (Measure.map (translate x) (environmentLaw dfix)) := by
+      rw [(measurePreserving_translate x).map_eq]
+      exact hH.aestronglyMeasurable.pow 4
+    have hmap := integral_map (μ := environmentLaw dfix) (φ := translate x)
+      (f := fun ω => H ω ^ 4) (measurable_translate x).aemeasurable hm
+    rw [(measurePreserving_translate x).map_eq] at hmap
+    change (∫ ω, H ω ^ 4 ∂environmentLaw dfix) = ∫ ω, Hx ω ^ 4 ∂environmentLaw dfix at hmap
+    rw [← he₁,← he₂] at hmap
+    exact (pow_left_inj₀ lpNorm_nonneg lpNorm_nonneg (by decide : (4:ℕ) ≠ 0)).mp hmap.symm
+  change lpNorm Hx 4 (environmentLaw dfix) ≤ 16*Real.sqrt V
+  rw [htrans]
+  have he : H = (2:ℝ) • (f-g) := rfl
+  rw [he, lpNorm_const_smul,coe_nnnorm,Real.norm_eq_abs,abs_of_nonneg (by norm_num : (0:ℝ)≤2)]
+  linarith only [lpNorm_sub_le hf (g := g) (by norm_num : (1:ℝ≥0∞) ≤ 4),hf',hg']
+
+
+/-- The quantitative second-moment estimate for the actual cutoff minimizing energies. -/
+theorem sqrt_integral_cutoff_pairEnergy_le (U : Box 3) (hsize : ∀ j, 0 < U.size j)
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    {s a ν : ℝ} (hσ : ∀ i j, 1 ≤ σ i j) (hs : ∀ i j, σ i j ≤ s)
+    (hs0 : 0 ≤ s) (ha : 0 < a) (ha1 : a ≤ 1) (hν : 0 < ν) (p q : Axis → ℝ) :
+    let K := fun i => ballComplCutoff (T := 2*Real.pi)
+      (fun j => zero_lt_one.trans_le (hσ i j)) (Real.sqrt_pos.2 ha)
+    let κ := fun ω => stationaryPlaquette (streamCoeff (fun i j => multiplierField i (cutLp (K i) j))) ω
+    let E := fun ω => U.coarseForm (fun _ _ => ν) (κ ω) p 0 +
+      U.coarseForm (fun _ _ => ν) (κ ω) 0 q
+    Real.sqrt (∫ ω, (E ω)^2 ∂environmentLaw dfix) ≤
+      ν*(∑ j, p j^2) + ν⁻¹*(∑ j,q j^2) +
+        98304*ν⁻¹*(∑ j, |p j|)^2 * (s*(Real.pi⁻¹*Real.log (1/a)+Real.pi^2)) := by
+  dsimp only
+  let K := fun i => ballComplCutoff (T := 2*Real.pi)
+      (fun j => zero_lt_one.trans_le (hσ i j)) (Real.sqrt_pos.2 ha)
+  let κ := fun ω => stationaryPlaquette (streamCoeff (fun i j => multiplierField i (cutLp (K i) j))) ω
+  let E := fun ω => U.coarseForm (fun _ _ => ν) (κ ω) p 0 +
+      U.coarseForm (fun _ _ => ν) (κ ω) 0 q
+  let V := s*(Real.pi⁻¹*Real.log (1/a)+Real.pi^2)
+  have hV : 0 ≤ V := mul_nonneg hs0 (by
+    have hl : 0 ≤ Real.log (1/a) := Real.log_nonneg (by rw [le_div_iff₀ ha]; linarith)
+    positivity)
+  have hm := measurable_cutoff_plaquette σ K
+  have h4 := memLp_cutoff_plaquette σ K
+  have hL : MemLp E 2 (environmentLaw dfix) :=
+    (U.memLp_coarseForm_two (σ := fun _ _ => ν) (fun _ _ => hν.le) hm h4 (p,0)).add
+      (U.memLp_coarseForm_two (σ := fun _ _ => ν) (fun _ _ => hν.le) hm h4 (0,q))
+  have h := U.lpNorm_pairEnergy_two_le hsize hν h4 (M := 16*Real.sqrt V) (by positivity)
+    (lpNorm_cutoff_plaquette_four_le σ hσ hs hs0 ha ha1) p q
+  change lpNorm E 2 (environmentLaw dfix) ≤ _ at h
+  have he := lpNorm_pow_eq_integral_even (n := 2) (by decide) (by decide) hL.aestronglyMeasurable
+  norm_num at he
+  change Real.sqrt (∫ ω, E ω^2 ∂environmentLaw dfix) ≤ _
+  rw [← he, Real.sqrt_sq lpNorm_nonneg]
+  refine h.trans_eq ?_
+  rw [show (8*(∑ j, |p j|)*(16*Real.sqrt V))^2 =
+      16384*(∑ j, |p j|)^2 * (Real.sqrt V)^2 by ring, Real.sq_sqrt hV]
+  ring
+
+/-- The normalized pair comparison with the explicit complementary-event remainder.
+No estimate on the number of vertices is needed for the energy moment. -/
+theorem integral_ballCutoff_pair_potential_le (U : Box 3)
+    (i : Axis) (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    {s a ν : ℝ} (hσ : ∀ i j, 1 ≤ σ i j) (hs : ∀ i j, σ i j ≤ s)
+    (hs0 : 0 ≤ s) (ha : 0 < a) (ha1 : a ≤ 1) (hν : 3 ≤ ν) (p q : Axis → ℝ) :
+    let K := fun i => ballComplCutoff (T := 2*Real.pi)
+      (fun j => zero_lt_one.trans_le (hσ i j)) (Real.sqrt_pos.2 ha)
+    let κ := fun ω => stationaryPlaquette (streamCoeff (fun i j => multiplierField i (cutLp (K i) j))) ω
+    let hν' : ∀ (x : Site 3) (i : Axis), 0 < (fun _ _ => ν) x i := fun _ _ => by linarith
+    let E := fun ω => U.coarseForm (fun _ _ => ν) (κ ω) p 0 +
+      U.coarseForm (fun _ _ => ν) (κ ω) 0 q
+    let X := fun ω => U.inner (U.minimisingPotential hU hν' (κ ω) (p,0))
+      (U.minimisingPotential hU hν' (κ ω) (p,0)) +
+      U.inner (U.minimisingPotential hU hν' (κ ω) (0,q))
+      (U.minimisingPotential hU hν' (κ ω) (0,q))
+    let L := (U.size i : ℝ) * (U.size i + 1)
+    Integrable X (environmentLaw dfix) ∧
+      ν * (∫ ω, X ω ∂environmentLaw dfix) ≤
+        10*L*((∫ ω, E ω ∂environmentLaw dfix) - 2*∑ j,p j*q j) +
+        10*ν*(∑ j : Axis, (if (j : ℕ) < dfix then |p j| else 0)*(U.size j : ℝ))^2 +
+        L * (Real.sqrt ((U.interior.card : ℝ)*Fintype.card (OrientedAxis dfix)*
+          (2*Real.exp (-2*Real.pi/a))) *
+          (ν*(∑ j,p j^2) + ν⁻¹*(∑ j,q j^2) +
+            98304*ν⁻¹*(∑ j, |p j|)^2*(s*(Real.pi⁻¹*Real.log (1/a)+Real.pi^2)))) := by
+  dsimp only
+  let K := fun i => ballComplCutoff (T := 2*Real.pi)
+      (fun j => zero_lt_one.trans_le (hσ i j)) (Real.sqrt_pos.2 ha)
+  have hp := integral_cutoff_pair_potential_le σ K U i hsize hU hν p q
+  obtain ⟨hI,hp⟩ := hp
+  refine ⟨hI,hp.trans ?_⟩
+  have htail := Real.sqrt_le_sqrt (cutoffFineDrift_bad_event U σ
+    (fun i j => zero_lt_one.trans_le (hσ i j)) ha ha1)
+  have hmoment := sqrt_integral_cutoff_pairEnergy_le U hsize σ hσ hs hs0 ha ha1
+    (show 0 < ν by linarith) p q
+  dsimp only at htail hmoment hp
+  gcongr
 
 end OrientedLines

@@ -3,6 +3,7 @@ public import OrientedLines.Discrete.Measurability
 public import OrientedLines.Discrete.Corrector
 public import OrientedLines.Discrete.InteriorRelaxedMinimiser
 public import OrientedLines.Analysis.IntegralCauchySchwarz
+import OrientedLines.Analysis.TraceDefect
 /-!
 # Moments of the minimizing potentials
 
@@ -246,5 +247,50 @@ theorem integral_minimiser_residual_le (hU : 0 < U.volume) {ν : ℝ}
   have h := integral_mono_ae (hInt.const_mul ν) hE (Filter.Eventually.of_forall hbound)
   rw [integral_const_mul] at h
   exact h
+
+end OrientedLines.Discrete.Box
+
+open MeasureTheory OrientedLines.Discrete Matrix
+namespace OrientedLines.Discrete.Box
+variable {d : ℕ} (U : Box d) {Ω : Type*} [MeasurableSpace Ω]
+variable {μ : Measure Ω} [IsFiniteMeasure μ]
+
+/-- The sum of the paired normalized energy defects is the trace defect of
+the normalized expected gradient block when the expected normalized flux
+diagonal is one. The condition is the diagonal identity in Proposition 2.2. -/
+theorem sum_normalized_pair_defect_eq_trace (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ)
+    (a : Fin d → ℝ)
+    (hflux : ∀ i, (∫ ω, U.coarseForm σ (κ ω) 0 (Pi.single i (Real.sqrt (a i))) ∂μ) = 1) :
+    let B : Matrix (Fin d) (Fin d) ℝ := Matrix.of fun i j =>
+      U.meanCoarseBil μ hU hσ κ (Pi.single i 1,0) (Pi.single j 1,0)
+    let D := Matrix.diagonal fun i => (Real.sqrt (a i))⁻¹
+    (∑ i, ((∫ ω, U.coarseForm σ (κ ω) (Pi.single i (Real.sqrt (a i))⁻¹) 0 +
+      U.coarseForm σ (κ ω) 0 (Pi.single i (Real.sqrt (a i))) ∂μ)-2)) =
+      (D*B*D-1).trace := by
+  dsimp only
+  unfold Matrix.trace
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hp : (Pi.single i (Real.sqrt (a i))⁻¹, (0 : Fin d → ℝ)) =
+      (Real.sqrt (a i))⁻¹ • ((Pi.single i 1,0) : Datum d) := by
+    ext j <;> by_cases hj : j = i <;> simp [hj]
+  have hE (p q : Fin d → ℝ) :
+      U.meanCoarseBil μ hU hσ κ (p,q) (p,q) =
+        ∫ ω, U.coarseForm σ (κ ω) p q ∂μ := by
+    unfold meanCoarseBil
+    congr 1
+    funext ω
+    exact (U.coarseForm_eq_coarseBil hU hσ (κ ω) (p,q)).symm
+  have h1 := U.integrable_coarseForm (fun x i => (hσ x i).le) hκm hκ
+  have hG : Integrable (fun ω => U.coarseForm σ (κ ω) (Pi.single i (Real.sqrt (a i))⁻¹) 0) μ := h1 (Pi.single i (Real.sqrt (a i))⁻¹,0)
+  have hF : Integrable (fun ω => U.coarseForm σ (κ ω) 0 (Pi.single i (Real.sqrt (a i)))) μ := h1 (0,Pi.single i (Real.sqrt (a i)))
+  rw [integral_add hG hF, hflux i, ← hE, hp,
+    U.meanCoarseBil_smul_left μ hU hσ κ,
+    U.meanCoarseBil_smul_right μ hU hσ κ]
+  simp only [Matrix.diag_apply,Matrix.sub_apply,Matrix.mul_diagonal,Matrix.diagonal_mul,Matrix.of_apply,Matrix.one_apply_eq]
+  ring
 
 end OrientedLines.Discrete.Box
