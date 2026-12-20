@@ -4,6 +4,13 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.Calculus.Deriv.Add
+public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # The perturbation calculus of Proposition 3.1
@@ -217,3 +224,280 @@ theorem exists_perturbed_minimum_eq (V : Submodule ℝ H) (L : H →L[ℝ] H)
     ring
 
 end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R]
+
+/-- A quadratic polynomial with coefficients in a normed algebra. -/
+def operatorQuadratic (A B : R) (s : ℝ) : R := 1+s • A+s^2 • B
+
+def operatorQuadraticD1 (A B : R) (s : ℝ) : R := A+(2*s) • B
+
+def operatorQuadraticD2 (B : R) : R := (2:ℝ) • B
+
+theorem hasDerivAt_operatorQuadratic (A B : R) (s : ℝ) :
+    HasDerivAt (operatorQuadratic A B) (operatorQuadraticD1 A B s) s := by
+  unfold operatorQuadratic operatorQuadraticD1
+  have h1 := (hasDerivAt_id s).smul_const A
+  have h2 := (hasDerivAt_pow 2 s).smul_const B
+  convert (h1.const_add (1:R)).add h2 using 1 <;> try rfl
+  norm_num
+
+theorem hasDerivAt_operatorQuadraticD1 (A B : R) (s : ℝ) :
+    HasDerivAt (operatorQuadraticD1 A B) (operatorQuadraticD2 B) s := by
+  unfold operatorQuadraticD1 operatorQuadraticD2
+  simpa using ((hasDerivAt_id s).const_mul 2 |>.smul_const B).const_add A
+
+noncomputable def operatorQuadraticInv (A B : R) (s : ℝ) : R :=
+  Ring.inverse (operatorQuadratic A B s)
+
+theorem contDiff_operatorQuadraticInv [HasSummableGeomSeries R] (A B : R)
+    (h : ∀ s, IsUnit (operatorQuadratic A B s)) (n : WithTop ℕ∞) :
+    ContDiff ℝ n (operatorQuadraticInv A B) := by
+  rw [contDiff_iff_contDiffAt]
+  intro s
+  have hQ : ContDiffAt ℝ n (operatorQuadratic A B) s := by unfold operatorQuadratic; fun_prop
+  have hi := contDiffAt_ringInverse ℝ (n := n) (h s).unit
+  rw [IsUnit.unit_spec] at hi
+  exact hi.comp s hQ
+
+noncomputable def operatorInvD1 (A B : R) (s : ℝ) : R :=
+  -(operatorQuadraticInv A B s * operatorQuadraticD1 A B s * operatorQuadraticInv A B s)
+
+noncomputable def operatorInvD2 (A B : R) (s : ℝ) : R :=
+  let N := operatorQuadraticInv A B s
+  let Q₁ := operatorQuadraticD1 A B s
+  let Q₂ := operatorQuadraticD2 B
+  2*(N*Q₁*N*Q₁*N)-N*Q₂*N
+
+noncomputable def operatorInvD3 (A B : R) (s : ℝ) : R :=
+  let N := operatorQuadraticInv A B s
+  let Q₁ := operatorQuadraticD1 A B s
+  let Q₂ := operatorQuadraticD2 B
+  (-6:R)*(N*Q₁*N*Q₁*N*Q₁*N)+3*(N*Q₂*N*Q₁*N)+3*(N*Q₁*N*Q₂*N)
+
+theorem hasDerivAt_operatorQuadraticInv [HasSummableGeomSeries R] (A B : R)
+    (h : ∀ s, IsUnit (operatorQuadratic A B s)) (s : ℝ) :
+    HasDerivAt (operatorQuadraticInv A B) (operatorInvD1 A B s) s := by
+  let Q := operatorQuadratic A B
+  let N := operatorQuadraticInv A B
+  let Q' := operatorQuadraticD1 A B s
+  have hN := (contDiff_operatorQuadraticInv A B h 1).differentiable (by norm_num : (1:WithTop ℕ∞) ≠ 0)
+    s |>.hasDerivAt
+  have hQ := hasDerivAt_operatorQuadratic A B s
+  have hP := hQ.mul hN
+  change HasDerivAt (fun t => Q t*N t) (Q'*N s+Q s*deriv N s) s at hP
+  have hc : (fun t => Q t*N t) = fun _ => 1 := by
+    funext t
+    exact Ring.mul_inverse_cancel _ (h t)
+  rw [hc] at hP
+  have hzero := hP.unique (hasDerivAt_const s (1:R))
+  have hdiff : Q s*deriv N s = -(Q'*N s) := by
+    rw [← add_eq_zero_iff_eq_neg]
+    simpa [add_comm] using hzero
+  have hd : deriv N s = -(N s*Q'*N s) := by
+    calc
+      _ = (N s*Q s)*deriv N s := by
+        have hi : N s*Q s=1 := Ring.inverse_mul_cancel _ (h s)
+        rw [hi,one_mul]
+      _ = N s*(Q s*deriv N s) := by rw [mul_assoc]
+      _ = _ := by rw [hdiff,mul_neg,← mul_assoc]
+  change HasDerivAt N (-(N s*Q'*N s)) s
+  rw [← hd]
+  exact hN
+
+theorem hasDerivAt_operatorInvD1 [HasSummableGeomSeries R] (A B : R)
+    (h : ∀ s, IsUnit (operatorQuadratic A B s)) (s : ℝ) :
+    HasDerivAt (operatorInvD1 A B) (operatorInvD2 A B s) s := by
+  let N := operatorQuadraticInv A B
+  let Q₁ := operatorQuadraticD1 A B
+  have hN : HasDerivAt N (-(N s*Q₁ s*N s)) s := hasDerivAt_operatorQuadraticInv A B h s
+  have hQ := hasDerivAt_operatorQuadraticD1 A B s
+  have hh := ((hN.mul hQ).mul hN).neg
+  convert hh using 1 <;> try rfl
+  simp only [operatorInvD2,N,Q₁,Pi.mul_apply]
+  noncomm_ring
+
+theorem hasDerivAt_operatorInvD2 [HasSummableGeomSeries R] (A B : R)
+    (h : ∀ s, IsUnit (operatorQuadratic A B s)) (s : ℝ) :
+    HasDerivAt (operatorInvD2 A B) (operatorInvD3 A B s) s := by
+  let N := operatorQuadraticInv A B
+  let Q₁ := operatorQuadraticD1 A B
+  let Q₂ := operatorQuadraticD2 B
+  have hN : HasDerivAt N (-(N s*Q₁ s*N s)) s := hasDerivAt_operatorQuadraticInv A B h s
+  have hQ := hasDerivAt_operatorQuadraticD1 A B s
+  have hQ₂ := hasDerivAt_const s Q₂
+  have h1 := ((((hN.mul hQ).mul hN).mul hQ).mul hN).const_mul (2:R)
+  have h2 := (hN.mul hQ₂).mul hN
+  have hh := h1.sub h2
+  convert hh using 1 <;> try rfl
+  simp only [operatorInvD3,N,Q₁,Q₂,Pi.mul_apply]
+  noncomm_ring
+
+
+/-- Uniform bounds for the inverse derivatives whenever the inverse and
+the first two derivatives of the polynomial have norm at most K². -/
+theorem norm_operatorInv_derivs_le (P Q : R) (s K : ℝ) (hK : 1 ≤ K)
+    (hN : ‖operatorQuadraticInv P Q s‖ ≤ K^2)
+    (hA : ‖operatorQuadraticD1 P Q s‖ ≤ K^2)
+    (hB : ‖operatorQuadraticD2 Q‖ ≤ K^2) :
+    ‖operatorInvD1 P Q s‖ ≤ K^6 ∧
+    ‖operatorInvD2 P Q s‖ ≤ 3*K^10 ∧
+    ‖operatorInvD3 P Q s‖ ≤ 12*K^14 := by
+  let N := operatorQuadraticInv P Q s
+  let A := operatorQuadraticD1 P Q s
+  let B := operatorQuadraticD2 Q
+  have hmul (X Y : R) (j k : ℕ) (hX : ‖X‖ ≤ K^j) (hY : ‖Y‖ ≤ K^k) :
+      ‖X*Y‖ ≤ K^(j+k) := by
+    rw [pow_add]
+    exact (norm_mul_le X Y).trans (mul_le_mul hX hY (norm_nonneg _) (by positivity))
+  have hNA := hmul N A 2 2 hN hA
+  have hNAN := hmul (N*A) N 4 2 hNA hN
+  have hNANA := hmul (N*A*N) A 6 2 hNAN hA
+  have hNANAN := hmul (N*A*N*A) N 8 2 hNANA hN
+  have hNANANA := hmul (N*A*N*A*N) A 10 2 hNANAN hA
+  have hNANANAN := hmul (N*A*N*A*N*A) N 12 2 hNANANA hN
+  have hNB := hmul N B 2 2 hN hB
+  have hNBN := hmul (N*B) N 4 2 hNB hN
+  have hNBNA := hmul (N*B*N) A 6 2 hNBN hA
+  have hNBNAN := hmul (N*B*N*A) N 8 2 hNBNA hN
+  have hNANB := hmul (N*A*N) B 6 2 hNAN hB
+  have hNANBN := hmul (N*A*N*B) N 8 2 hNANB hN
+  have h2 (T : R) : ‖2*T‖ ≤ 2*‖T‖ := by
+    rw [two_mul]
+    linarith [norm_add_le T T]
+  have h3 (T : R) : ‖3*T‖ ≤ 3*‖T‖ := by
+    rw [show (3:R)=2+1 by norm_num,add_mul,one_mul]
+    linarith [norm_add_le (2*T) T,h2 T]
+  have h6 (T : R) : ‖(-6:R)*T‖ ≤ 6*‖T‖ := by
+    rw [show (-6:R)*T = -(6*T) by simp only [neg_mul],norm_neg,show (6:R)=3+3 by norm_num,add_mul]
+    linarith [norm_add_le (3*T) (3*T),h3 T]
+  norm_num only [Nat.reduceAdd] at hNAN hNANAN hNANANAN hNBN hNBNAN hNANBN
+  refine ⟨?_,?_,?_⟩
+  · change ‖-(N*A*N)‖ ≤ K^6
+    rw [norm_neg]
+    exact hNAN
+  · change ‖2*(N*A*N*A*N)-N*B*N‖ ≤ 3*K^10
+    refine (norm_sub_le (2*(N*A*N*A*N)) (N*B*N)).trans ?_
+    have hKpow : K^6 ≤ K^10 := pow_le_pow_right₀ hK (by norm_num)
+    linarith [h2 (N*A*N*A*N), hNANAN, hNBN]
+  · change ‖(-6:R)*(N*A*N*A*N*A*N)+3*(N*B*N*A*N)+3*(N*A*N*B*N)‖ ≤ 12*K^14
+    refine (norm_add_le ((-6:R)*(N*A*N*A*N*A*N)+3*(N*B*N*A*N)) (3*(N*A*N*B*N))).trans ?_
+    have hhead := norm_add_le ((-6:R)*(N*A*N*A*N*A*N)) (3*(N*B*N*A*N))
+    have hKpow : K^10 ≤ K^14 := pow_le_pow_right₀ hK (by norm_num)
+    linarith [h6 (N*A*N*A*N*A*N),h3 (N*B*N*A*N),h3 (N*A*N*B*N),hNANANAN,hNBNAN,hNANBN]
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open RealInnerProductSpace ContinuousLinearMap
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+/-- The coefficient of s in the compressed perturbation. -/
+noncomputable def pertCompressionLin (V : Submodule ℝ H) (L : H →L[ℝ] H) : V →L[ℝ] V :=
+  V.orthogonalProjectionOnto.comp ((L+adjoint L).comp V.subtypeL)
+
+/-- The coefficient of s² in the compressed perturbation. -/
+noncomputable def pertCompressionQuad (V : Submodule ℝ H) (L : H →L[ℝ] H) : V →L[ℝ] V :=
+  V.orthogonalProjectionOnto.comp (((adjoint L).comp L).comp V.subtypeL)
+
+theorem pertCompression_eq_poly (V : Submodule ℝ H) (L : H →L[ℝ] H) (s : ℝ) :
+    pertCompression V L s = 1+s • pertCompressionLin V L+s^2 • pertCompressionQuad V L := by
+  ext x : 1
+  change V.orthogonalProjectionOnto ((x:H)+pertOp L s x) = x+s • pertCompressionLin V L x+s^2 • pertCompressionQuad V L x
+  rw [map_add,V.orthogonalProjectionOnto_mem_subspace_eq_self]
+  simp [pertOp,pertCompressionLin,pertCompressionQuad,map_add,map_smul,add_assoc]
+
+
+theorem isUnit_compressedPolynomial (V : Submodule ℝ H) (L : H →L[ℝ] H)
+    (hL : ∀ x, L (L x) = 0) (s : ℝ) :
+    IsUnit (operatorQuadratic (pertCompressionLin V L) (pertCompressionQuad V L) s) := by
+  rw [operatorQuadratic,← pertCompression_eq_poly]
+  exact ⟨(pertCompressionEquiv V L hL s).toUnit,rfl⟩
+
+theorem compressedPolynomialInv_eq (V : Submodule ℝ H) (L : H →L[ℝ] H)
+    (hL : ∀ x, L (L x) = 0) (s : ℝ) :
+    operatorQuadraticInv (pertCompressionLin V L) (pertCompressionQuad V L) s =
+      (pertCompressionEquiv V L hL s).symm.toContinuousLinearMap := by
+  rw [operatorQuadraticInv,operatorQuadratic,← pertCompression_eq_poly]
+  change Ring.inverse ((pertCompressionEquiv V L hL s).toUnit : V →L[ℝ] V) = _
+  rw [Ring.inverse_unit]
+  rfl
+
+theorem hasDerivAt_pertCompressionEquiv_inv (V : Submodule ℝ H) (L : H →L[ℝ] H)
+    (hL : ∀ x, L (L x) = 0) (s : ℝ) :
+    HasDerivAt (fun t => (pertCompressionEquiv V L hL t).symm.toContinuousLinearMap)
+      (operatorInvD1 (pertCompressionLin V L) (pertCompressionQuad V L) s) s := by
+  have h := hasDerivAt_operatorQuadraticInv (pertCompressionLin V L) (pertCompressionQuad V L)
+    (isUnit_compressedPolynomial V L hL) s
+  rw [show operatorQuadraticInv (pertCompressionLin V L) (pertCompressionQuad V L) =
+    fun t => (pertCompressionEquiv V L hL t).symm.toContinuousLinearMap from
+    funext (compressedPolynomialInv_eq V L hL)] at h
+  exact h
+omit [CompleteSpace H] in
+theorem norm_compression_le (V : Submodule ℝ H) (A : H →L[ℝ] H) :
+    ‖V.orthogonalProjectionOnto.comp (A.comp V.subtypeL)‖ ≤ ‖A‖ := by
+  calc
+    _ ≤ ‖V.orthogonalProjectionOnto‖*‖A.comp V.subtypeL‖ := opNorm_comp_le _ _
+    _ ≤ 1*(‖A‖*1) := by
+      gcongr
+      · exact V.orthogonalProjectionOnto_norm_le
+      · exact (opNorm_comp_le A V.subtypeL).trans (by
+          simpa using mul_le_mul_of_nonneg_left (Submodule.norm_subtypeL_le V) (norm_nonneg A))
+    _ = _ := by ring
+
+theorem norm_pertCompressionLin_le (V : Submodule ℝ H) (L : H →L[ℝ] H) :
+    ‖pertCompressionLin V L‖ ≤ 2*‖L‖ := by
+  refine (norm_compression_le V (L+adjoint L)).trans ?_
+  calc
+    _ ≤ ‖L‖+‖adjoint L‖ := norm_add_le _ _
+    _ = _ := by rw [LinearIsometryEquiv.norm_map]; ring
+
+theorem norm_pertCompressionQuad_le (V : Submodule ℝ H) (L : H →L[ℝ] H) :
+    ‖pertCompressionQuad V L‖ ≤ ‖L‖^2 := by
+  refine (norm_compression_le V ((adjoint L).comp L)).trans ?_
+  calc
+    _ ≤ ‖adjoint L‖*‖L‖ := opNorm_comp_le _ _
+    _ = _ := by rw [LinearIsometryEquiv.norm_map,pow_two]
+
+theorem norm_pertCompressionD1_le (V : Submodule ℝ H) (L : H →L[ℝ] H) {s : ℝ}
+    (hs : |s| ≤ 2) :
+    ‖operatorQuadraticD1 (pertCompressionLin V L) (pertCompressionQuad V L) s‖ ≤ (1+2*‖L‖)^2 := by
+  unfold operatorQuadraticD1
+  refine (opNorm_add_le (pertCompressionLin V L) ((2*s) • pertCompressionQuad V L)).trans ?_
+  have hsm := opNorm_smul_le (2*s) (pertCompressionQuad V L)
+  rw [Real.norm_eq_abs,abs_mul,abs_of_pos (by norm_num : (0:ℝ)<2)] at hsm
+  have hlin := norm_pertCompressionLin_le V L
+  have hquad := norm_pertCompressionQuad_le V L
+  have hm : 2*|s| * ‖pertCompressionQuad V L‖ ≤ 4*‖L‖^2 := by gcongr <;> try linarith
+  nlinarith [norm_nonneg L]
+
+theorem norm_pertCompressionD2_le (V : Submodule ℝ H) (L : H →L[ℝ] H) :
+    ‖operatorQuadraticD2 (pertCompressionQuad V L)‖ ≤ (1+2*‖L‖)^2 := by
+  unfold operatorQuadraticD2
+  have hsm := opNorm_smul_le (2:ℝ) (pertCompressionQuad V L)
+  rw [Real.norm_eq_abs,abs_of_pos (by norm_num : (0:ℝ)<2)] at hsm
+  nlinarith [norm_pertCompressionQuad_le V L,norm_nonneg L]
+
+
+theorem norm_compressedPolynomialInv_le (V : Submodule ℝ H) (L : H →L[ℝ] H)
+    (hL : ∀ x, L (L x) = 0) {s : ℝ} (hs : |s| ≤ 2) :
+    ‖operatorQuadraticInv (pertCompressionLin V L) (pertCompressionQuad V L) s‖ ≤ (1+2*‖L‖)^2 := by
+  rw [compressedPolynomialInv_eq V L hL]
+  refine (norm_pertCompressionEquiv_symm_le V L hL s).trans ?_
+  gcongr
+
+/-- Uniform derivative bounds for the inverse of the actual compressed operator. -/
+theorem norm_compressedInverse_derivs_le (V : Submodule ℝ H) (L : H →L[ℝ] H)
+    (hL : ∀ x, L (L x) = 0) {s : ℝ} (hs : |s| ≤ 2) :
+    let A := pertCompressionLin V L
+    let B := pertCompressionQuad V L
+    let K := 1+2*‖L‖
+    ‖operatorInvD1 A B s‖ ≤ K^6 ∧
+    ‖operatorInvD2 A B s‖ ≤ 3*K^10 ∧
+    ‖operatorInvD3 A B s‖ ≤ 12*K^14 :=
+  norm_operatorInv_derivs_le _ _ s _ (by linarith [norm_nonneg L])
+    (norm_compressedPolynomialInv_le V L hL hs)
+    (norm_pertCompressionD1_le V L hs) (norm_pertCompressionD2_le V L)
+
+end OrientedLines.Analysis
+

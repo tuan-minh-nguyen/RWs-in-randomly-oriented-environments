@@ -1,6 +1,7 @@
 module
 
 public import OrientedLines.Model.EnvironmentChain
+public import OrientedLines.Model.WalkMean
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Moments.Covariance
 
@@ -276,4 +277,77 @@ theorem ae_condExp_skeletonRewardMartingale_cov (ω : Environment dfix)
   simp_rw [h]
   exact ae_condExp_skeletonReward ω Q n
 
+end OrientedLines
+
+namespace OrientedLines
+variable {dfix : ℕ}
+
+theorem sum_choice_jump_mul (ω : Environment dfix) (x : Lattice) (i j : Axis) :
+    ∑ c : Choice, (jumpRate ω x c / 3) * ((spatialJump c i : ℝ)*(spatialJump c j : ℝ)) =
+      if i=j then 1/3 else 0 := by
+  rw [Fintype.sum_prod_type]
+  have h (k l : Axis) (b : Bool) : (spatialJump (k,b) l : ℝ) = if k=l then (sgn b : ℝ) else 0 := by
+    by_cases he : k=l
+    · subst k
+      simp [spatialJump,unitVec,Pi.smul_apply]
+    · simp [spatialJump,unitVec,Pi.smul_apply,he,Ne.symm he]
+  have hs (k : Axis) : (∑ b : Bool, jumpRate ω x (k,b)/3 *
+      ((spatialJump (k,b) i : ℝ)*(spatialJump (k,b) j : ℝ))) =
+      if k=i ∧ k=j then 1/3 else 0 := by
+    rw [Fintype.sum_bool]
+    simp only [h]
+    split_ifs <;> first | (exfalso; tauto) | (norm_num [sgn,jumpRate] <;> ring)
+  simp_rw [hs]
+  by_cases hij : i=j
+  · subst j
+    simp
+  · have hh (k : Axis) : ¬(k=i ∧ k=j) := fun hk => hij (hk.1.symm.trans hk.2)
+    simp [hh,hij]
+
+theorem skeletonRewardMean_free (ω : Environment dfix) (i : Axis)
+    (hi : dfix ≤ (i : ℕ)) (n : ℕ) (C : Skeleton) :
+    skeletonRewardMean ω (fun _ c => (spatialJump c i : ℝ)) n C = 0 := by
+  unfold skeletonRewardMean
+  rw [PMF.integral_eq_sum]
+  simp only [toReal_choicePMF,smul_eq_mul,sum_choice_spatialJump]
+  simp [drift,not_lt_of_ge hi]
+
+theorem skeletonRewardMartingale_free_eq (ω : Environment dfix) (i : Axis)
+    (hi : dfix ≤ (i : ℕ)) (n : ℕ) (C : Skeleton) :
+    skeletonRewardMartingale ω (fun _ c => (spatialJump c i : ℝ)) n C = (walkState 0 C n i : ℝ) := by
+  induction n with
+  | zero => simp [skeletonRewardMartingale]
+  | succ n ih =>
+    have h := skeletonRewardMartingale_succ_sub ω (fun _ c => (spatialJump c i : ℝ)) n C
+    rw [skeletonRewardMean_free ω i hi,skeletonReward,sub_zero,ih] at h
+    rw [walkState_succ,Pi.add_apply,Int.cast_add]
+    linarith
+
+theorem martingale_free_skeleton (ω : Environment dfix) (i : Axis) (hi : dfix ≤ (i : ℕ)) :
+    Martingale (fun n C => (walkState 0 C n i : ℝ)) skeletonFiltration (skeletonLaw ω 0) := by
+  have h := martingale_skeletonReward ω (fun _ c => (spatialJump c i : ℝ))
+  rw [show skeletonRewardMartingale ω (fun _ c => (spatialJump c i : ℝ)) =
+    fun n C => (walkState 0 C n i : ℝ) from funext fun n => funext (skeletonRewardMartingale_free_eq ω i hi n)] at h
+  exact h
+
+theorem ae_condExp_free_jump_mul (ω : Environment dfix) (i j : Axis) (n : ℕ) :
+    (skeletonLaw ω 0)[fun C => ((walkState 0 C (n+1) i : ℝ) - (walkState 0 C n i : ℝ)) *
+      ((walkState 0 C (n+1) j : ℝ) - (walkState 0 C n j : ℝ)) | skeletonFiltration n] =ᵐ[skeletonLaw ω 0]
+        fun _ => if i=j then 1/3 else 0 := by
+  have h := ae_condExp_skeletonReward ω
+    (fun _ c => (spatialJump c i : ℝ)*(spatialJump c j : ℝ)) n
+  have hmean (C : Skeleton) : skeletonRewardMean ω
+      (fun _ c => (spatialJump c i : ℝ)*(spatialJump c j : ℝ)) n C = if i=j then 1/3 else 0 := by
+    unfold skeletonRewardMean
+    rw [PMF.integral_eq_sum]
+    simp only [toReal_choicePMF,smul_eq_mul,sum_choice_jump_mul]
+  rw [show skeletonRewardMean ω (fun _ c => (spatialJump c i : ℝ)*(spatialJump c j : ℝ)) n =
+    fun _ => if i=j then 1/3 else 0 from funext hmean] at h
+  have heq : (fun C : Skeleton => ((walkState 0 C (n+1) i : ℝ) - (walkState 0 C n i : ℝ)) *
+      ((walkState 0 C (n+1) j : ℝ) - (walkState 0 C n j : ℝ))) =
+      skeletonReward (fun _ c => (spatialJump c i : ℝ)*(spatialJump c j : ℝ)) n := by
+    funext C
+    simp [walkState_succ,Int.cast_add,skeletonReward]
+  rw [heq]
+  exact h
 end OrientedLines
