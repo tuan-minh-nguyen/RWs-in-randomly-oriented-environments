@@ -278,6 +278,22 @@ theorem jFunctional_corrector (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
   rw [h2, hcongr, henergy]
   ring
 
+/-- Equality in (Jdef) determines the maximizing potential modulo constants. -/
+theorem jFunctional_unique_mod_constants (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) {κ : Site d → Fin d → Fin d → ℝ} {p q : Fin d → ℝ}
+    {z : EdgePair d} (hadm : U.IsAdmissible p q z) {v : Site d → ℝ}
+    (hv : ∀ e ∈ U.edges, grad v e.1 e.2 = (U.residual σ κ z-z.1) e.1 e.2)
+    {h : Site d → ℝ} (hh : U.IsAdmissibleJ σ κ h)
+    (heq : U.jFunctional σ κ p q h = (1/2)*U.edgeInner (grad v) (mulHom σ (grad v))) :
+    ∀ x ∈ U.vertices, h x = v x+(h U.corner-v U.corner) := by
+  have hj := U.jFunctional_eq_sub hU hσ hadm hv hh
+  rw [heq] at hj
+  have hzero : U.edgeInner (grad h-grad v) (mulHom σ (grad h-grad v)) = 0 := by linarith
+  apply U.eq_add_const_of_grad_eq
+  intro e he
+  have hh := U.eq_zero_of_edgeInner_mulHom_self hU hσ hzero he
+  exact sub_eq_zero.1 hh
+
 end Box
 
 end OrientedLines.Discrete

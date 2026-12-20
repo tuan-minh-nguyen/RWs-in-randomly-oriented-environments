@@ -1,6 +1,8 @@
 module
 
 public import OrientedLines.Analysis.QuadraticMin
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -8,7 +10,7 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 /-!
 # Perturbing a quadratic minimum
 
-Step 3 of Proposition 5.1 reaches the quadratic response quantities by differentiating the
+Step 3 of Proposition 3.1 reaches the quadratic response quantities by differentiating the
 minimum of `⟨Y,(I+tB)Y⟩` in `t`. The manuscript records three facts, and the first two are
 identities:
 
@@ -129,5 +131,73 @@ theorem hasDerivAt_quadratic (A : W →ₗ[ℝ] W →ₗ[ℝ] ℝ) (hsymm : ∀ 
   have h : HasDerivAt (fun t : ℝ => A p p + (2 * A p w) * t + A w w * t ^ 2)
       (2 * A p w + 0) 0 := HasDerivAt.add d0 d2
   simpa only [add_zero] using h
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open RealInnerProductSpace ContinuousLinearMap
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- Step 3 of Proposition 3.1: the difference of the two affine minimizers,
+and the quadratic error of their energy difference. Here Yₜ-Y₀ belongs
+to V, and the Euler equations hold for the full affine energies. -/
+theorem response_perturbation_bounds (V : Submodule ℝ H)
+    (B : H →L[ℝ] H) (hB : ‖B‖ ≤ 1) (hsym : ∀ x y, ⟪B x,y⟫ = ⟪x,B y⟫)
+    (t : ℝ) (ht : |t| ≤ 1/4) (Y₀ Yₜ : H)
+    (hmem : Yₜ-Y₀ ∈ V)
+    (h₀ : ∀ v ∈ V, ⟪Y₀,v⟫ = 0)
+    (hₜ : ∀ v ∈ V, ⟪Yₜ+t • B Yₜ,v⟫ = 0) :
+    ‖Yₜ-Y₀‖ ≤ 2*|t| * ‖Y₀‖ ∧
+      |⟪Yₜ+t • B Yₜ,Yₜ⟫-‖Y₀‖^2-t*⟪Y₀,B Y₀⟫| ≤ 2*t^2*‖Y₀‖^2 := by
+  let d := Yₜ-Y₀
+  have hY : Yₜ = Y₀+d := by dsimp [d]; abel
+  have hBd (x : H) : ‖B x‖ ≤ ‖x‖ := calc
+    _ ≤ ‖B‖*‖x‖ := B.le_opNorm _
+    _ ≤ _ := by simpa using mul_le_mul_of_nonneg_right hB (norm_nonneg x)
+  have hcs (x y : H) : |⟪B x,y⟫| ≤ ‖x‖*‖y‖ :=
+    (abs_real_inner_le_norm (B x) y).trans (mul_le_mul_of_nonneg_right (hBd x) (norm_nonneg y))
+  have hEuler : ⟪d+t • B d,d⟫ = -(t*⟪B Y₀,d⟫) := by
+    have h := hₜ d hmem
+    rw [hY,map_add,smul_add,inner_add_left,inner_add_left,inner_add_left,
+      real_inner_smul_left,real_inner_smul_left,h₀ d hmem] at h
+    rw [inner_add_left,real_inner_smul_left]
+    linarith
+  have hbound : |t*⟪B Y₀,d⟫| ≤ |t| * ‖Y₀‖*‖d‖ := by
+    rw [abs_mul,mul_assoc]
+    exact mul_le_mul_of_nonneg_left (hcs _ _) (abs_nonneg _)
+  have hcoercive : (1-|t|)*‖d‖^2 ≤ ⟪d+t • B d,d⟫ := by
+    rw [inner_add_left,real_inner_smul_left,real_inner_self_eq_norm_sq]
+    have hh : |t*⟪B d,d⟫| ≤ |t| * ‖d‖^2 := by
+      rw [abs_mul,pow_two]
+      exact mul_le_mul_of_nonneg_left (hcs _ _) (abs_nonneg _)
+    have := (neg_le_of_abs_le hh)
+    linarith
+  have hupper : ⟪d+t • B d,d⟫ ≤ |t| * ‖Y₀‖*‖d‖ := by
+    rw [hEuler]
+    exact (neg_le_abs _).trans hbound
+  have hd : ‖d‖ ≤ 2*|t| * ‖Y₀‖ := by
+    by_cases hd : ‖d‖ = 0
+    · rw [hd]; positivity
+    have hp : 0 < ‖d‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hd)
+    have hh := hcoercive.trans hupper
+    rw [pow_two,← mul_assoc] at hh
+    have h := le_of_mul_le_mul_right hh hp
+    have hhalf : (1/2:ℝ) ≤ 1-|t| := by linarith
+    have h' := mul_le_mul_of_nonneg_right hhalf hp.le
+    linarith
+  have hidentity :
+      ⟪Yₜ+t • B Yₜ,Yₜ⟫-‖Y₀‖^2-t*⟪Y₀,B Y₀⟫ = -⟪d+t • B d,d⟫ := by
+    have he := hEuler
+    rw [inner_add_left,real_inner_smul_left,real_inner_self_eq_norm_sq] at he
+    rw [hY,map_add,smul_add]
+    simp only [inner_add_left,inner_add_right,real_inner_smul_left,real_inner_self_eq_norm_sq]
+    rw [h₀ d hmem,real_inner_comm Y₀ d,h₀ d hmem,hsym Y₀ Y₀,hsym d Y₀,real_inner_comm (B Y₀) d]
+    linarith
+  refine ⟨hd,?_⟩
+  rw [hidentity,abs_neg,abs_of_nonneg (le_trans (mul_nonneg (by linarith : 0 ≤ 1-|t|) (sq_nonneg _)) hcoercive)]
+  refine hupper.trans ?_
+  calc
+    _ ≤ |t| * ‖Y₀‖*(2*|t| * ‖Y₀‖) := mul_le_mul_of_nonneg_left hd (by positivity)
+    _ = _ := by rw [← sq_abs t]; ring
 
 end OrientedLines.Analysis

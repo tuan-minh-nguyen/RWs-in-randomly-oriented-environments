@@ -215,6 +215,98 @@ theorem exists_grad_eq_residual_mean_zero (hsize : ∀ j, 0 < U.size j)
     have : (∑ x ∈ U.vertices, U.vertexWeight x * ψ x * 1) / (U.volume : ℝ) = c := rfl
     rw [this, sub_self]
 
+/-- A vertex function with zero gradient in a rectangular cell is constant
+on that cell. -/
+theorem eq_corner_of_grad_zero (f : Site d → ℝ)
+    (h : ∀ e ∈ U.edges, grad f e.1 e.2 = 0) :
+    ∀ x ∈ U.vertices, f x = f U.corner := by
+  classical
+  let rank : Site d → ℕ := fun x => ∑ i, (x i-U.corner i).toNat
+  have H (n : ℕ) : ∀ x ∈ U.vertices, rank x = n → f x = f U.corner := by
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro x hx hn
+      by_cases he : x = U.corner
+      · rw [he]
+      have hxi : ∃ i, U.corner i < x i := by
+        by_contra! hnot
+        apply he
+        funext i
+        exact le_antisymm (hnot i) ((U.mem_vertices.1 hx i).1)
+      obtain ⟨i,hi⟩ := hxi
+      let y := x-unit i
+      have hy : y ∈ U.vertices := by
+        rw [U.mem_vertices]
+        intro j
+        by_cases hj : j=i
+        · subst j
+          change U.corner i ≤ x i-unit i i ∧ x i-unit i i ≤ _
+          rw [unit_self]
+          have hh := (U.mem_vertices.1 hx i).2
+          omega
+        · change U.corner j ≤ x j-unit i j ∧ x j-unit i j ≤ _
+          rw [unit_of_ne hj,sub_zero]
+          exact U.mem_vertices.1 hx j
+      have hyr : rank y < rank x := by
+        unfold rank
+        apply Finset.sum_lt_sum
+        · intro j hj
+          by_cases hji : j=i
+          · subst j
+            change (x i-unit i i-U.corner i).toNat ≤ (x i-U.corner i).toNat
+            rw [unit_self]
+            omega
+          · change (x j-unit i j-U.corner j).toNat ≤ (x j-U.corner j).toNat
+            rw [unit_of_ne hji,sub_zero]
+        · refine ⟨i,Finset.mem_univ i,?_⟩
+          change (x i-unit i i-U.corner i).toNat < (x i-U.corner i).toNat
+          rw [unit_self]
+          omega
+      have hyx : y+unit i=x := by dsimp [y]; abel
+      have hEdge : (y,i) ∈ U.edges := U.mem_edges.2 ⟨hy,by rw [hyx]; exact hx⟩
+      have hg := h (y,i) hEdge
+      change f (y+unit i)-f y = 0 at hg
+      rw [hyx,sub_eq_zero] at hg
+      rw [hg]
+      exact ih (rank y) (hn ▸ hyr) y hy rfl
+  intro x hx
+  exact H (rank x) x hx rfl
+
+/-- Gradients determine a potential modulo a constant, on the vertices of
+the cell. -/
+theorem eq_add_const_of_grad_eq (f g : Site d → ℝ)
+    (h : ∀ e ∈ U.edges, grad f e.1 e.2 = grad g e.1 e.2) :
+    ∀ x ∈ U.vertices, f x = g x+(f U.corner-g U.corner) := by
+  have hh : ∀ e ∈ U.edges, grad (fun x => f x-g x) e.1 e.2 = 0 := by
+    intro e he
+    have hf := h e he
+    unfold grad at *
+    linarith
+  intro x hx
+  have hEq := U.eq_corner_of_grad_zero (fun x => f x-g x) hh x hx
+  linarith
+
+/-- The mean-zero normalization in (psi) makes the potential unique on
+the cell, independently of its representatives outside the cell. -/
+theorem eq_of_grad_eq_mean_zero (hsize : ∀ j, 0 < U.size j) (f g : Site d → ℝ)
+    (h : ∀ e ∈ U.edges, grad f e.1 e.2 = grad g e.1 e.2)
+    (hf : U.inner f (fun _ => 1) = 0) (hg : U.inner g (fun _ => 1) = 0) :
+    ∀ x ∈ U.vertices, f x = g x := by
+  let c := f U.corner-g U.corner
+  have hfg := U.eq_add_const_of_grad_eq f g h
+  have hvol : (U.volume:ℝ) ≠ 0 := by exact_mod_cast (U.volume_pos_iff.2 hsize).ne'
+  have hc : U.inner f (fun _ => 1) = U.inner g (fun _ => 1)+c := by
+    unfold inner
+    have hsum : (∑ x ∈ U.vertices, U.vertexWeight x*f x*1) =
+        (∑ x ∈ U.vertices, U.vertexWeight x*g x*1)+c*(U.volume:ℝ) := by
+      rw [← U.sum_vertexWeight_vertices hsize,Finset.mul_sum,← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun x hx => by rw [hfg x hx]; dsimp [c]; ring
+    rw [hsum,add_div,mul_div_cancel_right₀ _ hvol]
+  have hc0 : c=0 := by linarith
+  intro x hx
+  exact (hfg x hx).trans (by change g x+c=g x; rw [hc0,add_zero])
+
+
 end Box
 
 end OrientedLines.Discrete
