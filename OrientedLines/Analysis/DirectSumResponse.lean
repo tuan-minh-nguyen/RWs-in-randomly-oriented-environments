@@ -364,3 +364,166 @@ theorem abs_countable_polarised_energy_comparison_of_limits_dependent {n : ℕ} 
   simpa only [V',x',y',L',S',transformedMinimizer_responseEmbed,inner_responseEmbed_responseEmbed] using h
 
 end OrientedLines.Analysis
+
+open scoped RealInnerProductSpace Topology
+open Finset Filter MeasureTheory
+namespace OrientedLines.Analysis
+variable {J : Type*} [Fintype J] [DecidableEq J] (H : J → Type*)
+    [∀ j, NormedAddCommGroup (H j)] [∀ j, InnerProductSpace ℝ (H j)]
+    [∀ j, FiniteDimensional ℝ (H j)]
+
+noncomputable def responseBlockOp (A : (j : J) → H j →L[ℝ] H j) :
+    ResponseDirectSum H →L[ℝ] ResponseDirectSum H := ∑ j,responseOpEmbed H j (A j)
+
+@[simp] theorem responseBlockOp_apply (A : (j : J) → H j →L[ℝ] H j) (z : ResponseDirectSum H) (j : J) :
+    responseBlockOp H A z j = A j (z j) := by
+  classical
+  rw [responseBlockOp,_root_.sum_apply]
+  change (∑ k,responseEmbed H k (A k (z k))) j = _
+  change (PiLp.proj (𝕜 := ℝ) 2 H j) (∑ k,responseEmbed H k (A k (z k))) = _
+  rw [map_sum]
+  change ∑ k,(responseEmbed H k (A k (z k))) j = _
+  rw [Finset.sum_eq_single j]
+  · simp
+  · intro k _ hk
+    simp [PiLp.single_eq_of_ne 2 (Ne.symm hk)]
+  · simp
+
+omit [DecidableEq J] [∀ j, FiniteDimensional ℝ (H j)] in
+theorem norm_sq_responseDirectSum (z : ResponseDirectSum H) : ‖z‖^2=∑ j,‖z j‖^2 := by
+  rw [← real_inner_self_eq_norm_sq,PiLp.inner_apply]
+  simp only [real_inner_self_eq_norm_sq]
+
+theorem responseBlockOp_adjoint (A : (j : J) → H j →L[ℝ] H j) :
+    ContinuousLinearMap.adjoint (responseBlockOp H A) =
+      responseBlockOp H (fun j => ContinuousLinearMap.adjoint (A j)) := by
+  ext z : 1
+  apply ext_inner_left ℝ
+  intro w
+  rw [ContinuousLinearMap.adjoint_inner_right,PiLp.inner_apply,PiLp.inner_apply]
+  simp only [responseBlockOp_apply,ContinuousLinearMap.adjoint_inner_right]
+
+theorem norm_responseBlockOp_le (A : (j : J) → H j →L[ℝ] H j) {C : ℝ} (hC : 0≤C)
+    (h : ∀ j, ‖A j‖≤C) : ‖responseBlockOp H A‖≤C := by
+  apply (responseBlockOp H A).opNorm_le_bound hC
+  intro z
+  apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hC (norm_nonneg _))).mp
+  rw [norm_sq_responseDirectSum,mul_pow,norm_sq_responseDirectSum,Finset.mul_sum]
+  refine Finset.sum_le_sum fun j _ => ?_
+  rw [responseBlockOp_apply,← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) ((A j).le_opNorm (z j) |>.trans
+    (mul_le_mul_of_nonneg_right (h j) (norm_nonneg _))) 2
+
+theorem sum_sq_responseBlockOp_le {I : Type*} (s : Finset I)
+    (L : (j : J) → I → H j →L[ℝ] H j) {D : ℝ}
+    (h : ∀ j (z : H j), ∑ b∈s,(‖L j b z‖^2+‖ContinuousLinearMap.adjoint (L j b) z‖^2)≤D*‖z‖^2)
+    (z : ResponseDirectSum H) :
+    ∑ b∈s,(‖responseBlockOp H (fun j => L j b) z‖^2+
+        ‖ContinuousLinearMap.adjoint (responseBlockOp H (fun j => L j b)) z‖^2)≤D*‖z‖^2 := by
+  simp_rw [responseBlockOp_adjoint,norm_sq_responseDirectSum,responseBlockOp_apply,← Finset.sum_add_distrib]
+  rw [Finset.sum_comm,Finset.mul_sum]
+  exact Finset.sum_le_sum fun j _ => h j (z j)
+
+theorem responseBlockOp_mul_zero (A B : (j : J) → H j →L[ℝ] H j)
+    (h : ∀ j z,A j (B j z)=0) (z : ResponseDirectSum H) :
+    responseBlockOp H A (responseBlockOp H B z)=0 := by
+  ext j
+  simp only [responseBlockOp_apply,h,PiLp.zero_apply]
+
+theorem responseBlockOp_sum {I : Type*} (s : Finset I) (L : (j : J) → I → H j →L[ℝ] H j)
+    (a : I → ℝ) :
+    responseBlockOp H (fun j => ∑ b∈s,a b • L j b) =
+      ∑ b∈s,a b • responseBlockOp H (fun j => L j b) := by
+  ext z j
+  change responseBlockOp H (fun j => ∑ b∈s,a b • L j b) z j = (∑ b∈s,a b • responseBlockOp H (fun j => L j b)) z j
+  rw [responseBlockOp_apply]
+  simp only [_root_.sum_apply]
+  change (∑ b∈s,(a b • L j b) (z j)) = (PiLp.proj (𝕜 := ℝ) 2 H j) (∑ b∈s,(a b • responseBlockOp H (fun j => L j b)) z)
+  rw [map_sum]
+  apply Finset.sum_congr rfl
+  intro b _
+  simp only [_root_.smul_apply,map_smul]
+  change a b • L j b (z j) = a b • responseBlockOp H (fun j => L j b) z j
+  rw [responseBlockOp_apply]
+
+theorem tendsto_responseBlockOp_sum_zero (L : (j : J) → ℕ → H j →L[ℝ] H j) (a : ℕ → ℝ)
+    (h : ∀ j,Tendsto (fun N => ∑ b∈range N,a b • L j b) atTop (𝓝 0)) :
+    Tendsto (fun N => ∑ b∈range N,a b • responseBlockOp H (fun j => L j b)) atTop (𝓝 0) := by
+  have hh := tendsto_finsetSum (Finset.univ : Finset J) fun j _ =>
+    (tendsto_responseOpEmbed_sum_zero H j (L j) a (h j))
+  simp only [Finset.sum_const_zero] at hh
+  apply hh.congr
+  intro n
+  unfold responseBlockOp
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro b _
+  rw [Finset.smul_sum]
+
+/-- The variation space for a family of independent cell minimizations. -/
+noncomputable def responseBlockVariations (V : (j : J) → Submodule ℝ (H j)) :
+    Submodule ℝ (ResponseDirectSum H) where
+  carrier := {z | ∀ j, z j ∈ V j}
+  zero_mem' := fun j => (V j).zero_mem
+  add_mem' := fun hx hy j => (V j).add_mem (hx j) (hy j)
+  smul_mem' := fun c _ hx j => (V j).smul_mem c (hx j)
+
+theorem transformedMinimizer_responseBlock (V : (j : J) → Submodule ℝ (H j))
+    (x : ResponseDirectSum H) (A : (j : J) → H j →L[ℝ] H j) (j : J) :
+    transformedMinimizer (responseBlockVariations H V) x (1+responseBlockOp H A) j =
+      transformedMinimizer (V j) (x j) (1+A j) := by
+  classical
+  let T := 1+responseBlockOp H A
+  let Tj := fun j => 1 + A j
+  let y := fun j => transformedMinimizer (V j) (x j) (Tj j)
+  let Y := transformedMinimizer (responseBlockVariations H V) x T
+  have hT (z : ResponseDirectSum H) (j : J) : T z j = Tj j (z j) := by
+    simp [T,Tj]
+  obtain ⟨v,hv⟩ := transformedMinimizer_mem_affine (responseBlockVariations H V) x T
+  have hY (k : J) : Y k = Tj k (x k + (v:ResponseDirectSum H) k) := by
+    change (transformedMinimizer (responseBlockVariations H V) x T) k = _
+    rw [hv,hT]
+    rfl
+  obtain ⟨w,hw⟩ := transformedMinimizer_mem_affine (V j) (x j) (Tj j)
+  have hd : Y j-y j ∈ transformedVariation (V j) (Tj j) := by
+    change Y j - transformedMinimizer _ _ _ ∈ _
+    rw [hY,hw,← map_sub]
+    refine ⟨(v:ResponseDirectSum H) j-w, (V j).sub_mem (v.property j) w.property,?_⟩
+    apply congrArg (Tj j)
+    abel
+  have hYo (u : transformedVariation (V j) (Tj j)) : ⟪Y j,(u:H j)⟫=0 := by
+    obtain ⟨a,ha,he⟩ := u.property
+    have hja : responseEmbed H j a ∈ responseBlockVariations H V := by
+      intro k
+      by_cases hk : k=j
+      · subst k; simpa using ha
+      · simp [PiLp.single_eq_of_ne 2 hk]
+    have hm : responseEmbed H j (u:H j) ∈ transformedVariation (responseBlockVariations H V) T := by
+      refine ⟨responseEmbed H j a,hja,?_⟩
+      ext k
+      change T (responseEmbed H j a) k = responseEmbed H j (u:H j) k
+      rw [hT]
+      by_cases hk : k=j
+      · subst k; simpa using he
+      · simp [PiLp.single_eq_of_ne 2 hk]
+    have hor := transformedMinimizer_orthogonal (responseBlockVariations H V) x T
+      ⟨responseEmbed H j (u:H j),hm⟩
+    change ⟪Y,responseEmbed H j (u:H j)⟫=0 at hor
+    rw [real_inner_comm,inner_responseEmbed,real_inner_comm] at hor
+    exact hor
+  have hzero : ⟪Y j-y j,Y j-y j⟫=0 := by
+    rw [inner_sub_left,hYo ⟨_,hd⟩,transformedMinimizer_orthogonal (V j) (x j) (Tj j) ⟨_,hd⟩,sub_zero]
+  exact sub_eq_zero.mp (inner_self_eq_zero.mp hzero)
+
+
+theorem partialStreamEnergy_responseBlock (V : (j : J) → Submodule ℝ (H j))
+    (x : ResponseDirectSum H) (L : (j : J) → ℕ → H j →L[ℝ] H j)
+    {X : Type*} [TopologicalSpace X] [SecondCountableTopology X] [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] (ξ : X → ℝ) (N : ℕ) (ω : ℕ → X) :
+    partialStreamEnergy (responseBlockVariations H V) x
+      (fun b => responseBlockOp H (fun j => L j b)) ξ N ω =
+      ∑ j, partialStreamEnergy (V j) (x j) (L j) ξ N ω := by
+  simp only [partialStreamEnergy_eq, ← responseBlockOp_sum]
+  rw [norm_sq_responseDirectSum]
+  simp only [transformedMinimizer_responseBlock]
+
+end OrientedLines.Analysis

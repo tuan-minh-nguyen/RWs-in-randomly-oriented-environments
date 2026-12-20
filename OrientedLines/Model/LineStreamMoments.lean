@@ -180,3 +180,89 @@ theorem responseBase_half_add_sub (U : Box 3) (ν : ℝ) (P Q : Datum 3) (b : Bo
     simp only [← map_add, ← map_sub, ← map_smul] <;> rfl
 
 end OrientedLines
+
+open MeasureTheory ProbabilityTheory Filter Finset
+open scoped ENNReal NNReal Topology RealInnerProductSpace
+namespace OrientedLines
+open Analysis Discrete
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
+
+theorem lineTrialMomentBound_scale (ν M P₀ : ℝ) (k : ℕ) :
+    lineTrialMomentBound ν M P₀ k = P₀^2 * lineTrialMomentBound ν M 1 k := by
+  unfold lineTrialMomentBound
+  ring
+
+noncomputable def datumNormSq (P : Datum 3) : ℝ :=
+  (∑ i, P.1 i^2) + ∑ i, P.2 i^2
+
+theorem datumNormSq_nonneg (P : Datum 3) : 0≤datumNormSq P := by
+  unfold datumNormSq
+  positivity
+
+theorem datum_abs_le_sqrt_normSq (P : Datum 3) (i : Axis) :
+    |P.1 i|≤Real.sqrt (datumNormSq P) ∧ |P.2 i|≤Real.sqrt (datumNormSq P) := by
+  have h := Real.sq_sqrt (datumNormSq_nonneg P)
+  constructor
+  · apply (sq_le_sq₀ (abs_nonneg _) (Real.sqrt_nonneg _)).mp
+    rw [sq_abs,h,datumNormSq]
+    exact (Finset.single_le_sum (f:=fun j=>P.1 j^2) (fun _ _=>sq_nonneg _) (mem_univ i)).trans
+      (le_add_of_nonneg_right (by positivity))
+  · apply (sq_le_sq₀ (abs_nonneg _) (Real.sqrt_nonneg _)).mp
+    rw [sq_abs,h,datumNormSq]
+    exact (Finset.single_le_sum (f:=fun j=>P.2 j^2) (fun _ _=>sq_nonneg _) (mem_univ i)).trans
+      (le_add_of_nonneg_left (by positivity))
+
+theorem lpNorm_partial_lineStreamEnergy_normalized (e : ℕ ≃ LineIndex dfix)
+    (m : StreamMultipliers dfix T) (U : Box 3) (hU : 0 < U.volume) {ν : ℝ} (hν : 0 < ν)
+    {V M : ℝ} (hV : 0 ≤ V) (h : ∀ i j, ‖m i j‖^2≤V) (hM : 1≤M) (hVM : 16*V≤M^2)
+    (P : Datum 3) (N k : ℕ) (hk : 1≤k) :
+    lpNorm (partialStreamEnergy (U.responseVariations ν) (U.responseBase ν P)
+      (fun b => U.responseCoefficient ν (fun x k l => streamLineCoeffs m x k l (e b)))
+      (fun b : Bool => (sgn b:ℝ)) N) (k:ℝ≥0∞) (Measure.infinitePi fun _ : ℕ => fairOrientation) ≤
+        datumNormSq P * lineTrialMomentBound ν M 1 k := by
+  let F := partialStreamEnergy (U.responseVariations ν) (U.responseBase ν P)
+      (fun b => U.responseCoefficient ν (fun x k l => streamLineCoeffs m x k l (e b)))
+      (fun b : Bool => (sgn b:ℝ)) N
+  have hmem : MemLp F (k:ℝ≥0∞) (Measure.infinitePi fun _ : ℕ => fairOrientation) :=
+    memLp_partialStreamEnergy fairOrientation _ _ _ (fun b c z => U.responseCoefficient_mul_zero ν _ _ z)
+      _ continuous_real_sgn N _
+  have hb := integral_partial_lineStreamEnergy_uniform e m U hU hν hV h hM hVM P
+    (Real.sqrt_nonneg (datumNormSq P)) (datum_abs_le_sqrt_normSq P) N k hk
+  rw [lineTrialMomentBound_scale,Real.sq_sqrt (datumNormSq_nonneg P)] at hb
+  apply (pow_le_pow_iff_left₀ lpNorm_nonneg (mul_nonneg (datumNormSq_nonneg P)
+    (lineTrialMomentBound_nonneg hν)) (by omega : k≠0)).mp
+  rw [lpNorm_pow_eq_integral_nonneg (by omega : k≠0) hmem.aestronglyMeasurable]
+  · exact hb
+  · intro ω
+    dsimp [F]
+    rw [partialStreamEnergy_eq]
+    positivity
+
+theorem lpNorm_sum_partial_lineStreamEnergy_normalized {J : Type*} [Fintype J]
+    (e : ℕ ≃ LineIndex dfix) (m : StreamMultipliers dfix T)
+    (U : J → Box 3) (hU : ∀ j, 0 < (U j).volume) {ν : ℝ} (hν : 0 < ν)
+    {V M : ℝ} (hV : 0 ≤ V) (h : ∀ i j, ‖m i j‖^2≤V) (hM : 1≤M) (hVM : 16*V≤M^2)
+    (P : J → Datum 3) (N k : ℕ) (hk : 1≤k) :
+    lpNorm (fun ω => ∑ j, partialStreamEnergy ((U j).responseVariations ν) ((U j).responseBase ν (P j))
+      (fun b => (U j).responseCoefficient ν (fun x k l => streamLineCoeffs m x k l (e b)))
+      (fun b : Bool => (sgn b:ℝ)) N ω) (k:ℝ≥0∞) (Measure.infinitePi fun _ : ℕ => fairOrientation) ≤
+        (∑ j, datumNormSq (P j)) * lineTrialMomentBound ν M 1 k := by
+  classical
+  let F := fun j => partialStreamEnergy ((U j).responseVariations ν) ((U j).responseBase ν (P j))
+      (fun b => (U j).responseCoefficient ν (fun x k l => streamLineCoeffs m x k l (e b)))
+      (fun b : Bool => (sgn b:ℝ)) N
+  have hmem (j : J) : MemLp (F j) (k:ℝ≥0∞) (Measure.infinitePi fun _ : ℕ => fairOrientation) :=
+    memLp_partialStreamEnergy fairOrientation _ _ _
+      (fun b c z => (U j).responseCoefficient_mul_zero ν _ _ z) _ continuous_real_sgn N _
+  have hsum := lpNorm_sum_le (s := (univ : Finset J)) (f := F) (fun j _ => hmem j)
+      (by exact_mod_cast hk : (1:ℝ≥0∞) ≤ k)
+  have heq : (∑ j, F j) = (fun ω => ∑ j, F j ω) := by
+    funext ω
+    exact Finset.sum_apply ω _ _
+  rw [heq] at hsum
+  refine hsum.trans ?_
+  rw [Finset.sum_mul]
+  exact Finset.sum_le_sum fun j _ =>
+    lpNorm_partial_lineStreamEnergy_normalized e m (U j) (hU j) hν hV h hM hVM (P j) N k hk
+
+end OrientedLines
