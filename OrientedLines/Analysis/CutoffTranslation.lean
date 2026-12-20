@@ -541,3 +541,61 @@ theorem exists_cutLp_coeff_tail_bound :
     _ = _ := by ring
 
 end OrientedLines.Analysis
+
+open MeasureTheory Set
+open scoped ENNReal
+namespace OrientedLines.Analysis
+local instance : Fact (0<2*Real.pi) := ⟨by positivity⟩
+variable {ι : Type*} [Fintype ι]
+theorem measure_torusRadius_eq_zero (hι : Fintype.card ι=2)
+    {r : ℝ} (hr : 0<r) (hr1 : r≤1/2) :
+    torusMeasure ι (2*Real.pi) {θ | torusRadius θ=r}=0 := by
+  let μ := torusMeasure ι (2*Real.pi)
+  let A := {θ : ι→AddCircle (2*Real.pi) | torusRadius θ=r}
+  have hA : μ.real A≤0 := by
+    apply le_of_forall_pos_le_add
+    intro ε hε
+    let δ := min (r/2) (ε*Real.pi/(2*r))
+    have hδ : 0<δ := lt_min (by positivity) (by positivity)
+    have hδr : δ≤r/2 := min_le_left ..
+    have hδε : δ≤ε*Real.pi/(2*r) := min_le_right ..
+    let B := {θ : ι→AddCircle (2*Real.pi) | r-δ≤torusRadius θ ∧ torusRadius θ<r+δ}
+    have hAB : A⊆B := fun θ h => by
+      change torusRadius θ=r at h
+      exact ⟨by linarith,by linarith⟩
+    have h := ENNReal.toReal_mono (measure_ne_top μ B) (measure_mono hAB : μ A≤μ B)
+    change μ.real A≤μ.real B at h
+    rw [measureReal_torusRadius_band hι hr hδ.le (by linarith) (by linarith)] at h
+    have hp : 0<2*r := by positivity
+    have hδ' := (le_div_iff₀ hp).mp hδε
+    refine h.trans ?_
+    apply (div_le_iff₀ Real.pi_pos).mpr
+    nlinarith [mul_nonneg hε.le Real.pi_pos.le]
+  have hAz : μ.real A=0 := le_antisymm hA (by positivity)
+  change μ A=0
+  rw [← ENNReal.ofReal_toReal (measure_ne_top μ A)]
+  change ENNReal.ofReal (μ.real A)=0
+  rw [hAz,ENNReal.ofReal_zero]
+
+
+/-- The open and closed versions of the radial cutoff have the same multiplier
+as elements of the normalized torus L² space. -/
+theorem ae_cutMul_strict_ballCompl_eq (hι : Fintype.card ι=2)
+    (σ : ι→ℝ) (hσ : ∀ j,0<σ j) {r : ℝ} (hr : 0<r) (hr1 : r≤1/2) (j : ι) :
+    cutMul σ (ballComplCutoff (T:=2*Real.pi) hσ hr).set j
+      =ᵐ[torusMeasure ι (2*Real.pi)] cutMul σ {θ | r<torusRadius θ} j := by
+  have h : ∀ᵐ θ ∂torusMeasure ι (2*Real.pi), torusRadius θ≠r := by
+    rw [ae_iff]
+    simpa only [not_ne_iff] using measure_torusRadius_eq_zero hι hr hr1
+  filter_upwards [h] with θ hθ
+  by_cases ht : r≤torusRadius θ
+  · have hmem : θ∈(ballComplCutoff (T:=2*Real.pi) hσ hr).set :=
+      (mem_ballComplCutoff_iff_radius hσ hr θ).mpr ht
+    rw [cutMul,cutMul,indicator_of_mem hmem,
+      indicator_of_mem (show θ∈{x | r<torusRadius x} from lt_of_le_of_ne ht (Ne.symm hθ))]
+  · have hmem : θ∉(ballComplCutoff (T:=2*Real.pi) hσ hr).set :=
+      fun hh => ht ((mem_ballComplCutoff_iff_radius hσ hr θ).mp hh)
+    rw [cutMul,cutMul,indicator_of_notMem hmem,indicator_of_notMem (show θ∉{x | r<torusRadius x}
+      from fun hh => ht hh.le)]
+
+end OrientedLines.Analysis

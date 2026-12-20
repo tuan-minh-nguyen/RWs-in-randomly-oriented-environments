@@ -181,6 +181,7 @@ public import OrientedLines.Model.StationaryField
 public import OrientedLines.Model.StreamCoefficients
 public import OrientedLines.Model.MultiplierCoefficients
 public import OrientedLines.Model.LineStreamResponse
+public import OrientedLines.Model.LineRestriction
 public import OrientedLines.Model.LineEnumeration
 public import OrientedLines.Model.LineStreamMoments
 public import OrientedLines.Model.LineJointComparison
