@@ -1,6 +1,7 @@
 module
 
 public import OrientedLines.Analysis.TorusFourier
+import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 
 /-!
 # The cut-off multipliers of the line environments
@@ -365,5 +366,181 @@ theorem ballComplCutoff_neg_mem (hσ : ∀ j, 0 < σ j) {r : ℝ} (hr : 0 < r)
     -θ ∈ (ballComplCutoff (T := T) hσ hr).set ↔
       θ ∈ (ballComplCutoff (T := T) hσ hr).set := by
   simp [ballComplCutoff_set, norm_neg]
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open MeasureTheory Finset AddCircle
+open scoped ENNReal
+variable {ι : Type*} [Fintype ι] {T : ℝ} [Fact (0 < T)]
+
+omit [Fact (0 < T)] in
+theorem torusChar_add (x y : ι → ℤ) (θ : ι → AddCircle T) :
+    torusChar (x+y) θ = torusChar x θ * torusChar y θ := by
+  simp only [torusChar,Pi.add_apply,fourier_add,← Finset.prod_mul_distrib]
+
+/-- The anchored multiplier at x, using unit Fourier weights and no cutoff.
+The difference of characters removes the singularity at the origin. -/
+noncomputable def anchoredMul (j : ι) (x : ι → ℤ) (θ : ι → AddCircle T) : ℂ :=
+  (torusChar x θ-1)*cutMul (fun _ => 1) Set.univ j θ
+
+omit [Fact (0 < T)] in
+theorem anchoredMul_sub (j : ι) (x y : ι → ℤ) (θ : ι → AddCircle T) :
+    anchoredMul j y θ-anchoredMul j x θ =
+      torusChar x θ*anchoredMul j (y-x) θ := by
+  unfold anchoredMul
+  have h := torusChar_add x (y-x) θ
+  rw [show x+(y-x)=y by abel] at h
+  rw [h]
+  ring
+
+omit [Fact (0 < T)] in
+theorem anchoredMul_add (j : ι) (x y : ι → ℤ) (θ : ι → AddCircle T) :
+    anchoredMul j (x+y) θ = anchoredMul j x θ+torusChar x θ*anchoredMul j y θ := by
+  unfold anchoredMul
+  rw [torusChar_add]
+  ring
+
+omit [Fact (0 < T)] in
+theorem norm_anchoredMul_single_le [DecidableEq ι] (j k : ι) (θ : ι → AddCircle T) :
+    ‖anchoredMul j (Pi.single k 1) θ‖ ≤ 1 := by
+  classical
+  have hD (l : ι) : ‖1-fourier (T := T) 1 (θ l)‖^2 ≤ denom (fun _ => 1) θ := by
+    unfold denom
+    simp only [one_mul]
+    exact Finset.single_le_sum (f := fun k => ‖1-fourier (T := T) 1 (θ k)‖^2) (fun _ _ => sq_nonneg _) (Finset.mem_univ l)
+  by_cases hd : denom (fun _ => 1) θ = 0
+  · simp [anchoredMul,cutMul,hd]
+  · have hp : 0 < denom (fun _ => 1) θ := lt_of_le_of_ne
+      (le_trans (sq_nonneg _) (hD j)) (Ne.symm hd)
+    rw [anchoredMul,torusChar_single,cutMul,Set.indicator_of_mem (Set.mem_univ _),
+       norm_mul,norm_div,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hp]
+    simp only [Complex.ofReal_one,one_mul]
+    rw [norm_sub_rev (fourier 1 (θ k)) 1,← mul_div_assoc]
+    apply (div_le_iff₀ hp).2
+    rw [one_mul]
+    nlinarith [hD j,hD k,sq_nonneg (‖1-fourier (T := T) 1 (θ k)‖-‖1-fourier (T := T) 1 (θ j)‖)]
+
+omit [Fact (0 < T)] in
+theorem exists_norm_anchoredMul_le (j : ι) (x : ι → ℤ) :
+    ∃ C : ℝ, ∀ θ : ι → AddCircle T, ‖anchoredMul j x θ‖ ≤ C := by
+  classical
+  let G : AddSubgroup (ι → ℤ) :=
+    { carrier := {x | ∃ C : ℝ, ∀ θ : ι → AddCircle T, ‖anchoredMul j x θ‖ ≤ C}
+      zero_mem' := ⟨0,fun θ => by simp [anchoredMul]⟩
+      add_mem' := by
+        rintro x y ⟨C,hC⟩ ⟨D,hD⟩
+        refine ⟨C+D,fun θ => ?_⟩
+        rw [anchoredMul_add]
+        refine (norm_add_le _ _).trans ?_
+        rw [norm_mul,norm_torusChar,one_mul]
+        exact add_le_add (hC θ) (hD θ)
+      neg_mem' := by
+        rintro x ⟨C,hC⟩
+        refine ⟨C,fun θ => ?_⟩
+        have h := anchoredMul_add j x (-x) θ
+        rw [add_neg_cancel] at h
+        have hz : anchoredMul j 0 θ = 0 := by simp [anchoredMul]
+        rw [hz] at h
+        have hh : torusChar x θ*anchoredMul j (-x) θ = -anchoredMul j x θ := by
+          rw [← add_eq_zero_iff_eq_neg]
+          rw [add_comm]
+          exact h.symm
+        have hn := congrArg norm hh
+        rw [norm_mul,norm_torusChar,one_mul,norm_neg] at hn
+        exact hn.le.trans (hC θ) }
+  have hsingle (k : ι) : Pi.single k 1 ∈ G := ⟨1,norm_anchoredMul_single_le j k⟩
+  have hx : x = ∑ k : ι, (x k) • Pi.single k (1:ℤ) := by
+    funext k
+    simp [Finset.sum_apply,Pi.single_apply]
+  have hxG : x ∈ G := by
+    rw [hx]
+    exact G.sum_mem fun k hk => G.zsmul_mem (hsingle k) _
+  exact hxG
+
+theorem memLp_anchoredMul (j : ι) (x : ι → ℤ) :
+    MemLp (anchoredMul j x) 2 (torusMeasure ι T) := by
+  obtain ⟨C,hC⟩ := exists_norm_anchoredMul_le (T := T) j x
+  have hm : Measurable (anchoredMul (T := T) j x) :=
+    ((continuous_torusChar x).measurable.sub measurable_const).mul
+      (measurable_cutMul (fun _ => 1) MeasurableSet.univ j)
+  exact (memLp_top_of_bound hm.aestronglyMeasurable C
+    (Filter.Eventually.of_forall hC)).mono_exponent le_top
+
+noncomputable def anchoredLp (j : ι) (x : ι → ℤ) : Lp ℂ 2 (torusMeasure ι T) :=
+  (memLp_anchoredMul j x).toLp _
+
+theorem anchoredLp_sub (j : ι) (x y : ι → ℤ) :
+    anchoredLp (T := T) j y-anchoredLp j x = charMul x (anchoredLp j (y-x)) := by
+  apply Lp.ext
+  filter_upwards [Lp.coeFn_sub (anchoredLp (T := T) j y) (anchoredLp j x),
+    (memLp_anchoredMul (T := T) j y).coeFn_toLp,
+    (memLp_anchoredMul (T := T) j x).coeFn_toLp,
+    coeFn_charMul x (anchoredLp (T := T) j (y-x)),
+    (memLp_anchoredMul (T := T) j (y-x)).coeFn_toLp] with θ h h₁ h₂ h₃ h₄
+  change (anchoredLp (T := T) j y) θ = _ at h₁
+  change (anchoredLp (T := T) j x) θ = _ at h₂
+  change (anchoredLp (T := T) j (y-x)) θ = _ at h₄
+  rw [h,Pi.sub_apply,h₁,h₂,h₃,h₄,anchoredMul_sub]
+
+
+theorem sum_anchoredMul_diff [DecidableEq ι] (x : ι → ℤ) (θ : ι → AddCircle T)
+    (hθ : θ ≠ 0) :
+    (∑ j : ι, (anchoredMul j x θ-anchoredMul j (x-Pi.single j 1) θ)) =
+      torusChar x θ := by
+  have hD : ∀ θ ∈ ({θ : ι → AddCircle T | θ ≠ 0}), denom (fun _ => 1) θ ≠ 0 :=
+    fun θ hθ => (denom_pos (fun _ => zero_lt_one) hθ).ne'
+  have hs := sum_cutMul (fun _ : ι => 1) {θ : ι → AddCircle T | θ ≠ 0} hD θ
+  have hm : θ ∈ {θ : ι → AddCircle T | θ ≠ 0} := hθ
+  simp only [cutMul,Set.indicator_of_mem hm] at hs
+  have ht (j : ι) :
+      anchoredMul j x θ-anchoredMul j (x-Pi.single j 1) θ =
+        -torusChar x θ * (((starRingEnd ℂ) (fourier (T := T) 1 (θ j))-1)*
+          cutMul (fun _ => 1) Set.univ j θ) := by
+    have hchar : torusChar (x-Pi.single j 1) θ =
+        torusChar x θ * (starRingEnd ℂ) (fourier (T := T) 1 (θ j)) := by
+      rw [sub_eq_add_neg,torusChar_add,torusChar_neg,torusChar_single]
+    unfold anchoredMul
+    rw [hchar]
+    ring
+  rw [Finset.sum_congr rfl (fun j _ => ht j),← Finset.mul_sum]
+  simp only [cutMul,Set.indicator_of_mem (Set.mem_univ _)]
+  rw [hs]
+  ring
+
+theorem ae_torus_ne_zero [Nonempty ι] : ∀ᵐ θ ∂torusMeasure ι T, θ ≠ 0 := by
+  rw [ae_iff]
+  have h : torusMeasure ι T {0} = 0 := by
+    unfold torusMeasure
+    rw [Measure.pi_singleton]
+    obtain ⟨i⟩ := ‹Nonempty ι›
+    apply Finset.prod_eq_zero (Finset.mem_univ i)
+    have hV : volume ({0} : Set (AddCircle T)) = 0 := by
+      rw [← Metric.closedBall_zero,AddCircle.volume_closedBall]
+      simp [min_eq_right (le_of_lt (Fact.out : 0 < T))]
+    rw [AddCircle.volume_eq_smul_haarAddCircle,Measure.smul_apply] at hV
+    exact (mul_eq_zero.mp hV).resolve_left (by simp [(Fact.out : 0 < T)])
+  rw [show {a : ι → AddCircle T | ¬a ≠ 0} = {0} by ext a; simp]
+  exact h
+
+theorem sum_anchoredLp_diff [Nonempty ι] [DecidableEq ι] (x : ι → ℤ) :
+    (∑ j : ι, (anchoredLp (T := T) j x-anchoredLp j (x-Pi.single j 1))) =
+      torusCharLp x := by
+  apply Lp.ext
+  have h (j : ι) : ∀ᵐ θ ∂torusMeasure ι T,
+      ((anchoredLp (T := T) j x-anchoredLp j (x-Pi.single j 1) : Lp ℂ 2 (torusMeasure ι T)) : (ι → AddCircle T) → ℂ) θ =
+        anchoredMul j x θ-anchoredMul j (x-Pi.single j 1) θ := by
+    filter_upwards [Lp.coeFn_sub (anchoredLp (T := T) j x) (anchoredLp j (x-Pi.single j 1)),
+      (memLp_anchoredMul (T := T) j x).coeFn_toLp,
+      (memLp_anchoredMul (T := T) j (x-Pi.single j 1)).coeFn_toLp] with θ h h₁ h₂
+    change (anchoredLp (T := T) j x) θ = _ at h₁
+    change (anchoredLp (T := T) j (x-Pi.single j 1)) θ = _ at h₂
+    rw [h,Pi.sub_apply,h₁,h₂]
+  filter_upwards [coeFn_finset_sum Finset.univ (fun j : ι =>
+    anchoredLp (T := T) j x-anchoredLp j (x-Pi.single j 1)),ae_all_iff.2 h,
+    (memLp_torusChar (T := T) x 2).coeFn_toLp,ae_torus_ne_zero (ι := ι) (T := T)]
+    with θ hs hh hchar hθ
+  change (torusCharLp (T := T) x) θ = _ at hchar
+  rw [hs,hchar,Finset.sum_congr rfl (fun j _ => hh j),sum_anchoredMul_diff x θ hθ]
 
 end OrientedLines.Analysis

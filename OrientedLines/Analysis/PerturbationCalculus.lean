@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -468,7 +469,7 @@ theorem norm_pertCompressionD1_le (V : Submodule ℝ H) (L : H →L[ℝ] H) {s :
   rw [Real.norm_eq_abs,abs_mul,abs_of_pos (by norm_num : (0:ℝ)<2)] at hsm
   have hlin := norm_pertCompressionLin_le V L
   have hquad := norm_pertCompressionQuad_le V L
-  have hm : 2*|s| * ‖pertCompressionQuad V L‖ ≤ 4*‖L‖^2 := by gcongr <;> try linarith
+  have hm : 2*|s| * ‖pertCompressionQuad V L‖ ≤ 4*‖L‖^2 := by gcongr; linarith
   nlinarith [norm_nonneg L]
 
 theorem norm_pertCompressionD2_le (V : Submodule ℝ H) (L : H →L[ℝ] H) :
@@ -501,3 +502,442 @@ theorem norm_compressedInverse_derivs_le (V : Submodule ℝ H) (L : H →L[ℝ] 
 
 end OrientedLines.Analysis
 
+
+namespace OrientedLines.Analysis
+open RealInnerProductSpace ContinuousLinearMap
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+
+/-- The iterated product rule for the scalar form ⟪u, Nv⟫.
+The indices a, b, c count the derivatives already taken in each argument. -/
+noncomputable def innerOperatorDeriv (u : ℕ → ℝ → V) (N : ℕ → ℝ → V →L[ℝ] V)
+    (v : ℕ → ℝ → V) : ℕ → ℕ → ℕ → ℕ → ℝ → ℝ
+  | 0, a, b, c, s => ⟪u a s,N b s (v c s)⟫
+  | j+1, a, b, c, s => innerOperatorDeriv u N v j (a+1) b c s +
+      innerOperatorDeriv u N v j a (b+1) c s + innerOperatorDeriv u N v j a b (c+1) s
+
+theorem hasDerivAt_innerOperator (u : ℕ → ℝ → V) (N : ℕ → ℝ → V →L[ℝ] V)
+    (v : ℕ → ℝ → V) (m j a b c : ℕ) (s : ℝ)
+    (hu : ∀ n < m, HasDerivAt (u n) (u (n+1) s) s)
+    (hN : ∀ n < m, HasDerivAt (N n) (N (n+1) s) s)
+    (hv : ∀ n < m, HasDerivAt (v n) (v (n+1) s) s)
+    (ha : a+j < m) (hb : b+j < m) (hc : c+j < m) :
+    HasDerivAt (innerOperatorDeriv u N v j a b c)
+      (innerOperatorDeriv u N v (j+1) a b c s) s := by
+  induction j generalizing a b c with
+  | zero =>
+    have h := (hu a (by omega)).inner ℝ ((hN b (by omega)).clm_apply (hv c (by omega)))
+    convert h using 1 <;> try rfl
+    simp only [innerOperatorDeriv,inner_add_right]
+    ring
+  | succ j ih =>
+    have h1 := ih (a+1) b c (by omega) (by omega) (by omega)
+    have h2 := ih a (b+1) c (by omega) (by omega) (by omega)
+    have h3 := ih a b (c+1) (by omega) (by omega) (by omega)
+    exact (h1.add h2).add h3
+
+theorem abs_innerOperatorDeriv_le (u : ℕ → ℝ → V) (N : ℕ → ℝ → V →L[ℝ] V)
+    (v : ℕ → ℝ → V) (m j a b c : ℕ) (s U W T : ℝ)
+    (hU : 0 ≤ U) (hW : 0 ≤ W) (_hT : 0 ≤ T)
+    (hu : ∀ n ≤ m, ‖u n s‖ ≤ U) (hN : ∀ n ≤ m, ‖N n s‖ ≤ W)
+    (hv : ∀ n ≤ m, ‖v n s‖ ≤ T)
+    (ha : a+j ≤ m) (hb : b+j ≤ m) (hc : c+j ≤ m) :
+    |innerOperatorDeriv u N v j a b c s| ≤ 3^j*U*W*T := by
+  induction j generalizing a b c with
+  | zero =>
+    simp only [innerOperatorDeriv,pow_zero,one_mul]
+    calc
+      _ ≤ ‖u a s‖*‖N b s (v c s)‖ := abs_real_inner_le_norm _ _
+      _ ≤ ‖u a s‖*(‖N b s‖*‖v c s‖) :=
+        mul_le_mul_of_nonneg_left (le_opNorm _ _) (norm_nonneg _)
+      _ ≤ U*(W*T) := mul_le_mul (hu a (by omega))
+        (mul_le_mul (hN b (by omega)) (hv c (by omega)) (norm_nonneg _) hW)
+        (by positivity) hU
+      _ = _ := by ring
+  | succ j ih =>
+    simp only [innerOperatorDeriv]
+    have h1 := ih (a+1) b c (by omega) (by omega) (by omega)
+    have h2 := ih a (b+1) c (by omega) (by omega) (by omega)
+    have h3 := ih a b (c+1) (by omega) (by omega) (by omega)
+    have h := abs_add_le (innerOperatorDeriv u N v j (a+1) b c s +
+      innerOperatorDeriv u N v j a (b+1) c s) (innerOperatorDeriv u N v j a b (c+1) s)
+    have hh := abs_add_le (innerOperatorDeriv u N v j (a+1) b c s)
+      (innerOperatorDeriv u N v j a (b+1) c s)
+    rw [pow_succ]
+    linarith
+
+/-- Derivatives up to order three of sa+s²b. -/
+noncomputable def vectorQuadraticDeriv (a b : V) : ℕ → ℝ → V
+  | 0, s => s • a+s^2 • b
+  | 1, s => a+(2*s) • b
+  | 2, _ => (2:ℝ) • b
+  | _+3, _ => 0
+
+theorem hasDerivAt_vectorQuadraticDeriv (a b : V) (n : ℕ) (s : ℝ) :
+    HasDerivAt (vectorQuadraticDeriv a b n) (vectorQuadraticDeriv a b (n+1) s) s := by
+  rcases n with _ | _ | _ | n
+  · have h1 := (hasDerivAt_id s).smul_const a
+    have h2 := (hasDerivAt_pow 2 s).smul_const b
+    convert h1.add h2 using 1 <;> try rfl
+    norm_num [vectorQuadraticDeriv]
+  · have h := ((hasDerivAt_id s).const_mul 2 |>.smul_const b).const_add a
+    convert h using 1 <;> try rfl
+    simp [vectorQuadraticDeriv]
+  · exact hasDerivAt_const s _
+  · exact hasDerivAt_const s _
+
+theorem norm_vectorQuadraticDeriv_le (a b : V) {A B : ℝ} (hA : ‖a‖ ≤ A)
+    (hB : ‖b‖ ≤ B) (n : ℕ) {s : ℝ} (hs : |s| ≤ 2) :
+    ‖vectorQuadraticDeriv a b n s‖ ≤ 2*A+4*B := by
+  have hA0 := (norm_nonneg a).trans hA
+  have hB0 := (norm_nonneg b).trans hB
+  rcases n with _ | _ | _ | n
+  · simp only [vectorQuadraticDeriv]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul,norm_smul,Real.norm_eq_abs,Real.norm_eq_abs,abs_pow]
+    have h1 : |s| *‖a‖ ≤ 2*A := by gcongr
+    have h2 : |s|^2*‖b‖ ≤ 4*B := by
+      calc
+        _ ≤ (2:ℝ)^2*B := by gcongr
+        _ = _ := by ring
+    linarith
+  · simp only [vectorQuadraticDeriv]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul,Real.norm_eq_abs,abs_mul,abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2)]
+    have h1 : 2 * |s| *‖b‖ ≤ 4*B := by
+      calc
+        _ ≤ (2:ℝ)*2*B := by gcongr
+        _ = _ := by ring
+    linarith
+  · simp only [vectorQuadraticDeriv,norm_smul,Real.norm_eq_abs,abs_of_nonneg (by norm_num : (0:ℝ)≤2)]
+    linarith
+  · simp [vectorQuadraticDeriv]
+    positivity
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open RealInnerProductSpace ContinuousLinearMap
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+
+noncomputable def compressionInvDeriv (V : Submodule ℝ H) (L : H →L[ℝ] H) :
+    ℕ → ℝ → V →L[ℝ] V
+  | 0 => operatorQuadraticInv (pertCompressionLin V L) (pertCompressionQuad V L)
+  | 1 => operatorInvD1 (pertCompressionLin V L) (pertCompressionQuad V L)
+  | 2 => operatorInvD2 (pertCompressionLin V L) (pertCompressionQuad V L)
+  | 3 => operatorInvD3 (pertCompressionLin V L) (pertCompressionQuad V L)
+  | _+4 => fun _ => 0
+
+theorem hasDerivAt_compressionInvDeriv (V : Submodule ℝ H) (L : H →L[ℝ] H)
+    (hL : ∀ x, L (L x) = 0) (n : ℕ) (hn : n < 3) (s : ℝ) :
+    HasDerivAt (compressionInvDeriv V L n) (compressionInvDeriv V L (n+1) s) s := by
+  interval_cases n
+  · exact hasDerivAt_operatorQuadraticInv _ _ (isUnit_compressedPolynomial V L hL) s
+  · exact hasDerivAt_operatorInvD1 _ _ (isUnit_compressedPolynomial V L hL) s
+  · exact hasDerivAt_operatorInvD2 _ _ (isUnit_compressedPolynomial V L hL) s
+
+theorem norm_compressionInvDeriv_le (V : Submodule ℝ H) (L : H →L[ℝ] H)
+    (hL : ∀ x, L (L x) = 0) (n : ℕ) (hn : n ≤ 3) {s : ℝ} (hs : |s| ≤ 2) :
+    ‖compressionInvDeriv V L n s‖ ≤ 12*(1+2*‖L‖)^14 := by
+  let K := 1+2*‖L‖
+  have hK : 1 ≤ K := by dsimp [K]; linarith [norm_nonneg L]
+  have hp : 0 ≤ K^14 := pow_nonneg (by linarith) _
+  have h0 := norm_compressedPolynomialInv_le V L hL hs
+  obtain ⟨h1,h2,h3⟩ := norm_compressedInverse_derivs_le V L hL hs
+  change ‖compressionInvDeriv V L n s‖ ≤ 12*K^14
+  interval_cases n
+  · exact h0.trans (by change K^2 ≤ 12*K^14; linarith [pow_le_pow_right₀ hK (show 2 ≤ 14 by decide)])
+  · exact h1.trans (by change K^6 ≤ 12*K^14; linarith [pow_le_pow_right₀ hK (show 6 ≤ 14 by decide)])
+  · exact h2.trans (by change 3*K^10 ≤ 12*K^14; linarith [pow_le_pow_right₀ hK (show 10 ≤ 14 by decide)])
+  · exact h3
+
+/-- The projected perturbation and its derivatives. -/
+noncomputable def projectedPertOpDeriv (V : Submodule ℝ H) (L : H →L[ℝ] H) (Y : H) :
+    ℕ → ℝ → V :=
+  vectorQuadraticDeriv (V.orthogonalProjectionOnto ((L+adjoint L) Y))
+    (V.orthogonalProjectionOnto ((adjoint L) (L Y)))
+
+theorem projectedPertOpDeriv_zero_eq (V : Submodule ℝ H) (L : H →L[ℝ] H) (Y : H) (s : ℝ) :
+    projectedPertOpDeriv V L Y 0 s = V.orthogonalProjectionOnto (pertOp L s Y) := by
+  simp [projectedPertOpDeriv,vectorQuadraticDeriv,pertOp,map_add,map_smul]
+
+omit [FiniteDimensional ℝ H] in
+theorem norm_pertOpDeriv_le (L : H →L[ℝ] H) (Y : H) (n : ℕ) {s : ℝ} (hs : |s| ≤ 2) :
+    ‖vectorQuadraticDeriv ((L+adjoint L) Y) ((adjoint L) (L Y)) n s‖ ≤
+      2*(1+2*‖L‖)*(‖L Y‖+‖(adjoint L) Y‖) := by
+  let A := ‖L Y‖+‖(adjoint L) Y‖
+  have hA : ‖(L+adjoint L) Y‖ ≤ A := norm_add_le _ _
+  have hB : ‖(adjoint L) (L Y)‖ ≤ ‖L‖*A := by
+    refine (le_opNorm (adjoint L) (L Y)).trans ?_
+    rw [LinearIsometryEquiv.norm_map]
+    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (norm_nonneg _)) (norm_nonneg _)
+  exact (norm_vectorQuadraticDeriv_le _ _ hA hB n hs).trans (by dsimp [A]; ring_nf; rfl)
+
+theorem norm_projectedPertOpDeriv_le (V : Submodule ℝ H) (L : H →L[ℝ] H) (Y : H)
+    (n : ℕ) {s : ℝ} (hs : |s| ≤ 2) :
+    ‖projectedPertOpDeriv V L Y n s‖ ≤ 2*(1+2*‖L‖)*(‖L Y‖+‖(adjoint L) Y‖) := by
+  let A := ‖L Y‖+‖(adjoint L) Y‖
+  have hproj (x : H) : ‖V.orthogonalProjectionOnto x‖ ≤ ‖x‖ := by
+    calc
+      _ ≤ ‖V.orthogonalProjectionOnto‖*‖x‖ := le_opNorm _ _
+      _ ≤ 1*‖x‖ := mul_le_mul_of_nonneg_right V.orthogonalProjectionOnto_norm_le (norm_nonneg x)
+      _ = _ := one_mul _
+  have hA : ‖V.orthogonalProjectionOnto ((L+adjoint L) Y)‖ ≤ A :=
+    (hproj _).trans (norm_add_le _ _)
+  have hB : ‖V.orthogonalProjectionOnto ((adjoint L) (L Y))‖ ≤ ‖L‖*A := by
+    refine (hproj _).trans ((le_opNorm (adjoint L) (L Y)).trans ?_)
+    rw [LinearIsometryEquiv.norm_map]
+    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (norm_nonneg _)) (norm_nonneg _)
+  exact (norm_vectorQuadraticDeriv_le _ _ hA hB n hs).trans (by dsimp [A]; ring_nf; rfl)
+
+/-- The scalar expression of the perturbed minimum and its first three derivatives.
+At order zero this is precisely (perturb). -/
+noncomputable def pertEnergyDeriv (V : Submodule ℝ H) (L : H →L[ℝ] H) (Y : H)
+    (n : ℕ) (s : ℝ) : ℝ :=
+  (if n=0 then ‖Y‖^2 else 0)+
+    ⟪Y,vectorQuadraticDeriv ((L+adjoint L) Y) ((adjoint L) (L Y)) n s⟫ -
+    innerOperatorDeriv (projectedPertOpDeriv V L Y) (compressionInvDeriv V L)
+      (projectedPertOpDeriv V L Y) n 0 0 0 s
+
+theorem pertEnergyDeriv_zero_eq (V : Submodule ℝ H) (L : H →L[ℝ] H) (Y : H)
+    (hL : ∀ x, L (L x) = 0) (s : ℝ) :
+    let b := V.orthogonalProjectionOnto (pertOp L s Y)
+    pertEnergyDeriv V L Y 0 s =
+      ‖Y‖^2+⟪Y,pertOp L s Y⟫-⟪b,(pertCompressionEquiv V L hL s).symm b⟫ := by
+  simp only [pertEnergyDeriv,if_true,vectorQuadraticDeriv,innerOperatorDeriv,
+    projectedPertOpDeriv_zero_eq,compressionInvDeriv,compressedPolynomialInv_eq V L hL,
+    ContinuousLinearEquiv.coe_coe]
+  rfl
+
+theorem hasDerivAt_pertEnergyDeriv (V : Submodule ℝ H) (L : H →L[ℝ] H) (Y : H)
+    (hL : ∀ x, L (L x) = 0) (n : ℕ) (hn : n < 3) (s : ℝ) :
+    HasDerivAt (pertEnergyDeriv V L Y n) (pertEnergyDeriv V L Y (n+1) s) s := by
+  have hproj (k : ℕ) (hk : k < 3) : HasDerivAt (projectedPertOpDeriv V L Y k)
+      (projectedPertOpDeriv V L Y (k+1) s) s := hasDerivAt_vectorQuadraticDeriv _ _ k s
+  have h := hasDerivAt_innerOperator _ _ _ 3 n 0 0 0 s hproj
+    (fun k hk => hasDerivAt_compressionInvDeriv V L hL k hk s) hproj
+    (by omega) (by omega) (by omega)
+  have hi := (hasDerivAt_const s Y).inner ℝ (hasDerivAt_vectorQuadraticDeriv
+    ((L+adjoint L) Y) ((adjoint L) (L Y)) n s)
+  have hh := ((hasDerivAt_const s (if n=0 then ‖Y‖^2 else 0)).add hi).sub h
+  convert hh using 1 <;> try rfl
+  simp [pertEnergyDeriv]
+
+theorem iteratedDeriv_pertEnergy_eq (V : Submodule ℝ H) (L : H →L[ℝ] H) (Y : H)
+    (hL : ∀ x, L (L x) = 0) (n : ℕ) (hn : n ≤ 3) :
+    iteratedDeriv n (pertEnergyDeriv V L Y 0) = pertEnergyDeriv V L Y n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [iteratedDeriv_succ, ih (by omega)]
+    funext s
+    exact (hasDerivAt_pertEnergyDeriv V L Y hL n (by omega) s).deriv
+
+theorem abs_pertEnergy_correction_deriv_le (V : Submodule ℝ H) (L : H →L[ℝ] H) (Y : H)
+    (hL : ∀ x, L (L x) = 0) (n : ℕ) (hn : n ≤ 3) {s : ℝ} (hs : |s| ≤ 2) :
+    |innerOperatorDeriv (projectedPertOpDeriv V L Y) (compressionInvDeriv V L)
+      (projectedPertOpDeriv V L Y) n 0 0 0 s| ≤
+      1296*(1+2*‖L‖)^16*(‖L Y‖+‖(adjoint L) Y‖)^2 := by
+  let K := 1+2*‖L‖
+  let A := ‖L Y‖+‖(adjoint L) Y‖
+  have hK : 1 ≤ K := by dsimp [K]; linarith [norm_nonneg L]
+  have hA : 0 ≤ A := by dsimp [A]; positivity
+  have h := abs_innerOperatorDeriv_le _ _ _ 3 n 0 0 0 s (2*K*A) (12*K^14) (2*K*A)
+    (by positivity) (by positivity) (by positivity)
+    (fun k _ => norm_projectedPertOpDeriv_le V L Y k hs)
+    (fun k hk => norm_compressionInvDeriv_le V L hL k hk hs)
+    (fun k _ => norm_projectedPertOpDeriv_le V L Y k hs)
+    (by omega) (by omega) (by omega)
+  refine h.trans ?_
+  calc
+    _ ≤ (3:ℝ)^3*(2*K*A)*(12*K^14)*(2*K*A) := by gcongr; norm_num
+    _ = _ := by dsimp [K,A]; ring
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open RealInnerProductSpace ContinuousLinearMap
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+
+/-- The second and third derivatives of the actual perturbed minimum are
+controlled by squared responses, as required by the squared-sum hypothesis
+of Proposition 3.1. -/
+theorem abs_pertEnergy_second_third_le (V : Submodule ℝ H) (L : H →L[ℝ] H) (Y : H)
+    (hL : ∀ x, L (L x) = 0) (n : ℕ) (hn : 2 ≤ n) (hn' : n ≤ 3)
+    {s : ℝ} (hs : |s| ≤ 2) :
+    |iteratedDeriv n (pertEnergyDeriv V L Y 0) s| ≤
+      2596*(1+2*‖L‖)^16*(‖L Y‖^2+‖(adjoint L) Y‖^2) := by
+  rw [iteratedDeriv_pertEnergy_eq V L Y hL n hn']
+  let K := 1+2*‖L‖
+  let A := ‖L Y‖+‖(adjoint L) Y‖
+  have hK : 1 ≤ K := by dsimp [K]; linarith [norm_nonneg L]
+  have hK16 : 1 ≤ K^16 := one_le_pow₀ hK
+  have hA : 0 ≤ A := by dsimp [A]; positivity
+  have hA2 : A^2 ≤ 2*(‖L Y‖^2+‖(adjoint L) Y‖^2) := by
+    dsimp [A]; nlinarith [sq_nonneg (‖L Y‖-‖(adjoint L) Y‖)]
+  have hY : |⟪Y,vectorQuadraticDeriv ((L+adjoint L) Y) ((adjoint L) (L Y)) n s⟫| ≤ 2*A^2 := by
+    interval_cases n
+    · simp only [vectorQuadraticDeriv,inner_smul_right]
+      have h : ⟪Y,(adjoint L) (L Y)⟫ = ‖L Y‖^2 := by
+        rw [adjoint_inner_right,real_inner_self_eq_norm_sq]
+      rw [h,abs_mul,abs_of_nonneg (by norm_num : (0:ℝ)≤2),abs_of_nonneg (sq_nonneg _)]
+      have h' : ‖L Y‖ ≤ A := le_add_of_nonneg_right (norm_nonneg _)
+      gcongr
+    · simp [vectorQuadraticDeriv]
+      positivity
+  have hc := abs_pertEnergy_correction_deriv_le V L Y hL n hn' hs
+  have h1 : 2*A^2 ≤ 2*K^16*A^2 := by
+    calc
+      _ = 2*1*A^2 := by ring
+      _ ≤ _ := by gcongr
+  have he : |pertEnergyDeriv V L Y n s| ≤ 1298*K^16*A^2 := by
+    rw [pertEnergyDeriv,if_neg (by omega : n ≠ 0),zero_add]
+    refine (abs_sub _ _).trans ?_
+    change _ ≤ 1298*K^16*A^2
+    linarith
+  exact he.trans (by
+    change 1298*K^16*A^2 ≤ 2596*K^16*(‖L Y‖^2+‖(adjoint L) Y‖^2)
+    calc
+      _ ≤ 1298*K^16*(2*(‖L Y‖^2+‖(adjoint L) Y‖^2)) := by gcongr
+      _ = _ := by ring)
+
+/-- The first derivative has a single response factor. -/
+theorem abs_pertEnergy_first_le (V : Submodule ℝ H) (L : H →L[ℝ] H) (Y : H)
+    (hL : ∀ x, L (L x) = 0) {s : ℝ} (hs : |s| ≤ 2) :
+    |deriv (pertEnergyDeriv V L Y 0) s| ≤
+      1298*(1+2*‖L‖)^17*‖Y‖*(‖L Y‖+‖(adjoint L) Y‖) := by
+  rw [(hasDerivAt_pertEnergyDeriv V L Y hL 0 (by decide) s).deriv]
+  let K := 1+2*‖L‖
+  let A := ‖L Y‖+‖(adjoint L) Y‖
+  have hK : 1 ≤ K := by dsimp [K]; linarith [norm_nonneg L]
+  have hK17 : K ≤ K^17 := by simpa using pow_le_pow_right₀ hK (show 1 ≤ 17 by decide)
+  have hA : 0 ≤ A := by dsimp [A]; positivity
+  have hA' : A ≤ K*‖Y‖ := by
+    have h1 := le_opNorm L Y
+    have h2 := le_opNorm (adjoint L) Y
+    rw [LinearIsometryEquiv.norm_map] at h2
+    dsimp [A,K]
+    nlinarith [norm_nonneg Y]
+  have hY := (abs_real_inner_le_norm Y
+    (vectorQuadraticDeriv ((L+adjoint L) Y) ((adjoint L) (L Y)) 1 s)).trans
+    (mul_le_mul_of_nonneg_left (norm_pertOpDeriv_le L Y 1 hs) (norm_nonneg Y))
+  have hc := abs_pertEnergy_correction_deriv_le V L Y hL 1 (by decide) hs
+  have hc' : 1296*K^16*A^2 ≤ 1296*K^17*‖Y‖*A := by
+    calc
+      _ = 1296*K^16*A*A := by ring
+      _ ≤ 1296*K^16*(K*‖Y‖)*A := by gcongr
+      _ = _ := by ring
+  have hY' : ‖Y‖*(2*K*A) ≤ 2*K^17*‖Y‖*A := by
+    calc
+      _ ≤ ‖Y‖*(2*K^17*A) := by gcongr
+      _ = _ := by ring
+  rw [pertEnergyDeriv,if_neg (by decide : (0+1:ℕ) ≠ 0),zero_add]
+  refine (abs_sub _ _).trans ?_
+  change _ ≤ 1298*K^17*‖Y‖*A
+  linarith
+
+/-- At the unperturbed coefficient, the first derivative is exactly the
+linear response, which is the term that cancels in the interpolation. -/
+theorem deriv_pertEnergy_at_zero (V : Submodule ℝ H) (L : H →L[ℝ] H) (Y : H)
+    (hL : ∀ x, L (L x) = 0) :
+    deriv (pertEnergyDeriv V L Y 0) 0 = 2*⟪Y,L Y⟫ := by
+  rw [(hasDerivAt_pertEnergyDeriv V L Y hL 0 (by decide) 0).deriv]
+  simp [pertEnergyDeriv,innerOperatorDeriv,projectedPertOpDeriv,vectorQuadraticDeriv,
+    inner_add_right,adjoint_inner_right,real_inner_comm]
+  ring
+
+end OrientedLines.Analysis
+
+
+namespace OrientedLines.Analysis
+open RealInnerProductSpace ContinuousLinearMap
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+
+/-- The scalar function whose derivatives are bounded above is the actual
+minimum of the perturbed norm on the affine variation space. -/
+theorem exists_pertEnergyDeriv_minimizer (V : Submodule ℝ H) (L : H →L[ℝ] H)
+    (hL : ∀ x, L (L x) = 0) (Y : H) (hY : ∀ v : V, ⟪Y,(v:H)⟫ = 0)
+    (s : ℝ) :
+    ∃ w : V, ‖Y+(w:H)+s • L (Y+(w:H))‖^2 = pertEnergyDeriv V L Y 0 s ∧
+      ∀ v : V, pertEnergyDeriv V L Y 0 s ≤ ‖Y+(v:H)+s • L (Y+(v:H))‖^2 := by
+  obtain ⟨w,hw,he⟩ := exists_perturbed_minimum_eq V L hL s Y hY
+  have hh := pertEnergyDeriv_zero_eq V L Y hL s
+  dsimp only at he hh
+  have he' := he.trans hh.symm
+  exact ⟨w,he',fun v => he' ▸ hw v⟩
+
+end OrientedLines.Analysis
+namespace OrientedLines.Analysis
+open RealInnerProductSpace ContinuousLinearMap Finset
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+
+/-- The squared-sum hypothesis (Lb) controls the sum of second and third
+derivative magnitudes, uniformly over independent changes of the coefficients. -/
+theorem sum_abs_pertEnergy_derivs_le {ι : Type*} (S : Finset ι)
+    (V : Submodule ℝ H) (L : ι → H →L[ℝ] H) (Y : H)
+    (hL : ∀ b x, L b (L b x) = 0) (C M : ℝ) (hC : 0 ≤ C)
+    (hbound : ∀ b ∈ S, ‖L b‖ ≤ C)
+    (hsum : ∑ b ∈ S, (‖L b Y‖^2+‖(adjoint (L b)) Y‖^2) ≤ M*‖Y‖^2)
+    (n : ℕ) (hn : 2 ≤ n) (hn' : n ≤ 3)
+    (s : ι → ℝ) (hs : ∀ b ∈ S, |s b| ≤ 2) :
+    ∑ b ∈ S, |iteratedDeriv n (pertEnergyDeriv V (L b) Y 0) (s b)| ≤
+      2596*(1+2*C)^16*M*‖Y‖^2 := by
+  calc
+    _ ≤ ∑ b ∈ S, 2596*(1+2*C)^16*(‖L b Y‖^2+‖(adjoint (L b)) Y‖^2) := by
+      refine Finset.sum_le_sum fun b hb => (abs_pertEnergy_second_third_le V (L b) Y (hL b) n hn hn' (hs b hb)).trans ?_
+      gcongr
+      exact hbound b hb
+    _ = 2596*(1+2*C)^16*(∑ b ∈ S, (‖L b Y‖^2+‖(adjoint (L b)) Y‖^2)) := by rw [Finset.mul_sum]
+    _ ≤ 2596*(1+2*C)^16*(M*‖Y‖^2) := mul_le_mul_of_nonneg_left hsum (by positivity)
+    _ = _ := by ring
+
+/-- The squared-sum hypothesis (Lb) controls the squared first derivative
+sum, again for arbitrary changes in [-2,2]. -/
+theorem sum_sq_pertEnergy_first_le {ι : Type*} (S : Finset ι)
+    (V : Submodule ℝ H) (L : ι → H →L[ℝ] H) (Y : H)
+    (hL : ∀ b x, L b (L b x) = 0) (C M : ℝ) (hC : 0 ≤ C)
+    (hbound : ∀ b ∈ S, ‖L b‖ ≤ C)
+    (hsum : ∑ b ∈ S, (‖L b Y‖^2+‖(adjoint (L b)) Y‖^2) ≤ M*‖Y‖^2)
+    (s : ι → ℝ) (hs : ∀ b ∈ S, |s b| ≤ 2) :
+    ∑ b ∈ S, |deriv (pertEnergyDeriv V (L b) Y 0) (s b)|^2 ≤
+      (2*1298^2)*(1+2*C)^34*M*‖Y‖^4 := by
+  calc
+    _ ≤ ∑ b ∈ S, (2*1298^2)*(1+2*C)^34*‖Y‖^2*
+        (‖L b Y‖^2+‖(adjoint (L b)) Y‖^2) := by
+      refine Finset.sum_le_sum fun b hb => ?_
+      have h := abs_pertEnergy_first_le V (L b) Y (hL b) (hs b hb)
+      have h' : |deriv (pertEnergyDeriv V (L b) Y 0) (s b)| ≤
+          1298*(1+2*C)^17*‖Y‖*(‖L b Y‖+‖(adjoint (L b)) Y‖) :=
+        h.trans (by gcongr; exact hbound b hb)
+      calc
+        _ ≤ (1298*(1+2*C)^17*‖Y‖*(‖L b Y‖+‖(adjoint (L b)) Y‖))^2 :=
+          pow_le_pow_left₀ (abs_nonneg _) h' 2
+        _ = 1298^2*(1+2*C)^34*‖Y‖^2*(‖L b Y‖+‖(adjoint (L b)) Y‖)^2 := by ring
+        _ ≤ 1298^2*(1+2*C)^34*‖Y‖^2*(2*(‖L b Y‖^2+‖(adjoint (L b)) Y‖^2)) := by
+          gcongr
+          nlinarith [sq_nonneg (‖L b Y‖-‖(adjoint (L b)) Y‖)]
+        _ = _ := by ring
+    _ = (2*1298^2)*(1+2*C)^34*‖Y‖^2*(∑ b ∈ S, (‖L b Y‖^2+‖(adjoint (L b)) Y‖^2)) := by rw [Finset.mul_sum]
+    _ ≤ (2*1298^2)*(1+2*C)^34*‖Y‖^2*(M*‖Y‖^2) := mul_le_mul_of_nonneg_left hsum (by positivity)
+    _ = _ := by ring
+
+/-- The first-order term in the interpolation is exactly the quadratic
+form of the sum of the perturbing operators. -/
+theorem sum_first_pertEnergy_zero {ι : Type*} (S : Finset ι) (V : Submodule ℝ H)
+    (L : ι → H →L[ℝ] H) (Y : H) (hL : ∀ b x, L b (L b x) = 0)
+    (a : ι → ℝ) :
+    ∑ b ∈ S, a b * deriv (pertEnergyDeriv V (L b) Y 0) 0 =
+      2*⟪Y,(∑ b ∈ S, a b • L b) Y⟫ := by
+  simp_rw [deriv_pertEnergy_at_zero V _ Y (hL _)]
+  rw [_root_.sum_apply,inner_sum]
+  simp only [smul_apply,inner_smul_right]
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun b _ => by ring
+
+theorem sum_first_pertEnergy_zero_of_cancel {ι : Type*} (S : Finset ι) (V : Submodule ℝ H)
+    (L : ι → H →L[ℝ] H) (Y : H) (hL : ∀ b x, L b (L b x) = 0)
+    (a : ι → ℝ) (ha : ∑ b ∈ S, a b • L b = 0) :
+    ∑ b ∈ S, a b * deriv (pertEnergyDeriv V (L b) Y 0) 0 = 0 := by
+  rw [sum_first_pertEnergy_zero S V L Y hL a,ha]
+  simp
+
+end OrientedLines.Analysis
