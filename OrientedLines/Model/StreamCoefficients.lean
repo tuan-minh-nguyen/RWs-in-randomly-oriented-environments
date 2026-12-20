@@ -1,7 +1,7 @@
 module
 
 public import OrientedLines.Model.StationaryField
-public import OrientedLines.Discrete.InteriorRelaxedMinimiser
+public import OrientedLines.Discrete.PotentialMoments
 import OrientedLines.Model.WalkMean
 import OrientedLines.Analysis.FourierEnergy
 import OrientedLines.Analysis.UnionBound
@@ -315,12 +315,26 @@ theorem ae_cutoff_relaxed_potential_bounds (U : Box 3) (hU : 0 < U.volume)
       ∃ u ∈ U.zeroBoundary, ∃ ψ ∈ U.zeroBoundary,
         z.1 = constField p + grad u ∧ grad ψ = ν⁻¹ • U.residualHom κ z ∧
         ∀ x ∈ U.vertices,
-          |u x| ≤ 2 * (∑ j, |p j| * (U.size j : ℝ)) ∧
-          |ψ x| ≤ ∑ j, |p j| * (U.size j : ℝ) := by
+          |u x| ≤ 2 * (∑ j : Axis, (if (j : ℕ) < dfix then |p j| else 0) * (U.size j : ℝ)) ∧
+          |ψ x| ≤ ∑ j : Axis, (if (j : ℕ) < dfix then |p j| else 0) * (U.size j : ℝ) := by
   filter_upwards [ae_cutoff_stream_curl σ K] with ω h
   dsimp only
   intro hbound p z hz hmin
-  exact U.interior_relaxed_potential_bounds 0 hU hν _ h.1 _ h.2.1 h.2.2 hbound hz hmin
+  let p₀ : Axis → ℝ := fun j => if (j : ℕ) < dfix then 0 else p j
+  have hfree : ∀ x ∈ U.interior, ∀ j,
+      cutoffFineDrift σ K j (translate x ω) * p₀ j = 0 := by
+    intro x hx j
+    by_cases hj : (j : ℕ) < dfix
+    · simp [p₀,hj]
+    · rw [cutoffFineDrift,dif_neg hj,zero_mul]
+  have hb := U.interior_relaxed_potential_bounds 0 hU hν _ h.1 _ h.2.1 h.2.2 hbound p₀ hfree hz hmin
+  have he : (∑ j, |p j - p₀ j| * (U.size j : ℝ)) =
+      ∑ j : Axis, (if (j : ℕ) < dfix then |p j| else 0) * (U.size j : ℝ) := by
+    apply Finset.sum_congr rfl
+    intro j _
+    by_cases hj : (j : ℕ) < dfix <;> simp [p₀,hj]
+  rw [he] at hb
+  exact hb
 
 end CutoffStream
 
@@ -416,5 +430,145 @@ theorem cutoffFineDrift_bad_event (U : Box 3)
   exact h
 
 end CutoffEvent
+
+end OrientedLines
+
+/-! ### Moments of the minimizing potentials -/
+
+namespace OrientedLines
+
+open Discrete Analysis ProbabilityTheory MeasureTheory
+
+variable {dfix : ℕ}
+local instance : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
+variable (σ : ∀ i : OrientedAxis dfix, {l : Axis // l ≠ i.1} → ℝ)
+variable (K : ∀ i, Cutoff (σ i) (2 * Real.pi))
+
+theorem measurable_streamEntry_cutoff (a b : Axis) :
+    Measurable (streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) a b) := by
+  by_cases ha : (a : ℕ) < dfix
+  · by_cases hb : b ≠ a
+    · have he : streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) a b =
+          fun ω => (multiplierField ⟨a,ha⟩ (cutLp (K ⟨a,ha⟩) ⟨b,hb⟩) ω).re := by
+        funext ω
+        rw [streamEntry',dif_pos ha,dif_pos hb]
+      rw [he]
+      exact Complex.measurable_re.comp (Lp.stronglyMeasurable _).measurable
+    · have he : streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) a b =
+          fun _ => (0 : ℝ) := by
+        funext ω
+        rw [streamEntry',dif_pos ha,dif_neg hb]
+      rw [he]
+      exact measurable_const
+  · rw [streamEntry'_of_free _ ha]
+    exact measurable_const
+
+theorem memLp_streamEntry_cutoff (a b : Axis) :
+    MemLp (streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) a b) 4 (environmentLaw dfix) := by
+  by_cases ha : (a : ℕ) < dfix
+  · by_cases hb : b ≠ a
+    · let f := multiplierField ⟨a,ha⟩ (cutLp (K ⟨a,ha⟩) ⟨b,hb⟩)
+      have h : MemLp (realPartLp f) 4 (environmentLaw dfix) :=
+        (hasSubgaussianMGF_realPartLp_multiplierField _).memLp 4
+      have he : streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) a b =
+          fun ω => (f ω).re := by
+        funext ω
+        rw [streamEntry',dif_pos ha,dif_pos hb]
+      rw [he]
+      exact h.ae_eq (coeFn_realPartLp f)
+    · have he : streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) a b =
+          fun _ => (0 : ℝ) := by
+        funext ω
+        rw [streamEntry',dif_pos ha,dif_neg hb]
+      rw [he]
+      exact memLp_const _
+  · rw [streamEntry'_of_free _ ha]
+    exact memLp_const _
+
+theorem measurable_cutoff_plaquette (x : Site 3) (k l : Axis) :
+    Measurable fun ω => stationaryPlaquette
+      (streamCoeff (fun i j => multiplierField i (cutLp (K i) j))) ω x k l :=
+  (measurable_const.mul ((measurable_streamEntry_cutoff σ K l k).sub
+    (measurable_streamEntry_cutoff σ K k l))).comp (measurable_translate x)
+
+theorem memLp_cutoff_plaquette (x : Site 3) (k l : Axis) :
+    MemLp (fun ω => stationaryPlaquette
+      (streamCoeff (fun i j => multiplierField i (cutLp (K i) j))) ω x k l) 4 (environmentLaw dfix) :=
+  (((memLp_streamEntry_cutoff σ K l k).sub
+    (memLp_streamEntry_cutoff σ K k l)).const_mul 2).comp_measurePreserving
+      (measurePreserving_translate x)
+
+theorem measurable_cutoffFineDrift (j : Axis) : Measurable (cutoffFineDrift σ K j) := by
+  by_cases h : (j : ℕ) < dfix
+  · have he : cutoffFineDrift σ K j = fun ω =>
+        ((lineDrift ⟨j,h⟩ - lowFreqDrift ⟨j,h⟩ (K ⟨j,h⟩)) ω).re / 2 := by
+      funext ω
+      rw [cutoffFineDrift,dif_pos h]
+    rw [he]
+    exact (Complex.measurable_re.comp (Lp.stronglyMeasurable _).measurable).div_const 2
+  · have he : cutoffFineDrift σ K j = fun _ => (0 : ℝ) := by
+      funext ω
+      rw [cutoffFineDrift,dif_neg h]
+    rw [he]
+    exact measurable_const
+
+theorem measurableSet_cutoff_bad (U : Box 3) :
+    MeasurableSet {ω | ∃ x ∈ U.interior, ∃ j : Axis, 1 < |cutoffFineDrift σ K j (translate x ω)|} := by
+  have he : {ω | ∃ x ∈ U.interior, ∃ j : Axis, 1 < |cutoffFineDrift σ K j (translate x ω)|} =
+      ⋃ x ∈ U.interior, ⋃ j : Axis, {ω | 1 < |cutoffFineDrift σ K j (translate x ω)|} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq,Set.mem_iUnion]
+    constructor
+    · rintro ⟨x,hx,j,hj⟩; exact ⟨x,hx,j,hj⟩
+    · rintro ⟨x,hx,j,hj⟩; exact ⟨x,hx,j,hj⟩
+  rw [he]
+  exact MeasurableSet.iUnion fun x => MeasurableSet.iUnion fun _ =>
+    MeasurableSet.iUnion fun j => measurableSet_lt measurable_const
+      ((measurable_cutoffFineDrift σ K j).comp (measurable_translate x)).abs
+
+
+
+/-- The expectation comparison for the actual cutoff environment in Lemma 4.3. -/
+theorem integral_cutoff_pair_potential_le (U : Box 3)
+    (i : Axis) (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {ν : ℝ} (hν : 3 ≤ ν) (p q : Axis → ℝ) :
+    let bad := {ω | ∃ x ∈ U.interior, ∃ j : Axis,
+      1 < |cutoffFineDrift σ K j (translate x ω)|}
+    let κ := fun ω => stationaryPlaquette
+      (streamCoeff (fun i j => multiplierField i (cutLp (K i) j))) ω
+    let hσ : ∀ (x : Site 3) (i : Axis), 0 < (fun _ _ => ν) x i := fun _ _ => by linarith
+    let E := fun ω => U.coarseForm (fun _ _ => ν) (κ ω) p 0 +
+      U.coarseForm (fun _ _ => ν) (κ ω) 0 q
+    let X := fun ω => U.inner (U.minimisingPotential hU hσ (κ ω) (p,0))
+        (U.minimisingPotential hU hσ (κ ω) (p,0)) +
+      U.inner (U.minimisingPotential hU hσ (κ ω) (0,q))
+        (U.minimisingPotential hU hσ (κ ω) (0,q))
+    let L := (U.size i : ℝ) * (U.size i + 1)
+    Integrable X (environmentLaw dfix) ∧ ν * (∫ ω, X ω ∂environmentLaw dfix) ≤
+      10*L*((∫ ω, E ω ∂environmentLaw dfix) - 2*∑ j, p j*q j) +
+      10*ν*(∑ j : Axis, (if (j : ℕ) < dfix then |p j| else 0) * (U.size j : ℝ))^2 +
+      L*(Real.sqrt ((environmentLaw dfix).real bad) *
+        Real.sqrt (∫ ω, (E ω)^2 ∂environmentLaw dfix)) := by
+  dsimp only
+  have hn : 0 < ν := by linarith
+  let κ := fun ω => stationaryPlaquette
+    (streamCoeff (fun i j => multiplierField i (cutLp (K i) j))) ω
+  have hm := measurable_cutoff_plaquette σ K
+  have h4 := memLp_cutoff_plaquette σ K
+  have hp := U.memLp_coarseForm_two (σ := fun _ _ => ν) (fun _ _ => hn.le) hm h4 (p,0)
+  have hq := U.memLp_coarseForm_two (σ := fun _ _ => ν) (fun _ _ => hn.le) hm h4 (0,q)
+  let bad := {ω | ∃ x ∈ U.interior, ∃ j : Axis,
+    1 < |cutoffFineDrift σ K j (translate x ω)|}
+  have hb : MeasurableSet bad := measurableSet_cutoff_bad σ K U
+  refine U.integral_pair_potential_le i hsize hU hn hm p q bad hb _ (hp.add hq) ?_
+  filter_upwards [ae_cutoff_relaxed_potential_bounds σ K U hU hn] with ω hω
+  intro hw
+  have hd : ∀ x ∈ U.interior, ∀ j, |cutoffFineDrift σ K j (translate x ω)| < ν/2 := by
+    intro x hx j
+    have h := fun hh : 1 < |cutoffFineDrift σ K j (translate x ω)| =>
+      hw ⟨x,hx,j,hh⟩
+    linarith only [le_of_not_gt h,hν]
+  obtain ⟨z,hz,_⟩ := U.existsUnique_interiorRelaxed_min hU (fun _ _ => hn) (κ ω) p
+  exact ⟨z,hz.1,hz.2,hω hd p z hz.1 hz.2⟩
 
 end OrientedLines

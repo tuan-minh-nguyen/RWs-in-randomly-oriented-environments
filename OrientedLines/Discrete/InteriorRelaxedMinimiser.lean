@@ -4,6 +4,8 @@ public import OrientedLines.Discrete.RelaxedEnergy
 public import OrientedLines.Discrete.PairBound
 public import OrientedLines.Discrete.MaximumPrinciple
 public import OrientedLines.Discrete.FreeDirection
+public import OrientedLines.Discrete.Poincare
+public import OrientedLines.Discrete.TrialBound
 
 /-!
 # The interior-divergence relaxation in Lemma 4.3
@@ -550,6 +552,35 @@ theorem abs_relaxedAffineData_le (p : Fin d → ℝ)
   rw [abs_mul, abs_of_nonneg (sub_nonneg.mpr hl')]
   exact mul_le_mul_of_nonneg_left (by linarith only [hu']) (abs_nonneg _)
 
+/-- Affine data in directions with zero drift can be subtracted from a scalar solution. -/
+theorem cell_generator_sub_affine (ν : ℝ) (v : Site d → Fin d → ℝ)
+    (p₀ : Fin d → ℝ) (f : Site d → ℝ)
+    (hfree : ∀ x ∈ U.interior, ∀ j, v x j * p₀ j = 0)
+    (hL : ∀ x ∈ U.interior,
+      (∑ i, ((ν / 2 + v x i) * (f (x + unit i) - f x) +
+        (ν / 2 - v x i) * (f (x - unit i) - f x))) = 0) :
+    ∀ x ∈ U.interior,
+      (∑ i, ((ν / 2 + v x i) *
+        ((f - U.relaxedAffineData p₀) (x + unit i) - (f - U.relaxedAffineData p₀) x) +
+        (ν / 2 - v x i) *
+        ((f - U.relaxedAffineData p₀) (x - unit i) - (f - U.relaxedAffineData p₀) x))) = 0 := by
+  intro x hx
+  rw [← hL x hx]
+  apply Finset.sum_congr rfl
+  intro i _
+  have hp : U.relaxedAffineData p₀ (x + unit i) - U.relaxedAffineData p₀ x = p₀ i :=
+    congrFun (congrFun (U.grad_relaxedAffineData p₀) x) i
+  have hm : U.relaxedAffineData p₀ (x - unit i) - U.relaxedAffineData p₀ x = -p₀ i := by
+    have h := congrFun (congrFun (U.grad_relaxedAffineData p₀) (x - unit i)) i
+    change U.relaxedAffineData p₀ (x - unit i + unit i) -
+      U.relaxedAffineData p₀ (x - unit i) = p₀ i at h
+    rw [sub_add_cancel] at h
+    linarith only [h]
+  simp only [Pi.sub_apply]
+  have h := hfree x hx i
+  nlinarith only [hp,hm,h, congrArg (fun a => (ν / 2 + v x i)*a) hp,
+    congrArg (fun a => (ν / 2 - v x i)*a) hm]
+
 /-- Bounds for the two relaxed potentials on the bounded-drift event of Lemma 4.3. -/
 theorem interior_relaxed_potential_bounds (i₀ : Fin d)
     (hU : 0 < U.volume) {ν : ℝ} (hν : 0 < ν)
@@ -557,18 +588,19 @@ theorem interior_relaxed_potential_bounds (i₀ : Fin d)
     (v : Site d → Fin d → ℝ) (hv : ∀ z i, v (z + unit i) i = v z i)
     (hcurl : ∀ z i, (∑ j, (κ z i j - κ (z - unit j) i j)) = -4 * v z i)
     (hvbound : ∀ x ∈ U.interior, ∀ i, |v x i| < ν / 2)
-    {p : Fin d → ℝ} {z : EdgePair d}
+    {p : Fin d → ℝ} (p₀ : Fin d → ℝ)
+    (hfree : ∀ x ∈ U.interior, ∀ j, v x j * p₀ j = 0) {z : EdgePair d}
     (hz : U.IsInteriorRelaxed p z)
     (hmin : ∀ z', U.IsInteriorRelaxed p z' →
       U.energy (fun _ _ => ν) κ z ≤ U.energy (fun _ _ => ν) κ z') :
     ∃ u ∈ U.zeroBoundary, ∃ ψ ∈ U.zeroBoundary,
       z.1 = constField p + grad u ∧ grad ψ = ν⁻¹ • U.residualHom κ z ∧
       ∀ x ∈ U.vertices,
-        |u x| ≤ 2 * (∑ j, |p j| * (U.size j : ℝ)) ∧
-        |ψ x| ≤ ∑ j, |p j| * (U.size j : ℝ) := by
-  let B := ∑ j, |p j| * (U.size j : ℝ)
-  have hB : ∀ x ∈ U.vertices, |U.relaxedAffineData p x| ≤ B :=
-    fun _ hx => U.abs_relaxedAffineData_le p hx
+        |u x| ≤ 2 * (∑ j, |p j - p₀ j| * (U.size j : ℝ)) ∧
+        |ψ x| ≤ ∑ j, |p j - p₀ j| * (U.size j : ℝ) := by
+  let B := ∑ j, |p j - p₀ j| * (U.size j : ℝ)
+  have hB : ∀ x ∈ U.vertices, |U.relaxedAffineData (p - p₀) x| ≤ B :=
+    fun _ hx => U.abs_relaxedAffineData_le (p - p₀) hx
   obtain ⟨u,hu,ψ,hψ,hf,hgrad,hdir⟩ := U.interior_relaxed_scalar_dirichlet hU hν κ hz hmin
   let hp := U.relaxedAffineData p + u + ψ
   let hm := U.relaxedAffineData p + u - ψ
@@ -592,34 +624,184 @@ theorem interior_relaxed_potential_bounds (i₀ : Fin d)
     (fun x hx => by
       rw [U.streamOp_neg_coeff, ← sub_eq_add_neg]
       exact (hdir x hx).2)
+  have hAeq : U.relaxedAffineData (p - p₀) =
+      U.relaxedAffineData p - U.relaxedAffineData p₀ := by
+    funext x
+    simp only [relaxedAffineData,Pi.sub_apply,← Finset.sum_sub_distrib,sub_mul]
+  have hpEq : hp - U.relaxedAffineData p₀ =
+      U.relaxedAffineData (p - p₀) + u + ψ := by
+    rw [hAeq]; dsimp [hp]; abel
+  have hmEq : hm - U.relaxedAffineData p₀ =
+      U.relaxedAffineData (p - p₀) + u - ψ := by
+    rw [hAeq]; dsimp [hm]; abel
+  have hLp' := U.cell_generator_sub_affine ν v p₀ hp hfree hLp
+  have hLm' := U.cell_generator_sub_affine ν (-v) p₀ hm
+    (fun x hx j => by simp only [Pi.neg_apply,neg_mul,hfree x hx j,neg_zero]) hLm
+  rw [hpEq] at hLp'
+  rw [hmEq] at hLm'
   have hpa : ∀ x ∈ U.interior, ∀ i, 0 < ν / 2 + v x i := by
     intro x hx i
     linarith [(abs_lt.mp (hvbound x hx i)).1]
   have hpb : ∀ x ∈ U.interior, ∀ i, 0 < ν / 2 - v x i := by
     intro x hx i
     linarith [(abs_lt.mp (hvbound x hx i)).2]
-  have hbdp : ∀ x ∈ U.vertices, x ∉ U.interior → |hp x| ≤ B := by
+  have hbdp : ∀ x ∈ U.vertices, x ∉ U.interior → |(U.relaxedAffineData (p - p₀) + u + ψ) x| ≤ B := by
     intro x hx hx'
-    simpa [hp, U.mem_zeroBoundary.mp hu x hx', U.mem_zeroBoundary.mp hψ x hx'] using hB x hx
-  have hbdm : ∀ x ∈ U.vertices, x ∉ U.interior → |hm x| ≤ B := by
+    simpa [U.mem_zeroBoundary.mp hu x hx', U.mem_zeroBoundary.mp hψ x hx'] using hB x hx
+  have hbdm : ∀ x ∈ U.vertices, x ∉ U.interior → |(U.relaxedAffineData (p - p₀) + u - ψ) x| ≤ B := by
     intro x hx hx'
-    simpa [hm, U.mem_zeroBoundary.mp hu x hx', U.mem_zeroBoundary.mp hψ x hx'] using hB x hx
+    simpa [U.mem_zeroBoundary.mp hu x hx', U.mem_zeroBoundary.mp hψ x hx'] using hB x hx
   refine ⟨u,hu,ψ,hψ,hf,hgrad,fun x hx => ?_⟩
   have hpB := U.abs_le_of_cell_generator_eq_zero i₀
     (fun y hy i => (hpa y hy i).le) (fun y hy i => (hpb y hy i).le)
-    (fun y hy => hpa y hy i₀) hLp hbdp hx
+    (fun y hy => hpa y hy i₀) hLp' hbdp hx
   have hmB := U.abs_le_of_cell_generator_eq_zero i₀
     (a := fun y i => ν / 2 - v y i) (b := fun y i => ν / 2 + v y i)
     (fun y hy i => (hpb y hy i).le) (fun y hy i => (hpa y hy i).le)
     (fun y hy => hpb y hy i₀)
-    (by simpa only [Pi.neg_apply,← sub_eq_add_neg,sub_neg_eq_add] using hLm) hbdm hx
+    (by simpa only [Pi.neg_apply,← sub_eq_add_neg,sub_neg_eq_add] using hLm') hbdm hx
   change |u x| ≤ 2 * B ∧ |ψ x| ≤ B
   have hp' := abs_le.mp hpB
   have hm' := abs_le.mp hmB
   have hA := abs_le.mp (hB x hx)
-  simp only [hp,hm,Pi.add_apply,Pi.sub_apply] at hp' hm'
+  simp only [Pi.add_apply,Pi.sub_apply] at hp' hm'
   exact ⟨abs_le.mpr ⟨by linarith [hp'.1,hm'.1,hA.2],by linarith [hp'.2,hm'.2,hA.1]⟩,
     abs_le.mpr ⟨by linarith [hp'.1,hm'.2],by linarith [hp'.2,hm'.1]⟩⟩
+
+/-- Two pointwise potential comparisons after applying the normalized cell
+Poincaré inequality to the energy defects in Lemma 4.3. -/
+theorem interiorRelaxed_potential_difference_bounds (i : Fin d)
+    (hsize : ∀ j, 0 < U.size j) {ν : ℝ} (hν : 0 < ν)
+    (κ : Site d → Fin d → Fin d → ℝ)
+    {p q : Fin d → ℝ} {z zbar w : EdgePair d}
+    (hz : U.IsAdmissible p 0 z) (hbar : U.IsInteriorRelaxed p zbar)
+    (hmin : ∀ z', U.IsInteriorRelaxed p z' →
+      U.energy (fun _ _ => ν) κ zbar ≤ U.energy (fun _ _ => ν) κ z')
+    (hw : U.IsAdmissible 0 q w)
+    {uZ ubar uW ψbar : Site d → ℝ}
+    (huZ : uZ ∈ U.zeroBoundary) (hUbar : ubar ∈ U.zeroBoundary)
+    (huW : uW ∈ U.zeroBoundary) (hψbar : ψbar ∈ U.zeroBoundary)
+    (hZ : z.1 = constField p + grad uZ)
+    (hZbar : zbar.1 = constField p + grad ubar)
+    (hW : w.1 = grad uW)
+    (hψ : grad ψbar = ν⁻¹ • U.residualHom κ zbar) :
+    let D := U.energy (fun _ _ => ν) κ z + U.energy (fun _ _ => ν) κ w -
+      2 * ∑ j, p j * q j
+    ν * U.inner (uZ - ubar) (uZ - ubar) ≤
+      (U.size i : ℝ) * (U.size i + 1) * D ∧
+    ν * U.inner (uW - ψbar) (uW - ψbar) ≤
+      4 * ((U.size i : ℝ) * (U.size i + 1)) * D := by
+  let σ : Site d → Fin d → ℝ := fun _ _ => ν
+  let D := U.energy σ κ z + U.energy σ κ w - 2 * ∑ j, p j * q j
+  have hgrad : grad (uZ-ubar) = (z-zbar).1 := by
+    change gradHom (uZ-ubar) = z.1-zbar.1
+    rw [map_sub,gradHom_apply,gradHom_apply,hZ,hZbar]
+    abel
+  have hg : ν * U.edgeInner (grad (uZ-ubar)) (grad (uZ-ubar)) ≤ D := by
+    have hd := U.interiorRelaxed_defect hsize (fun _ _ => hν) κ hz hbar hmin hw
+    rw [U.energy_eq] at hd
+    change U.edgeInner (z-zbar).1 (mulHom σ (z-zbar).1) + _ ≤ D at hd
+    have hn := U.edgeInner_mulHom_self_nonneg (fun (_ : Site d) (_ : Fin d) => inv_nonneg.mpr hν.le)
+      ((z-zbar).2 - U.streamOp κ (z-zbar).1)
+    rw [hgrad]
+    have he := U.edgeInner_mulHom_const ν (z-zbar).1 (z-zbar).1
+    change U.edgeInner (z-zbar).1 (mulHom σ (z-zbar).1) = _ at he
+    linarith only [hd,hn,he]
+  have hgradW : grad (uW-ψbar) = w.1 - mulHom (fun _ _ => ν⁻¹) (U.residualHom κ zbar) := by
+    change gradHom (uW-ψbar) = _
+    rw [map_sub,gradHom_apply,gradHom_apply,← hW,hψ,mulHom_const]
+  have hgW : ν * U.edgeInner (grad (uW-ψbar)) (grad (uW-ψbar)) ≤ 4 * D := by
+    have h := U.interiorRelaxed_pureFlux_defect hsize (fun _ _ => hν) κ hz hbar hmin hw
+    dsimp only at h
+    rw [hgradW]
+    rw [U.edgeInner_mulHom_const] at h
+    exact h
+  have hPZ := U.inner_self_le_poincare i (U.zeroBoundary.sub_mem huZ hUbar)
+  have hPW := U.inner_self_le_poincare i (U.zeroBoundary.sub_mem huW hψbar)
+  have hR : 0 ≤ (U.size i : ℝ) * (U.size i + 1) := by positivity
+  change ν * U.inner (uZ-ubar) (uZ-ubar) ≤ _ * D ∧
+    ν * U.inner (uW-ψbar) (uW-ψbar) ≤ _ * D
+  constructor
+  · calc
+      _ ≤ ν * ((U.size i : ℝ) * (U.size i + 1) * U.edgeInner (grad (uZ-ubar)) (grad (uZ-ubar))) :=
+        mul_le_mul_of_nonneg_left hPZ hν.le
+      _ = ((U.size i : ℝ) * (U.size i + 1)) * (ν * U.edgeInner (grad (uZ-ubar)) (grad (uZ-ubar))) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left hg hR
+  · calc
+      _ ≤ ν * ((U.size i : ℝ) * (U.size i + 1) * U.edgeInner (grad (uW-ψbar)) (grad (uW-ψbar))) :=
+        mul_le_mul_of_nonneg_left hPW hν.le
+      _ = ((U.size i : ℝ) * (U.size i + 1)) * (ν * U.edgeInner (grad (uW-ψbar)) (grad (uW-ψbar))) := by ring
+      _ ≤ ((U.size i : ℝ) * (U.size i + 1)) * (4*D) := mul_le_mul_of_nonneg_left hgW hR
+      _ = _ := by ring
+
+
+
+theorem energy_ge_gradient_potential
+    {ν : ℝ} (hν : 0 < ν) (κ : Site d → Fin d → Fin d → ℝ)
+    {p : Fin d → ℝ} {z : EdgePair d}
+    {u : Site d → ℝ} (hu : u ∈ U.zeroBoundary)
+    (hf : z.1 = constField p + grad u) :
+    ν * U.edgeInner (grad u) (grad u) ≤ U.energy (fun _ _ => ν) κ z := by
+  have hcross : U.edgeInner (grad u) (constField p) = 0 := by
+    rw [U.edgeInner_constField]
+    exact Finset.sum_eq_zero fun i _ =>
+      by rw [U.edgeMean_eq_zero_of_mem_potZero (U.grad_mem_potZero hu),mul_zero]
+  have hnorm : U.edgeInner (grad u) (grad u) ≤ U.edgeInner z.1 z.1 := by
+    rw [hf,U.edgeInner_add_left,U.edgeInner_add_right,U.edgeInner_add_right,
+      U.edgeInner_comm (constField p) (grad u),hcross]
+    linarith only [U.edgeInner_self_nonneg (constField p)]
+  rw [U.energy_eq,U.edgeInner_mulHom_const]
+  exact (mul_le_mul_of_nonneg_left hnorm hν.le).trans
+    (le_add_of_nonneg_right (U.edgeInner_mulHom_self_nonneg (fun _ _ => inv_nonneg.mpr hν.le) _))
+
+/-- The direct energy bound for the potential, used on the complementary event. -/
+theorem potential_energy_bound (i : Fin d)
+    {ν : ℝ} (hν : 0 < ν) (κ : Site d → Fin d → Fin d → ℝ)
+    {p : Fin d → ℝ} {z : EdgePair d}
+    {u : Site d → ℝ} (hu : u ∈ U.zeroBoundary)
+    (hf : z.1 = constField p + grad u) :
+    ν * U.inner u u ≤ (U.size i : ℝ) * (U.size i + 1) * U.energy (fun _ _ => ν) κ z := by
+  calc
+    _ ≤ ν * ((U.size i : ℝ) * (U.size i + 1) * U.edgeInner (grad u) (grad u)) :=
+      mul_le_mul_of_nonneg_left (U.inner_self_le_poincare i hu) hν.le
+    _ = ((U.size i : ℝ) * (U.size i + 1)) * (ν * U.edgeInner (grad u) (grad u)) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left (U.energy_ge_gradient_potential hν κ hu hf)
+      (by positivity)
+
+/-- Combine the exact defect estimates with bounds on the relaxed potentials.
+No probabilistic hypothesis is used. -/
+theorem pair_potential_bound_of_relaxed (i : Fin d) (hsize : ∀ j, 0 < U.size j)
+    {ν : ℝ} (hν : 0 < ν) (κ : Site d → Fin d → Fin d → ℝ)
+    {p q : Fin d → ℝ} {z zbar w : EdgePair d}
+    (hz : U.IsAdmissible p 0 z) (hbar : U.IsInteriorRelaxed p zbar)
+    (hmin : ∀ z', U.IsInteriorRelaxed p z' →
+      U.energy (fun _ _ => ν) κ zbar ≤ U.energy (fun _ _ => ν) κ z')
+    (hw : U.IsAdmissible 0 q w)
+    {uZ ubar uW ψbar : Site d → ℝ}
+    (huZ : uZ ∈ U.zeroBoundary) (hUbar : ubar ∈ U.zeroBoundary)
+    (huW : uW ∈ U.zeroBoundary) (hψbar : ψbar ∈ U.zeroBoundary)
+    (hZ : z.1 = constField p + grad uZ)
+    (hZbar : zbar.1 = constField p + grad ubar)
+    (hW : w.1 = grad uW)
+    (hψ : grad ψbar = ν⁻¹ • U.residualHom κ zbar)
+    {B : ℝ} (hB : ∀ x ∈ U.vertices, |ubar x| ≤ 2*B ∧ |ψbar x| ≤ B) :
+    ν * (U.inner uZ uZ + U.inner uW uW) ≤
+      10 * ((U.size i : ℝ) * (U.size i + 1)) *
+        (U.energy (fun _ _ => ν) κ z + U.energy (fun _ _ => ν) κ w - 2 * ∑ j, p j * q j)
+        + 10 * ν * B^2 := by
+  obtain ⟨h1,h2⟩ := U.interiorRelaxed_potential_difference_bounds i hsize hν κ hz hbar hmin hw
+    huZ hUbar huW hψbar hZ hZbar hW hψ
+  have h3 := U.inner_self_le_of_abs_le hsize (fun x hx => (hB x hx).1)
+  have h4 := U.inner_self_le_of_abs_le hsize (fun x hx => (hB x hx).2)
+  have h5 := U.inner_add_self_le (uZ-ubar) ubar
+  rw [sub_add_cancel] at h5
+  have h6 := U.inner_add_self_le (uW-ψbar) ψbar
+  rw [sub_add_cancel] at h6
+  have h7 := mul_le_mul_of_nonneg_left h5 hν.le
+  have h8 := mul_le_mul_of_nonneg_left h6 hν.le
+  have h9 := mul_le_mul_of_nonneg_left h3 hν.le
+  have h10 := mul_le_mul_of_nonneg_left h4 hν.le
+  nlinarith only [h1,h2,h7,h8,h9,h10]
 
 end OrientedLines.Discrete.Box
 

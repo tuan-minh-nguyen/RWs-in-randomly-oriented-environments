@@ -1,5 +1,7 @@
 module
 
+public import OrientedLines.Discrete.Poincare
+
 public import OrientedLines.Discrete.BlockOperator
 
 /-!
@@ -110,6 +112,43 @@ theorem edgeInner_gradCorrector (hsize : ∀ j, 0 < U.size j) {σ : Site d → F
   rw [U.edgeInner_sub_left, map_sub, U.edgeInner_sub_right, U.edgeInner_sub_right,
     U.edgeInner_mulHom_comm (G := z.1) (F := U.residual σ κ z), hcross, hcoarse]
   ring
+
+
+/-- Recover a zero-boundary potential from its gradient. This is a linear
+map on edge fields, and agrees with the inverse gradient on the potential
+subspace. -/
+noncomputable def zeroBoundaryPotential :
+    (Site d → Fin d → ℝ) →ₗ[ℝ] U.zeroBoundary :=
+  (gradHom.comp U.zeroBoundary.subtype).leftInverse
+
+theorem zeroBoundaryPotential_grad (i : Fin d) (hU : 0 < U.volume)
+    (u : U.zeroBoundary) :
+    U.zeroBoundaryPotential (grad (u : Site d → ℝ)) = u :=
+  LinearMap.leftInverse_apply_of_inj (LinearMap.ker_eq_bot.mpr
+    (U.grad_zeroBoundary_injective i hU)) u
+
+/-- The uniquely determined potential variation of the constrained minimizer. -/
+noncomputable def minimisingPotential (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (κ : Site d → Fin d → Fin d → ℝ) : Datum d →ₗ[ℝ] U.zeroBoundary :=
+  U.zeroBoundaryPotential.comp ((LinearMap.fst ℝ _ _).comp
+    (U.varIncl.comp (U.varMin hU hσ κ)))
+
+theorem minimiser_fst_eq_potential (i : Fin d) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (κ : Site d → Fin d → Fin d → ℝ) (P : Datum d) :
+    (U.minimiser hU hσ κ P).1 = constField P.1 +
+      grad (U.minimisingPotential hU hσ κ P : Site d → ℝ) := by
+  have ha := U.isAdmissible_minimiser hU hσ κ P
+  obtain ⟨u,hu,he⟩ := U.mem_potZero.mp ha.1
+  have hvar : (U.varIncl (U.varMin hU hσ κ P)).1 = grad u := by
+    rw [he,minimiser,LinearMap.add_apply,LinearMap.comp_apply,datumHom_apply]
+    change _ = constField P.1 + _ - constField P.1
+    abel
+  simp only [minimisingPotential,LinearMap.comp_apply,LinearMap.fst_apply,hvar]
+  rw [U.zeroBoundaryPotential_grad i hU ⟨u,hu⟩]
+  rw [he]
+  abel
 
 end Box
 

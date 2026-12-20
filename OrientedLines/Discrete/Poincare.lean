@@ -220,6 +220,156 @@ theorem sum_sq_le_of_zeroBoundary (i₀ : Fin d) {u : Site d → ℝ} (hu : u �
   rw [hrw] at h
   exact h
 
+/-- The weighted zero-boundary Poincaré inequality, with the normalized
+vertex and edge inner products of the manuscript. -/
+theorem inner_self_le_poincare (i : Fin d) {u : Site d → ℝ}
+    (hu : u ∈ U.zeroBoundary) :
+    U.inner u u ≤ (U.size i : ℝ) * (U.size i + 1) * U.edgeInner (grad u) (grad u) := by
+  classical
+  let f : Site d × ℕ → Site d × Fin d := fun p => (U.liftAt i p.1 p.2, i)
+  let S := (U.lowerFace i) ×ˢ Finset.range (U.size i)
+  have hs : S.image f ⊆ U.edges := by
+    intro e he
+    obtain ⟨⟨y,t⟩,hy,rfl⟩ := Finset.mem_image.mp he
+    obtain ⟨hy,ht⟩ := Finset.mem_product.mp hy
+    have hyv := (Finset.mem_filter.mp hy).1
+    have ht' := Finset.mem_range.mp ht
+    rw [U.mem_edges]
+    change U.liftAt i y t ∈ U.vertices ∧ U.liftAt i y t + unit i ∈ U.vertices
+    constructor
+    · rw [U.mem_vertices]
+      intro j
+      by_cases hj : j = i
+      · subst hj
+        rw [liftAt_self]
+        omega
+      · rw [U.liftAt_of_ne hj]
+        exact U.mem_vertices.mp hyv j
+    · rw [U.mem_vertices]
+      intro j
+      by_cases hj : j = i
+      · subst hj
+        simp only [Pi.add_apply,liftAt_self,unit_self]
+        omega
+      · simp only [Pi.add_apply,U.liftAt_of_ne hj,unit_of_ne hj,add_zero]
+        exact U.mem_vertices.mp hyv j
+  have hinj : Set.InjOn f ↑S := by
+    rintro ⟨y,t⟩ hy ⟨y',t'⟩ hy' he
+    have h : U.liftAt i y t = U.liftAt i y' t' := congrArg Prod.fst he
+    have ht := congrFun h i
+    rw [U.liftAt_self,U.liftAt_self] at ht
+    have htt : t = t' := by omega
+    subst t'
+    have hyy : y = y' := by
+      funext j
+      by_cases hj : j = i
+      · subst hj
+        exact (Finset.mem_filter.mp (Finset.mem_product.mp hy).1).2.trans
+          (Finset.mem_filter.mp (Finset.mem_product.mp hy').1).2.symm
+      · have hj' := congrFun h j
+        rwa [U.liftAt_of_ne hj,U.liftAt_of_ne hj] at hj'
+    subst y'
+    rfl
+  have hw (x : Site d) (j : Fin d) :
+      U.edgeWeight x j * (grad u x j)^2 = (grad u x j)^2 := by
+    by_cases hx : x ∈ U.interior
+    · rw [U.edgeWeight_interior hx,one_mul]
+    by_cases hy : x + unit j ∈ U.interior
+    · have h := U.edgeWeight_sub_unit hy j
+      rw [add_sub_cancel_right] at h
+      rw [h,one_mul]
+    · simp [grad,hu x hx,hu (x+unit j) hy]
+  have hsum : (∑ y ∈ U.lowerFace i, ∑ t ∈ Finset.range (U.size i),
+      (grad u (U.liftAt i y t) i)^2) ≤
+      ∑ e ∈ U.edges, U.edgeWeight e.1 e.2 * (grad u e.1 e.2)^2 := by
+    calc
+      _ = ∑ p ∈ S, (grad u (U.liftAt i p.1 p.2) i)^2 := (Finset.sum_product ..).symm
+      _ = ∑ e ∈ S.image f, U.edgeWeight e.1 e.2 * (grad u e.1 e.2)^2 := by
+        rw [Finset.sum_image (fun p hp q hq h => hinj hp hq h)]
+        exact Finset.sum_congr rfl fun p _ => (hw _ _).symm
+      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg hs
+        (fun e _ _ => mul_nonneg (U.edgeWeight_pos _ _).le (sq_nonneg _))
+  have hv (x : Site d) : U.vertexWeight x * u x * u x = (u x)^2 := by
+    by_cases hx : x ∈ U.interior
+    · rw [U.vertexWeight_interior hx,one_mul,pow_two]
+    · simp [hu x hx]
+  unfold inner edgeInner
+  rw [Finset.sum_congr rfl (fun x _ => hv x), ← mul_div_assoc]
+  refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
+  refine (U.sum_sq_le_of_zeroBoundary i hu).trans ?_
+  rw [show (∑ e ∈ U.edges, U.edgeWeight e.1 e.2 * grad u e.1 e.2 * grad u e.1 e.2) =
+      ∑ e ∈ U.edges, U.edgeWeight e.1 e.2 * (grad u e.1 e.2)^2 from
+        Finset.sum_congr rfl fun e _ => by ring]
+  exact mul_le_mul_of_nonneg_left hsum (by positivity)
+
+theorem inner_self_nonneg (u : Site d → ℝ) : 0 ≤ U.inner u u := by
+  unfold inner
+  refine div_nonneg (Finset.sum_nonneg fun x _ => ?_) (Nat.cast_nonneg _)
+  rw [show U.vertexWeight x * u x * u x = U.vertexWeight x * (u x)^2 by ring]
+  exact mul_nonneg (U.vertexWeight_pos x).le (sq_nonneg _)
+
+theorem eq_zero_of_inner_self_zero (hU : 0 < U.volume)
+    {u : Site d → ℝ} (hu : u ∈ U.zeroBoundary) (h : U.inner u u = 0) : u = 0 := by
+  have hsum : ∑ x ∈ U.vertices, U.vertexWeight x * u x * u x = 0 := by
+    unfold inner at h
+    exact (div_eq_zero_iff.mp h).resolve_right (by exact_mod_cast hU.ne')
+  have hnonneg : ∀ x ∈ U.vertices, 0 ≤ U.vertexWeight x * u x * u x := by
+    intro x _
+    rw [show U.vertexWeight x * u x * u x = U.vertexWeight x * (u x)^2 by ring]
+    exact mul_nonneg (U.vertexWeight_pos x).le (sq_nonneg _)
+  funext x
+  by_cases hx : x ∈ U.interior
+  · have hx' : x ∈ U.vertices := (Finset.mem_filter.mp hx).1
+    have hzero := (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hsum x hx'
+    rw [U.vertexWeight_interior hx,one_mul] at hzero
+    exact (mul_eq_zero.mp hzero).elim id id
+  · exact hu x hx
+
+theorem grad_zeroBoundary_injective (i : Fin d) (hU : 0 < U.volume) :
+    Function.Injective (gradHom.comp U.zeroBoundary.subtype) := by
+  intro u v h
+  have hgrad : grad ((u-v : U.zeroBoundary) : Site d → ℝ) = 0 := by
+    change (gradHom.comp U.zeroBoundary.subtype) (u-v) = 0
+    rw [map_sub,h,sub_self]
+  have hP := U.inner_self_le_poincare i (u-v).2
+  rw [hgrad] at hP
+  have hzero : U.edgeInner (0 : Site d → Fin d → ℝ) 0 = 0 := by simp [edgeInner]
+  rw [hzero,mul_zero] at hP
+  have he := U.eq_zero_of_inner_self_zero hU (u-v).2
+    (le_antisymm hP (U.inner_self_nonneg _))
+  apply sub_eq_zero.mp
+  exact Subtype.ext he
+
+
+theorem inner_add_self_le (u v : Site d → ℝ) :
+    U.inner (u+v) (u+v) ≤ 2 * U.inner u u + 2 * U.inner v v := by
+  unfold inner
+  rw [← mul_div_assoc,← mul_div_assoc,← add_div]
+  refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
+  rw [Finset.mul_sum,Finset.mul_sum,← Finset.sum_add_distrib]
+  apply Finset.sum_le_sum
+  intro x _
+  simp only [Pi.add_apply]
+  have h : (u x + v x)^2 ≤ 2*(u x)^2 + 2*(v x)^2 := by nlinarith [sq_nonneg (u x-v x)]
+  have h' := mul_le_mul_of_nonneg_left h (U.vertexWeight_pos x).le
+  nlinarith only [h']
+
+theorem inner_self_le_of_abs_le (hsize : ∀ j, 0 < U.size j) {u : Site d → ℝ} {B : ℝ}
+    (hB : ∀ x ∈ U.vertices, |u x| ≤ B) : U.inner u u ≤ B^2 := by
+  have hU := U.volume_pos_iff.mpr hsize
+  unfold inner
+  apply (div_le_iff₀ (by exact_mod_cast hU : 0 < (U.volume : ℝ))).mpr
+  rw [← U.sum_vertexWeight_vertices hsize,Finset.mul_sum]
+  apply Finset.sum_le_sum
+  intro x hx
+  have hs : (u x)^2 ≤ B^2 := by
+    have hnn : 0 ≤ B := (abs_nonneg _).trans (hB x hx)
+    calc
+      (u x)^2 = |u x|^2 := (sq_abs _).symm
+      _ ≤ B^2 := pow_le_pow_left₀ (abs_nonneg _) (hB x hx) _
+  have h' := mul_le_mul_of_nonneg_left hs (U.vertexWeight_pos x).le
+  nlinarith only [h']
+
 end Box
 
 end OrientedLines.Discrete

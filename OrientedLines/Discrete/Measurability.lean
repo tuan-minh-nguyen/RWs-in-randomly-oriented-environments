@@ -5,6 +5,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import OrientedLines.Discrete.Dual
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # The coarse-grained form as a function of the environment
@@ -58,6 +59,81 @@ the energy is continuous, so the infimum is attained along a countable dense fam
 @[expose] public section
 
 open Finset MeasureTheory
+
+open scoped Matrix
+namespace OrientedLines.Analysis
+variable {Ω : Type*} [MeasurableSpace Ω] {W : Type*}
+    [AddCommGroup W] [Module ℝ W] [FiniteDimensional ℝ W]
+
+private theorem measurable_matrix_det {n : ℕ} (A : Ω → Matrix (Fin n) (Fin n) ℝ)
+    (hA : ∀ i j, Measurable fun ω => A ω i j) :
+    Measurable fun ω => (A ω).det := by
+  simp only [Matrix.det_apply']
+  exact Finset.measurable_sum _ fun s _ => measurable_const.mul
+    (Finset.measurable_prod _ fun i _ => hA (s i) i)
+
+/-- Evaluating the finite-dimensional Euler solution is measurable in the
+coefficients of its positive definite form and linear part. -/
+theorem measurable_euler_eval
+    (B : Ω → W →ₗ[ℝ] W →ₗ[ℝ] ℝ) (L : Ω → Module.Dual ℝ W)
+    (hpos : ∀ ω w, w ≠ 0 → 0 < B ω w w)
+    (hB : ∀ v w, Measurable fun ω => B ω v w)
+    (hL : ∀ w, Measurable fun ω => L ω w)
+    (g : W →ₗ[ℝ] ℝ) :
+    Measurable fun ω => g (euler (hpos ω) (L ω)) := by
+  classical
+  let n := Module.finrank ℝ W
+  let b : Module.Basis (Fin n) ℝ W := Module.finBasis ℝ W
+  let A : Ω → Matrix (Fin n) (Fin n) ℝ := fun ω i j => B ω (b j) (b i)
+  let c : Ω → Fin n → ℝ := fun ω i => -L ω (b i)
+  let w : Ω → W := fun ω => euler (hpos ω) (L ω)
+  have ha (ω : Ω) (x : Fin n → ℝ) (i : Fin n) :
+      (A ω *ᵥ x) i = B ω (b.equivFun.symm x) (b i) := by
+    rw [b.equivFun_symm_apply,map_sum]
+    simp only [Matrix.mulVec,dotProduct,LinearMap.sum_apply,map_smul,LinearMap.smul_apply,
+      smul_eq_mul,A]
+    exact Finset.sum_congr rfl fun j _ => mul_comm _ _
+  have hinj (ω : Ω) : Function.Injective (fun x : Fin n → ℝ => A ω *ᵥ x) := by
+    intro x y h
+    apply b.equivFun.symm.injective
+    apply injective_of_posDef (hpos ω)
+    apply b.ext
+    intro i
+    rw [← ha,← ha]
+    exact congrFun h i
+  have hdet (ω : Ω) : (A ω).det ≠ 0 :=
+    ((A ω).isUnit_iff_isUnit_det.mp (Matrix.mulVec_injective_iff_isUnit.mp (hinj ω))).ne_zero
+  have hsol (ω : Ω) : A ω *ᵥ b.equivFun (w ω) = c ω := by
+    funext i
+    rw [ha,LinearEquiv.symm_apply_apply]
+    exact eq_neg_of_add_eq_zero_left (euler_spec (hpos ω) (L ω) (b i))
+  have hrepr (ω : Ω) (i : Fin n) : b.equivFun (w ω) i =
+      ((A ω).updateCol i (c ω)).det / (A ω).det := by
+    have he : Matrix.cramer (A ω) (c ω) = (A ω).det • b.equivFun (w ω) :=
+      hinj ω (by
+        change A ω *ᵥ Matrix.cramer (A ω) (c ω) = A ω *ᵥ ((A ω).det • b.equivFun (w ω))
+        rw [Matrix.mulVec_cramer,Matrix.mulVec_smul,hsol])
+    have hi := congrFun he i
+    rw [Matrix.cramer_apply,Pi.smul_apply,smul_eq_mul] at hi
+    apply (eq_div_iff (hdet ω)).2
+    linarith only [hi]
+  have hmA (i j : Fin n) : Measurable fun ω => A ω i j := hB (b j) (b i)
+  have hmc (i : Fin n) : Measurable fun ω => c ω i := (hL (b i)).neg
+  have hmr (i : Fin n) : Measurable fun ω => b.equivFun (w ω) i := by
+    simp only [hrepr]
+    refine (measurable_matrix_det _ (fun j k => ?_)).div (measurable_matrix_det _ hmA)
+    by_cases hk : k = i
+    · subst k
+      simpa [Matrix.updateCol_apply] using hmc j
+    · simpa only [Matrix.updateCol_apply,if_neg hk] using hmA j k
+  change Measurable fun ω => g (w ω)
+  have hsum (ω : Ω) : g (w ω) = ∑ i, b.equivFun (w ω) i * g (b i) := by
+    conv_lhs => rw [← b.equivFun.symm_apply_apply (w ω),b.equivFun_symm_apply,map_sum]
+    simp only [map_smul,smul_eq_mul]
+  simp only [hsum]
+  exact Finset.measurable_sum _ fun i _ => (hmr i).mul_const _
+
+end OrientedLines.Analysis
 
 namespace OrientedLines.Discrete
 
@@ -299,20 +375,20 @@ theorem sinvForm_le (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume) {ν : ℝ}
 variable {μ : Measure Ω} [IsFiniteMeasure μ]
 
 omit [IsFiniteMeasure μ] in
-theorem memLp_streamOp {κ : Ω → Site d → Fin d → Fin d → ℝ}
-    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (Q : Site d → Fin d → ℝ)
+theorem memLp_streamOp {r : ENNReal} {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) r μ) (Q : Site d → Fin d → ℝ)
     (x : Site d) (i : Fin d) :
-    MemLp (fun ω => U.streamOp (κ ω) Q x i) 2 μ := by
-  have hsum : MemLp (fun ω => U.streamNum (κ ω) Q (x, i)) 2 μ := by
+    MemLp (fun ω => U.streamOp (κ ω) Q x i) r μ := by
+  have hsum : MemLp (fun ω => U.streamNum (κ ω) Q (x, i)) r μ := by
     unfold streamNum
     refine memLp_finsetSum _ fun p _ => ?_
     exact ((hκ p.1 p.2.1 p.2.2).const_mul _).mul_const _
   simpa only [streamOp, div_eq_mul_inv] using hsum.mul_const (U.edgeWeight x i)⁻¹
 
-theorem memLp_residual {κ : Ω → Site d → Fin d → Fin d → ℝ}
-    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (Q R : Site d → Fin d → ℝ)
+theorem memLp_residual {r : ENNReal} {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) r μ) (Q R : Site d → Fin d → ℝ)
     (x : Site d) (i : Fin d) :
-    MemLp (fun ω => (R - U.streamOp (κ ω) Q) x i) 2 μ :=
+    MemLp (fun ω => (R - U.streamOp (κ ω) Q) x i) r μ :=
   (memLp_const _).sub (U.memLp_streamOp hκ Q x i)
 
 /-- **the constant trial is integrable** when the plaquette coefficients are square
@@ -344,6 +420,55 @@ theorem integrable_constTrial {σ : Site d → Fin d → ℝ}
   rw [heq]
   exact hsq.const_mul _
 
+theorem memLp_constTrial_two {σ : Site d → Fin d → ℝ}
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 4 μ) (P : Datum d) :
+    MemLp (fun ω =>
+      U.edgeInner (constField P.1) (mulHom σ (constField P.1))
+        + U.edgeInner (constField P.2 - U.streamOp (κ ω) (constField P.1))
+            (mulHom (fun x i => (σ x i)⁻¹)
+              (constField P.2 - U.streamOp (κ ω) (constField P.1)))) 2 μ := by
+
+  let F : Ω → Site d → Fin d → ℝ := fun ω => constField P.2 - U.streamOp (κ ω) (constField P.1)
+  let f : Site d × Fin d → Ω → ℝ := fun e ω =>
+    (U.edgeWeight e.1 e.2 * (σ e.1 e.2)⁻¹) * (F ω e.1 e.2)^2
+  have hf (e : Site d × Fin d) : MemLp (f e) 2 μ := by
+    have hA : MemLp (fun ω => F ω e.1 e.2) 4 μ :=
+      U.memLp_residual hκ (constField P.1) (constField P.2) e.1 e.2
+    let : ENNReal.HolderTriple 4 4 2 := ⟨by
+      rw [← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_ofNat 2,
+        ← ENNReal.ofReal_inv_of_pos (by norm_num : (0 : ℝ) < 4),
+        ← ENNReal.ofReal_inv_of_pos (by norm_num : (0 : ℝ) < 2),
+        ← ENNReal.ofReal_add (by norm_num) (by norm_num)]
+      norm_num⟩
+    have hh : MemLp (fun ω => F ω e.1 e.2 * F ω e.1 e.2) 2 μ := hA.mul' hA
+    simpa only [f,pow_two] using hh.const_mul (U.edgeWeight e.1 e.2 * (σ e.1 e.2)⁻¹)
+  have hs : MemLp (fun ω => ∑ e ∈ U.edges, f e ω) 2 μ :=
+    memLp_finsetSum U.edges (fun e _ => hf e)
+  have hdiv : MemLp (fun ω => (∑ e ∈ U.edges, f e ω) / U.volume) 2 μ := by
+    simpa only [div_eq_mul_inv] using hs.mul_const (U.volume : ℝ)⁻¹
+  have hc : MemLp (fun _ : Ω => U.edgeInner (constField P.1) (mulHom σ (constField P.1))) 2 μ := memLp_const _
+  have hsum := hc.add hdiv
+  have he : (fun ω => U.edgeInner (F ω) (mulHom (fun x i => (σ x i)⁻¹) (F ω))) =
+      fun ω => (∑ e ∈ U.edges, f e ω) / U.volume := by
+    funext ω
+    unfold edgeInner
+    congr 1
+    apply Finset.sum_congr rfl
+    intro e he
+    simp only [f,mulHom_apply]
+    ring
+  change MemLp (fun ω => U.edgeInner (constField P.1) (mulHom σ (constField P.1)) +
+    U.edgeInner (F ω) (mulHom (fun x i => (σ x i)⁻¹) (F ω))) 2 μ
+  have he2 : (fun ω => U.edgeInner (constField P.1) (mulHom σ (constField P.1)) +
+    U.edgeInner (F ω) (mulHom (fun x i => (σ x i)⁻¹) (F ω))) =
+      (fun _ : Ω => U.edgeInner (constField P.1) (mulHom σ (constField P.1))) +
+        (fun ω => (∑ e ∈ U.edges, f e ω) / U.volume) := by
+    funext ω
+    rw [Pi.add_apply,congrFun he ω]
+  rw [he2]
+  exact hsum
+
 /-- **the coarse-grained form is integrable** when the plaquette coefficients are square
 integrable: the first step of Proposition 2.2. -/
 theorem integrable_coarseForm {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 ≤ σ x i)
@@ -352,6 +477,18 @@ theorem integrable_coarseForm {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 
     (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (P : Datum d) :
     Integrable (fun ω => U.coarseForm σ (κ ω) P.1 P.2) μ := by
   refine Integrable.mono' (U.integrable_constTrial (σ := σ) hκ P)
+    (U.measurable_coarseForm hσ hκm P).aestronglyMeasurable ?_
+  refine Filter.Eventually.of_forall fun ω => ?_
+  rw [Real.norm_eq_abs, abs_of_nonneg (U.coarseForm_nonneg hσ (κ ω) P.1 P.2)]
+  exact U.coarseForm_le_constTrial hσ (κ ω) P
+
+/-- The minimizing energy is square integrable under fourth moments of the coefficients. -/
+theorem memLp_coarseForm_two {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 ≤ σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 4 μ) (P : Datum d) :
+    MemLp (fun ω => U.coarseForm σ (κ ω) P.1 P.2) 2 μ := by
+  refine (U.memLp_constTrial_two (σ := σ) hκ P).mono'
     (U.measurable_coarseForm hσ hκm P).aestronglyMeasurable ?_
   refine Filter.Eventually.of_forall fun ω => ?_
   rw [Real.norm_eq_abs, abs_of_nonneg (U.coarseForm_nonneg hσ (κ ω) P.1 P.2)]
@@ -736,6 +873,39 @@ theorem meanFluxForm_comm (μ : Measure Ω) [IsFiniteMeasure μ] (hU : 0 < U.vol
     (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ) (q q' : Fin d → ℝ) :
     U.meanFluxForm μ hU hσ hκm hκ q q' = U.meanFluxForm μ hU hσ hκm hκ q' q :=
   U.meanCoarseBil_comm μ hU hσ κ (0, q) (0, q')
+
+
+theorem measurable_energyBil (σ : Site d → Fin d → ℝ)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (z w : EdgePair d) : Measurable fun ω => U.energyBil σ (κ ω) z w := by
+  have he (ω : Ω) : U.energyBil σ (κ ω) z w =
+      (U.energy σ (κ ω) (z+w) - U.energy σ (κ ω) z - U.energy σ (κ ω) w) / 2 := by
+    rw [U.energy_add]; ring
+  simp only [he]
+  exact (((U.measurable_energy σ hκ (z+w)).sub (U.measurable_energy σ hκ z)).sub
+    (U.measurable_energy σ hκ w)).div_const _
+
+/-- Linear functions of the minimizing response are measurable in the
+plaquette coefficients. -/
+theorem measurable_varMin_eval (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (P : Datum d) (g : U.variations →ₗ[ℝ] ℝ) :
+    Measurable fun ω => g (U.varMin hU hσ (κ ω) P) := by
+  exact Analysis.measurable_euler_eval
+    (fun ω => U.varBil σ (κ ω)) (fun ω => U.linPart σ (κ ω) P)
+    (fun ω => U.varBil_pos hU hσ (κ ω))
+    (fun v w => U.measurable_energyBil σ hκ (U.varIncl v) (U.varIncl w))
+    (fun v => U.measurable_energyBil σ hκ (datumHom P) (U.varIncl v)) g
+
+theorem measurable_minimiser_eval (hU : 0 < U.volume) {σ : Site d → Fin d → ℝ}
+    (hσ : ∀ x i, 0 < σ x i) {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (P : Datum d) (g : EdgePair d →ₗ[ℝ] ℝ) :
+    Measurable fun ω => g (U.minimiser hU hσ (κ ω) P) := by
+  simp only [minimiser,LinearMap.add_apply,LinearMap.comp_apply,map_add]
+  exact measurable_const.add (U.measurable_varMin_eval hU hσ hκ P (g.comp U.varIncl))
 
 end Box
 

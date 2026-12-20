@@ -71,6 +71,7 @@ public import OrientedLines.Discrete.MoserIdentity
 public import OrientedLines.Discrete.PairBound
 public import OrientedLines.Discrete.Partition
 public import OrientedLines.Discrete.Poincare
+public import OrientedLines.Discrete.PotentialMoments
 public import OrientedLines.Discrete.Potential
 public import OrientedLines.Discrete.RelaxedEnergy
 public import OrientedLines.Discrete.Stream
