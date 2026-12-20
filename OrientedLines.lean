@@ -246,7 +246,7 @@ public import OrientedLines.Model.CoarseIncrement
 public import OrientedLines.Model.MeanLower
 public import OrientedLines.Model.SingleCellReplacement
 public import OrientedLines.Model.ConstantTrialOscillation
-public import OrientedLines.Model.ProjectionSeries
+public import OrientedLines.Model.FourierProjection
 public import OrientedLines.Model.LineCenteredComparison
 public import OrientedLines.Model.AnchoredStream
 public import OrientedLines.Model.CutoffSymmetry
