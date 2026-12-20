@@ -3,6 +3,7 @@ module
 public import OrientedLines.Model.MultiplierCoefficients
 public import OrientedLines.Model.StreamCoefficients
 public import OrientedLines.Discrete.PlaquetteOperator
+public import OrientedLines.Analysis.CountableSeries
 
 /-! # Line coefficients of the stationary stream
 
@@ -240,8 +241,7 @@ theorem line_stream_operator_bound_of_norm (m : StreamMultipliers dfix T) (U : B
     ∑ b ∈ s, (‖L b z‖^2 + ‖ContinuousLinearMap.adjoint (L b) z‖^2) ≤ 2304*V*‖z‖^2 := by
   have hh := line_stream_operator_bound m U hU hν (M := 16*V) (by positivity)
     (fun k l => by rw [← norm_sq_streamLineCoeffs_eq m 0 k l]; exact norm_sq_streamLineCoeffs_le m hV h 0 k l) s z
-  convert hh using 1
-  ring
+  simpa only [show 144*(16*V) = 2304*V by ring] using hh
 
 local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
 
@@ -273,5 +273,106 @@ theorem cutoff_stream_operator_bound (U : Box 3) (hU : 0 < U.volume) {ν : ℝ}
   convert hh using 1
   dsimp [V]
   ring
+
+end OrientedLines
+
+open Filter Finset
+open scoped Topology
+
+namespace OrientedLines
+open Discrete
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
+
+theorem hasSum_line_stream_operator_covariance
+    (U : Box 3) (hU : 0 < U.volume) (ν : ℝ) (i : OrientedAxis dfix)
+    (m : StreamMultipliers dfix T)
+    (a : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T))
+    (ha : ∀ k, (torusCoeff a k).im = 0)
+    (hm : ∀ j k, (torusCoeff (m i j) k).im = 0)
+    (h : ∀ j, ∀ᵐ θ ∂torusMeasure {j : Axis // j ≠ i.1} T, a θ = 0 ∨ m i j θ = 0) :
+    HasSum (fun b : LineIndex dfix => multiplierLineCoeffs i a b •
+      U.responseCoefficient ν (fun x k l => streamLineCoeffs m x k l b)) 0 := by
+  apply U.hasSum_responseCoefficient_of_covariance hU
+  intro p
+  have hinner := inner_multiplierLineCoeffs_stream_eq_zero i m a ha hm h p.val.1 p.val.2.1 p.val.2.2
+  have hs := lp.hasSum_inner (𝕜 := ℝ) (multiplierLineCoeffs i a)
+    (streamLineCoeffs m p.val.1 p.val.2.1 p.val.2.2)
+  rw [hinner] at hs
+  exact hs.congr_fun fun b => by simp [mul_comm]
+
+theorem tendstoInMeasure_lineField_nat (e : ℕ ≃ LineIndex dfix)
+    (a : lp (fun _ : LineIndex dfix => ℝ) 2) :
+    TendstoInMeasure (environmentLaw dfix)
+      (fun n ω => ∑ b ∈ range n, a (e b)*lineVar (e b) ω) atTop
+      (lineField dfix a : Environment dfix → ℝ) := by
+  let f : ℕ → EnvL2 dfix := fun n => ∑ b ∈ range n, a (e b) • lineLp (e b)
+  have hs : HasSum (fun b : ℕ => a (e b) • lineLp (e b)) (lineField dfix a) :=
+    (Equiv.hasSum_iff e).2 (hasSum_lineField a)
+  have ht : Tendsto f atTop (𝓝 (lineField dfix a)) := hs.tendsto_sum_nat
+  have hmeas : TendstoInMeasure (environmentLaw dfix) (fun n => (f n : Environment dfix → ℝ))
+      atTop (lineField dfix a : Environment dfix → ℝ) :=
+    tendstoInMeasure_of_tendsto_Lp ht
+  apply hmeas.congr
+  · intro n
+    filter_upwards [Lp.coeFn_finsetSum (range n) (fun b => a (e b) • lineLp (e b)),
+      ae_all_iff.2 (fun b : ℕ => Lp.coeFn_smul (a (e b)) (lineLp (e b))),
+      ae_all_iff.2 (fun b : ℕ => (memLp_lineVar (e b) 2).coeFn_toLp)] with ω h₁ h₂ h₃
+    rw [show f n ω = _ from h₁,Finset.sum_apply]
+    apply Finset.sum_congr rfl
+    intro b _
+    rw [h₂ b,Pi.smul_apply,lineLp,h₃ b]
+    rfl
+  · rfl
+
+theorem tendstoInMeasure_streamEntry_nat (e : ℕ ≃ LineIndex dfix)
+    (m : StreamMultipliers dfix T) (x : Site 3) (k l : Axis) :
+    TendstoInMeasure (environmentLaw dfix)
+      (fun n ω => ∑ b ∈ range n, streamLineCoeffs m x k l (e b)*lineVar (e b) ω) atTop
+      (fun ω => stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m i j))) ω x k l) := by
+  exact (tendstoInMeasure_lineField_nat e (streamLineCoeffs m x k l)).congr
+    (fun _ => EventuallyEq.rfl) (ae_lineField_streamLineCoeffs m x k l)
+
+theorem tendstoInMeasure_stream_operator_nat (e : ℕ ≃ LineIndex dfix)
+    (m : StreamMultipliers dfix T) (U : Box 3) (hU : 0 < U.volume) (ν : ℝ) :
+    TendstoInMeasure (environmentLaw dfix)
+      (fun n ω => ∑ b ∈ range n, lineVar (e b) ω •
+        U.responseCoefficient ν (fun x k l => streamLineCoeffs m x k l (e b))) atTop
+      (fun ω => U.responseCoefficient ν
+        (stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m i j))) ω)) := by
+  classical
+  let f := fun n (ω : Environment dfix) (p : ↥U.plaquettes) =>
+    ∑ b ∈ range n, streamLineCoeffs m p.val.1 p.val.2.1 p.val.2.2 (e b)*lineVar (e b) ω
+  let g := fun (ω : Environment dfix) (p : ↥U.plaquettes) =>
+    stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m i j))) ω p.val.1 p.val.2.1 p.val.2.2
+  have hpi : TendstoInMeasure (environmentLaw dfix) f atTop g :=
+    tendstoInMeasure_pi (fun p => tendstoInMeasure_streamEntry_nat e m p.val.1 p.val.2.1 p.val.2.2)
+  have hf (n : ℕ) : AEStronglyMeasurable (f n) (environmentLaw dfix) := by
+    apply AEMeasurable.aestronglyMeasurable
+    apply aemeasurable_pi_lambda
+    intro p
+    exact (Finset.measurable_sum _ fun b _ => measurable_const.mul (measurable_lineVar (e b))).aemeasurable
+  let A := (U.responseCoefficientCLM ν).comp
+    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : ↥U.plaquettes => ℝ)).symm.toContinuousLinearMap
+  have ht := tendstoInMeasure_continuous_comp hf hpi A A.continuous
+  apply ht.congr
+  · intro n
+    filter_upwards [] with ω
+    change A (f n ω) = _
+    have he : f n ω = ∑ b ∈ range n, lineVar (e b) ω •
+        (fun p : ↥U.plaquettes => streamLineCoeffs m p.val.1 p.val.2.1 p.val.2.2 (e b)) := by
+      funext p
+      simp [f,Finset.sum_apply,mul_comm]
+    rw [he,map_sum]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [map_smul]
+    apply congrArg (fun L : U.ResponseSpace →L[ℝ] U.ResponseSpace => lineVar (e b) ω • L)
+    change U.responseCoefficientCLM ν (U.plaquetteRestrict (fun x k l => streamLineCoeffs m x k l (e b))) = _
+    exact U.responseCoefficientCLM_apply hU ν (fun x k l => streamLineCoeffs m x k l (e b))
+  · filter_upwards [] with ω
+    change A (g ω) = _
+    change U.responseCoefficientCLM ν (U.plaquetteRestrict
+      (stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m i j))) ω)) = _
+    exact U.responseCoefficientCLM_apply hU ν (stationaryPlaquette
+      (streamCoeff (fun i j => multiplierField i (m i j))) ω)
 
 end OrientedLines

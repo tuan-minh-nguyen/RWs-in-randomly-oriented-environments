@@ -413,3 +413,75 @@ theorem responseCoefficient_opNorm_le (hU : 0 < U.volume) {ν : ℝ} (hν : 1 �
   linarith only [hh, sq_nonneg ‖ContinuousLinearMap.adjoint (U.responseCoefficient ν κ) z‖]
 
 end OrientedLines.Discrete.Box
+
+open Filter Set
+open scoped Topology
+
+namespace OrientedLines.Discrete.Box
+variable {d : ℕ} (U : Box d)
+
+noncomputable def plaquetteRestrict : (Site d → Fin d → Fin d → ℝ) →ₗ[ℝ] U.PlaquetteSpace where
+  toFun κ := WithLp.toLp 2 fun p => κ p.val.1 p.val.2.1 p.val.2.2
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+noncomputable def plaquetteExtend : U.PlaquetteSpace →ₗ[ℝ] (Site d → Fin d → Fin d → ℝ) where
+  toFun a := fun x k l => if h : (x,k,l) ∈ U.plaquettes then a.ofLp ⟨(x,k,l),h⟩ else 0
+  map_add' a b := by
+    funext x k l
+    by_cases h : (x,k,l) ∈ U.plaquettes <;> simp [h]
+  map_smul' c a := by
+    funext x k l
+    by_cases h : (x,k,l) ∈ U.plaquettes <;> simp [h]
+
+theorem plaquetteExtend_restrict (κ : Site d → Fin d → Fin d → ℝ) (p : ↥U.plaquettes) :
+    U.plaquetteExtend (U.plaquetteRestrict κ) p.val.1 p.val.2.1 p.val.2.2 =
+      κ p.val.1 p.val.2.1 p.val.2.2 := by
+  change (if h : (p.val.1,p.val.2.1,p.val.2.2) ∈ U.plaquettes then _ else _) = _
+  rw [dif_pos (by simp)]
+  rfl
+
+theorem responseCoefficient_congr_plaquettes (hU : 0 < U.volume) (ν : ℝ)
+    (κ κ' : Site d → Fin d → Fin d → ℝ)
+    (h : ∀ p : ↥U.plaquettes, κ p.val.1 p.val.2.1 p.val.2.2 = κ' p.val.1 p.val.2.1 p.val.2.2) :
+    U.responseCoefficient ν κ = U.responseCoefficient ν κ' := by
+  have hm : U.plaquetteMul κ = U.plaquetteMul κ' := by
+    ext z p
+    change (U.plaquetteMul κ z).ofLp p = (U.plaquetteMul κ' z).ofLp p
+    rw [U.plaquetteMul_apply,U.plaquetteMul_apply,h]
+  have hs : U.finiteStreamCLM κ = U.finiteStreamCLM κ' := by
+    rw [U.finiteStreamCLM_eq hU,U.finiteStreamCLM_eq hU,hm]
+  ext z : 1
+  rw [U.responseCoefficient_apply,U.responseCoefficient_apply,← U.finiteStreamCLM_apply,← U.finiteStreamCLM_apply,hs]
+
+/-- The stream coefficient operator as a continuous linear function of
+the finitely many plaquette entries. -/
+noncomputable def responseCoefficientCLM (ν : ℝ) :
+    U.PlaquetteSpace →L[ℝ] (U.ResponseSpace →L[ℝ] U.ResponseSpace) :=
+  LinearMap.toContinuousLinearMap ((U.responseCoefficientLinear ν).comp U.plaquetteExtend)
+
+theorem responseCoefficientCLM_apply (hU : 0 < U.volume) (ν : ℝ)
+    (κ : Site d → Fin d → Fin d → ℝ) :
+    U.responseCoefficientCLM ν (U.plaquetteRestrict κ) = U.responseCoefficient ν κ := by
+  change U.responseCoefficient ν (U.plaquetteExtend (U.plaquetteRestrict κ)) = _
+  exact U.responseCoefficient_congr_plaquettes hU ν _ _ (U.plaquetteExtend_restrict κ)
+
+theorem hasSum_responseCoefficient_of_covariance {B : Type*} (hU : 0 < U.volume) (ν : ℝ)
+    (a : B → ℝ) (κ : B → Site d → Fin d → Fin d → ℝ)
+    (h : ∀ p : ↥U.plaquettes, HasSum (fun b => a b * κ b p.val.1 p.val.2.1 p.val.2.2) 0) :
+    HasSum (fun b => a b • U.responseCoefficient ν (κ b)) 0 := by
+  let v : B → U.PlaquetteSpace := fun b => a b • U.plaquetteRestrict (κ b)
+  have hv : HasSum v 0 := by
+    let e := PiLp.continuousLinearEquiv 2 ℝ (fun _ : ↥U.plaquettes => ℝ)
+    have hs : HasSum (fun b => e (v b)) 0 := by
+      apply tendsto_pi_nhds.mpr
+      intro p
+      simp only [Finset.sum_apply]
+      exact h p
+    have hh := e.symm.toContinuousLinearMap.hasSum hs
+    simpa [e] using hh
+  have hh := (U.responseCoefficientCLM ν).hasSum hv
+  rw [map_zero] at hh
+  exact hh.congr_fun fun b => by dsimp [v]; rw [map_smul,U.responseCoefficientCLM_apply hU]
+
+end OrientedLines.Discrete.Box
