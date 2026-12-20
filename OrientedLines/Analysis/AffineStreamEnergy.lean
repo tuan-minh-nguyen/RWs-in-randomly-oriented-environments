@@ -541,3 +541,219 @@ theorem abs_joint_streamEnergyProduct_comparison {n : ℕ} (hn : 1≤n)
   · exact hcross₃
 
 end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open Finset Set MvPolynomial MeasureTheory
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {B K : Type*} [Fintype B] [DecidableEq B] [Fintype K] [DecidableEq K]
+
+/-- The error constant for a polynomial of degree at most m, expressed in terms
+of the number of coordinates W used in that polynomial. -/
+noncomputable def affineComparisonMoment (W η : ℝ) (m : ℕ) (M : ℝ) : ℝ :=
+  (m:ℝ)^4*((W+1)^(m-1)*(1+W*(2*Real.exp (1/2)*(m.factorial:ℝ))))*
+      Real.sqrt ((W+1)^(2*m-1)*((1+2*η)^(2*m)+W*(2*Real.exp (1/2)*((2*m:ℕ).factorial:ℝ)))) * Real.sqrt M
+
+theorem affineComparisonMoment_nonneg {W η M : ℝ} (hW : 0≤W) (hη : 0≤η) (m : ℕ) :
+    0≤affineComparisonMoment W η m M := by unfold affineComparisonMoment; positivity
+
+theorem affineComparisonMoment_mono {W W' η η' M : ℝ} (hW : 0≤W) (hWW : W≤W')
+    (hη : 0≤η) (hηη : η≤η') (m : ℕ) :
+    affineComparisonMoment W η m M ≤ affineComparisonMoment W' η' m M := by
+  have hW' := hW.trans hWW
+  have hη' := hη.trans hηη
+  unfold affineComparisonMoment
+  gcongr
+
+theorem affineComparisonMoment_error_le {W W' η M : ℝ} (hW : 0≤W) (hWW : W≤W')
+    (hη : 0≤η) (hη₁ : η≤1) (m : ℕ) :
+    let N := affineComparisonMoment W η m M
+    (2/3)*(W*η*N+3*(W*η)^2*N+3*(W*η)^2*W*N+(W*η)^2*W^2*N) ≤
+      η*((2/3)*(W'+3*W'^2+3*W'^3+W'^4)*affineComparisonMoment W' 1 m M) := by
+  dsimp only
+  let N := affineComparisonMoment W η m M
+  have hN : 0≤N := affineComparisonMoment_nonneg hW hη m
+  have hW' := hW.trans hWW
+  have hNN : N≤affineComparisonMoment W' 1 m M := affineComparisonMoment_mono hW hWW hη hη₁ m
+  have hη₂ : η^2≤η := by nlinarith
+  calc
+    _ = (2/3)*(W*η+3*W^2*η^2+3*W^3*η^2+W^4*η^2)*N := by ring
+    _ ≤ (2/3)*(W*η+3*W^2*η+3*W^3*η+W^4*η)*N := by gcongr
+    _ = η*((2/3)*(W+3*W^2+3*W^3+W^4)*N) := by ring
+    _ ≤ _ := by gcongr
+
+omit [Fintype K] [DecidableEq K] in
+theorem card_support_le_degree (d : K →₀ ℕ) : d.support.card≤d.sum (fun _ j => j) := by
+  classical
+  rw [Finsupp.sum]
+  calc
+    d.support.card = ∑ k∈d.support, 1 := by simp
+    _ ≤ _ := Finset.sum_le_sum fun k hk => Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hk)
+
+omit [Fintype K] [DecidableEq K] in
+/-- Only the coarse coordinates present in a monomial are required. -/
+theorem exists_monomial_on_support (d : K →₀ ℕ) :
+    ∃ e : (↥d.support) →₀ ℕ, Finsupp.mapDomain Subtype.val e = d ∧
+      e.sum (fun _ j => j) = d.sum (fun _ j => j) := by
+  classical
+  let e := Finsupp.comapDomain (Subtype.val : ↥d.support → K) d Subtype.val_injective.injOn
+  have hm : Finsupp.mapDomain Subtype.val e = d :=
+    Finsupp.mapDomain_comapDomain _ Subtype.val_injective d (fun k hk => ⟨⟨k,hk⟩,rfl⟩)
+  refine ⟨e,hm,?_⟩
+  calc
+    _ = (Finsupp.mapDomain Subtype.val e).sum (fun _ j => j) :=
+      (Finsupp.sum_mapDomain_index (fun _ => rfl) (fun _ _ _ => rfl)).symm
+    _ = _ := congrArg (fun a : K →₀ ℕ => a.sum (fun _ j => j)) hm
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open Finset Set MvPolynomial MeasureTheory
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {B K : Type*} [Fintype B] [DecidableEq B] [Fintype K] [DecidableEq K]
+
+noncomputable def streamProductMoment (C D Q : ℝ) (n : ℕ) : ℝ :=
+  (8*(1+(1+2*C)^2+2596*(1+2*C)^16*D+(2*1298^2)*(1+2*C)^34*D))^(2*n)*
+    (n+1:ℝ)^(2*n-1)*(1+n*Q)
+
+/-- The error bound for a single monomial depends only on its degree. -/
+theorem abs_joint_streamEnergy_monomial_comparison {n : ℕ} (hn : 1≤n)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (A : K → B → ℝ) (d : K →₀ ℕ) (m : ℕ) (hm : 1≤m) (hd : d.sum (fun _ j => j) ≤ m)
+    {C D Q η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η) (hη₁ : η≤1)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j y, ∑ b, (‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2) ≤ D*‖y‖^2)
+    (hcancel : ∀ j k, ∑ b, A k b • L j b = 0)
+    (hmom : ∀ j, signAverage (fun e => (streamEnergy (V j) (x j) (L j) (signArray e))^(2*n)) ≤ Q)
+    (hA : ∀ k b, |A k b|≤η) (hA₂ : ∀ k, ∑ b, (A k b)^2≤1) :
+    let F := streamEnergyProduct (List.finRange n) V x L
+    let p := monomial d (1:ℝ)
+    |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
+      signAverage (fun e => F (signArray e)) *
+        (∫ z, eval (fun j => ∑ b, A j b*z b) p ∂standardGaussianLaw B)| ≤
+      η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) := by
+  classical
+  dsimp only
+  obtain ⟨e,he,hdeg⟩ := exists_monomial_on_support d
+  let I := ↥d.support
+  let A' : I → B → ℝ := fun k => A k.1
+  let p : MvPolynomial I ℝ := monomial e 1
+  have hp : p.totalDegree≤m := by
+    rw [show p = monomial e 1 by rfl, totalDegree_monomial _ one_ne_zero,hdeg]
+    exact hd
+  have hcoeff : ∑ d∈p.support, |p.coeff d|≤1 := by
+    simp [p,support_monomial,coeff_monomial]
+  have hh := abs_joint_streamEnergyProduct_comparison hn V x L hL A' p m hm hp hcoeff
+    hC hD hQ hη hbound hsum (fun j k => hcancel j k.1) hmom
+    (fun k => hA k.1) (fun k => hA₂ k.1)
+  let W : ℝ := Fintype.card I
+  have hW : 0≤W := by dsimp [W]; positivity
+  have hWm : W≤(m:ℝ) := by
+    dsimp [W,I]
+    rw [Fintype.card_coe]
+    exact_mod_cast (card_support_le_degree d).trans hd
+  have herr := affineComparisonMoment_error_le (M:=streamProductMoment C D Q n) hW hWm hη hη₁ m
+  have hrename : rename (Subtype.val : I → K) p = monomial d 1 := by
+    rw [show p = monomial e 1 by rfl,rename_monomial,he]
+  rw [← hrename]
+  simp_rw [eval_rename]
+  exact hh.trans herr
+
+/-- Linearity and the coefficient bound reduce the comparison for an arbitrary
+polynomial to the comparison for monomials on their own supports. -/
+theorem abs_joint_streamEnergy_polynomial_comparison {n : ℕ} (hn : 1≤n)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (A : K → B → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support, |p.coeff d|≤1)
+    {C D Q η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η) (hη₁ : η≤1)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j y, ∑ b, (‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2) ≤ D*‖y‖^2)
+    (hcancel : ∀ j k, ∑ b, A k b • L j b = 0)
+    (hmom : ∀ j, signAverage (fun e => (streamEnergy (V j) (x j) (L j) (signArray e))^(2*n)) ≤ Q)
+    (hA : ∀ k b, |A k b|≤η) (hA₂ : ∀ k, ∑ b, (A k b)^2≤1) :
+    let F := streamEnergyProduct (List.finRange n) V x L
+    |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
+      signAverage (fun e => F (signArray e)) *
+        (∫ z, eval (fun j => ∑ b, A j b*z b) p ∂standardGaussianLaw B)| ≤
+      η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) := by
+  classical
+  dsimp only
+  let F := streamEnergyProduct (List.finRange n) V x L
+  let Err := η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n))
+  have herr : 0≤Err := by
+    have h := affineComparisonMoment_nonneg (M:=streamProductMoment C D Q n) (by positivity : 0≤(m:ℝ)) (by norm_num : (0:ℝ)≤1) m
+    dsimp [Err]; positivity
+  let diff := fun q : MvPolynomial K ℝ =>
+    signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) q) -
+      signAverage (fun e => F (signArray e)) *
+        (∫ z, eval (fun j => ∑ b, A j b*z b) q ∂standardGaussianLaw B)
+  have hmon (d : K →₀ ℕ) (hd : d∈p.support) : |diff (monomial d 1)|≤Err :=
+    abs_joint_streamEnergy_monomial_comparison hn V x L hL A d m hm ((le_totalDegree hd).trans hp)
+      hC hD hQ hη hη₁ hbound hsum hcancel hmom hA hA₂
+  have hint (q : MvPolynomial K ℝ) : Integrable (fun z : B → ℝ =>
+      eval (fun j => ∑ b, A j b*z b) q) (standardGaussianLaw B) := by
+    simpa using integrable_gaussian_affine_poly A (fun _ => 0) q
+  have hsumdiff : diff p = ∑ d∈p.support, p.coeff d * diff (monomial d 1) := by
+    have he (u : K → ℝ) : eval u p = ∑ d∈p.support, p.coeff d*eval u (monomial d 1) := by
+      conv_lhs => rw [p.as_sum]
+      rw [eval_sum]
+      apply Finset.sum_congr rfl
+      intro d _
+      simp [eval_monomial]
+    unfold diff
+    simp_rw [he]
+    -- The same expansion is used for every polynomial; restore the monomial terms.
+    simp_rw [Finset.mul_sum]
+    rw [signAverage_sum,integral_finsetSum]
+    · rw [Finset.mul_sum,← Finset.sum_sub_distrib]
+      apply Finset.sum_congr rfl
+      intro d _
+      simp_rw [← mul_assoc, mul_comm _ (p.coeff d), mul_assoc]
+      rw [signAverage_const_mul,integral_const_mul]
+      ring
+    · intro d _
+      exact (hint (monomial d 1)).const_mul _
+  change |diff p|≤Err
+  rw [hsumdiff]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  simp_rw [abs_mul]
+  refine (Finset.sum_le_sum fun d hd => mul_le_mul_of_nonneg_left (hmon d hd) (abs_nonneg _)).trans ?_
+  rw [← Finset.sum_mul]
+  simpa using mul_le_mul_of_nonneg_right hcoeff herr
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open Finset MvPolynomial MeasureTheory
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {B K : Type*} [Fintype B] [DecidableEq B] [Fintype K] [DecidableEq K]
+
+/-- Finite comparison with a bound linear in an arbitrary coefficient upper
+bound. The squared row sums ensure that the actual maximum is at most one. -/
+theorem abs_joint_streamEnergy_polynomial_comparison_linear {n : ℕ} (hn : 1≤n)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (A : K → B → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support, |p.coeff d|≤1)
+    {C D Q η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j y, ∑ b, (‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2) ≤ D*‖y‖^2)
+    (hcancel : ∀ j k, ∑ b, A k b • L j b = 0)
+    (hmom : ∀ j, signAverage (fun e => (streamEnergy (V j) (x j) (L j) (signArray e))^(2*n)) ≤ Q)
+    (hA : ∀ k b, |A k b|≤η) (hA₂ : ∀ k, ∑ b, (A k b)^2≤1) :
+    let F := streamEnergyProduct (List.finRange n) V x L
+    |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
+      signAverage (fun e => F (signArray e)) *
+        (∫ z, eval (fun j => ∑ b, A j b*z b) p ∂standardGaussianLaw B)| ≤
+      η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) := by
+  dsimp only
+  have hA' (k : K) (b : B) : |A k b|≤min η 1 := by
+    apply le_min (hA k b)
+    have h := (Finset.single_le_sum (f:=fun c => (A k c)^2) (fun _ _ => sq_nonneg _) (mem_univ b)).trans (hA₂ k)
+    nlinarith [sq_abs (A k b),abs_nonneg (A k b)]
+  refine (abs_joint_streamEnergy_polynomial_comparison hn V x L hL A p m hm hp hcoeff
+    hC hD hQ (le_min hη (by norm_num)) (min_le_right _ _) hbound hsum hcancel hmom hA' hA₂).trans ?_
+  apply mul_le_mul_of_nonneg_right (min_le_left _ _)
+  have h := affineComparisonMoment_nonneg (M:=streamProductMoment C D Q n) (by positivity : 0≤(m:ℝ)) (by norm_num : (0:ℝ)≤1) m
+  positivity
+
+end OrientedLines.Analysis
