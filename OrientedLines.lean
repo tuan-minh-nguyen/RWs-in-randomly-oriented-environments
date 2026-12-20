@@ -37,6 +37,7 @@ public import OrientedLines.Analysis.ReplacementStep
 public import OrientedLines.Analysis.GaussianQuadratic
 public import OrientedLines.Analysis.GaussianPolynomial
 public import OrientedLines.Analysis.SignReplacement
+public import OrientedLines.Analysis.JointInterpolation
 public import OrientedLines.Analysis.ResolventSplit
 public import OrientedLines.Analysis.ShearStability
 public import OrientedLines.Analysis.SubgaussianMoments
