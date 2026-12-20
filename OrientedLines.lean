@@ -80,6 +80,7 @@ public import OrientedLines.Discrete.Commutator
 public import OrientedLines.Discrete.Corrector
 public import OrientedLines.Discrete.DivForm
 public import OrientedLines.Discrete.AdjointContraction
+public import OrientedLines.Discrete.AnisotropicPoincare
 public import OrientedLines.Discrete.Dual
 public import OrientedLines.Discrete.Energy
 public import OrientedLines.Discrete.Euler
