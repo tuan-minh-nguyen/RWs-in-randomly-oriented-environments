@@ -1,6 +1,6 @@
 module
 
-public import OrientedLines.Analysis.CountableSeries
+public import OrientedLines.Analysis.CountableGaussian
 public import OrientedLines.Analysis.BoundedStreamEnergy
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.MeasureTheory.Function.L2Space
@@ -13,30 +13,6 @@ namespace OrientedLines
 open MeasureTheory ProbabilityTheory Filter Finset Set MvPolynomial
 open scoped Topology ENNReal NNReal
 variable {X : Type*} [MeasurableSpace X] (ν : Measure X) [IsProbabilityMeasure ν]
-
-theorem hasSubgaussianMGF_infinite_iid_coord (ξ : X → ℝ) (hξ : Measurable ξ)
-    (hG : HasSubgaussianMGF ξ 1 ν) (b : ℕ) :
-    HasSubgaussianMGF (fun e : ℕ → X => ξ (e b)) 1 (Measure.infinitePi fun _ : ℕ => ν) := by
-  have h := measurePreserving_eval_infinitePi (fun _ : ℕ => ν) b
-  have hh : HasSubgaussianMGF ξ 1 ((Measure.infinitePi fun _ : ℕ => ν).map (fun e => e b)) :=
-    h.map_eq.symm ▸ hG
-  exact HasSubgaussianMGF.of_map h.measurable.aemeasurable hh
-
-theorem hasSubgaussianMGF_bounded_centered (ξ : X → ℝ) (hξ : Measurable ξ)
-    (hb : ∀ x, |ξ x|≤1) (hmean : ∫ x,ξ x ∂ν=0) : HasSubgaussianMGF ξ 1 ν := by
-  have h := hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero hξ.aemeasurable
-    (Filter.Eventually.of_forall fun x => abs_le.mp (hb x)) hmean
-  have he : (‖(1:ℝ)-(-1)‖₊/2)^2=(1:ℝ≥0) := by
-    apply NNReal.eq
-    norm_num [Real.norm_eq_abs]
-  exact he ▸ h
-
-theorem hasSubgaussianMGF_standard_gaussian : HasSubgaussianMGF (id : ℝ → ℝ) 1 (gaussianReal 0 1) := by
-  constructor
-  · exact fun t => integrable_exp_mul_gaussianReal t
-  · intro t
-    rw [mgf_id_gaussianReal]
-    simp
 
 theorem integral_infinitePi_restrict {I : Finset ℕ} (f : (I → X) → ℝ)
     (hf : AEStronglyMeasurable f (Measure.pi fun _ : I => ν)) :
@@ -387,35 +363,6 @@ open MeasureTheory ProbabilityTheory Finset Filter
 open scoped NNReal ENNReal
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
 
-theorem hasSubgaussianMGF_weighted_partial (X : ℕ → Ω → ℝ) (hi : iIndepFun X μ)
-    (hG : ∀ b,HasSubgaussianMGF (X b) 1 μ) (a : ℕ → ℝ) (N : ℕ) :
-    HasSubgaussianMGF (fun ω => ∑ b∈range N,a b*X b ω)
-      (∑ b∈range N,(‖a b‖₊)^2) μ := by
-  apply HasSubgaussianMGF.sum_of_iIndepFun (hi.comp (fun b x => a b*x) (fun _ => measurable_const.mul measurable_id))
-  intro b _
-  have h := (hG b).const_mul (a b)
-  have he : (⟨(a b)^2,sq_nonneg _⟩ : ℝ≥0)*1=(‖a b‖₊)^2 := by
-    rw [mul_one]
-    apply NNReal.eq
-    change (a b)^2 = ((‖a b‖₊^2 : ℝ≥0):ℝ)
-    rw [NNReal.coe_pow,coe_nnnorm,Real.norm_eq_abs,sq_abs]
-  exact he ▸ h
-
-theorem integral_abs_partial_pow_le (X : ℕ → Ω → ℝ) (hi : iIndepFun X μ)
-    (hG : ∀ b,HasSubgaussianMGF (X b) 1 μ) (a : ℕ → ℝ) (N : ℕ)
-    (ha : ∑ b∈range N,(a b)^2≤1) (k : ℕ) :
-    ∫ ω,|∑ b∈range N,a b*X b ω|^k ∂μ≤2*Real.exp (1/2)*(k.factorial:ℝ) := by
-  have h := integral_abs_pow_le (hasSubgaussianMGF_weighted_partial X hi hG a N) k (t:=1) (by norm_num)
-  have he : ((∑ b∈range N,‖a b‖₊^2 : ℝ≥0):ℝ) = ∑ b∈range N,(a b)^2 := by
-    simp [Real.norm_eq_abs,sq_abs]
-  rw [he] at h
-  norm_num at h
-  refine h.trans ?_
-  have hE := Real.exp_le_exp.mpr (show (∑ b∈range N,(a b)^2)/2≤1/2 by linarith)
-  calc
-    _ ≤ (k.factorial:ℝ)*(2*Real.exp (1/2)) := by gcongr
-    _ = _ := by ring
-
 variable {J K H : Type*} [Fintype K] [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H]
 
 theorem exists_partial_covariance_residual (L : J → ℕ → H →L[ℝ] H) (A : K → ℕ → ℝ)
@@ -477,6 +424,10 @@ theorem exists_countable_streamEnergy_comparison {n : ℕ} (hn : 1≤n)
       TendstoInMeasure ν (fun N e j => ∑ b∈range N,ξ (e b) • L j b) atTop S ∧
       TendstoInMeasure ν (fun N e j => ∑ b∈range N,A j b*ξ (e b)) atTop Z ∧
       TendstoInMeasure ρ (fun N z j => ∑ b∈range N,(Real.sqrt v*A j b)*z b) atTop G ∧
+      HasGaussianLaw G ρ ∧
+      (∀ j, (∫ e,Z e j ∂ν)=0 ∧ (∫ e,G e j ∂ρ)=0) ∧
+      (∀ j k, (∫ e,Z e j*Z e k ∂ν)=v*∑' b,A j b*A k b ∧
+        (∫ e,G e j*G e k ∂ρ)=v*∑' b,A j b*A k b) ∧
       let F := fun e => ∏ j, ‖transformedMinimizer (V j) (x j) (1+S e j)‖^2
       |(∫ e, F e*eval (Z e) p ∂ν)-(∫ e,F e ∂ν)*(∫ z,eval (G z) p ∂ρ)| ≤
         η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) := by
@@ -513,7 +464,8 @@ theorem exists_countable_streamEnergy_comparison {n : ℕ} (hn : 1≤n)
   obtain ⟨S,hSt⟩ := exists_countable_stream_limit Xf hif hGf L D hsum₁
   obtain ⟨Z,hZt⟩ := exists_countable_coarse_limit Xf hif hGf A hAs
   obtain ⟨G,hGt⟩ := exists_countable_coarse_limit Xg hig hGg Aγ hγs
-  refine ⟨S,Z,G,hSt,hZt,hGt,?_⟩
+  obtain ⟨hGlaw,hmeans,hcov⟩ := countable_coarse_gaussian_covariance μ ξ hξ.measurable hb hmean A hAs Z G hZt hGt
+  refine ⟨S,Z,G,hSt,hZt,hGt,hGlaw,hmeans,hcov,?_⟩
   let E := fun N j => partialStreamEnergy (V j) (x j) (L j) ξ N
   let ZN := fun N e j => ∑ b∈range N,A j b*Xf b e
   let GN := fun N z j => ∑ b∈range N,Aγ j b*Xg b z
@@ -546,7 +498,7 @@ theorem exists_countable_streamEnergy_comparison {n : ℕ} (hn : 1≤n)
       (fun j => by
         have hi := ((hZ N j).memLp (4*m:ℕ)).integrable_norm_pow'
         simpa [Real.norm_eq_abs] using hi)
-      (fun j => integral_abs_partial_pow_le Xf hif hGf (A j) N (ha N j) (4*m))
+      (fun j => integral_weighted_partial_pow_le Xf hif hGf (A j) N 1 (ha N j) (4*m))
     simpa [FN,M] using hh
   have hGq (N : ℕ) : MemLp (fun z => eval (GN N z) p) 2 ρ ∧ ∫ z,(eval (GN N z) p)^2 ∂ρ≤Mg := by
     have hh := memLp_energy_product_poly_two (μ:=ρ) (I:=Fin 1) (fun _ _ => (1:ℝ)) (GN N) p m hm hp hcoeff
@@ -555,7 +507,7 @@ theorem exists_countable_streamEnergy_comparison {n : ℕ} (hn : 1≤n)
       (fun j => by
         have hi := ((hG N j).memLp (4*m:ℕ)).integrable_norm_pow'
         simpa [Real.norm_eq_abs] using hi)
-      (fun j => integral_abs_partial_pow_le Xg hig hGg (Aγ j) N (hγa N j) (4*m))
+      (fun j => integral_weighted_partial_pow_le Xg hig hGg (Aγ j) N 1 (hγa N j) (4*m))
     simpa [Mg] using hh
   have hF (N : ℕ) : MemLp (FN N) 2 ν ∧ ∫ e,(FN N e)^2 ∂ν≤M := by
     simpa using hFZ N (1: MvPolynomial K ℝ) (by simp) (by simp)
