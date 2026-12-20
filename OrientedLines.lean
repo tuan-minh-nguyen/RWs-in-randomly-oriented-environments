@@ -59,6 +59,7 @@ public import OrientedLines.Discrete.Euler
 public import OrientedLines.Discrete.FreeDirection
 public import OrientedLines.Discrete.Gluing
 public import OrientedLines.Discrete.GluingIdentity
+public import OrientedLines.Discrete.MeanComparison
 public import OrientedLines.Discrete.Grid
 public import OrientedLines.Discrete.InteriorRelaxedMinimiser
 public import OrientedLines.Discrete.JStar
