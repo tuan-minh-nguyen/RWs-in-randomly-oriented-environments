@@ -242,6 +242,8 @@ public import OrientedLines.Model.LineEnumeration
 public import OrientedLines.Model.LineStreamMoments
 public import OrientedLines.Model.LineJointComparison
 public import OrientedLines.Model.NormalizedStream
+public import OrientedLines.Model.CoarseIncrement
+public import OrientedLines.Model.MeanLower
 public import OrientedLines.Model.LineCenteredComparison
 public import OrientedLines.Model.AnchoredStream
 public import OrientedLines.Model.CutoffSymmetry
