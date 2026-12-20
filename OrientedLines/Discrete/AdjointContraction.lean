@@ -322,3 +322,308 @@ theorem faceMean_top_sub_bottom (h : Site d→ℝ) (i : Fin d) :
   ring
 
 end OrientedLines.Discrete.Box
+
+namespace OrientedLines.Discrete
+open Finset
+
+private theorem sq_weighted_sum_le {ι : Type*} (S : Finset ι) (w f : ι→ℝ)
+    (hw : ∀ x∈S,0≤w x) :
+    (∑ x∈S,w x*f x)^2≤(∑ x∈S,w x)*(∑ x∈S,w x*(f x)^2) := by
+  apply Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul S hw
+  · exact fun x hx=>mul_nonneg (hw x hx) (sq_nonneg _)
+  · intro x _
+    ring_nf
+    rfl
+
+namespace Box
+variable {d : ℕ} (U : Box d)
+
+theorem faceMean_sub_bottom_sq_le (hsize : ∀ j,0<U.size j) (h : Site d→ℝ)
+    (i : Fin d) {t : ℕ} (ht : t≤U.size i) :
+    (U.faceMean h i t-U.faceMean h i 0)^2≤(U.size i:ℝ)^2*U.edgeInner (grad h) (grad h) := by
+  have hV : 0<(U.volume:ℝ) := by exact_mod_cast U.volume_pos_iff.mpr hsize
+  have hn : 0<(U.size i:ℝ) := by exact_mod_cast hsize i
+  let n : ℝ := U.size i
+  let V : ℝ := U.volume
+  let w := fun y => U.edgeWeight y i
+  let f := fun y => h (U.liftAt i y t)-h (U.liftAt i y 0)
+  let E := ∑ x∈U.edgeSet i,U.edgeWeight x i*(grad h x i)^2
+  have hsum : (∑ y∈U.lowerFace i,w y)=V/n := by
+    apply (eq_div_iff hn.ne').mpr
+    simpa [n,V,w,mul_comm] using U.sum_faceWeight_eq hsize i
+  have hcs := sq_weighted_sum_le (U.lowerFace i) w f (fun y _=>(U.edgeWeight_pos y i).le)
+  rw [hsum] at hcs
+  have hE : ∑ y∈U.lowerFace i,w y*(f y)^2≤n*E := by
+    have hline (y : Site d) (hy : y∈U.lowerFace i) :
+        (f y)^2≤n*∑ k∈range (U.size i),(grad h (U.liftAt i y k) i)^2 := by
+      have hh := sq_le_mul_sum_sq (f:=fun k=>h (U.liftAt i y k)-h (U.liftAt i y 0))
+        (sub_self _) ht
+      have he (k : ℕ) : (h (U.liftAt i y (k+1))-h (U.liftAt i y 0))-
+          (h (U.liftAt i y k)-h (U.liftAt i y 0))=grad h (U.liftAt i y k) i := by
+        rw [grad,U.liftAt_succ]; ring
+      simp_rw [he] at hh
+      exact hh
+    calc
+      _ ≤ ∑ y∈U.lowerFace i,w y*(n*∑ k∈range (U.size i),(grad h (U.liftAt i y k) i)^2) :=
+        Finset.sum_le_sum fun y hy=>mul_le_mul_of_nonneg_left (hline y hy) (U.edgeWeight_pos y i).le
+      _ = n*E := by
+        dsimp [E]
+        rw [U.sum_edgeSet_line i,Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro y hy
+        have hy' : y∈U.lowerFace i := hy
+        simp_rw [U.edgeWeight_add_zsmul,← U.liftAt_eq_add_zsmul i hy',← Finset.mul_sum]
+        ring
+  have hcs' := hcs.trans (mul_le_mul_of_nonneg_left hE (div_nonneg hV.le hn.le))
+  have hcancel : V/n*(n*E)=V*E := by field_simp [show n≠0 from hn.ne',show V≠0 from hV.ne']
+  rw [hcancel] at hcs'
+  have hface : U.faceMean h i t-U.faceMean h i 0=n/V*∑ y∈U.lowerFace i,w y*f y := by
+    simp only [faceMean,← mul_sub,← Finset.sum_sub_distrib,n,V,w,f]
+  rw [hface,mul_pow]
+  have hdir : E/V≤U.edgeInner (grad h) (grad h) := by
+    unfold edgeInner
+    apply div_le_div_of_nonneg_right _ hV.le
+    dsimp [E]
+    rw [U.sum_edges (fun x j=>U.edgeWeight x j*grad h x j*grad h x j)]
+    have hl (j : Fin d) : 0≤∑ x∈U.edgeSet j,U.edgeWeight x j*grad h x j*grad h x j := by
+      apply Finset.sum_nonneg; intro x _
+      rw [show U.edgeWeight x j*grad h x j*grad h x j=U.edgeWeight x j*(grad h x j)^2 by ring]
+      exact mul_nonneg (U.edgeWeight_pos x j).le (sq_nonneg _)
+    calc
+      _ = ∑ x∈U.edgeSet i,U.edgeWeight x i*grad h x i*grad h x i :=
+        Finset.sum_congr rfl fun x _=>by ring
+      _ ≤ _ := Finset.single_le_sum (fun j _=>hl j) (Finset.mem_univ i)
+  calc
+    _ ≤ (n/V)^2*(V*E) := mul_le_mul_of_nonneg_left hcs' (sq_nonneg _)
+    _ = n^2*(E/V) := by field_simp [show n≠0 from hn.ne',show V≠0 from hV.ne']
+    _ ≤ _ := mul_le_mul_of_nonneg_left hdir (sq_nonneg _)
+
+end Box
+end OrientedLines.Discrete
+
+namespace OrientedLines.Discrete.Box
+open Finset
+variable {d : ℕ} (U : Box d)
+
+/-- The vertex mean is the mean of the adjacent section averages. -/
+theorem inner_one_eq_faceMean_sum (hsize : ∀ j,0<U.size j) (h : Site d→ℝ) (i : Fin d) :
+    U.inner h 1=(∑ t∈range (U.size i),(U.faceMean h i t+U.faceMean h i (t+1))/2)/(U.size i:ℝ) := by
+  rw [← U.edgeMean_edgeAvg_eq_inner hsize h i]
+  unfold edgeMean faceMean
+  rw [U.sum_edgeSet_line i]
+  have hn : (U.size i:ℝ)≠0 := by exact_mod_cast (hsize i).ne'
+  have hv : (U.volume:ℝ)≠0 := by exact_mod_cast (U.volume_pos_iff.mpr hsize).ne'
+  simp_rw [U.edgeWeight_add_zsmul,← Finset.mul_sum]
+  have he : (∑ y∈U.base i,U.edgeWeight y i*∑ t∈range (U.size i),edgeAvg h (y+(t:ℤ) • unit i) i)=
+    ∑ t∈range (U.size i),∑ y∈U.lowerFace i,U.edgeWeight y i*(h (U.liftAt i y t)+h (U.liftAt i y (t+1)))/2 := by
+    simp_rw [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro t _
+    change (∑ y∈U.lowerFace i,_)=_
+    apply Finset.sum_congr rfl
+    intro y hy
+    unfold edgeAvg
+    rw [← U.liftAt_eq_add_zsmul i hy t,U.liftAt_succ]
+    ring
+  rw [he]
+  have he' : ∀ t : ℕ, ((U.size i:ℝ)/U.volume*(∑ y∈U.lowerFace i,U.edgeWeight y i*h (U.liftAt i y t))+
+      (U.size i:ℝ)/U.volume*(∑ y∈U.lowerFace i,U.edgeWeight y i*h (U.liftAt i y (t+1))))/2 =
+      (U.size i:ℝ)/U.volume*∑ y∈U.lowerFace i,U.edgeWeight y i*(h (U.liftAt i y t)+h (U.liftAt i y (t+1)))/2 := by
+    intro t
+    rw [← mul_add,← Finset.sum_add_distrib]
+    have hs : (∑ y∈U.lowerFace i,(U.edgeWeight y i*h (U.liftAt i y t)+U.edgeWeight y i*h (U.liftAt i y (t+1))))=
+        ∑ y∈U.lowerFace i,U.edgeWeight y i*(h (U.liftAt i y t)+h (U.liftAt i y (t+1))) :=
+      Finset.sum_congr rfl fun y _=>by ring
+    rw [hs]
+    rw [← Finset.sum_div]
+    ring
+  simp_rw [he',← Finset.mul_sum]
+  field_simp [hn,hv]
+
+/-- The face-mean oscillation term in (face.means). -/
+theorem inner_one_sub_faceMean_sq_le (hsize : ∀ j,0<U.size j) (h : Site d→ℝ) (i : Fin d) :
+    (U.inner h 1-U.faceMean h i 0)^2≤(U.size i:ℝ)^2*U.edgeInner (grad h) (grad h) := by
+  let n : ℝ := U.size i
+  let f := fun t=>U.faceMean h i t-U.faceMean h i 0
+  have hn : 0<n := by dsimp [n]; exact_mod_cast hsize i
+  have he : U.inner h 1-U.faceMean h i 0=(∑ t∈range (U.size i),(f t+f (t+1))/2)/n := by
+    rw [U.inner_one_eq_faceMean_sum hsize h i]
+    have he' : ∑ t∈range (U.size i),(f t+f (t+1))/2 =
+      (∑ t∈range (U.size i),(U.faceMean h i t+U.faceMean h i (t+1))/2)-n*U.faceMean h i 0 := by
+      have ht : n*U.faceMean h i 0=∑ _t∈range (U.size i),U.faceMean h i 0 := by
+        rw [Finset.sum_const,Finset.card_range,nsmul_eq_mul]
+      rw [ht,← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun t _=>by dsimp [f]; ring
+    rw [he']
+    change _/n - _ = _/n
+    field_simp [hn.ne']
+  rw [he,div_pow]
+  apply (div_le_iff₀ (sq_pos_of_pos hn)).mpr
+  have hcs := sq_sum_le_card_mul_sum_sq (s:=range (U.size i)) (f:=fun t=>(f t+f (t+1))/2)
+  rw [Finset.card_range] at hcs
+  calc
+    _ ≤ n*∑ t∈range (U.size i),((f t+f (t+1))/2)^2 := hcs
+    _ ≤ n*∑ t∈range (U.size i),n^2*U.edgeInner (grad h) (grad h) := by
+      apply mul_le_mul_of_nonneg_left _ hn.le
+      apply Finset.sum_le_sum
+      intro t ht
+      have h₁ := U.faceMean_sub_bottom_sq_le hsize h i (Nat.le_of_lt (mem_range.mp ht))
+      have h₂ := U.faceMean_sub_bottom_sq_le hsize h i (Nat.succ_le_of_lt (mem_range.mp ht))
+      change (f t)^2≤_ at h₁
+      change (f (t+1))^2≤_ at h₂
+      nlinarith [sq_nonneg (f t-f (t+1))]
+    _ = _ := by rw [Finset.sum_const,Finset.card_range,nsmul_eq_mul]; ring
+
+end OrientedLines.Discrete.Box
+
+namespace OrientedLines.Discrete.Box
+open Finset
+variable {d : ℕ} (B C : Box d)
+
+/-- The two cells on either side of a common face have the same mean there. -/
+theorem faceMean_top_eq_bottom_of_adjacent (i : Fin d)
+    (hcorner : C.corner=B.corner+(B.size i:ℤ) • unit i)
+    (hsize : C.size=B.size) (h : Site d→ℝ) :
+    B.faceMean h i (B.size i)=C.faceMean h i 0 := by
+  have hV : C.volume=B.volume := by unfold volume; rw [hsize]
+  unfold faceMean
+  rw [hV,hsize]
+  congr 1
+  let v := (B.size i:ℤ) • unit i
+  have hv (j : Fin d) (hj : j≠i) : v j=0 := by simp [v,unit_of_ne hj]
+  have hvi : v i=B.size i := by simp [v]
+  have hmem (y : Site d) : y∈B.lowerFace i ↔ y+v∈C.lowerFace i := by
+    simp only [lowerFace,Finset.mem_filter,mem_vertices,hcorner,hsize,Pi.add_apply]
+    have h0 : (∀ j,B.corner j≤y j ∧ y j≤B.corner j+B.size j) ↔
+        ∀ j,B.corner j+v j≤y j+v j ∧ y j+v j≤B.corner j+v j+B.size j := by
+      constructor <;> intro ha j <;> have hh:=ha j <;> omega
+    rw [h0]
+    change ((_ : Prop) ∧ y i=B.corner i) ↔ ((_ : Prop) ∧ y i+v i=B.corner i+v i)
+    constructor
+    · intro hy; exact ⟨hy.1,by omega⟩
+    · intro hy; exact ⟨hy.1,by omega⟩
+  refine Finset.sum_nbij' (fun y=>y+v) (fun y=>y-v) (fun y hy=>(hmem y).mp hy) ?_ ?_ ?_ ?_
+  · intro y hy
+    apply (hmem (y-v)).mpr
+    rwa [sub_add_cancel]
+  · intro y _; exact add_sub_cancel_right y v
+  · intro y _; exact sub_add_cancel y v
+  · intro y hy
+    have hy' := (hmem y).mp hy
+    have hw : B.edgeWeight y i=C.edgeWeight (y+v) i := by
+      unfold edgeWeight
+      apply Finset.prod_congr rfl
+      intro j hj
+      have hji : j≠i := by simpa using hj
+      unfold faceWeight
+      rw [hcorner,hsize]
+      simp [Pi.add_apply,unit_of_ne hji,hv j hji]
+    rw [hw,B.liftAt_eq_add_zsmul i hy,C.liftAt_eq_add_zsmul i hy' 0]
+    simp [v]
+
+end OrientedLines.Discrete.Box
+
+namespace OrientedLines.Discrete.Partition
+open Finset
+variable {d : ℕ} {U : Box d} (P : Partition U)
+
+/-- The cells on a line, with the i-th component of the cell index replaced. -/
+def along (k : P.Index) (i : Fin d) (t : Fin (P.grid i).m) : P.Index :=
+  fun j=>if h : j=i then h.symm ▸ t else k j
+
+private theorem along_self (k : P.Index) (i : Fin d) (t : Fin (P.grid i).m) :
+    P.along k i t i=t := by simp [along]
+
+private theorem along_of_ne (k : P.Index) (i j : Fin d) (t : Fin (P.grid i).m) (hj : j≠i) :
+    P.along k i t j=k j := by simp [along,hj]
+
+private theorem along_cell_corner_succ (k : P.Index) (i : Fin d) (t : ℕ)
+    (ht : t+1<(P.grid i).m) :
+    (P.cell (P.along k i ⟨t+1,ht⟩)).corner=
+      (P.cell (P.along k i ⟨t,by omega⟩)).corner+
+        ((P.cell (P.along k i ⟨t,by omega⟩)).size i:ℤ) • unit i := by
+  funext j
+  by_cases hj : j=i
+  · subst j
+    have h := P.cell_top (P.along k i ⟨t,by omega⟩) i
+    rw [P.cell_corner] 
+    simp only [P.along_self,Fin.val_mk,Pi.add_apply,Pi.smul_apply,unit_self,smul_eq_mul,mul_one] at h ⊢
+    exact h.symm
+  · simp only [Pi.add_apply,Pi.smul_apply,unit_of_ne hj,smul_eq_mul,mul_zero,add_zero]
+    rw [P.cell_corner,P.cell_corner]
+    simp only [P.along_of_ne k i j _ hj]
+
+/-- The difference of consecutive left-face means along a partition line. -/
+theorem faceMean_along_succ {a : ℕ} (hsize : ∀ k j,(P.cell k).size j=a)
+    (h : Site d→ℝ) (i : Fin d) (k : P.Index) (t : ℕ) (ht : t+1<(P.grid i).m) :
+    (P.cell (P.along k i ⟨t+1,ht⟩)).faceMean h i 0-
+      (P.cell (P.along k i ⟨t,by omega⟩)).faceMean h i 0=
+      (a:ℝ)*(P.cell (P.along k i ⟨t,by omega⟩)).edgeMean (grad h) i := by
+  let B := P.cell (P.along k i ⟨t,by omega⟩)
+  let C := P.cell (P.along k i ⟨t+1,ht⟩)
+  have hs : C.size=B.size := by funext j; simp [B,C,hsize]
+  have hc : C.corner=B.corner+(B.size i:ℤ) • unit i :=
+    P.along_cell_corner_succ k i t ht
+  change C.faceMean h i 0-B.faceMean h i 0=(a:ℝ)*B.edgeMean (grad h) i
+  rw [← B.faceMean_top_eq_bottom_of_adjacent C i hc hs,B.faceMean_top_sub_bottom]
+  rw [show B.size i=a from hsize _ _]
+
+end OrientedLines.Discrete.Partition
+
+namespace OrientedLines.Discrete.Partition
+open Finset
+variable {d : ℕ} {U : Box d} (P : Partition U)
+
+/-- A squared face-mean difference along one line of equal cubes is bounded
+by the squared length times the mean of the squared mean gradients. -/
+theorem faceMean_along_sub_sq_le {a : ℕ} (hsize : ∀ k j,(P.cell k).size j=a)
+    (h : Site d→ℝ) (i : Fin d) (k : P.Index) (s t : Fin (P.grid i).m) :
+    ((P.cell (P.along k i s)).faceMean h i 0-
+      (P.cell (P.along k i t)).faceMean h i 0)^2≤
+      4*(a:ℝ)^2*((P.grid i).m:ℝ)*
+        ∑ l : Fin (P.grid i).m,((P.cell (P.along k i l)).edgeMean (grad h) i)^2 := by
+  let N := (P.grid i).m
+  let F := fun l : ℕ => if hl : l<N then (P.cell (P.along k i ⟨l,hl⟩)).faceMean h i 0 else 0
+  let G := fun l : ℕ => if hl : l<N then (P.cell (P.along k i ⟨l,hl⟩)).edgeMean (grad h) i else 0
+  have hn : 0<N := P.pos i
+  have hstep (l : ℕ) (hl : l+1<N) : F (l+1)-F l=(a:ℝ)*G l := by
+    simp only [F,G,dif_pos hl,dif_pos (show l<N by omega)]
+    exact P.faceMean_along_succ hsize h i k l hl
+  have hsum : (∑ l∈range N,(G l)^2)=
+      ∑ l : Fin N,((P.cell (P.along k i l)).edgeMean (grad h) i)^2 := by
+    rw [← Fin.sum_univ_eq_sum_range (fun l : ℕ=>(G l)^2) N]
+    exact Finset.sum_congr rfl fun l _=>by simp [G,l.isLt]
+  have hbound (j : Fin N) : (F j-F 0)^2≤(a:ℝ)^2*(N:ℝ)*
+      ∑ l : Fin N,((P.cell (P.along k i l)).edgeMean (grad h) i)^2 := by
+    have hb := sq_le_mul_sum_sq (f:=fun l=>F l-F 0) (sub_self _) (show (j:ℕ)≤N-1 by omega)
+    have he : (∑ l∈range (N-1),((F (l+1)-F 0)-(F l-F 0))^2)=
+        (a:ℝ)^2*∑ l∈range (N-1),(G l)^2 := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro l hl
+      have hh : l+1<N := by have := mem_range.mp hl; omega
+      rw [show (F (l+1)-F 0)-(F l-F 0)=F (l+1)-F l by ring,hstep l hh,mul_pow]
+    rw [he] at hb
+    have hm : (∑ l∈range (N-1),(G l)^2)≤∑ l∈range N,(G l)^2 :=
+      Finset.sum_le_sum_of_subset_of_nonneg (range_mono (Nat.sub_le _ _)) (fun _ _ _=>sq_nonneg _)
+    rw [hsum] at hm
+    have hc : ((N-1:ℕ):ℝ)≤N := by exact_mod_cast Nat.sub_le N 1
+    calc
+      _ ≤ _ := hb
+      _ ≤ (N:ℝ)*((a:ℝ)^2*∑ l : Fin N,((P.cell (P.along k i l)).edgeMean (grad h) i)^2) := by
+        gcongr
+      _ = _ := by ring
+  have hs := hbound s
+  have ht := hbound t
+  have hst : (F s-F t)^2≤4*(a:ℝ)^2*(N:ℝ)*
+        ∑ l : Fin N,((P.cell (P.along k i l)).edgeMean (grad h) i)^2 := by
+    nlinarith only [hs,ht,sq_nonneg (F s+F t-2*F 0)]
+  have hsN : s.val<N := s.isLt
+  have htN : t.val<N := t.isLt
+  have hFs : F s=(P.cell (P.along k i s)).faceMean h i 0 := by dsimp [F]; rw [if_pos hsN]
+  have hFt : F t=(P.cell (P.along k i t)).faceMean h i 0 := by dsimp [F]; rw [if_pos htN]
+  rw [hFs,hFt] at hst
+  exact hst
+
+end OrientedLines.Discrete.Partition
