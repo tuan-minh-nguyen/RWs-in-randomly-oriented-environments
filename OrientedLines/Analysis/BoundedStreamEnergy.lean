@@ -2,6 +2,7 @@ module
 
 public import OrientedLines.Analysis.StreamSmoothness
 public import OrientedLines.Analysis.VarianceCoarseMoments
+public import Mathlib.Topology.Algebra.MvPolynomial
 
 /-! # Actual affine minimum comparison for bounded independent variables -/
 
@@ -195,5 +196,166 @@ theorem abs_variance_streamEnergyProduct_comparison_residual {n : ℕ} (hn : 1�
       js' hjs' (ξ ∘ e) (fun b => hb _) b s t hs ⟨ht.1.le,ht.2.le⟩
     exact hh.trans (le_of_eq (by dsimp [Hc,T,c,W]; ring))
   · exact hcross
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open Finset Set MvPolynomial MeasureTheory
+variable {H B K X : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable [Fintype B] [DecidableEq B] [Fintype K] [DecidableEq K]
+variable [TopologicalSpace X] [SecondCountableTopology X] [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+variable (μ : Measure X) [IsProbabilityMeasure μ]
+set_option maxHeartbeats 2000000
+theorem abs_variance_streamEnergy_monomial_comparison_residual {n : ℕ} (hn : 1≤n)
+    (ξ : X → ℝ) (hξ : Continuous ξ) (hb : ∀ x, |ξ x|≤1)
+    (hmean : ∫ x, ξ x ∂μ=0) (hthird : ∫ x, ξ x^3 ∂μ=0)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (A : K → B → ℝ) (d : K →₀ ℕ) (m : ℕ) (hm : 1≤m) (hd : d.sum (fun _ j => j) ≤ m)
+    {C D Q η r : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η) (hη₁ : η≤1) (hr : 0≤r)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j y, ∑ b, (‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2) ≤ D*‖y‖^2)
+    (hcancel : ∀ j k, ‖∑ b, A k b • L j b‖ ≤ r)
+    (hmom : ∀ j, (∫ e : B → X, (streamEnergy (V j) (x j) (L j) (ξ ∘ e))^(2*n) ∂(Measure.pi fun _ : B => μ)) ≤ Q)
+    (hA : ∀ k b, |A k b|≤η) (hA₂ : ∀ k, ∑ b, (A k b)^2≤1) :
+    let F := streamEnergyProduct (List.finRange n) V x L
+    let p := monomial d (1:ℝ)
+    |(∫ e : B → X, F (ξ ∘ e)*eval (coarseForms A (ξ ∘ e)) p ∂(Measure.pi fun _ : B => μ)) -
+      (∫ e : B → X, F (ξ ∘ e) ∂(Measure.pi fun _ : B => μ)) *
+        (∫ z, eval (fun j => ∑ b, (Real.sqrt (∫ x, ξ x^2 ∂μ)*A j b)*z b) p ∂standardGaussianLaw B)| ≤
+      (η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) + (m:ℝ)*(2*n*r)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) := by
+  classical
+  dsimp only
+  obtain ⟨e,he,hdeg⟩ := exists_monomial_on_support d
+  let I := ↥d.support
+  let A' : I → B → ℝ := fun k => A k.1
+  let p : MvPolynomial I ℝ := monomial e 1
+  have hp : p.totalDegree≤m := by
+    rw [show p = monomial e 1 by rfl, totalDegree_monomial _ one_ne_zero,hdeg]
+    exact hd
+  have hcoeff : ∑ d∈p.support, |p.coeff d|≤1 := by
+    simp [p,support_monomial,coeff_monomial]
+  have hh := abs_variance_streamEnergyProduct_comparison_residual μ hn ξ hξ hb hmean hthird V x L hL A' p m hm hp hcoeff
+    hC hD hQ hη hr hbound hsum (fun j k => hcancel j k.1) hmom
+    (fun k => hA k.1) (fun k => hA₂ k.1)
+  let W : ℝ := Fintype.card I
+  have hW : 0≤W := by dsimp [W]; positivity
+  have hWm : W≤(m:ℝ) := by
+    dsimp [W,I]
+    rw [Fintype.card_coe]
+    exact_mod_cast (card_support_le_degree d).trans hd
+  have herr := affineComparisonMoment_error_le (M:=streamProductMoment C D Q n) hW hWm hη hη₁ m
+  have hrename : rename (Subtype.val : I → K) p = monomial d 1 := by
+    rw [show p = monomial e 1 by rfl,rename_monomial,he]
+  rw [← hrename]
+  simp_rw [eval_rename]
+  have hNN := affineComparisonMoment_mono (M:=streamProductMoment C D Q n) hW hWm hη hη₁ m
+  have hN := affineComparisonMoment_nonneg (M:=streamProductMoment C D Q n) hW hη m
+  exact hh.trans (add_le_add herr (by gcongr; exact hNN))
+
+theorem abs_variance_streamEnergy_polynomial_comparison_residual {n : ℕ} (hn : 1≤n)
+    (ξ : X → ℝ) (hξ : Continuous ξ) (hb : ∀ x, |ξ x|≤1)
+    (hmean : ∫ x, ξ x ∂μ=0) (hthird : ∫ x, ξ x^3 ∂μ=0)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (A : K → B → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support, |p.coeff d|≤1)
+    {C D Q η r : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η) (hη₁ : η≤1) (hr : 0≤r)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j y, ∑ b, (‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2) ≤ D*‖y‖^2)
+    (hcancel : ∀ j k, ‖∑ b, A k b • L j b‖ ≤ r)
+    (hmom : ∀ j, (∫ e : B → X, (streamEnergy (V j) (x j) (L j) (ξ ∘ e))^(2*n) ∂(Measure.pi fun _ : B => μ)) ≤ Q)
+    (hA : ∀ k b, |A k b|≤η) (hA₂ : ∀ k, ∑ b, (A k b)^2≤1) :
+    let F := streamEnergyProduct (List.finRange n) V x L
+    |(∫ e : B → X, F (ξ ∘ e)*eval (coarseForms A (ξ ∘ e)) p ∂(Measure.pi fun _ : B => μ)) -
+      (∫ e : B → X, F (ξ ∘ e) ∂(Measure.pi fun _ : B => μ)) *
+        (∫ z, eval (fun j => ∑ b, (Real.sqrt (∫ x, ξ x^2 ∂μ)*A j b)*z b) p ∂standardGaussianLaw B)| ≤
+      (η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) + (m:ℝ)*(2*n*r)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) := by
+  classical
+  dsimp only
+  let F := streamEnergyProduct (List.finRange n) V x L
+  let Err := (η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) + (m:ℝ)*(2*n*r)*affineComparisonMoment m 1 m (streamProductMoment C D Q n))
+  have herr : 0≤Err := by
+    have h := affineComparisonMoment_nonneg (M:=streamProductMoment C D Q n) (by positivity : 0≤(m:ℝ)) (by norm_num : (0:ℝ)≤1) m
+    dsimp [Err]; positivity
+  let diff := fun q : MvPolynomial K ℝ =>
+    (∫ e : B → X, F (ξ ∘ e)*eval (coarseForms A (ξ ∘ e)) q ∂(Measure.pi fun _ : B => μ)) -
+      (∫ e : B → X, F (ξ ∘ e) ∂(Measure.pi fun _ : B => μ)) *
+        (∫ z, eval (fun j => ∑ b, (Real.sqrt (∫ x, ξ x^2 ∂μ)*A j b)*z b) q ∂standardGaussianLaw B)
+  have hmon (d : K →₀ ℕ) (hd : d∈p.support) : |diff (monomial d 1)|≤Err :=
+    abs_variance_streamEnergy_monomial_comparison_residual μ hn ξ hξ hb hmean hthird V x L hL A d m hm ((le_totalDegree hd).trans hp)
+      hC hD hQ hη hη₁ hr hbound hsum hcancel hmom hA hA₂
+  have hint (q : MvPolynomial K ℝ) : Integrable (fun z : B → ℝ =>
+      eval (fun j => ∑ b, (Real.sqrt (∫ x, ξ x^2 ∂μ)*A j b)*z b) q) (standardGaussianLaw B) := by
+    simpa using integrable_gaussian_affine_poly (fun j b => Real.sqrt (∫ x, ξ x^2 ∂μ)*A j b) (fun _ => 0) q
+  have harray := continuous_iid_array (B:=B) ξ hξ
+  have hF := (contDiff_streamEnergyProduct (List.finRange n) V x L hL).continuous.comp harray
+  have heval (q : MvPolynomial K ℝ) : Continuous (fun e : B → X => eval (coarseForms A (ξ ∘ e)) q) := by
+    apply (MvPolynomial.continuous_eval q).comp
+    apply continuous_pi
+    intro j
+    apply continuous_finset_sum
+    intro b _
+    exact continuous_const.mul (hξ.comp (continuous_apply b))
+  have hsumdiff : diff p = ∑ d∈p.support, p.coeff d * diff (monomial d 1) := by
+    have he (u : K → ℝ) : eval u p = ∑ d∈p.support, p.coeff d*eval u (monomial d 1) := by
+      conv_lhs => rw [p.as_sum]
+      rw [eval_sum]
+      apply Finset.sum_congr rfl
+      intro d _
+      simp [eval_monomial]
+    unfold diff
+    simp_rw [he]
+    -- The same expansion is used for every polynomial; restore the monomial terms.
+    simp_rw [Finset.mul_sum]
+    rw [integral_finsetSum,integral_finsetSum]
+    · rw [Finset.mul_sum,← Finset.sum_sub_distrib]
+      apply Finset.sum_congr rfl
+      intro d _
+      simp_rw [← mul_assoc, mul_comm _ (p.coeff d), mul_assoc]
+      rw [integral_const_mul,integral_const_mul]
+      ring
+    · intro d _
+      exact (hint (monomial d 1)).const_mul _
+    · intro d _
+      exact integrable_continuous_iid μ _ (hF.mul (continuous_const.mul (heval (monomial d 1))))
+  change |diff p|≤Err
+  rw [hsumdiff]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  simp_rw [abs_mul]
+  refine (Finset.sum_le_sum fun d hd => mul_le_mul_of_nonneg_left (hmon d hd) (abs_nonneg _)).trans ?_
+  rw [← Finset.sum_mul]
+  simpa using mul_le_mul_of_nonneg_right hcoeff herr
+
+
+theorem abs_variance_streamEnergy_polynomial_comparison_linear_residual {n : ℕ} (hn : 1≤n)
+    (ξ : X → ℝ) (hξ : Continuous ξ) (hb : ∀ x, |ξ x|≤1)
+    (hmean : ∫ x, ξ x ∂μ=0) (hthird : ∫ x, ξ x^3 ∂μ=0)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (A : K → B → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support, |p.coeff d|≤1)
+    {C D Q η r : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η) (hr : 0≤r)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j y, ∑ b, (‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2) ≤ D*‖y‖^2)
+    (hcancel : ∀ j k, ‖∑ b, A k b • L j b‖ ≤ r)
+    (hmom : ∀ j, (∫ e : B → X, (streamEnergy (V j) (x j) (L j) (ξ ∘ e))^(2*n) ∂(Measure.pi fun _ : B => μ)) ≤ Q)
+    (hA : ∀ k b, |A k b|≤η) (hA₂ : ∀ k, ∑ b, (A k b)^2≤1) :
+    let F := streamEnergyProduct (List.finRange n) V x L
+    |(∫ e : B → X, F (ξ ∘ e)*eval (coarseForms A (ξ ∘ e)) p ∂(Measure.pi fun _ : B => μ)) -
+      (∫ e : B → X, F (ξ ∘ e) ∂(Measure.pi fun _ : B => μ)) *
+        (∫ z, eval (fun j => ∑ b, (Real.sqrt (∫ x, ξ x^2 ∂μ)*A j b)*z b) p ∂standardGaussianLaw B)| ≤
+      (η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) + (m:ℝ)*(2*n*r)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)) := by
+  dsimp only
+  have hA' (k : K) (b : B) : |A k b|≤min η 1 := by
+    apply le_min (hA k b)
+    have h := (Finset.single_le_sum (f:=fun c => (A k c)^2) (fun _ _ => sq_nonneg _) (mem_univ b)).trans (hA₂ k)
+    nlinarith [sq_abs (A k b),abs_nonneg (A k b)]
+  refine (abs_variance_streamEnergy_polynomial_comparison_residual μ hn ξ hξ hb hmean hthird V x L hL A p m hm hp hcoeff
+    hC hD hQ (le_min hη (by norm_num)) (min_le_right _ _) hr hbound hsum hcancel hmom hA' hA₂).trans ?_
+  apply add_le_add_left
+  apply mul_le_mul_of_nonneg_right (min_le_left _ _)
+  have h := affineComparisonMoment_nonneg (M:=streamProductMoment C D Q n) (by positivity : 0≤(m:ℝ)) (by norm_num : (0:ℝ)≤1) m
+  positivity
 
 end OrientedLines.Analysis

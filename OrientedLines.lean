@@ -5,6 +5,7 @@ public import OrientedLines.Analysis.BoundedStreamEnergy
 public import OrientedLines.Analysis.BlockSymmetry
 public import OrientedLines.Analysis.CanonicalForm
 public import OrientedLines.Analysis.ComplexRate
+public import OrientedLines.Analysis.CountableSeries
 public import OrientedLines.Analysis.Contraction
 public import OrientedLines.Analysis.Covariance
 public import OrientedLines.Analysis.CutoffMultiplier
