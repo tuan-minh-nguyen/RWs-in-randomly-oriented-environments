@@ -11,6 +11,7 @@ public import OrientedLines.Analysis.CountableStreamEnergy
 public import OrientedLines.Analysis.ResponseConjugation
 public import OrientedLines.Analysis.ResponseComparison
 public import OrientedLines.Analysis.CountableResponse
+public import OrientedLines.Analysis.DirectSumResponse
 public import OrientedLines.Analysis.ResponseConstants
 public import OrientedLines.Analysis.Contraction
 public import OrientedLines.Analysis.Covariance
@@ -178,6 +179,7 @@ public import OrientedLines.Model.StationaryField
 public import OrientedLines.Model.StreamCoefficients
 public import OrientedLines.Model.MultiplierCoefficients
 public import OrientedLines.Model.LineStreamResponse
+public import OrientedLines.Model.LineEnumeration
 public import OrientedLines.Model.AnchoredStream
 public import OrientedLines.Model.CutoffSymmetry
 public import OrientedLines.Model.CutoffPotentialBounds
