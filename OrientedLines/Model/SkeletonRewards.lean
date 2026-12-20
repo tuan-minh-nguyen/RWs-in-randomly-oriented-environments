@@ -4,6 +4,7 @@ public import OrientedLines.Model.EnvironmentChain
 public import OrientedLines.Model.WalkMean
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Moments.Covariance
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 
 /-!
 # Rewards on the quenched jump skeleton
@@ -350,4 +351,87 @@ theorem ae_condExp_free_jump_mul (ω : Environment dfix) (i j : Axis) (n : ℕ) 
     simp [walkState_succ,Int.cast_add,skeletonReward]
   rw [heq]
   exact h
+end OrientedLines
+
+namespace OrientedLines
+open MeasureTheory ProbabilityTheory
+open scoped ENNReal NNReal
+variable {dfix : ℕ}
+
+/-- The predictable covariance of the free coordinates on the quenched jump skeleton,
+expressed as the compensated product martingale. -/
+theorem martingale_free_skeleton_product (ω : Environment dfix) (i j : Axis)
+    (hi : dfix ≤ (i : ℕ)) (hj : dfix ≤ (j : ℕ)) :
+    Martingale (fun n C => (walkState 0 C n i : ℝ)*(walkState 0 C n j : ℝ) -
+      (if i = j then (n : ℝ)/3 else 0)) skeletonFiltration (skeletonLaw ω 0) := by
+  classical
+  let μ := skeletonLaw ω 0
+  let M : ℕ → Skeleton → ℝ := fun n C => (walkState 0 C n i : ℝ)
+  let N : ℕ → Skeleton → ℝ := fun n C => (walkState 0 C n j : ℝ)
+  let c : ℝ := if i=j then 1/3 else 0
+  have hM : Martingale M skeletonFiltration μ := martingale_free_skeleton ω i hi
+  have hN : Martingale N skeletonFiltration μ := martingale_free_skeleton ω j hj
+  have hc (n : ℕ) : (if i=j then (n:ℝ)/3 else 0) = (n:ℝ)*c := by
+    by_cases h : i=j <;> simp [c,h,div_eq_mul_inv]
+  simp_rw [hc]
+  change Martingale (fun n C => M n C*N n C-(n:ℝ)*c) skeletonFiltration μ
+  have hP (n : ℕ) : StronglyMeasurable[skeletonFiltration n] (fun C => M n C*N n C-(n:ℝ)*c) :=
+    ((hM.stronglyMeasurable n).mul (hN.stronglyMeasurable n)).sub stronglyMeasurable_const
+  refine martingale_of_condExp_sub_eq_zero_nat hP
+    (fun n => integrable_of_measurable_prefix n (hP n).measurable) fun n => ?_
+  let dM := M (n+1)-M n
+  let dN := N (n+1)-N n
+  have hdM : StronglyMeasurable[skeletonFiltration (n+1)] dM :=
+    (hM.stronglyMeasurable _).sub ((hM.stronglyMeasurable n).mono (skeletonFiltration.mono (Nat.le_succ n)))
+  have hdN : StronglyMeasurable[skeletonFiltration (n+1)] dN :=
+    (hN.stronglyMeasurable _).sub ((hN.stronglyMeasurable n).mono (skeletonFiltration.mono (Nat.le_succ n)))
+  have hMi := (hM.stronglyMeasurable n).mono (skeletonFiltration.mono (Nat.le_succ n))
+  have hNi := (hN.stronglyMeasurable n).mono (skeletonFiltration.mono (Nat.le_succ n))
+  have hA : Integrable (M n*dN) μ := integrable_of_measurable_prefix _ (hMi.mul hdN).measurable
+  have hB : Integrable (N n*dM) μ := integrable_of_measurable_prefix _ (hNi.mul hdM).measurable
+  have hC : Integrable (dM*dN) μ := integrable_of_measurable_prefix _ (hdM.mul hdN).measurable
+  have h0M : μ[dM | skeletonFiltration n] =ᵐ[μ] 0 := by
+    dsimp [dM]
+    filter_upwards [condExp_sub (hM.integrable (n+1)) (hM.integrable n) (skeletonFiltration n),
+      hM.condExp_ae_eq (Nat.le_succ n),hM.condExp_ae_eq (le_refl n)] with x h1 h2 h3
+    simp [h1,h2,h3]
+  have h0N : μ[dN | skeletonFiltration n] =ᵐ[μ] 0 := by
+    dsimp [dN]
+    filter_upwards [condExp_sub (hN.integrable (n+1)) (hN.integrable n) (skeletonFiltration n),
+      hN.condExp_ae_eq (Nat.le_succ n),hN.condExp_ae_eq (le_refl n)] with x h1 h2 h3
+    simp [h1,h2,h3]
+  have hCov : μ[dM*dN | skeletonFiltration n] =ᵐ[μ] fun _ => c :=
+    ae_condExp_free_jump_mul ω i j n
+  have hA0 := condExp_mul_of_stronglyMeasurable_left (hM.stronglyMeasurable n) hA
+    ((hN.integrable (n+1)).sub (hN.integrable n))
+  have hB0 := condExp_mul_of_stronglyMeasurable_left (hN.stronglyMeasurable n) hB
+    ((hM.integrable (n+1)).sub (hM.integrable n))
+  have hdiff : (fun C => M (n+1) C*N (n+1) C-((n+1:ℕ):ℝ)*c) -
+      (fun C => M n C*N n C-(n:ℝ)*c) = M n*dN + N n*dM + dM*dN - fun _ => c := by
+    funext C
+    simp only [Pi.sub_apply,Pi.add_apply,Pi.mul_apply,dM,dN,Nat.cast_add,Nat.cast_one]
+    ring
+  rw [hdiff]
+  filter_upwards [condExp_sub ((hA.add hB).add hC) (integrable_const c) (skeletonFiltration n),
+    condExp_add (hA.add hB) hC (skeletonFiltration n),
+    condExp_add hA hB (skeletonFiltration n),hA0,hB0,h0M,h0N,hCov] with C h1 h2 h3 h4 h5 h6 h7 h8
+  rw [h1,Pi.sub_apply,h2,Pi.add_apply,h3,Pi.add_apply,h4,h5,Pi.mul_apply,Pi.mul_apply,h6,h7,h8,
+    condExp_const (skeletonFiltration.le n)]
+  simp
+
+theorem integral_free_skeleton_product (ω : Environment dfix) (i j : Axis)
+    (hi : dfix ≤ (i : ℕ)) (hj : dfix ≤ (j : ℕ)) (n : ℕ) :
+    (∫ C, (walkState 0 C n i : ℝ)*(walkState 0 C n j : ℝ) ∂skeletonLaw ω 0) =
+      if i=j then (n:ℝ)/3 else 0 := by
+  have h := martingale_free_skeleton_product ω i j hi hj
+  have hzero := h.setIntegral_eq (Nat.zero_le n) (s := Set.univ) MeasurableSet.univ
+  simp only [Measure.restrict_univ] at hzero
+  have hM := martingale_free_skeleton ω i hi
+  have hN := martingale_free_skeleton ω j hj
+  have hI : Integrable (fun C => (walkState 0 C n i : ℝ)*(walkState 0 C n j : ℝ)) (skeletonLaw ω 0) :=
+    integrable_of_measurable_prefix n ((hM.stronglyMeasurable n).mul (hN.stronglyMeasurable n)).measurable
+  rw [integral_sub hI (integrable_const _),integral_const] at hzero
+  simp [walkState_zero] at hzero
+  linarith
+
 end OrientedLines

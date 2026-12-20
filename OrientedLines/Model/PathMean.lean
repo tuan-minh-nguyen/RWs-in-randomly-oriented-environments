@@ -2,6 +2,9 @@ module
 
 public import OrientedLines.Model.PathMoments
 public import OrientedLines.Model.WalkMean
+import OrientedLines.Model.SkeletonRewards
+import OrientedLines.Model.ExponentialClock
+import OrientedLines.Analysis.PoissonPairPolynomial
 
 /-!
 # The walk has mean zero at every time
@@ -165,5 +168,77 @@ theorem integral_annealed_continuousPath {t : ℝ} (ht : 0 ≤ t) (i : Axis) :
   simp [integral_quenchedMean i]
 
 end
+
+end OrientedLines
+
+namespace OrientedLines
+open MeasureTheory ProbabilityTheory
+open scoped ENNReal NNReal
+variable {dfix : ℕ}
+
+theorem integral_free_skeleton (ω : Environment dfix) (i : Axis)
+    (hi : dfix ≤ (i : ℕ)) (n : ℕ) :
+    quenchedMean ω n i = 0 := by
+  have h := (martingale_free_skeleton ω i hi).setIntegral_eq (Nat.zero_le n)
+    (s := Set.univ) MeasurableSet.univ
+  simp [walkState_zero] at h
+  exact h.symm
+
+theorem integral_free_continuousPath (ω : Environment dfix) (i : Axis)
+    (hi : dfix ≤ (i : ℕ)) {t : ℝ} (ht : 0 ≤ t) :
+    (∫ z, (continuousPath 0 z t i : ℝ) ∂quenchedLaw ω 0) = 0 := by
+  rw [quenched_continuousPath_mean ω ht i]
+  simp_rw [integral_free_skeleton ω i hi]
+  simp
+
+theorem integrable_continuousPath_product_quenched (ω : Environment dfix)
+    (i j : Axis) {t : ℝ} (ht : 0 ≤ t) :
+    Integrable (fun z => (continuousPath 0 z t i : ℝ)*(continuousPath 0 z t j : ℝ))
+      (quenchedLaw ω 0) := by
+  let N : ClockSpace → ℝ := fun g => ((realizedJumpClock g).count t : ℝ)
+  have hN : Measurable N := (measurable_of_countable (fun n : ℕ => (n:ℝ))).comp (measurable_count t)
+  have hsq : Integrable (fun g => N g*N g) gapLaw :=
+    (memLp_two_count_gapLaw ht).integrable_mul (memLp_two_count_gapLaw ht)
+  have hNq : Integrable (fun z : WalkSpace => N z.1*N z.1) (quenchedLaw ω 0) := by
+    change Integrable ((fun g : ClockSpace => N g*N g) ∘ (Prod.fst : WalkSpace → ClockSpace)) (quenchedLaw ω 0)
+    have hm : AEStronglyMeasurable (fun g : ClockSpace => N g*N g) ((quenchedLaw ω 0).map Prod.fst) :=
+      (hN.mul hN).aestronglyMeasurable
+    refine (integrable_map_measure hm measurable_fst.aemeasurable).mp ?_
+    rw [map_fst_quenchedLaw]
+    exact hsq
+  have hm (k : Axis) : Measurable (fun z : WalkSpace => (continuousPath 0 z t k : ℝ)) :=
+    (Measurable.of_discrete (f := fun x : Lattice => (x k : ℝ))).comp (measurable_continuousPath 0 t)
+  refine Integrable.mono' hNq ((hm i).mul (hm j)).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun z => ?_)
+  rw [Real.norm_eq_abs,abs_mul]
+  have hb (k : Axis) : |(continuousPath 0 z t k : ℝ)| ≤ N z.1 := by
+    rw [← Int.cast_abs]
+    change ((|walkState 0 z.2 ((realizedJumpClock z.1).count t) k| : ℤ) : ℝ) ≤ (((realizedJumpClock z.1).count t : ℕ) : ℝ)
+    exact_mod_cast abs_walkState_le z.2 ((realizedJumpClock z.1).count t) k
+  exact mul_le_mul (hb i) (hb j) (abs_nonneg _) (by positivity)
+
+/-- The exact quenched free-coordinate second moments at any fixed continuous time. -/
+theorem integral_free_continuousPath_product (ω : Environment dfix) (i j : Axis)
+    (hi : dfix ≤ (i : ℕ)) (hj : dfix ≤ (j : ℕ)) {t : ℝ} (ht : 0 ≤ t) :
+    (∫ z, (continuousPath 0 z t i : ℝ)*(continuousPath 0 z t j : ℝ) ∂quenchedLaw ω 0) =
+      if i=j then t else 0 := by
+  let N : ClockSpace → ℕ := fun g => (realizedJumpClock g).count t
+  have hint := integrable_continuousPath_product_quenched ω i j ht
+  change Integrable (fun z : WalkSpace => (walkState 0 z.2 (N z.1) i : ℝ)*
+    (walkState 0 z.2 (N z.1) j : ℝ)) (gapLaw.prod (skeletonLaw ω 0)) at hint
+  change (∫ z : WalkSpace, (walkState 0 z.2 (N z.1) i : ℝ)*
+    (walkState 0 z.2 (N z.1) j : ℝ) ∂gapLaw.prod (skeletonLaw ω 0)) = _
+  rw [integral_prod _ hint]
+  simp_rw [integral_free_skeleton_product ω i j hi hj]
+  by_cases hij : i=j
+  · simp only [hij,if_true,div_eq_mul_inv]
+    rw [integral_mul_const, ← integral_map (measurable_count t).aemeasurable
+      (measurable_of_countable (fun n : ℕ => (n : ℝ))).aestronglyMeasurable]
+    let r : ℝ≥0 := ⟨3*t, by positivity⟩
+    have hmap : gapLaw.map N = poissonMeasure r := map_count_eq_poisson ht
+    rw [hmap, OrientedLines.Analysis.poisson_integral_count]
+    change (3*t)*3⁻¹=t
+    ring
+  · simp [hij]
 
 end OrientedLines
