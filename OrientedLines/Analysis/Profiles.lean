@@ -3,6 +3,10 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
+public import Mathlib.MeasureTheory.Function.LpSpace.Complete
+public import OrientedLines.Analysis.TorusFourier
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # The Taylor coefficients of `(profiles)`
@@ -142,4 +146,205 @@ theorem hasSum_spatial_profile (w₁ w₂ w₃ : ℂ) (t₁ t₂ t₃ : ℝ)
       rw [← prod_atTop_atTop_eq]
       exact tendsto_finset_range.prodMk hprod
     exact tendsto_finsetProd_atTop.comp hpair'
+end OrientedLines.Analysis
+
+open MeasureTheory Filter
+open scoped ENNReal Topology
+namespace OrientedLines.Analysis
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+
+theorem exists_bounded_multiplier (m : Lp ℂ 2 μ) (f : Ω → ℂ)
+    (hf : AEStronglyMeasurable f μ) {C : ℝ} (hC : 0≤C)
+    (hb : ∀ᵐ ω ∂μ, m ω ≠ 0 → ‖f ω‖ ≤ C) :
+    ∃ g : Lp ℂ 2 μ, (⇑g =ᵐ[μ] fun ω => f ω * m ω) ∧ ‖g‖≤C*‖m‖ := by
+  have h : ∀ᵐ ω ∂μ, ‖f ω*m ω‖ ≤ C*‖m ω‖ := by
+    filter_upwards [hb] with ω hω
+    by_cases hm : m ω=0
+    · simp [hm]
+    · rw [norm_mul]
+      exact mul_le_mul_of_nonneg_right (hω hm) (norm_nonneg _)
+  have hm : MemLp (fun ω => f ω*m ω) 2 μ :=
+    ((Lp.memLp m).norm.const_mul C).mono' (hf.mul (Lp.aestronglyMeasurable m)) h
+  refine ⟨hm.toLp _,hm.coeFn_toLp,?_⟩
+  have hnorm : ‖hm.toLp _‖ ≤ ‖((C:ℂ) • m)‖ := by
+    apply Lp.norm_le_norm_of_ae_le
+    filter_upwards [hm.coeFn_toLp,Lp.coeFn_smul (C:ℂ) m,h] with ω he hg hω
+    rw [he,hg]
+    change ‖f ω * m ω‖ ≤ ‖(C:ℂ) * m ω‖
+    simpa only [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg hC] using hω
+  simpa only [norm_smul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg hC] using hnorm
+
+theorem exists_profile_terms (m : Lp ℂ 2 μ) (w₁ w₂ w₃ : Ω → ℂ)
+    (hw₁ : AEStronglyMeasurable w₁ μ) (hw₂ : AEStronglyMeasurable w₂ μ)
+    (hw₃ : AEStronglyMeasurable w₃ μ)
+    (hb : ∀ᵐ ω ∂μ, m ω ≠ 0 → ‖w₁ ω‖≤1 ∧ ‖w₂ ω‖≤1 ∧ ‖w₃ ω‖≤1) :
+    ∃ g : (ℕ × ℕ × ℕ) → Lp ℂ 2 μ,
+      (∀ a, ⇑(g a) =ᵐ[μ] fun ω =>
+        ((w₁ ω^a.1 / a.1.factorial)*(w₂ ω^a.2.1 / a.2.1.factorial)*(w₃ ω^a.2.2 / a.2.2.factorial))*m ω) ∧
+      (∀ a, ‖g a‖≤((1:ℝ)/a.1.factorial/a.2.1.factorial/a.2.2.factorial)*‖m‖) := by
+  classical
+  have h (a : ℕ × ℕ × ℕ) := exists_bounded_multiplier m
+    (fun ω => (w₁ ω^a.1 / a.1.factorial)*(w₂ ω^a.2.1 / a.2.1.factorial)*(w₃ ω^a.2.2 / a.2.2.factorial))
+    (by simp only [div_eq_mul_inv]; exact (((hw₁.pow a.1).mul aestronglyMeasurable_const).mul ((hw₂.pow a.2.1).mul aestronglyMeasurable_const) |>.mul ((hw₃.pow a.2.2).mul aestronglyMeasurable_const)))
+    (by positivity : (0:ℝ) ≤ 1/a.1.factorial/a.2.1.factorial/a.2.2.factorial)
+    (by filter_upwards [hb] with ω hω hm
+        exact norm_profile_term_le _ _ _ (hω hm).1 (hω hm).2.1 (hω hm).2.2 a)
+  choose g hg hgn using h
+  exact ⟨g,hg,hgn⟩
+
+
+theorem exists_profile_expansion (m : Lp ℂ 2 μ) (w₁ w₂ w₃ : Ω → ℂ)
+    (hw₁ : AEStronglyMeasurable w₁ μ) (hw₂ : AEStronglyMeasurable w₂ μ)
+    (hw₃ : AEStronglyMeasurable w₃ μ)
+    (hb : ∀ᵐ ω ∂μ, m ω ≠ 0 → ‖w₁ ω‖≤1 ∧ ‖w₂ ω‖≤1 ∧ ‖w₃ ω‖≤1) :
+    ∃ g : (ℕ × ℕ × ℕ) → Lp ℂ 2 μ,
+      (∀ a, ⇑(g a) =ᵐ[μ] fun ω =>
+        ((w₁ ω^a.1 / a.1.factorial)*(w₂ ω^a.2.1 / a.2.1.factorial)*(w₃ ω^a.2.2 / a.2.2.factorial))*m ω) ∧
+      (∀ a, ‖g a‖≤((1:ℝ)/a.1.factorial/a.2.1.factorial/a.2.2.factorial)*‖m‖) ∧
+      (∀ (t₁ t₂ t₃ : ℝ), |t₁|≤1 → |t₂|≤1 → |t₃|≤1 →
+        ∃ h : Lp ℂ 2 μ,
+        HasSum (fun a => ((t₁:ℂ)^a.1*(t₂:ℂ)^a.2.1*(t₃:ℂ)^a.2.2) • g a) h ∧
+          (⇑h =ᵐ[μ] fun ω => Complex.exp (w₁ ω*t₁+w₂ ω*t₂+w₃ ω*t₃)*m ω)) := by
+  obtain ⟨g,hg,hgn⟩ := exists_profile_terms m w₁ w₂ w₃ hw₁ hw₂ hw₃ hb
+  refine ⟨g,hg,hgn,?_⟩
+  intro t₁ t₂ t₃ ht₁ ht₂ ht₃
+  let c := fun a : ℕ × ℕ × ℕ => (t₁:ℂ)^a.1*(t₂:ℂ)^a.2.1*(t₃:ℂ)^a.2.2
+  have hc (a : ℕ × ℕ × ℕ) : ‖c a‖≤1 := by
+    simp only [c,norm_mul,norm_pow,Complex.norm_real,Real.norm_eq_abs]
+    have ha := pow_le_one₀ (abs_nonneg t₁) ht₁ (n:=a.1)
+    have hb' := pow_le_one₀ (abs_nonneg t₂) ht₂ (n:=a.2.1)
+    have hc' := pow_le_one₀ (abs_nonneg t₃) ht₃ (n:=a.2.2)
+    calc
+      _ ≤ (1:ℝ)*1*1 := by gcongr
+      _ = 1 := by ring
+  have hs : Summable (fun a => ‖c a • g a‖) := by
+    apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _ (hasSum_profile_factorial.summable.mul_right ‖m‖)
+    intro a
+    rw [norm_smul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (hc a)).trans (hgn a)
+  let h := ∑' a, c a • g a
+  refine ⟨h,hs.of_norm.hasSum,?_⟩
+  have hsum := Lp.hasSum_coeFn_tsum (f := fun a => c a • g a)
+    (tsum_enorm_ne_top_iff_summable_norm.mpr hs)
+  have hsmul : ∀ᵐ ω ∂μ, ∀ a, (c a • g a) ω = c a • g a ω :=
+    ae_all_iff.mpr (fun a => Lp.coeFn_smul (c a) (g a))
+  filter_upwards [hsum,hsmul,ae_all_iff.mpr hg,hb] with ω hω hsm hg' hw
+  have hp : HasSum (fun a => (c a • g a) ω)
+    (Complex.exp (w₁ ω*t₁+w₂ ω*t₂+w₃ ω*t₃)*m ω) := by
+    by_cases hm : m ω = 0
+    · simp only [hm,mul_zero]
+      apply hasSum_zero.congr_fun
+      intro a
+      rw [hsm a,hg' a,hm,mul_zero,smul_zero]
+    · have hb' := hw hm
+      apply ((hasSum_spatial_profile (w₁ ω) (w₂ ω) (w₃ ω) t₁ t₂ t₃
+        hb'.1 hb'.2.1 hb'.2.2 ht₁ ht₂ ht₃).mul_right (m ω)).congr_fun
+      intro a
+      rw [hsm a,hg' a,smul_eq_mul]
+      dsimp [c]
+      ring
+  exact hω.unique hp
+
+end OrientedLines.Analysis
+
+open MeasureTheory Filter Finset Set AddCircle
+open scoped ENNReal Topology
+namespace OrientedLines.Analysis
+local instance positiveProfilePeriod : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
+
+noncomputable def profileRepresentative (θ : AddCircle (2*Real.pi)) : ℝ :=
+  (AddCircle.measurableEquivIoc (2*Real.pi) (-Real.pi) θ : ℝ)
+
+theorem measurable_profileRepresentative : Measurable profileRepresentative :=
+  measurable_subtype_coe.comp (AddCircle.measurableEquivIoc (2*Real.pi) (-Real.pi)).measurable
+
+@[simp] theorem coe_profileRepresentative (θ : AddCircle (2*Real.pi)) :
+    (profileRepresentative θ : AddCircle (2*Real.pi))=θ :=
+  AddCircle.coe_equivIoc
+
+theorem abs_profileRepresentative_eq_norm (θ : AddCircle (2*Real.pi)) :
+    |profileRepresentative θ|=‖θ‖ := by
+  have h := (AddCircle.measurableEquivIoc (2*Real.pi) (-Real.pi) θ).property
+  have hh : |profileRepresentative θ| ≤ (2*Real.pi)/2 := by
+    apply abs_le.mpr
+    constructor
+    · change -(2*Real.pi/2)≤profileRepresentative θ
+      have h' : -Real.pi < profileRepresentative θ := h.1
+      linarith
+    · have h' : profileRepresentative θ ≤ -Real.pi+2*Real.pi := h.2
+      linarith
+  have hn := (AddCircle.norm_coe_eq_abs_iff (2*Real.pi) (by positivity : (2*Real.pi) ≠ 0)).mpr
+    (by simpa only [abs_of_pos (by positivity : 0<2*Real.pi)] using hh)
+  rw [coe_profileRepresentative] at hn
+  exact hn.symm
+
+theorem fourier_profileRepresentative (k : ℤ) (θ : AddCircle (2*Real.pi)) :
+    fourier k θ = Complex.exp (Complex.I*(profileRepresentative θ:ℂ)*(k:ℂ)) := by
+  conv_lhs => rw [← coe_profileRepresentative θ]
+  rw [fourier_coe_apply]
+  congr 1
+  push_cast
+  have hpi : (Real.pi:ℂ) ≠ 0 := by exact_mod_cast Real.pi_pos.ne'
+  field_simp
+
+theorem torusChar_profileRepresentative {ι : Type*} [Fintype ι] (e : Fin 2 ≃ ι)
+    (z : ι → ℤ) (θ : ι → AddCircle (2*Real.pi)) :
+    torusChar z θ = Complex.exp
+      (Complex.I*(profileRepresentative (θ (e 0)):ℂ)*(z (e 0):ℂ)+
+       Complex.I*(profileRepresentative (θ (e 1)):ℂ)*(z (e 1):ℂ)) := by
+  unfold torusChar
+  rw [← e.prod_comp]
+  rw [Fin.prod_univ_two]
+  rw [fourier_profileRepresentative,fourier_profileRepresentative,Complex.exp_add]
+
+
+theorem exists_torus_profile_expansion {ι : Type*} [Fintype ι] (e : Fin 2 ≃ ι)
+    (m : Lp ℂ 2 (torusMeasure ι (2*Real.pi))) {R : ℝ} (hR : 0<R)
+    (hm : ∀ᵐ θ ∂torusMeasure ι (2*Real.pi),
+      m θ≠0 → ∑ j, ‖θ j‖^2≤(R⁻¹)^2) :
+    ∃ g : (ℕ × ℕ × ℕ) → Lp ℂ 2 (torusMeasure ι (2*Real.pi)),
+      (∀ a, ∀ᵐ θ ∂torusMeasure ι (2*Real.pi), m θ=0 → g a θ=0) ∧
+      (∀ a, ‖g a‖≤((1:ℝ)/a.1.factorial/a.2.1.factorial/a.2.2.factorial)*‖m‖) ∧
+      (∀ z : ι → ℤ, (∀ j, |(z j:ℝ)|≤R) →
+        HasSum (fun a => ((((z (e 0):ℝ)/R:ℝ):ℂ)^a.1 *
+          (((z (e 1):ℝ)/R:ℝ):ℂ)^a.2.1 * (0:ℂ)^a.2.2) • g a) (charMul z m)) := by
+  classical
+  let w := fun i : Fin 2 => fun θ : ι → AddCircle (2*Real.pi) =>
+    Complex.I*(R:ℂ)*(profileRepresentative (θ (e i)):ℂ)
+  have hw (i : Fin 2) : AEStronglyMeasurable (w i) (torusMeasure ι (2*Real.pi)) := by
+    apply Measurable.aestronglyMeasurable
+    exact measurable_const.mul (Complex.measurable_ofReal.comp (measurable_profileRepresentative.comp (measurable_pi_apply _)))
+  have hb : ∀ᵐ θ ∂torusMeasure ι (2*Real.pi), m θ≠0 → ‖w 0 θ‖≤1 ∧ ‖w 1 θ‖≤1 ∧ ‖(0:ℂ)‖≤1 := by
+    filter_upwards [hm] with θ hθ hne
+    have hb' (i : Fin 2) : ‖θ (e i)‖≤R⁻¹ := by
+      apply (sq_le_sq₀ (norm_nonneg _) (inv_nonneg.mpr hR.le)).mp
+      exact (Finset.single_le_sum (f := fun j => ‖θ j‖^2) (fun _ _ => sq_nonneg _) (mem_univ (e i))).trans (hθ hne)
+    have hc (i : Fin 2) : ‖w i θ‖≤1 := by
+      simp only [w,norm_mul,Complex.norm_I,one_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hR,abs_profileRepresentative_eq_norm]
+      exact (mul_le_mul_of_nonneg_left (hb' i) hR.le).trans_eq (mul_inv_cancel₀ hR.ne')
+    exact ⟨hc 0,hc 1,by simp⟩
+  obtain ⟨g,hg,hgn,hs⟩ := exists_profile_expansion m (w 0) (w 1) (fun _ => 0) (hw 0) (hw 1)
+    aestronglyMeasurable_const hb
+  refine ⟨g,?_,hgn,?_⟩
+  · intro a
+    filter_upwards [hg a] with θ he hzero
+    rw [he,hzero,mul_zero]
+  · intro z hz
+    have ht (i : Fin 2) : |(z (e i):ℝ)/R|≤1 := by
+      rw [abs_div,abs_of_pos hR]
+      exact (div_le_one hR).mpr (hz (e i))
+    obtain ⟨h,hh,he⟩ := hs ((z (e 0):ℝ)/R) ((z (e 1):ℝ)/R) 0 (ht 0) (ht 1) (by norm_num)
+    have hEq : h=charMul z m := by
+      apply Lp.ext
+      filter_upwards [he,coeFn_charMul z m] with θ hθ hmul
+      rw [hθ,hmul,torusChar_profileRepresentative e]
+      congr 2
+      dsimp [w]
+      push_cast
+      have hR' : (R:ℂ)≠0 := by exact_mod_cast hR.ne'
+      field_simp
+      ring
+    rw [← hEq]
+    simpa only [Complex.ofReal_zero] using hh
+
 end OrientedLines.Analysis

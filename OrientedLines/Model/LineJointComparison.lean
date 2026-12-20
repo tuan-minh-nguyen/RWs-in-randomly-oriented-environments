@@ -414,3 +414,55 @@ theorem line_response_prefactor_bounds {ν M P₀ V A₀ S : ℝ} {n m : ℕ}
     countable_polarisation_prefactor_le_power hn hm hK hExp hnK hmK hC hD hQ hA hCK hDK hQK hAK⟩
 
 end OrientedLines
+
+open MeasureTheory ProbabilityTheory Filter Finset
+open scoped ENNReal NNReal Topology RealInnerProductSpace
+namespace OrientedLines
+open Analysis Discrete
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
+variable {J : Type*} [Fintype J] [DecidableEq J]
+
+theorem integral_partial_lineBlockEnergy_uniform (e : ℕ ≃ LineIndex dfix)
+    (m : StreamMultipliers dfix T) (U : J → Box 3)
+    (hU : ∀ j, 0 < (U j).volume) {ν : ℝ} (hν : 0 < ν)
+    {V M P₀ : ℝ} (hV : 0≤V) (h : ∀ i j, ‖m i j‖^2≤V) (hM : 1≤M) (hVM : 16*V≤M^2)
+    (P : J → Datum 3) (hP : ∑ j, datumNormSq (P j)≤P₀^2) (N k : ℕ) (hk : 1≤k) :
+    ∫ ω, (partialStreamEnergy
+      (responseBlockVariations (fun j => (U j).ResponseSpace) (fun j => (U j).responseVariations ν))
+      (WithLp.toLp 2 (fun j => (U j).responseBase ν (P j)))
+      (fun b => responseBlockOp (fun j => (U j).ResponseSpace)
+        (fun j => (U j).responseCoefficient ν (fun x r l => streamLineCoeffs m x r l (e b))))
+      (fun b : Bool => (sgn b:ℝ)) N ω)^k ∂(Measure.infinitePi fun _ : ℕ => fairOrientation) ≤
+        (lineTrialMomentBound ν M P₀ k)^k := by
+  simp_rw [partialStreamEnergy_responseBlock]
+  let F := fun ω => ∑ j, partialStreamEnergy ((U j).responseVariations ν) ((U j).responseBase ν (P j))
+      (fun b => (U j).responseCoefficient ν (fun x k l => streamLineCoeffs m x k l (e b)))
+      (fun b : Bool => (sgn b:ℝ)) N ω
+  have hmem (j : J) : MemLp (partialStreamEnergy ((U j).responseVariations ν) ((U j).responseBase ν (P j))
+      (fun b => (U j).responseCoefficient ν (fun x k l => streamLineCoeffs m x k l (e b)))
+      (fun b : Bool => (sgn b:ℝ)) N) (k:ℝ≥0∞) (Measure.infinitePi fun _ : ℕ => fairOrientation) :=
+    memLp_partialStreamEnergy fairOrientation _ _ _
+      (fun b c z => (U j).responseCoefficient_mul_zero ν _ _ z) _ continuous_real_sgn N _
+  have hmeas : AEStronglyMeasurable F (Measure.infinitePi fun _ : ℕ => fairOrientation) := by
+    let f := fun j => partialStreamEnergy ((U j).responseVariations ν) ((U j).responseBase ν (P j))
+      (fun b => (U j).responseCoefficient ν (fun x k l => streamLineCoeffs m x k l (e b)))
+      (fun b : Bool => (sgn b:ℝ)) N
+    have heq : (∑ j,f j) = F := by
+      funext ω
+      exact Finset.sum_apply ω _ _
+    rw [← heq]
+    exact Finset.aestronglyMeasurable_sum _ (fun j _ => (hmem j).aestronglyMeasurable)
+  have hnon (ω : ℕ → Bool) : 0≤F ω := by
+    dsimp [F]
+    apply Finset.sum_nonneg
+    intro j _
+    rw [partialStreamEnergy_eq]
+    positivity
+  change (∫ ω, F ω^k ∂_) ≤ _
+  rw [← lpNorm_pow_eq_integral_nonneg (by omega : k≠0) hmeas hnon]
+  apply pow_le_pow_left₀ lpNorm_nonneg _ k
+  rw [lineTrialMomentBound_scale]
+  exact (lpNorm_sum_partial_lineStreamEnergy_normalized e m U hU hν hV h hM hVM P N k hk).trans
+    (mul_le_mul_of_nonneg_right hP (lineTrialMomentBound_nonneg hν))
+
+end OrientedLines

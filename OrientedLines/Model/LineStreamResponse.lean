@@ -422,3 +422,138 @@ theorem abs_lowFreq_multiplierLineCoeffs_le (i : OrientedAxis dfix) {R : ℝ} (h
   dsimp [r]
   rw [div_eq_mul_inv,mul_comm]
 end OrientedLines
+
+open MeasureTheory Set Filter Finset
+open scoped ENNReal NNReal Topology RealInnerProductSpace
+namespace OrientedLines
+open Analysis Discrete
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
+variable (i : OrientedAxis dfix)
+
+theorem inner_complex_realPart_right_real (f g : Lp ℂ 2 (environmentLaw dfix))
+    (hg : ∀ᵐ ω ∂environmentLaw dfix, (g ω).im = 0) :
+    inner ℝ (realPartLp f) (realPartLp g) = (inner ℂ f g).re := by
+  rw [L2.inner_def, L2.inner_def]
+  have h := integral_re (L2.integrable_inner (𝕜 := ℂ) f g)
+  change (∫ ω, (inner ℂ (f ω) (g ω)).re ∂environmentLaw dfix) =
+    (∫ ω, inner ℂ (f ω) (g ω) ∂environmentLaw dfix).re at h
+  rw [← h]
+  apply integral_congr_ae
+  filter_upwards [coeFn_realPartLp f, coeFn_realPartLp g, hg] with ω h₁ h₂ h₄
+  rw [Real.inner_apply, h₁, h₂]
+  simp [RCLike.inner_apply, Complex.mul_re, h₄, mul_comm]
+
+theorem inner_multiplierLineCoeffs_right_real_eq
+    (m n : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T))
+    (hn : ∀ᵐ ω ∂environmentLaw dfix, (multiplierField i n ω).im = 0) :
+    ⟪multiplierLineCoeffs i m,multiplierLineCoeffs i n⟫ = (inner ℂ m n).re := by
+  rw [← inner_lineField, lineField_multiplierLineCoeffs, lineField_multiplierLineCoeffs,
+    inner_complex_realPart_right_real _ _ hn, inner_multiplierField, inner_torusCoeff_eq]
+
+theorem inner_multiplierLineCoeffs_right_real_disjoint
+    (m n : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T))
+    (hn : ∀ᵐ ω ∂environmentLaw dfix, (multiplierField i n ω).im = 0)
+    (h : ∀ᵐ θ ∂torusMeasure {j : Axis // j ≠ i.1} T, m θ = 0 ∨ n θ = 0) :
+    ⟪multiplierLineCoeffs i m,multiplierLineCoeffs i n⟫ = 0 := by
+  rw [inner_multiplierLineCoeffs_right_real_eq i m n hn, L2.inner_def]
+  have hz : (∫ θ, inner ℂ (m θ) (n θ) ∂torusMeasure {j : Axis // j ≠ i.1} T) = 0 := by
+    rw [integral_congr_ae (g := fun _ => 0) ?_, integral_zero]
+    filter_upwards [h] with θ hθ
+    rcases hθ with hθ | hθ <;> simp [hθ]
+  rw [hz]
+  rfl
+
+theorem inner_multiplierLineCoeffs_charMul_right_real_disjoint
+    (m n : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T))
+    (hn : ∀ k, (torusCoeff n k).im = 0)
+    (h : ∀ᵐ θ ∂torusMeasure {j : Axis // j ≠ i.1} T, m θ = 0 ∨ n θ = 0)
+    (x : Site 3) :
+    ⟪multiplierLineCoeffs i m,multiplierLineCoeffs i (charMul (transversePart i.1 x) n)⟫ = 0 := by
+  apply inner_multiplierLineCoeffs_right_real_disjoint
+  · rw [← translateLpC_multiplierField]
+    exact ae_im_translateLpC x _ (ae_im_multiplierField_of_real_coeff i n hn)
+  · filter_upwards [h, coeFn_charMul (transversePart i.1 x) n] with θ hθ hmul
+    rcases hθ with hθ | hθ
+    · exact Or.inl hθ
+    · exact Or.inr (by rw [hmul,hθ,mul_zero])
+
+theorem inner_multiplierLineCoeffs_streamEntry_right_real_eq_zero
+    (m : StreamMultipliers dfix T)
+    (a : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T))
+    (hm : ∀ j k, (torusCoeff (m i j) k).im = 0)
+    (h : ∀ j, ∀ᵐ θ ∂torusMeasure {j : Axis // j ≠ i.1} T, a θ = 0 ∨ m i j θ = 0)
+    (x : Site 3) (k l : Axis) :
+    ⟪multiplierLineCoeffs i a,streamEntryLineCoeffs m x k l⟫ = 0 := by
+  unfold streamEntryLineCoeffs
+  split_ifs with hk hl
+  · let j : OrientedAxis dfix := ⟨k,hk⟩
+    by_cases hij : i = j
+    · subst i
+      exact inner_multiplierLineCoeffs_charMul_right_real_disjoint j a (m j ⟨l,hl⟩) (hm _) (h _) x
+    · exact inner_multiplierLineCoeffs_other_axis i j hij a _
+  · exact inner_zero_right _
+  · exact inner_zero_right _
+
+theorem inner_multiplierLineCoeffs_stream_right_real_eq_zero
+    (m : StreamMultipliers dfix T)
+    (a : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T))
+    (hm : ∀ j k, (torusCoeff (m i j) k).im = 0)
+    (h : ∀ j, ∀ᵐ θ ∂torusMeasure {j : Axis // j ≠ i.1} T, a θ = 0 ∨ m i j θ = 0)
+    (x : Site 3) (k l : Axis) :
+    ⟪multiplierLineCoeffs i a,streamLineCoeffs m x k l⟫ = 0 := by
+  rw [streamLineCoeffs,real_inner_smul_right,inner_sub_right,
+    inner_multiplierLineCoeffs_streamEntry_right_real_eq_zero i m a hm h,
+    inner_multiplierLineCoeffs_streamEntry_right_real_eq_zero i m a hm h]
+  ring
+
+
+end OrientedLines
+
+namespace OrientedLines
+open Analysis Discrete
+variable {dfix : ℕ}
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+
+theorem abs_lowFreq_multiplierLineCoeffs_le_multiplier_norm (i : OrientedAxis dfix) {R : ℝ} (hR : 1≤R)
+    (a : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} (2*Real.pi)))
+    (hs : ∀ᵐ θ ∂torusMeasure {j : Axis // j ≠ i.1} (2*Real.pi),
+      (R⁻¹)^2 ≤ ∑ j, ‖θ j‖^2 → a θ = 0)
+    (b : LineIndex dfix) :
+    |multiplierLineCoeffs i a b| ≤ ‖a‖/R := by
+  let r := R⁻¹
+  have hr : 0<r := inv_pos.mpr (zero_lt_one.trans_le hR)
+  have hr1 : r≤1 := inv_le_one_of_one_le₀ hR
+  let K := ballComplCutoff (T:=2*Real.pi) (σ:=fun _ : {j : Axis // j ≠ i.1} => (1/2:ℝ))
+    (fun _ => by norm_num) hr
+  have hsupport : ∀ᵐ θ ∂torusMeasure {j : Axis // j ≠ i.1} (2*Real.pi), θ ∉ K.setᶜ → a θ=0 := by
+    filter_upwards [hs] with θ hθ hmem
+    have hm : θ∈K.set := by simpa using hmem
+    rw [show K.set={θ | r^2≤∑ j,‖θ j‖^2} from ballComplCutoff_set _ hr] at hm
+    apply hθ
+    change r^2 ≤ ∑ j, ‖θ j‖^2 at hm
+    exact hm
+  have hJ : Fintype.card {j : Axis // j ≠ i.1} = 2 := by
+    rw [Fintype.card_subtype_compl,Fintype.card_subtype_eq]
+    decide
+  have hmass : (torusMeasure {j : Axis // j ≠ i.1} (2*Real.pi)).real K.setᶜ = r^2/(4*Real.pi) := by
+    have hh := cutoff_compl_measure_real hJ (sq_pos_of_pos hr) (show r^2≤1 from pow_le_one₀ hr.le hr1)
+    simpa only [Real.sqrt_sq hr.le,K] using hh
+  have hroot : Real.sqrt (r^2/(4*Real.pi))≤r := by
+    apply (sq_le_sq₀ (Real.sqrt_nonneg _) hr.le).mp
+    rw [Real.sq_sqrt (by positivity)]
+    rw [div_le_iff₀ (by positivity)]
+    have hp : 1≤4*Real.pi := by linarith [Real.pi_gt_three]
+    nlinarith [mul_nonneg (sq_nonneg r) (sub_nonneg.mpr hp)]
+  have hh : |multiplierLineCoeffs i a b| ≤ Real.sqrt ((torusMeasure {j : Axis // j ≠ i.1} (2*Real.pi)).real K.setᶜ)*‖a‖ := by
+    by_cases hb : b ∈ Set.range (sliceIndex i)
+    · obtain ⟨k,rfl⟩ := hb
+      rw [multiplierLineCoeffs_slice]
+      exact (Complex.abs_re_le_norm _).trans (torusCoeff_norm_le_of_support a K.measurableSet'.compl hsupport k)
+    · rw [multiplierLineCoeffs_off_slice i a hb,abs_zero]
+      positivity
+  rw [hmass] at hh
+  refine hh.trans ((mul_le_mul_of_nonneg_right hroot (norm_nonneg _)).trans_eq ?_)
+  dsimp [r]
+  rw [div_eq_mul_inv,mul_comm]
+
+end OrientedLines

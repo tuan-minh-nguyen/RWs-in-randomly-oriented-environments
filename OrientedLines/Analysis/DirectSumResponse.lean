@@ -527,3 +527,51 @@ theorem partialStreamEnergy_responseBlock (V : (j : J) → Submodule ℝ (H j))
   simp only [transformedMinimizer_responseBlock]
 
 end OrientedLines.Analysis
+
+open MeasureTheory Filter Finset
+open scoped Topology ENNReal
+namespace OrientedLines.Analysis
+variable {J Ω : Type*} [Fintype J] [DecidableEq J] (H : J → Type*)
+    [∀ j, NormedAddCommGroup (H j)] [∀ j, InnerProductSpace ℝ (H j)]
+    [∀ j, FiniteDimensional ℝ (H j)] [MeasurableSpace Ω] {μ : Measure Ω}
+
+
+theorem responseBlockOp_sub (A B : (j : J) → H j →L[ℝ] H j) :
+    responseBlockOp H A - responseBlockOp H B = responseBlockOp H (fun j => A j - B j) := by
+  ext z j
+  change (responseBlockOp H A z - responseBlockOp H B z) j = _
+  simp only [PiLp.sub_apply,responseBlockOp_apply,_root_.sub_apply]
+
+theorem tendstoInMeasure_responseBlock
+    (F : (j : J) → ℕ → Ω → H j →L[ℝ] H j)
+    (G : (j : J) → Ω → H j →L[ℝ] H j)
+    (ht : ∀ j, TendstoInMeasure μ (F j) atTop (G j)) :
+    TendstoInMeasure μ (fun n ω => responseBlockOp H (fun j => F j n ω)) atTop
+      (fun ω => responseBlockOp H (fun j => G j ω)) := by
+  rw [tendstoInMeasure_iff_norm]
+  intro ε hε
+  have hh (j : J) := (tendstoInMeasure_iff_norm.mp (ht j)) (ε/2) (by linarith)
+  let S := fun n j => {ω : Ω | ε/2≤‖F j n ω-G j ω‖}
+  have hsub (n : ℕ) : {ω : Ω | ε≤‖responseBlockOp H (fun j => F j n ω)-
+        responseBlockOp H (fun j => G j ω)‖} ⊆ ⋃ j, S n j := by
+    intro ω hω
+    by_contra hn
+    have hc (j : J) : ‖F j n ω-G j ω‖≤ε/2 := by
+      apply le_of_lt
+      apply lt_of_not_ge
+      intro hj
+      exact hn (Set.mem_iUnion.mpr ⟨j,hj⟩)
+    have hz := norm_responseBlockOp_le H (fun j => F j n ω-G j ω) (by linarith : 0≤ε/2) hc
+    change ε≤‖responseBlockOp H (fun j => F j n ω)-responseBlockOp H (fun j => G j ω)‖ at hω
+    rw [responseBlockOp_sub] at hω
+    linarith
+  have hb (n : ℕ) : μ {ω : Ω | ε≤‖responseBlockOp H (fun j => F j n ω)-
+        responseBlockOp H (fun j => G j ω)‖} ≤ ∑ j, μ (S n j) := by
+    refine (measure_mono (hsub n)).trans ?_
+    simpa [tsum_fintype] using measure_iUnion_le (μ:=μ) (S n)
+  have ht' : Tendsto (fun n => ∑ j, μ (S n j)) atTop (𝓝 (∑ _j : J,(0:ℝ≥0∞))) :=
+    tendsto_finsetSum _ (fun j _ => hh j)
+  simp only [Finset.sum_const_zero] at ht'
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht' (fun _ => zero_le) hb
+
+end OrientedLines.Analysis
