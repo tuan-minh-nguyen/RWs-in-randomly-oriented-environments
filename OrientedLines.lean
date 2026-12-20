@@ -74,6 +74,7 @@ public import OrientedLines.Discrete.Dual
 public import OrientedLines.Discrete.Energy
 public import OrientedLines.Discrete.Euler
 public import OrientedLines.Discrete.FiniteCellResponse
+public import OrientedLines.Discrete.PlaquetteOperator
 public import OrientedLines.Discrete.FreeDirection
 public import OrientedLines.Discrete.Gluing
 public import OrientedLines.Discrete.GluingIdentity
