@@ -4,7 +4,7 @@ public import OrientedLines.Model.StationaryField
 public import OrientedLines.Model.SymmetricPart
 public import OrientedLines.Discrete.TrialMoments
 import OrientedLines.Model.WalkMean
-import OrientedLines.Analysis.FourierEnergy
+public import OrientedLines.Analysis.FourierEnergy
 import OrientedLines.Analysis.UnionBound
 
 /-!
@@ -818,4 +818,226 @@ theorem ae_auxLatticeGenerator_cutoff
     ring
   · simp [hi,cutoffFineDrift,drift]
 
+end OrientedLines
+
+namespace OrientedLines
+open OrientedLines.Analysis MeasureTheory Set
+open scoped ENNReal
+local instance streamBandPeriod : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+variable {dfix : ℕ}
+
+/-- Parseval bounds the second moment of an actual real line-field representative. -/
+theorem integral_streamEntry_cutoff_sq_le
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    (K : ∀ i, Cutoff (σ i) (2*Real.pi)) (k l : Axis)
+    (hk : (k : ℕ) < dfix) (hl : l ≠ k) :
+    ∫ ω, (streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) k l ω)^2
+        ∂environmentLaw dfix ≤ ‖cutLp (K ⟨k,hk⟩) ⟨l,hl⟩‖^2 := by
+  let f := multiplierField (i:=⟨k,hk⟩) (cutLp (K ⟨k,hk⟩) ⟨l,hl⟩)
+  have heq : (fun ω => (streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) k l ω)^2) =ᵐ[environmentLaw dfix]
+      fun ω => (realPartLp f ω)^2 := by
+    filter_upwards [coeFn_realPartLp f] with ω hω
+    rw [streamEntry',dif_pos hk,dif_pos hl,hω]
+  rw [integral_congr_ae heq]
+  have hnorm : (∫ ω, (realPartLp f ω)^2 ∂environmentLaw dfix) = ‖realPartLp f‖^2 := by
+    rw [← real_inner_self_eq_norm_sq, L2.inner_def]
+    congr 1
+    funext ω
+    exact (by simp [pow_two] : (realPartLp f ω)^2 = inner ℝ (realPartLp f ω) (realPartLp f ω))
+  rw [hnorm]
+  exact (pow_le_pow_left₀ (norm_nonneg _) (norm_realPartLp_le f) 2).trans_eq (by rw [norm_multiplierField_eq])
+
+/-- A finite annular band of the original line stream, with arbitrary positive transverse weights. -/
+theorem integral_streamEntry_annulus_sq_le
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    (hσ : ∀ i j, 0 < σ i j) {r R : ℝ} (hr : 0 < r) (hR : r ≤ R)
+    (k l : Axis) (hk : (k : ℕ) < dfix) (hl : l ≠ k) :
+    let K := fun i => annulusCutoff (hσ i) hr R
+    ∫ ω, (streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) k l ω)^2
+        ∂environmentLaw dfix ≤
+      (σ ⟨k,hk⟩ ⟨l,hl⟩ / (8*Real.pi*Real.sqrt (∏ j, σ ⟨k,hk⟩ j))) * Real.pi^2 * Real.log (R/r) := by
+  dsimp only
+  let K := fun i => annulusCutoff (hσ i) hr R
+  have hcard : Fintype.card {j : Axis // j ≠ k} = 2 := by
+    rw [Fintype.card_subtype_compl,Fintype.card_subtype_eq]
+    decide
+  exact (integral_streamEntry_cutoff_sq_le σ K k l hk hl).trans (norm_sq_annulusCutLp_le hcard (hσ ⟨k,hk⟩) hr hR ⟨l,hl⟩)
+
+/-- The band estimate for the antisymmetric stream, with the individual entry bounds kept explicit. -/
+theorem integral_streamCoeff_annulus_sq_le
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    (hσ : ∀ i j, 0 < σ i j) {r R : ℝ} (hr : 0 < r)
+    (k l : Axis) {A B : ℝ}
+    (hA : let K := fun i => annulusCutoff (hσ i) hr R
+      ∫ ω, (streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) l k ω)^2
+        ∂environmentLaw dfix ≤ A)
+    (hB : let K := fun i => annulusCutoff (hσ i) hr R
+      ∫ ω, (streamEntry' (fun i j => multiplierField i (cutLp (K i) j)) k l ω)^2
+        ∂environmentLaw dfix ≤ B) :
+    let K := fun i => annulusCutoff (hσ i) hr R
+    ∫ ω, (streamCoeff (fun i j => multiplierField i (cutLp (K i) j)) k l ω)^2
+        ∂environmentLaw dfix ≤ 8*(A+B) := by
+  dsimp only at *
+  let K := fun i => annulusCutoff (hσ i) hr R
+  let U := fun i j => multiplierField i (cutLp (K i) j)
+  let f := streamEntry' U l k
+  let g := streamEntry' U k l
+  have hf : MemLp f 2 (environmentLaw dfix) := (memLp_streamEntry_cutoff σ K l k).mono_exponent (by norm_num)
+  have hg : MemLp g 2 (environmentLaw dfix) := (memLp_streamEntry_cutoff σ K k l).mono_exponent (by norm_num)
+  have hf2 : Integrable (fun ω => f ω^2) (environmentLaw dfix) := by
+    simpa only [Real.norm_eq_abs,sq_abs] using hf.integrable_norm_pow (by decide : (2:ℕ) ≠ 0)
+  have hg2 : Integrable (fun ω => g ω^2) (environmentLaw dfix) := by
+    simpa only [Real.norm_eq_abs,sq_abs] using hg.integrable_norm_pow (by decide : (2:ℕ) ≠ 0)
+  change (∫ ω, (2*(f ω-g ω))^2 ∂environmentLaw dfix) ≤ _
+  calc
+    _ ≤ ∫ ω, 8*(f ω^2+g ω^2) ∂environmentLaw dfix := by
+      apply integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => sq_nonneg _) ((hf2.add hg2).const_mul 8)
+      exact Filter.Eventually.of_forall fun ω => by
+        change (2*(f ω-g ω))^2 ≤ 8*(f ω^2+g ω^2)
+        nlinarith only [sq_nonneg (f ω+g ω)]
+    _ = 8*((∫ ω, f ω^2 ∂environmentLaw dfix)+(∫ ω, g ω^2 ∂environmentLaw dfix)) := by
+      rw [integral_const_mul, integral_add hf2 hg2]
+    _ ≤ _ := by
+      apply mul_le_mul_of_nonneg_left (add_le_add hA hB) (by norm_num)
+end OrientedLines
+namespace OrientedLines
+open OrientedLines.Analysis MeasureTheory Set
+open scoped ENNReal
+local instance streamBandPeriod2 : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+variable {dfix : ℕ}
+
+/-- The annular stream with the diagonal coefficients of Proposition 2.2. -/
+noncomputable def lineAnnulusStream (dfix : ℕ) {s ν r : ℝ}
+    (hs : 0 < s) (hν : 0 < ν) (hr : 0 < r) (R : ℝ) :
+    Axis → Axis → Environment dfix → ℝ :=
+  let σ := fun (i : OrientedAxis dfix) (j : {j : Axis // j ≠ i.1}) =>
+    if (j.1 : ℕ) < dfix then s else ν
+  let K := fun i => annulusCutoff (σ:=σ i) (fun j => by dsimp [σ]; split <;> assumption) hr R
+  streamCoeff (fun i j => multiplierField i (cutLp (K i) j))
+
+private theorem prod_transverse_two (s ν : ℝ) (i : OrientedAxis 2) :
+    (∏ j : {j : Axis // j ≠ i.1}, if (j.1 : ℕ) < 2 then s else ν) = s*ν := by
+  classical
+  have he : (i.1 : Axis) = 0 ∨ (i.1 : Axis) = 1 := by
+    have hi := i.2
+    have h : i.1.val = 0 ∨ i.1.val = 1 := by omega
+    exact h.imp (fun h => Fin.ext h) (fun h => Fin.ext h)
+  rw [show (Finset.univ : Finset {j : Axis // j ≠ i.1}) =
+      (Finset.univ : Finset Axis).subtype (fun j => j ≠ i.1) by ext j; simp,
+    Finset.prod_subtype_eq_prod_filter (fun j : Axis => if j.val < 2 then s else ν),
+    Finset.prod_filter, Fin.prod_univ_three]
+  rcases he with h|h <;> simp [h]
+
+private theorem prod_transverse_three (s ν : ℝ) (i : OrientedAxis 3) :
+    (∏ j : {j : Axis // j ≠ i.1}, if (j.1 : ℕ) < 3 then s else ν) = s^2 := by
+  have hc : Fintype.card {j : Axis // j ≠ i.1} = 2 := by
+    rw [Fintype.card_subtype_compl,Fintype.card_subtype_eq]; decide
+  simp only [Fin.isLt,if_true,Finset.prod_const,Finset.card_univ,hc]
+
+private theorem weight_ratio_left {s ν : ℝ} (hs : 0 < s) (hν : 0 < ν) :
+    s / Real.sqrt (s*ν) = Real.sqrt (s/ν) := by
+  rw [Real.sqrt_mul hs.le, Real.sqrt_div hs.le]
+  have h := Real.sq_sqrt hs.le
+  have hs' := Real.sqrt_pos.2 hs
+  have hν' := Real.sqrt_pos.2 hν
+  field_simp
+  nlinarith
+private theorem weight_ratio_right {s ν : ℝ} (hs : 0 < s) (hν : 0 < ν) :
+    ν / Real.sqrt (s*ν) = Real.sqrt (ν/s) := by
+  rw [mul_comm s ν]
+  exact weight_ratio_left hν hs
+
+/-- The band variances in the two-oriented-axis environment, with an explicit common constant. -/
+theorem varband_two {s ν r R : ℝ} (hs : 0 < s) (hν : 0 < ν) (hr : 0 < r) (hR : r ≤ R) :
+    let κ := lineAnnulusStream 2 hs hν hr R
+    (∫ ω, (κ 0 1 ω)^2 ∂environmentLaw 2) ≤ 2*Real.pi*Real.log (R/r)*Real.sqrt (s/ν) ∧
+    (∫ ω, (κ 0 2 ω)^2+(κ 1 2 ω)^2 ∂environmentLaw 2) ≤
+      2*Real.pi*Real.log (R/r)*Real.sqrt (ν/s) := by
+  dsimp only
+  let σ := fun (i : OrientedAxis 2) (j : {j : Axis // j ≠ i.1}) =>
+    if (j.1 : ℕ) < 2 then s else ν
+  have hσ : ∀ i j, 0 < σ i j := fun i j => by dsimp [σ]; split <;> assumption
+  let K := fun i => annulusCutoff (hσ i) hr R
+  let U := fun i j => multiplierField i (cutLp (K i) j)
+  let A := Real.pi*Real.log (R/r)*Real.sqrt (s/ν)/8
+  let B := Real.pi*Real.log (R/r)*Real.sqrt (ν/s)/8
+  have hentry (k l : Axis) (hk : (k : ℕ) < 2) (hl : l ≠ k) :
+      ∫ ω, (streamEntry' U k l ω)^2 ∂environmentLaw 2 ≤ if (l : ℕ) < 2 then A else B := by
+    have h := integral_streamEntry_annulus_sq_le σ hσ hr hR k l hk hl
+    dsimp only at h
+    change (∫ ω, (streamEntry' U k l ω)^2 ∂environmentLaw 2) ≤ _ at h
+    refine h.trans_eq ?_
+    rw [show (∏ j, σ ⟨k,hk⟩ j) = s*ν from prod_transverse_two s ν ⟨k,hk⟩]
+    dsimp [σ]
+    split
+    · rw [show s/(8*Real.pi*Real.sqrt (s*ν)) = (s/Real.sqrt (s*ν))/(8*Real.pi) by ring,weight_ratio_left hs hν]
+      dsimp [A]
+      field_simp
+    · rw [show ν/(8*Real.pi*Real.sqrt (s*ν)) = (ν/Real.sqrt (s*ν))/(8*Real.pi) by ring,weight_ratio_right hs hν]
+      dsimp [B]
+      field_simp
+  have h01 : ∫ ω, (streamEntry' U 0 1 ω)^2 ∂environmentLaw 2 ≤ A := by
+    simpa using hentry 0 1 (by decide) (by decide)
+  have h10 : ∫ ω, (streamEntry' U 1 0 ω)^2 ∂environmentLaw 2 ≤ A := by
+    simpa using hentry 1 0 (by decide) (by decide)
+  have h02 : ∫ ω, (streamEntry' U 0 2 ω)^2 ∂environmentLaw 2 ≤ B := by
+    simpa using hentry 0 2 (by decide) (by decide)
+  have h12 : ∫ ω, (streamEntry' U 1 2 ω)^2 ∂environmentLaw 2 ≤ B := by
+    simpa using hentry 1 2 (by decide) (by decide)
+  have hz (k : Axis) : ∫ ω, (streamEntry' U 2 k ω)^2 ∂environmentLaw 2 ≤ 0 := by
+    rw [streamEntry'_of_free U (by decide : ¬ (2:Axis).val < 2)]
+    simp
+  change (∫ ω, (streamCoeff U 0 1 ω)^2 ∂environmentLaw 2) ≤ _ ∧
+    (∫ ω, (streamCoeff U 0 2 ω)^2+(streamCoeff U 1 2 ω)^2 ∂environmentLaw 2) ≤ _
+  constructor
+  · have h := integral_streamCoeff_annulus_sq_le σ hσ hr 0 1 h10 h01
+    change (∫ ω, (streamCoeff U 0 1 ω)^2 ∂environmentLaw 2) ≤ _ at h
+    dsimp [A] at h
+    linarith only [h]
+  · have h0 := integral_streamCoeff_annulus_sq_le σ hσ hr 0 2 (hz 0) h02
+    have h1 := integral_streamCoeff_annulus_sq_le σ hσ hr 1 2 (hz 1) h12
+    change (∫ ω, (streamCoeff U 0 2 ω)^2 ∂environmentLaw 2) ≤ _ at h0
+    change (∫ ω, (streamCoeff U 1 2 ω)^2 ∂environmentLaw 2) ≤ _ at h1
+    have hm (k l : Axis) : Integrable (fun ω => (streamCoeff U k l ω)^2) (environmentLaw 2) := by
+      have hmem : MemLp (streamCoeff U k l) 2 (environmentLaw 2) := by
+        have hf := (memLp_streamEntry_cutoff σ K l k).mono_exponent (show (2:ℝ≥0∞) ≤ 4 by norm_num)
+        have hg := (memLp_streamEntry_cutoff σ K k l).mono_exponent (show (2:ℝ≥0∞) ≤ 4 by norm_num)
+        exact (hf.sub hg).const_mul 2
+      simpa only [Real.norm_eq_abs,sq_abs] using hmem.integrable_norm_pow (by decide : (2:ℕ) ≠ 0)
+    rw [integral_add (hm 0 2) (hm 1 2)]
+    dsimp [B] at h0 h1
+    linarith only [h0,h1]
+
+/-- The band variances in the three-oriented-axis environment. -/
+theorem varband_three {s ν r R : ℝ} (hs : 0 < s) (hν : 0 < ν) (hr : 0 < r) (hR : r ≤ R)
+    (k l : Axis) :
+    ∫ ω, (lineAnnulusStream 3 hs hν hr R k l ω)^2 ∂environmentLaw 3 ≤
+      2*Real.pi*Real.log (R/r) := by
+  let σ := fun (i : OrientedAxis 3) (j : {j : Axis // j ≠ i.1}) =>
+    if (j.1 : ℕ) < 3 then s else ν
+  have hσ : ∀ i j, 0 < σ i j := fun i j => by dsimp [σ]; split <;> assumption
+  let K := fun i => annulusCutoff (hσ i) hr R
+  let U := fun i j => multiplierField i (cutLp (K i) j)
+  let A := Real.pi*Real.log (R/r)/8
+  have hentry (k l : Axis) :
+      ∫ ω, (streamEntry' U k l ω)^2 ∂environmentLaw 3 ≤ A := by
+    by_cases hl : l ≠ k
+    · have h := integral_streamEntry_annulus_sq_le σ hσ hr hR k l k.isLt hl
+      change (∫ ω, (streamEntry' U k l ω)^2 ∂environmentLaw 3) ≤ _ at h
+      refine h.trans_eq ?_
+      rw [show (∏ j, σ ⟨k,k.isLt⟩ j) = s^2 from prod_transverse_three s ν ⟨k,k.isLt⟩,
+        Real.sqrt_sq hs.le]
+      simp only [σ,Fin.isLt,if_true,A]
+      field_simp
+    · have he : l = k := not_ne_iff.mp hl
+      subst l
+      simp only [streamEntry',dif_pos k.isLt,dif_neg (not_ne_iff.mpr rfl),zero_pow (by decide : (2:ℕ) ≠ 0),integral_zero]
+      dsimp [A]
+      have hlog : 0 ≤ Real.log (R/r) := Real.log_nonneg (by rwa [le_div_iff₀ hr,one_mul])
+      positivity
+  have h := integral_streamCoeff_annulus_sq_le σ hσ hr k l (hentry l k) (hentry k l)
+  change (∫ ω, (streamCoeff U k l ω)^2 ∂environmentLaw 3) ≤ _ at h
+  change (∫ ω, (streamCoeff U k l ω)^2 ∂environmentLaw 3) ≤ _
+  dsimp [A] at h
+  linarith only [h]
 end OrientedLines

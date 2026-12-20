@@ -3,6 +3,7 @@ module
 public import OrientedLines.Analysis.CutoffMultiplier
 public import OrientedLines.Analysis.TorusVolume
 import OrientedLines.Analysis.RadialIntegral
+import OrientedLines.Analysis.TrigIntegral
 import OrientedLines.Analysis.TransverseSymbol
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
@@ -644,4 +645,237 @@ theorem norm_sq_cutLp_le (hι : Fintype.card ι = 2)
   change (∫ θ, F θ ∂μ) - Real.pi⁻¹ * Real.log (1 / a) ≤ Real.pi ^ 2 at h
   linarith only [h]
 
+
+theorem norm_fourier_sub_sq_coe (t : ℝ) :
+    ‖1 - fourier (T := 2*Real.pi) 1 (t : AddCircle (2*Real.pi))‖^2 = 2*(1-Real.cos t) := by
+  have h := denom_half_coe (ι:=Unit) (fun _ => t)
+  simp only [denom,Fintype.sum_unique] at h
+  linarith
+
+theorem norm_sq_cutMul_le_div {σ : ι → ℝ} (hσ : ∀ j, 0 < σ j)
+    {S : Set (ι → AddCircle (2*Real.pi))} {θ : ι → AddCircle (2*Real.pi)}
+    (hθ : θ ∈ S) (hD : 0 < denom σ θ) (j : ι) :
+    ‖cutMul σ S j θ‖^2 ≤ σ j / denom σ θ := by
+  have hj : σ j * ‖1 - fourier (T := 2*Real.pi) 1 (θ j)‖^2 ≤ denom σ θ := by
+    unfold denom
+    exact Finset.single_le_sum (fun k _ => mul_nonneg (hσ k).le (sq_nonneg ‖1 - fourier (T := 2*Real.pi) 1 (θ k)‖)) (Finset.mem_univ j)
+  rw [cutMul, indicator_of_mem hθ,norm_div,norm_mul,Complex.norm_real,Complex.norm_real,
+    Real.norm_eq_abs,Real.norm_eq_abs,abs_of_pos (hσ j),abs_of_pos hD,div_pow,mul_pow]
+  apply (div_le_div_iff₀ (sq_pos_of_pos hD) hD).2
+  have hh := mul_le_mul_of_nonneg_left hj (mul_nonneg (hσ j).le hD.le)
+  nlinarith only [hh]
+
+theorem denom_coe_lower {σ : ι → ℝ} (hσ : ∀ j, 0 < σ j) (x : ι → ℝ)
+    (hx : ∀ j, |x j| ≤ Real.pi) :
+    4/Real.pi^2 * (∑ j, σ j*x j^2) ≤
+    denom σ (fun j => (x j : AddCircle (2*Real.pi))) := by
+  rw [denom,Finset.mul_sum]
+  apply Finset.sum_le_sum
+  intro j _
+  rw [norm_fourier_sub_sq_coe]
+  have h := Real.cos_le_one_sub_mul_cos_sq (hx j)
+  have h' := mul_le_mul_of_nonneg_left (show 4/Real.pi^2*x j^2 ≤ 2*(1-Real.cos (x j)) by linarith only [h, show 4/Real.pi^2*x j^2 = 2*(2/Real.pi^2*x j^2) by ring]) (hσ j).le
+  convert h' using 1; ring
+
+theorem integrable_anisotropic_annulus {a b r R : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (hr : 0 < r) (hR : r ≤ R) :
+    Integrable ({p : ℝ × ℝ | p.1^2+p.2^2 ∈ Icc (r^2) (R^2)}.indicator
+      (fun p => (a*p.1^2+b*p.2^2)⁻¹)) := by
+  let A := {p : ℝ × ℝ | p.1^2+p.2^2 ∈ Icc (r^2) (R^2)}
+  have hc : Continuous (fun p : ℝ × ℝ => p.1^2+p.2^2) := by fun_prop
+  have hcl : IsClosed A := isClosed_Icc.preimage hc
+  have hR0 : 0 < R := hr.trans_le hR
+  have hsub : A ⊆ Icc (-R) R ×ˢ Icc (-R) R := by
+    intro p hp
+    change r^2 ≤ p.1^2+p.2^2 ∧ p.1^2+p.2^2 ≤ R^2 at hp
+    change (-R ≤ p.1 ∧ p.1 ≤ R) ∧ (-R ≤ p.2 ∧ p.2 ≤ R)
+    constructor <;> constructor <;> nlinarith only [hp.2, sq_nonneg p.1,sq_nonneg p.2,hR0]
+  have hcompact : IsCompact A := (isCompact_Icc.prod isCompact_Icc).of_isClosed_subset hcl hsub
+  rw [show {p : ℝ × ℝ | p.1^2+p.2^2 ∈ Icc (r^2) (R^2)} = A from rfl, integrable_indicator_iff hcl.measurableSet]
+  apply ContinuousOn.integrableOn_compact hcompact
+  apply ContinuousOn.inv₀ (by fun_prop)
+  intro p hp
+  change r^2 ≤ p.1^2+p.2^2 ∧ p.1^2+p.2^2 ≤ R^2 at hp
+  have hmin : 0 < min a b := lt_min ha hb
+  have hlow : min a b*(p.1^2+p.2^2) ≤ a*p.1^2+b*p.2^2 := by
+    nlinarith only [mul_le_mul_of_nonneg_right (min_le_left a b) (sq_nonneg p.1),
+      mul_le_mul_of_nonneg_right (min_le_right a b) (sq_nonneg p.2)]
+  exact (lt_of_lt_of_le (mul_pos hmin (lt_of_lt_of_le (sq_pos_of_pos hr) hp.1)) hlow).ne'
+
+/-- Uniform band bound for the actual discrete multiplier, with arbitrary positive transverse weights. -/
+theorem integral_cutMul_band_le (hι : Fintype.card ι=2)
+    {σ : ι → ℝ} (hσ : ∀ j, 0 < σ j) {r R : ℝ} (hr : 0 < r) (hR : r ≤ R) (j : ι)
+    {S : Set (ι → AddCircle (2*Real.pi))} (hS : MeasurableSet S)
+    (hband : ∀ θ ∈ S, ∑ k, ‖θ k‖^2 ∈ Icc (r^2) (R^2)) :
+    (∫ θ, ‖cutMul σ S j θ‖^2 ∂torusMeasure ι (2*Real.pi)) ≤
+      (σ j / (8*Real.pi*Real.sqrt (∏ k, σ k))) * Real.pi^2 * Real.log (R/r) := by
+  classical
+  let e : Fin 2 ≃ ι := (Fintype.equivFinOfCardEq hι).symm
+  let E : (ι → ℝ) ≃ᵐ ℝ × ℝ :=
+    (MeasurableEquiv.piCongrLeft (fun _ : Fin 2 => ℝ) e.symm).trans (MeasurableEquiv.piFinTwo (fun _ => ℝ))
+  have hE : MeasurePreserving E volume volume :=
+    (volume_preserving_piFinTwo (fun _ => ℝ)).comp
+      (volume_measurePreserving_piCongrLeft (fun _ : Fin 2 => ℝ) e.symm)
+  have hE1 (x : ι → ℝ) : (E x).1 = x (e 0) := by simp [E,MeasurableEquiv.coe_piCongrLeft,Equiv.piCongrLeft]
+  have hE2 (x : ι → ℝ) : (E x).2 = x (e 1) := by simp [E,MeasurableEquiv.coe_piCongrLeft,Equiv.piCongrLeft]
+  let A := {p : ℝ × ℝ | p.1^2+p.2^2 ∈ Icc (r^2) (R^2)}
+  let G : ℝ × ℝ → ℝ := A.indicator (fun p => (σ (e 0)*p.1^2+σ (e 1)*p.2^2)⁻¹)
+  have hG : Integrable G := integrable_anisotropic_annulus (hσ _) (hσ _) hr hR
+  have hGnon : ∀ p, 0 ≤ G p := by
+    intro p
+    apply indicator_nonneg
+    intro q _
+    exact inv_nonneg.mpr (add_nonneg (mul_nonneg (hσ _).le (sq_nonneg _)) (mul_nonneg (hσ _).le (sq_nonneg _)))
+  let F : (ι → AddCircle (2*Real.pi)) → ℝ := fun θ => ‖cutMul σ S j θ‖^2
+  have hF : Measurable F := (measurable_cutMul σ hS j).norm.pow_const 2
+  let Q := Set.univ.pi (fun _ : ι => Ioc (-Real.pi) Real.pi)
+  have hQ : MeasurableSet Q := MeasurableSet.univ_pi fun _ => measurableSet_Ioc
+  have htransfer := integral_symmetricBox (P := 2*Real.pi) F hF
+  rw [show 2*Real.pi/2=Real.pi by ring, hι] at htransfer
+  change (∫ x in Q, F (fun k => (x k : AddCircle (2*Real.pi)))) = _ at htransfer
+  let c := σ j * Real.pi^2/4
+  have hc : 0 ≤ c := by dsimp [c]; exact div_nonneg (mul_nonneg (hσ _).le (sq_nonneg _)) (by norm_num)
+  have hpoint : ∀ x ∈ Q, F (fun k => (x k : AddCircle (2*Real.pi))) ≤ c*G (E x) := by
+    intro x hx
+    let θ : ι → AddCircle (2*Real.pi) := fun k => x k
+    have hxabs : ∀ k, |x k| ≤ Real.pi := by
+      intro k
+      have hh := Set.mem_univ_pi.mp hx k
+      exact abs_le.mpr ⟨hh.1.le,hh.2⟩
+    by_cases hθ : θ ∈ S
+    · have hnorm : ∀ k, ‖θ k‖=|x k| := by
+        intro k
+        apply (AddCircle.norm_coe_eq_abs_iff _ (by positivity : 2*Real.pi ≠ 0)).2
+        simpa [abs_of_pos (show 0 < 2*Real.pi by positivity)] using hxabs k
+      have hsq : ∑ k, ‖θ k‖^2 = (E x).1^2+(E x).2^2 := by
+        simp only [hnorm,sq_abs,hE1,hE2]
+        rw [← Equiv.sum_comp e (fun k => x k^2),Fin.sum_univ_two]
+      have hmem : E x ∈ A := by
+        change (E x).1^2+(E x).2^2 ∈ Icc (r^2) (R^2)
+        rw [← hsq]
+        exact hband θ hθ
+      have hq : ∑ k, σ k*x k^2 = σ (e 0)*(E x).1^2+σ (e 1)*(E x).2^2 := by
+        rw [← Equiv.sum_comp e (fun k => σ k*x k^2),Fin.sum_univ_two,hE1,hE2]
+      let q := σ (e 0)*(E x).1^2+σ (e 1)*(E x).2^2
+      have hq0 : 0 < q := by
+        have hm : 0 < min (σ (e 0)) (σ (e 1)) := lt_min (hσ _) (hσ _)
+        have hh : r^2 ≤ (E x).1^2+(E x).2^2 := hmem.1
+        have hlow : min (σ (e 0)) (σ (e 1))*((E x).1^2+(E x).2^2) ≤ q := by
+          dsimp [q]
+          nlinarith only [mul_le_mul_of_nonneg_right (min_le_left (σ (e 0)) (σ (e 1))) (sq_nonneg (E x).1),
+            mul_le_mul_of_nonneg_right (min_le_right (σ (e 0)) (σ (e 1))) (sq_nonneg (E x).2)]
+        exact (mul_pos hm (lt_of_lt_of_le (sq_pos_of_pos hr) hh)).trans_le hlow
+      have hD := denom_coe_lower hσ x hxabs
+      change _ ≤ denom σ θ at hD
+      rw [hq] at hD
+      have hd0 : 0 < denom σ θ := (mul_pos (by positivity : 0 < 4/Real.pi^2) hq0).trans_le hD
+      change ‖cutMul σ S j θ‖^2 ≤ c*G (E x)
+      rw [show G (E x) = q⁻¹ from indicator_of_mem hmem _]
+      calc
+        _ ≤ σ j / denom σ θ := norm_sq_cutMul_le_div hσ hθ hd0 j
+        _ ≤ σ j / (4/Real.pi^2*q) := div_le_div_of_nonneg_left (hσ j).le (by positivity) hD
+        _ = _ := by dsimp [c]; field_simp
+    · change ‖cutMul σ S j θ‖^2 ≤ _
+      rw [cutMul,indicator_of_notMem hθ,norm_zero,zero_pow (by decide)]
+      exact mul_nonneg hc (hGnon _)
+  have hGi : Integrable (fun x => c*G (E x)) := (hE.integrable_comp_of_integrable hG).const_mul c
+  have hle : (∫ x in Q, F (fun k => (x k : AddCircle (2*Real.pi)))) ≤
+      ∫ x in Q, c*G (E x) := by
+    refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => sq_nonneg _) hGi.integrableOn ?_
+    filter_upwards [ae_restrict_mem hQ] with x hx
+    exact hpoint x hx
+  have hle2 := setIntegral_le_integral (s:=Q) hGi (Filter.Eventually.of_forall fun x => mul_nonneg hc (hGnon (E x)))
+  have hint : (∫ x, c*G (E x)) = c*(Real.log (R/r)*(2*Real.pi/Real.sqrt (σ (e 0)*σ (e 1)))) := by
+    rw [integral_const_mul, hE.integral_comp' G]
+    unfold G
+    rw [integral_indicator]
+    · exact congrArg (fun z : ℝ => c*z) (integral_inv_anisotropic_annulus (hσ _) (hσ _) hr hR)
+    · exact (measurable_fst.pow_const 2 |>.add (measurable_snd.pow_const 2)) measurableSet_Icc
+  have hprod : ∏ k, σ k = σ (e 0)*σ (e 1) := by
+    rw [← Equiv.prod_comp e σ,Fin.prod_univ_two]
+  have ht := hle.trans hle2
+  rw [htransfer,hint] at ht
+  rw [hprod]
+  have hh : 0 < (2*Real.pi)^2 := by positivity
+  apply le_of_mul_le_mul_left ?_ hh
+  convert ht using 1
+  dsimp [c]
+  field_simp; ring
+
+/-- The annular band of Section 3.1, with strict inner and non-strict outer radius. -/
+noncomputable def annulusCutoff {σ : ι → ℝ} (hσ : ∀ j, 0 < σ j) {r : ℝ}
+    (hr : 0 < r) (R : ℝ) : Cutoff σ (2*Real.pi) where
+  set := {θ | ∑ j, ‖θ j‖^2 ∈ Ioc (r^2) (R^2)}
+  measurableSet' := by
+    have hc : Continuous (fun θ : ι → AddCircle (2*Real.pi) => ∑ j, ‖θ j‖^2) :=
+      continuous_finsetSum _ fun j _ => ((continuous_apply j).norm).pow 2
+    exact hc.measurable measurableSet_Ioc
+  bound := (ballComplCutoff (T:=2*Real.pi) hσ hr).bound
+  bound_pos := (ballComplCutoff (T:=2*Real.pi) hσ hr).bound_pos
+  le_denom θ hθ := (ballComplCutoff (T:=2*Real.pi) hσ hr).le_denom θ (by
+    rw [ballComplCutoff_set]
+    exact hθ.1.le)
+
+@[simp] theorem annulusCutoff_set {σ : ι → ℝ} (hσ : ∀ j, 0 < σ j) {r : ℝ}
+    (hr : 0 < r) (R : ℝ) :
+    (annulusCutoff hσ hr R).set = {θ | ∑ j, ‖θ j‖^2 ∈ Ioc (r^2) (R^2)} := rfl
+
+theorem norm_sq_cutLp_integral {σ : ι → ℝ} (K : Cutoff σ (2*Real.pi)) (j : ι) :
+    ‖cutLp K j‖^2 = ∫ θ, ‖cutMul σ K.set j θ‖^2 ∂torusMeasure ι (2*Real.pi) := by
+  let m := cutLp K j
+  let μ := torusMeasure ι (2*Real.pi)
+  have hn : ‖m‖^2 = ∫ θ, ‖m θ‖^2 ∂μ := by
+    apply Complex.ofReal_injective
+    calc
+      ((‖m‖^2 : ℝ) : ℂ) = inner ℂ m m := by
+        rw [Complex.ofReal_pow]
+        exact (inner_self_eq_norm_sq_to_K (𝕜:=ℂ) m).symm
+      _ = _ := by
+        rw [L2.inner_def, ← integral_complex_ofReal]
+        exact integral_congr_ae (Filter.Eventually.of_forall fun θ => by
+          change inner ℂ (m θ) (m θ) = ((‖m θ‖^2 : ℝ):ℂ)
+          rw [Complex.ofReal_pow]
+          exact inner_self_eq_norm_sq_to_K (𝕜:=ℂ) (m θ))
+  change ‖m‖^2 = _
+  rw [hn]
+  apply integral_congr_ae
+  filter_upwards [(memLp_cutMul σ K.measurableSet' K.bound_pos K.le_denom j 2).coeFn_toLp] with θ hθ
+  rw [show m θ = cutMul σ K.set j θ from hθ]
+
+theorem norm_sq_annulusCutLp_le (hι : Fintype.card ι=2)
+    {σ : ι → ℝ} (hσ : ∀ j, 0 < σ j) {r R : ℝ} (hr : 0 < r) (hR : r≤R) (j : ι) :
+    ‖cutLp (annulusCutoff hσ hr R) j‖^2 ≤
+      (σ j / (8*Real.pi*Real.sqrt (∏ k, σ k))) * Real.pi^2 * Real.log (R/r) := by
+  rw [norm_sq_cutLp_integral]
+  apply integral_cutMul_band_le hι hσ hr hR j (annulusCutoff hσ hr R).measurableSet'
+  intro θ hθ
+  exact ⟨hθ.1.le,hθ.2⟩
+
+
+/-- The transverse torus lies inside radius five in the symmetric fundamental square. -/
+theorem torus_sum_norm_sq_le_25 (hι : Fintype.card ι=2) (θ : ι → AddCircle (2*Real.pi)) :
+    ∑ j, ‖θ j‖^2 ≤ 25 := by
+  calc
+    _ ≤ ∑ j : ι, Real.pi^2 := by
+      apply Finset.sum_le_sum
+      intro j _
+      apply pow_le_pow_left₀ (norm_nonneg _)
+      have h := AddCircle.norm_le_half_period (2*Real.pi) (x:=θ j) (by positivity : 2*Real.pi ≠ 0)
+      rw [abs_of_pos (by positivity : 0 < 2*Real.pi),show 2*Real.pi/2 = Real.pi by ring] at h
+      exact h
+    _ = 2*Real.pi^2 := by simp [hι]
+    _ ≤ _ := by nlinarith only [Real.pi_lt_d2,Real.pi_pos]
+
+/-- The upper radius five does not remove any torus frequencies, so this is the first band
+of Section 3.1 when the inner radius is one. -/
+theorem annulusCutoff_top_set (hι : Fintype.card ι=2) {σ : ι → ℝ}
+    (hσ : ∀ j, 0 < σ j) {r : ℝ} (hr : 0 < r) :
+    (annulusCutoff hσ hr 5).set = {θ | r^2 < ∑ j, ‖θ j‖^2} := by
+  ext θ
+  rw [annulusCutoff_set]
+  constructor
+  · intro h
+    exact h.1
+  · intro h
+    exact ⟨h, by norm_num; exact torus_sum_norm_sq_le_25 hι θ⟩
 end OrientedLines.Analysis

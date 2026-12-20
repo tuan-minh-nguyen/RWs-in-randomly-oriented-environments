@@ -2,6 +2,11 @@ module
 
 public import Mathlib.Probability.Moments.Variance
 public import OrientedLines.Analysis.TaylorBound
+public import OrientedLines.Analysis.LoomisWhitney
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Moments.MGFAnalytic
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # The replacement estimate `(ibp)`
@@ -179,4 +184,219 @@ theorem abs_integral_mul_sub_le {ξ : Ω → ℝ} (hξ : Measurable ξ) (hb : �
     _ ≤ M / 6 * (∫ ω, ξ ω ^ 4 ∂μ) + M / 2 * (∫ ω, ξ ω ^ 4 ∂μ) := by gcongr
     _ = 2 / 3 * (∫ ω, ξ ω ^ 4 ∂μ) * M := by ring
 
+end OrientedLines
+
+namespace OrientedLines
+open MeasureTheory ProbabilityTheory
+open scoped NNReal
+variable (v : ℝ≥0)
+
+/-- The derivative of the centered Gaussian moment-generating function. -/
+theorem deriv_mgf_gaussian_centered (t : ℝ) :
+    deriv (mgf id (gaussianReal 0 v)) t = (v:ℝ)*t*mgf id (gaussianReal 0 v) t := by
+  rw [mgf_id_gaussianReal]
+  have h : HasDerivAt (fun t : ℝ => 0*t+(v:ℝ)*t^2/2) ((v:ℝ)*t) t := by
+    convert (((hasDerivAt_pow 2 t).const_mul (v:ℝ)).div_const 2).const_add 0 using 1 <;> try rfl
+    · funext s; ring
+    · norm_num; ring
+  simpa only [mul_comm] using h.exp.deriv
+
+theorem hasDerivAt_iteratedDeriv_gaussian (n : ℕ) (t : ℝ) :
+    HasDerivAt (iteratedDeriv n (mgf id (gaussianReal 0 v)))
+      (iteratedDeriv (n+1) (mgf id (gaussianReal 0 v)) t) t := by
+  rw [iteratedDeriv_succ]
+  exact (differentiableAt_iteratedDeriv_mgf (X := id) (μ := gaussianReal 0 v)
+    (v := t) (by simp [integrableExpSet_id_gaussianReal]) n).hasDerivAt
+
+/-- Recurrence for derivatives of the Gaussian moment-generating function,
+obtained by differentiating f'=vtf. -/
+theorem iteratedDeriv_mgf_gaussian_recurrence (n : ℕ) :
+    iteratedDeriv (n+2) (mgf id (gaussianReal 0 v)) = fun t =>
+      (v:ℝ)*(t*iteratedDeriv (n+1) (mgf id (gaussianReal 0 v)) t+
+        ((n+1:ℕ):ℝ)*iteratedDeriv n (mgf id (gaussianReal 0 v)) t) := by
+  let f := mgf id (gaussianReal 0 v)
+  have hd (k : ℕ) (t : ℝ) : HasDerivAt (iteratedDeriv k f) (iteratedDeriv (k+1) f t) t :=
+    hasDerivAt_iteratedDeriv_gaussian v k t
+  change iteratedDeriv (n+2) f = fun t =>
+      (v:ℝ)*(t*iteratedDeriv (n+1) f t+((n+1:ℕ):ℝ)*iteratedDeriv n f t)
+  induction n with
+  | zero =>
+    funext t
+    have h1 : iteratedDeriv 1 f = fun t => (v:ℝ)*(t*f t) := by
+      funext t
+      rw [show (1:ℕ)=0+1 by decide,iteratedDeriv_succ,iteratedDeriv_zero]
+      exact (deriv_mgf_gaussian_centered v t).trans (by dsimp [f]; ring)
+    have h := ((hasDerivAt_id t).mul (hd 0 t)).const_mul (v:ℝ)
+    have hh : HasDerivAt (fun t => (v:ℝ)*(t*f t))
+        ((v:ℝ)*(t*iteratedDeriv 1 f t+f t)) t := by
+      convert h using 1 <;> try rfl
+      simp only [iteratedDeriv_zero,id_eq,one_mul]
+      ring
+    calc
+      iteratedDeriv (0+2) f t = deriv (iteratedDeriv 1 f) t := by
+        rw [show (0+2:ℕ)=1+1 by decide,iteratedDeriv_succ]
+      _ = deriv (fun t => (v:ℝ)*(t*f t)) t := congrArg (fun g => deriv g t) h1
+      _ = _ := by rw [hh.deriv]; simp only [Nat.zero_add,Nat.cast_one,one_mul,iteratedDeriv_zero]
+  | succ n ih =>
+    funext t
+    have h1 := (hasDerivAt_id t).mul (hd (n+1) t)
+    have h2 := (hd n t).const_mul ((n+1:ℕ):ℝ)
+    have h := (h1.add h2).const_mul (v:ℝ)
+    have hh : HasDerivAt (fun t => (v:ℝ)*(t*iteratedDeriv (n+1) f t+
+        ((n+1:ℕ):ℝ)*iteratedDeriv n f t))
+        ((v:ℝ)*(t*iteratedDeriv (n+2) f t+((n+2:ℕ):ℝ)*iteratedDeriv (n+1) f t)) t := by
+      convert h using 1 <;> try rfl
+      simp only [id_eq,one_mul, Nat.cast_add,Nat.cast_ofNat,Nat.cast_one]
+      ring
+    calc
+      iteratedDeriv (n.succ+2) f t = deriv (iteratedDeriv (n+2) f) t := by
+        rw [show n.succ+2=n+2+1 by omega,iteratedDeriv_succ]
+      _ = deriv (fun t => (v:ℝ)*(t*iteratedDeriv (n+1) f t+
+          ((n+1:ℕ):ℝ)*iteratedDeriv n f t)) t := congrArg (fun g => deriv g t) ih
+      _ = _ := by rw [hh.deriv]
+
+/-- Gaussian moment integration by parts for monomials. -/
+theorem integral_gaussian_pow_succ_succ (n : ℕ) :
+    ∫ x, x^(n+2) ∂gaussianReal 0 v =
+      ((n+1:ℕ):ℝ)*(v:ℝ)*∫ x, x^n ∂gaussianReal 0 v := by
+  have h : 0 ∈ interior (integrableExpSet id (gaussianReal 0 v)) := by simp
+  have h1 := iteratedDeriv_mgf_zero (X := id) (μ := gaussianReal 0 v) h (n+2)
+  have h2 := iteratedDeriv_mgf_zero (X := id) (μ := gaussianReal 0 v) h n
+  change iteratedDeriv (n+2) (mgf id (gaussianReal 0 v)) 0 = _ at h1
+  have hr := congrFun (iteratedDeriv_mgf_gaussian_recurrence v n) 0
+  rw [h1,h2,zero_mul,zero_add] at hr
+  simpa [mul_comm,mul_left_comm,mul_assoc] using hr
+
+theorem integrable_gaussian_pow (n : ℕ) :
+    Integrable (fun x : ℝ => x^n) (gaussianReal 0 v) := by
+  have h : 0 ∈ interior (integrableExpSet id (gaussianReal 0 v)) := by simp
+  exact integrable_pow_of_mem_interior_integrableExpSet h n
+
+/-- Integration by parts for an arbitrary finite polynomial, in coefficient form. -/
+theorem integral_gaussian_poly_ibp (S : Finset ℕ) (c : ℕ → ℝ) :
+    ∫ x, x*(∑ k ∈ S, c k*x^k) ∂gaussianReal 0 v =
+      (v:ℝ)*∫ x, (∑ k ∈ S, c k*(k:ℝ)*x^(k-1)) ∂gaussianReal 0 v := by
+  have hi (k : ℕ) : Integrable (fun x : ℝ => c k*x^(k+1)) (gaussianReal 0 v) :=
+    (integrable_gaussian_pow v _).const_mul _
+  have hj (k : ℕ) : Integrable (fun x : ℝ => c k*(k:ℝ)*x^(k-1)) (gaussianReal 0 v) :=
+    (integrable_gaussian_pow v _).const_mul _
+  have hleft : (fun x : ℝ => x*(∑ k ∈ S, c k*x^k)) = fun x => ∑ k ∈ S, c k*x^(k+1) := by
+    funext x
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k _ => by rw [pow_succ]; ring
+  rw [hleft,integral_finsetSum _ (fun k _ => hi k),integral_finsetSum _ (fun k _ => hj k),Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro k hk
+  rw [integral_const_mul,integral_const_mul]
+  cases k with
+  | zero =>
+    simp
+  | succ k =>
+    rw [show k.succ+1=k+2 by omega,integral_gaussian_pow_succ_succ v k]
+    simp only [Nat.succ_sub_one,Nat.cast_succ]
+    ring
+end OrientedLines
+
+namespace OrientedLines
+open Set
+
+/-- Four coarse coefficients in the zero-derivative remainder of
+Proposition 3.1 contribute two powers of the largest coefficient. -/
+theorem sum_abs_four_coeff_le {ι : Type*} (S : Finset ι) (a b c d : ι → ℝ)
+    {ε : ℝ} (hε : 0 ≤ ε) (ha : ∑ i ∈ S, (a i)^2 ≤ 1) (hb : ∑ i ∈ S, (b i)^2 ≤ 1)
+    (hc : ∀ i ∈ S, |c i| ≤ ε) (hd : ∀ i ∈ S, |d i| ≤ ε) :
+    ∑ i ∈ S, |a i*b i*c i*d i| ≤ ε^2 := by
+  have hab := sum_mul_le_sqrt_mul_sqrt S (fun i => |a i|) (fun i => |b i|)
+    (fun _ _ => abs_nonneg _) (fun _ _ => abs_nonneg _)
+  simp only [sq_abs] at hab
+  have hab' : ∑ i ∈ S, |a i| * |b i| ≤ 1 := hab.trans (by
+    calc
+      _ ≤ Real.sqrt 1*Real.sqrt 1 := mul_le_mul (Real.sqrt_le_sqrt ha) (Real.sqrt_le_sqrt hb)
+        (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+      _ = _ := by simp)
+  calc
+    _ ≤ ∑ i ∈ S, ε^2*(|a i| * |b i|) := by
+      refine Finset.sum_le_sum fun i hi => ?_
+      simp only [abs_mul]
+      calc
+        _ ≤ |a i| * |b i| * ε * ε := by gcongr <;> first | exact hc i hi | exact hd i hi
+        _ = _ := by ring
+    _ = ε^2*(∑ i ∈ S, |a i| * |b i|) := by rw [Finset.mul_sum]
+    _ ≤ ε^2*1 := mul_le_mul_of_nonneg_left hab' (sq_nonneg _)
+    _ = _ := mul_one _
+
+/-- Three coarse coefficients in the first-derivative remainder. -/
+theorem sum_abs_three_coeff_response_le {ι : Type*} (S : Finset ι) (a b c D : ι → ℝ)
+    {ε : ℝ} (hε : 0 ≤ ε) (ha : ∑ i ∈ S, (a i)^2 ≤ 1)
+    (hb : ∀ i ∈ S, |b i| ≤ ε) (hc : ∀ i ∈ S, |c i| ≤ ε) :
+    ∑ i ∈ S, |a i*b i*c i*D i| ≤ ε^2*Real.sqrt (∑ i ∈ S, (D i)^2) := by
+  have h := sum_mul_le_sqrt_mul_sqrt S (fun i => |a i|) (fun i => |D i|)
+    (fun _ _ => abs_nonneg _) (fun _ _ => abs_nonneg _)
+  simp only [sq_abs] at h
+  have h' : ∑ i ∈ S, |a i| * |D i| ≤ Real.sqrt (∑ i ∈ S, (D i)^2) :=
+    h.trans (by
+      calc
+        _ ≤ Real.sqrt 1*Real.sqrt (∑ i ∈ S, (D i)^2) :=
+          mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt ha) (Real.sqrt_nonneg _)
+        _ = _ := by simp)
+  calc
+    _ ≤ ∑ i ∈ S, ε^2*(|a i| * |D i|) := by
+      refine Finset.sum_le_sum fun i hi => ?_
+      simp only [abs_mul]
+      calc
+        _ ≤ |a i| * ε * ε * |D i| := by gcongr <;> first | exact hb i hi | exact hc i hi
+        _ = _ := by ring
+    _ = ε^2*(∑ i ∈ S, |a i| * |D i|) := by rw [Finset.mul_sum]
+    _ ≤ _ := mul_le_mul_of_nonneg_left h' (sq_nonneg _)
+
+/-- The second-derivative remainder carries two largest-coefficient factors. -/
+theorem sum_abs_two_coeff_response_le {ι : Type*} (S : Finset ι) (a b D : ι → ℝ)
+    {ε : ℝ} (hε : 0 ≤ ε) (ha : ∀ i ∈ S, |a i| ≤ ε) (hb : ∀ i ∈ S, |b i| ≤ ε) :
+    ∑ i ∈ S, |a i*b i*D i| ≤ ε^2*(∑ i ∈ S, |D i|) := by
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun i hi => ?_
+  rw [abs_mul,abs_mul,pow_two]
+  gcongr <;> first | exact ha i hi | exact hb i hi
+
+/-- The third-derivative remainder carries one largest-coefficient factor. -/
+theorem sum_abs_one_coeff_response_le {ι : Type*} (S : Finset ι) (a D : ι → ℝ)
+    {ε : ℝ} (ha : ∀ i ∈ S, |a i| ≤ ε) :
+    ∑ i ∈ S, |a i*D i| ≤ ε*(∑ i ∈ S, |D i|) := by
+  rw [Finset.mul_sum]
+  exact Finset.sum_le_sum fun i hi => by rw [abs_mul]; exact mul_le_mul_of_nonneg_right (ha i hi) (abs_nonneg _)
+
+/-- The endpoint estimate used in Step 2 of Proposition 3.1. Substituting
+t=s² removes the integrable t^{-1/2} singularity, so no differentiability
+at either endpoint is required. -/
+theorem abs_endpoint_sub_le_of_deriv_inv_sqrt {f : ℝ → ℝ} {C : ℝ}
+    (_hC : 0 ≤ C) (hf : ContinuousOn f (Icc 0 1))
+    (hd : ∀ t ∈ Ioo 0 1, DifferentiableAt ℝ f t)
+    (hb : ∀ t ∈ Ioo 0 1, |deriv f t| ≤ C/Real.sqrt t) :
+    |f 1-f 0| ≤ 2*C := by
+  let g : ℝ → ℝ := fun s => f (s^2)
+  have hmap : MapsTo (fun s : ℝ => s^2) (Icc 0 1) (Icc 0 1) := by
+    intro s hs
+    exact ⟨sq_nonneg _,pow_le_one₀ hs.1 hs.2⟩
+  have hgc : ContinuousOn g (Icc 0 1) := hf.comp (continuous_pow 2).continuousOn hmap
+  have hmap' (s : ℝ) (hs : s ∈ Ioo (0:ℝ) 1) : s^2 ∈ Ioo 0 1 :=
+    ⟨sq_pos_of_pos hs.1,pow_lt_one₀ hs.1.le hs.2 (by decide)⟩
+  have hg (s : ℝ) (hs : s ∈ Ioo (0:ℝ) 1) :
+      HasDerivAt g (deriv f (s^2)*(2*s)) s := by
+    have hp : HasDerivAt (fun t : ℝ => t^2) (2*s) s := by
+      convert hasDerivAt_pow 2 s using 1 <;> try rfl
+      norm_num
+    have h := (hd (s^2) (hmap' s hs)).hasDerivAt.comp (h := fun t : ℝ => t^2) s hp
+    exact h
+  obtain ⟨s,hs,h⟩ := exists_hasDerivAt_eq_slope g (fun s => deriv f (s^2)*(2*s))
+    (by norm_num : (0:ℝ)<1) hgc hg
+  have hs0 := hs.1
+  have hbound := hb _ (hmap' s hs)
+  rw [Real.sqrt_sq hs0.le] at hbound
+  have hh : |deriv f (s^2)*(2*s)| ≤ 2*C := by
+    rw [abs_mul,abs_of_nonneg (by positivity : 0 ≤ 2*s)]
+    calc
+      _ ≤ (C/s)*(2*s) := mul_le_mul_of_nonneg_right hbound (by positivity)
+      _ = _ := by field_simp
+  rw [h] at hh
+  simpa [g] using hh
 end OrientedLines

@@ -3,6 +3,8 @@ module
 public import Mathlib.Analysis.Complex.Poisson
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import OrientedLines.Analysis.Renormalisation
+public import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # The elementary integral of a trigonometric quadratic
@@ -428,4 +430,60 @@ theorem integral_varband_sin {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
   field_simp
   nlinarith [hsb2, hsa, hsb]
 
+end OrientedLines
+
+namespace OrientedLines
+open MeasureTheory Set Real
+
+/-- The anisotropic reciprocal quadratic has logarithmic radial integral on a planar annulus. -/
+theorem integral_inv_anisotropic_annulus {a b r R : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (hr : 0 < r) (hR : r ≤ R) :
+    (∫ p in {p : ℝ × ℝ | p.1^2+p.2^2 ∈ Icc (r^2) (R^2)},
+      (a*p.1^2+b*p.2^2)⁻¹) =
+      Real.log (R/r) * (2*Real.pi / Real.sqrt (a*b)) := by
+  let A := {p : ℝ × ℝ | p.1^2+p.2^2 ∈ Icc (r^2) (R^2)}
+  let g : ℝ → ℝ := fun θ => (a*Real.cos θ^2+b*Real.sin θ^2)⁻¹
+  have hA : MeasurableSet A :=
+    (measurable_fst.pow_const 2 |>.add (measurable_snd.pow_const 2)) measurableSet_Icc
+  change (∫ p in A, (a*p.1^2+b*p.2^2)⁻¹) = _
+  rw [← integral_indicator hA, ← integral_comp_polarCoord_symm]
+  have hpoint : ∀ p ∈ polarCoord.target,
+      p.1 • A.indicator (fun p : ℝ × ℝ => (a*p.1^2+b*p.2^2)⁻¹) (polarCoord.symm p) =
+      (Icc r R).indicator (fun s : ℝ => s⁻¹) p.1 * g p.2 := by
+    intro p hp
+    have hp0 : 0 < p.1 := hp.1
+    have hsq : (p.1 * Real.cos p.2)^2 + (p.1*Real.sin p.2)^2 = p.1^2 := by
+      nlinarith only [congrArg (fun x : ℝ => p.1^2*x) (Real.sin_sq_add_cos_sq p.2)]
+    have hm : polarCoord.symm p ∈ A ↔ p.1 ∈ Icc r R := by
+      change (p.1 * Real.cos p.2)^2 + (p.1*Real.sin p.2)^2 ∈ Icc (r^2) (R^2) ↔ _
+      rw [hsq]
+      simp only [mem_Icc]
+      constructor
+      · intro h
+        constructor <;> nlinarith only [h.1,h.2,hr,hR,hp0]
+      · intro h
+        constructor <;> nlinarith only [h.1,h.2,hr,hR,hp0]
+    by_cases h : p.1 ∈ Icc r R
+    · rw [indicator_of_mem (hm.mpr h), indicator_of_mem h, smul_eq_mul]
+      change p.1 * (a*(p.1*Real.cos p.2)^2+b*(p.1*Real.sin p.2)^2)⁻¹ = p.1⁻¹ * g p.2
+      rw [show a*(p.1*Real.cos p.2)^2+b*(p.1*Real.sin p.2)^2 =
+        p.1^2*(a*Real.cos p.2^2+b*Real.sin p.2^2) by ring, mul_inv, pow_two, mul_inv]
+      unfold g
+      field_simp
+    · rw [indicator_of_notMem (mt hm.mp h), indicator_of_notMem h, smul_zero, zero_mul]
+  rw [setIntegral_congr_fun polarCoord.open_target.measurableSet hpoint]
+  change (∫ p in Ioi (0:ℝ) ×ˢ Ioo (-Real.pi) Real.pi,
+    (Icc r R).indicator (fun s : ℝ => s⁻¹) p.1 * g p.2) = _
+  rw [show (volume : Measure (ℝ × ℝ)) = (volume : Measure ℝ).prod volume from rfl, setIntegral_prod_mul, integral_indicator measurableSet_Icc,
+    Measure.restrict_restrict measurableSet_Icc,
+    show Icc r R ∩ Ioi (0:ℝ) = Icc r R from inter_eq_left.mpr (fun x hx => hr.trans_le hx.1)]
+  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hR, integral_inv_of_pos hr (hr.trans_le hR)]
+  rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc, ← intervalIntegral.integral_of_le (by linarith [Real.pi_pos] : -Real.pi ≤ Real.pi)]
+  have hper : Function.Periodic g (2*Real.pi) := by
+    intro θ
+    simp [g, Real.cos_add_two_pi,Real.sin_add_two_pi]
+  have heq := hper.intervalIntegral_add_eq (-Real.pi) 0
+  rw [show -Real.pi+2*Real.pi=Real.pi by ring, zero_add] at heq
+  rw [heq]
+  exact congrArg (fun t : ℝ => Real.log (R/r)*t) (integral_inv_trig_quadratic ha hb)
 end OrientedLines
