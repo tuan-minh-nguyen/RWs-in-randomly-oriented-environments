@@ -1,0 +1,277 @@
+module
+
+public import OrientedLines.Model.MultiplierCoefficients
+public import OrientedLines.Model.StreamCoefficients
+public import OrientedLines.Discrete.PlaquetteOperator
+
+/-! # Line coefficients of the stationary stream
+
+The coefficients of the actual finite-cell plaquette stream, their exact
+second moments, and the verification of (Lb) for cutoff line streams.
+-/
+
+@[expose] public section
+open MeasureTheory Set OrientedLines.Analysis
+open scoped ENNReal NNReal RealInnerProductSpace
+
+namespace OrientedLines
+open Discrete
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
+
+/-- The Fourier multipliers for the entries on one oriented axis. -/
+abbrev StreamMultipliers (dfix : ℕ) (T : ℝ) [Fact (0 < T)] :=
+  ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T)
+
+noncomputable def streamEntryLineCoeffs (m : StreamMultipliers dfix T)
+    (x : Site 3) (k l : Axis) : lp (fun _ : LineIndex dfix => ℝ) 2 :=
+  if hk : (k : ℕ) < dfix then
+    if hl : l ≠ k then
+      multiplierLineCoeffs ⟨k,hk⟩ (charMul (transversePart k x) (m ⟨k,hk⟩ ⟨l,hl⟩))
+    else 0
+  else 0
+
+noncomputable def streamLineCoeffs (m : StreamMultipliers dfix T)
+    (x : Site 3) (k l : Axis) : lp (fun _ : LineIndex dfix => ℝ) 2 :=
+  (2:ℝ) • (streamEntryLineCoeffs m x l k - streamEntryLineCoeffs m x k l)
+
+theorem ae_lineField_streamEntryLineCoeffs (m : StreamMultipliers dfix T)
+    (x : Site 3) (k l : Axis) :
+    (lineField dfix (streamEntryLineCoeffs m x k l) : Environment dfix → ℝ) =ᵐ[environmentLaw dfix]
+      fun ω => streamEntry' (fun i j => multiplierField i (m i j)) k l (translate x ω) := by
+  by_cases hk : (k : ℕ) < dfix
+  · by_cases hl : l ≠ k
+    · rw [streamEntryLineCoeffs,dif_pos hk,dif_pos hl,lineField_multiplierLineCoeffs,
+        ← translateLpC_multiplierField]
+      filter_upwards [coeFn_realPartLp (translateLpC x (multiplierField ⟨k,hk⟩ (m ⟨k,hk⟩ ⟨l,hl⟩))),
+        Lp.coeFn_compMeasurePreserving (multiplierField ⟨k,hk⟩ (m ⟨k,hk⟩ ⟨l,hl⟩))
+          (measurePreserving_translate x)] with ω h₁ h₂
+      rw [h₁,streamEntry',dif_pos hk,dif_pos hl]
+      change translateLpC x (multiplierField ⟨k,hk⟩ (m ⟨k,hk⟩ ⟨l,hl⟩)) ω =
+        multiplierField ⟨k,hk⟩ (m ⟨k,hk⟩ ⟨l,hl⟩) (translate x ω) at h₂
+      rw [h₂]
+    · rw [streamEntryLineCoeffs,dif_pos hk,dif_neg hl,map_zero]
+      filter_upwards [Lp.coeFn_zero ℝ 2 (environmentLaw dfix)] with ω hω
+      rw [streamEntry',dif_pos hk,dif_neg hl]
+      exact hω
+  · rw [streamEntryLineCoeffs,dif_neg hk,map_zero]
+    filter_upwards [Lp.coeFn_zero ℝ 2 (environmentLaw dfix)] with ω hω
+    rw [streamEntry',dif_neg hk]
+    exact hω
+
+theorem ae_lineField_streamLineCoeffs (m : StreamMultipliers dfix T)
+    (x : Site 3) (k l : Axis) :
+    (lineField dfix (streamLineCoeffs m x k l) : Environment dfix → ℝ) =ᵐ[environmentLaw dfix]
+      fun ω => stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m i j))) ω x k l := by
+  rw [streamLineCoeffs,map_smul,map_sub]
+  filter_upwards [Lp.coeFn_smul (2:ℝ) (lineField dfix (streamEntryLineCoeffs m x l k) -
+      lineField dfix (streamEntryLineCoeffs m x k l)),
+    Lp.coeFn_sub (lineField dfix (streamEntryLineCoeffs m x l k))
+      (lineField dfix (streamEntryLineCoeffs m x k l)),
+    ae_lineField_streamEntryLineCoeffs m x l k,ae_lineField_streamEntryLineCoeffs m x k l]
+    with ω h₁ h₂ h₃ h₄
+  rw [h₁,Pi.smul_apply,h₂,Pi.sub_apply,h₃,h₄]
+  rfl
+
+theorem norm_sq_streamLineCoeffs_eq (m : StreamMultipliers dfix T)
+    (x : Site 3) (k l : Axis) :
+    ‖streamLineCoeffs m x k l‖^2 =
+      ∫ ω, (streamCoeff (fun i j => multiplierField i (m i j)) k l ω)^2 ∂environmentLaw dfix := by
+  let e : Environment dfix ≃ᵐ Environment dfix :=
+    { toFun := translate x
+      invFun := translate (-x)
+      left_inv := translate_neg_translate x
+      right_inv := fun ω => by simpa only [neg_neg] using translate_neg_translate (-x) ω
+      measurable_toFun := measurable_translate x
+      measurable_invFun := measurable_translate (-x) }
+  rw [← (lineField dfix).norm_map, ← real_inner_self_eq_norm_sq, L2.inner_def]
+  calc
+    _ = ∫ ω, (stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m i j))) ω x k l)^2
+        ∂environmentLaw dfix := by
+      apply integral_congr_ae
+      filter_upwards [ae_lineField_streamLineCoeffs m x k l] with ω hω
+      rw [hω]
+      simp [pow_two]
+    _ = _ := (measurePreserving_translate (dfix := dfix) x).integral_comp
+      e.measurableEmbedding
+      (fun ω => (streamCoeff (fun i j => multiplierField i (m i j)) k l ω)^2)
+
+theorem sum_sq_lineCoeffs_le (a : lp (fun _ : LineIndex dfix => ℝ) 2)
+    (s : Finset (LineIndex dfix)) : ∑ b ∈ s, (a b)^2 ≤ ‖a‖^2 := by
+  have hs : HasSum (fun b => (a b)^2) (‖a‖^2) := by
+    simpa only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs] using
+      (lp.hasSum_norm (p := (2:ℝ≥0∞)) (by norm_num) a)
+  exact hs.summable.sum_le_tsum s (fun _ _ => sq_nonneg _) |>.trans_eq hs.tsum_eq
+
+theorem line_stream_operator_bound (m : StreamMultipliers dfix T) (U : Box 3)
+    (hU : 0 < U.volume) {ν : ℝ} (hν : 1 ≤ ν) {M : ℝ} (hM : 0 ≤ M)
+    (h : ∀ k l : Axis, ∫ ω, (streamCoeff (fun i j => multiplierField i (m i j)) k l ω)^2
+      ∂environmentLaw dfix ≤ M)
+    (s : Finset (LineIndex dfix)) (z : U.ResponseSpace) :
+    let L := fun b => U.responseCoefficient ν (fun x k l => streamLineCoeffs m x k l b)
+    ∑ b ∈ s, (‖L b z‖^2 + ‖ContinuousLinearMap.adjoint (L b) z‖^2) ≤ 144*M*‖z‖^2 := by
+  dsimp only
+  have hh := U.sum_norm_sq_responseCoefficient_le hU hν s
+    (fun b x k l => streamLineCoeffs m x k l b) hM (fun p => by
+      apply (sum_sq_lineCoeffs_le _ s).trans
+      rw [norm_sq_streamLineCoeffs_eq]
+      exact h _ _) z
+  norm_num at hh
+  exact hh
+
+theorem hasSum_lineField (a : lp (fun _ : LineIndex dfix => ℝ) 2) :
+    HasSum (fun b => a b • lineLp b) (lineField dfix a) := by
+  simpa only [lineField, LinearIsometry.toSpanSingleton_apply] using
+    (orthonormal_lineLp (dfix := dfix)).orthogonalFamily.hasSum_linearIsometry a
+
+theorem hasSum_streamLineCoeffs (m : StreamMultipliers dfix T)
+    (x : Site 3) (k l : Axis) :
+    HasSum (fun b => streamLineCoeffs m x k l b • lineLp b)
+      (lineField dfix (streamLineCoeffs m x k l)) := hasSum_lineField _
+
+end OrientedLines
+
+namespace OrientedLines
+open Discrete
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)] (i : OrientedAxis dfix)
+
+theorem ae_im_multiplierField_of_real_coeff
+    (m : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T))
+    (h : ∀ k, (torusCoeff m k).im = 0) :
+    ∀ᵐ ω ∂environmentLaw dfix, (multiplierField i m ω).im = 0 :=
+  ae_im_sliceField_eq_zero (torusCoeff m) h
+
+theorem abs_multiplierLineCoeffs_le_of_support
+    (m : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T))
+    (hreal : ∀ k, (torusCoeff m k).im = 0)
+    {S : Set ({j : Axis // j ≠ i.1} → AddCircle T)} (hS : MeasurableSet S)
+    (hm : ∀ᵐ θ ∂torusMeasure {j : Axis // j ≠ i.1} T, θ ∉ S → m θ = 0)
+    (b : LineIndex dfix) :
+    |multiplierLineCoeffs i m b| ≤
+      Real.sqrt ((torusMeasure {j : Axis // j ≠ i.1} T).real S) * ‖multiplierLineCoeffs i m‖ := by
+  rw [norm_multiplierLineCoeffs, norm_realPartLp_eq _ (ae_im_multiplierField_of_real_coeff i m hreal),
+    norm_multiplierField_eq]
+  by_cases hb : b ∈ range (sliceIndex i)
+  · obtain ⟨k,rfl⟩ := hb
+    rw [multiplierLineCoeffs_slice]
+    exact (Complex.abs_re_le_norm _).trans (torusCoeff_norm_le_of_support m hS hm k)
+  · rw [multiplierLineCoeffs_off_slice i m hb, abs_zero]
+    positivity
+
+theorem inner_multiplierLineCoeffs_charMul_disjoint
+    (m n : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T))
+    (hm : ∀ k, (torusCoeff m k).im = 0)
+    (hn : ∀ k, (torusCoeff n k).im = 0)
+    (h : ∀ᵐ θ ∂torusMeasure {j : Axis // j ≠ i.1} T, m θ = 0 ∨ n θ = 0)
+    (x : Site 3) :
+    ⟪multiplierLineCoeffs i m,multiplierLineCoeffs i (charMul (transversePart i.1 x) n)⟫ = 0 := by
+  apply inner_multiplierLineCoeffs_disjoint
+  · exact ae_im_multiplierField_of_real_coeff i m hm
+  · rw [← translateLpC_multiplierField]
+    exact ae_im_translateLpC x _ (ae_im_multiplierField_of_real_coeff i n hn)
+  · filter_upwards [h, coeFn_charMul (transversePart i.1 x) n] with θ hθ hmul
+    rcases hθ with hθ | hθ
+    · exact Or.inl hθ
+    · exact Or.inr (by rw [hmul,hθ,mul_zero])
+
+theorem inner_multiplierLineCoeffs_streamEntry_eq_zero
+    (m : StreamMultipliers dfix T)
+    (a : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T))
+    (ha : ∀ k, (torusCoeff a k).im = 0)
+    (hm : ∀ j k, (torusCoeff (m i j) k).im = 0)
+    (h : ∀ j, ∀ᵐ θ ∂torusMeasure {j : Axis // j ≠ i.1} T, a θ = 0 ∨ m i j θ = 0)
+    (x : Site 3) (k l : Axis) :
+    ⟪multiplierLineCoeffs i a,streamEntryLineCoeffs m x k l⟫ = 0 := by
+  unfold streamEntryLineCoeffs
+  split_ifs with hk hl
+  · let j : OrientedAxis dfix := ⟨k,hk⟩
+    by_cases hij : i = j
+    · subst i
+      exact inner_multiplierLineCoeffs_charMul_disjoint j a (m j ⟨l,hl⟩) ha (hm _) (h _) x
+    · exact inner_multiplierLineCoeffs_other_axis i j hij a _
+  · exact inner_zero_right _
+  · exact inner_zero_right _
+
+theorem inner_multiplierLineCoeffs_stream_eq_zero
+    (m : StreamMultipliers dfix T)
+    (a : Lp ℂ 2 (torusMeasure {j : Axis // j ≠ i.1} T))
+    (ha : ∀ k, (torusCoeff a k).im = 0)
+    (hm : ∀ j k, (torusCoeff (m i j) k).im = 0)
+    (h : ∀ j, ∀ᵐ θ ∂torusMeasure {j : Axis // j ≠ i.1} T, a θ = 0 ∨ m i j θ = 0)
+    (x : Site 3) (k l : Axis) :
+    ⟪multiplierLineCoeffs i a,streamLineCoeffs m x k l⟫ = 0 := by
+  rw [streamLineCoeffs,real_inner_smul_right,inner_sub_right,
+    inner_multiplierLineCoeffs_streamEntry_eq_zero i m a ha hm h,
+    inner_multiplierLineCoeffs_streamEntry_eq_zero i m a ha hm h]
+  ring
+
+end OrientedLines
+
+namespace OrientedLines
+open Discrete
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
+
+theorem norm_streamEntryLineCoeffs_le (m : StreamMultipliers dfix T) {V : ℝ}
+    (hV : 0 ≤ V) (h : ∀ i j, ‖m i j‖^2 ≤ V) (x : Site 3) (k l : Axis) :
+    ‖streamEntryLineCoeffs m x k l‖ ≤ Real.sqrt V := by
+  unfold streamEntryLineCoeffs
+  split_ifs with hk hl
+  · rw [norm_multiplierLineCoeffs, ← translateLpC_multiplierField]
+    apply (norm_realPartLp_le _).trans
+    rw [(translateLpC x).norm_map,norm_multiplierField_eq]
+    exact (sq_le_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).mp (by rw [Real.sq_sqrt hV]; exact h _ _)
+  · simp
+  · simp
+
+theorem norm_sq_streamLineCoeffs_le (m : StreamMultipliers dfix T) {V : ℝ}
+    (hV : 0 ≤ V) (h : ∀ i j, ‖m i j‖^2 ≤ V) (x : Site 3) (k l : Axis) :
+    ‖streamLineCoeffs m x k l‖^2 ≤ 16*V := by
+  have hnorm : ‖streamLineCoeffs m x k l‖ ≤ 4*Real.sqrt V := by
+    rw [streamLineCoeffs,norm_smul,show ‖(2:ℝ)‖ = 2 by norm_num]
+    have h₁ := norm_sub_le (streamEntryLineCoeffs m x l k) (streamEntryLineCoeffs m x k l)
+    linarith [norm_streamEntryLineCoeffs_le m hV h x l k, norm_streamEntryLineCoeffs_le m hV h x k l]
+  have hh := pow_le_pow_left₀ (norm_nonneg _) hnorm 2
+  rw [mul_pow,Real.sq_sqrt hV] at hh
+  nlinarith only [hh]
+
+theorem line_stream_operator_bound_of_norm (m : StreamMultipliers dfix T) (U : Box 3)
+    (hU : 0 < U.volume) {ν : ℝ} (hν : 1 ≤ ν) {V : ℝ} (hV : 0 ≤ V)
+    (h : ∀ i j, ‖m i j‖^2 ≤ V) (s : Finset (LineIndex dfix)) (z : U.ResponseSpace) :
+    let L := fun b => U.responseCoefficient ν (fun x k l => streamLineCoeffs m x k l b)
+    ∑ b ∈ s, (‖L b z‖^2 + ‖ContinuousLinearMap.adjoint (L b) z‖^2) ≤ 2304*V*‖z‖^2 := by
+  have hh := line_stream_operator_bound m U hU hν (M := 16*V) (by positivity)
+    (fun k l => by rw [← norm_sq_streamLineCoeffs_eq m 0 k l]; exact norm_sq_streamLineCoeffs_le m hV h 0 k l) s z
+  convert hh using 1
+  ring
+
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+
+theorem cutoff_stream_operator_bound (U : Box 3) (hU : 0 < U.volume) {ν : ℝ}
+    (hν : 1 ≤ ν) (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    {s a : ℝ} (hσ : ∀ i j, 1 ≤ σ i j) (hs : ∀ i j, σ i j ≤ s)
+    (hs0 : 0 ≤ s) (ha : 0 < a) (ha1 : a ≤ 1) (S : Finset (LineIndex dfix)) (z : U.ResponseSpace) :
+    let K := fun i => ballComplCutoff (T := 2*Real.pi)
+      (fun j => zero_lt_one.trans_le (hσ i j)) (Real.sqrt_pos.2 ha)
+    let m := fun i j => cutLp (K i) j
+    let L := fun b => U.responseCoefficient ν (fun x k l => streamLineCoeffs m x k l b)
+    ∑ b ∈ S, (‖L b z‖^2 + ‖ContinuousLinearMap.adjoint (L b) z‖^2) ≤
+      2304*s*(Real.pi⁻¹ * Real.log (1/a) + Real.pi^2)*‖z‖^2 := by
+  dsimp only
+  let K := fun i => ballComplCutoff (T := 2*Real.pi)
+    (fun j => zero_lt_one.trans_le (hσ i j)) (Real.sqrt_pos.2 ha)
+  let V := s*(Real.pi⁻¹ * Real.log (1/a) + Real.pi^2)
+  have hV : 0 ≤ V := by
+    have hh := Real.log_nonneg (show 1 ≤ 1/a by rw [le_div_iff₀ ha]; linarith)
+    dsimp [V]
+    positivity
+  have hnorm (i : OrientedAxis dfix) (j : {j : Axis // j ≠ i.1}) :
+      ‖cutLp (K i) j‖^2 ≤ V := by
+    have hc : Fintype.card {j : Axis // j ≠ i.1} = 2 := by
+      rw [Fintype.card_subtype_compl,Fintype.card_subtype_eq]
+      decide
+    exact norm_sq_cutLp_le hc (hσ i) (hs i) hs0 ha ha1 j
+  have hh := line_stream_operator_bound_of_norm (fun i j => cutLp (K i) j) U hU hν hV hnorm S z
+  convert hh using 1
+  dsimp [V]
+  ring
+
+end OrientedLines
