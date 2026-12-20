@@ -140,6 +140,7 @@ public import OrientedLines.Model.StationaryFace
 public import OrientedLines.Model.BoundaryCutoff
 public import OrientedLines.Model.StationaryBoundary
 public import OrientedLines.Model.StreamBoundary
+public import OrientedLines.Model.StreamBand
 public import OrientedLines.Model.ForwardBackward
 public import OrientedLines.Model.JumpChainStep
 public import OrientedLines.Model.LaplacianL2
