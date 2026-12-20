@@ -187,6 +187,7 @@ public import OrientedLines.Model.MultiplierCoefficients
 public import OrientedLines.Model.LineStreamResponse
 public import OrientedLines.Model.LineRestriction
 public import OrientedLines.Model.CutoffMoments
+public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.LineEnumeration
 public import OrientedLines.Model.LineStreamMoments
 public import OrientedLines.Model.LineJointComparison
