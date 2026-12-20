@@ -310,6 +310,30 @@ theorem integral_normalizedCoarseMatrix_eq_of_size_eq
   subst V
   exact U.integral_normalizedCoarseMatrix_shift_eq t hU hν κ (τ t) (hτ t) (hκ t) s
 
+/-- Stationarity transports the square integrability of the normalized
+matrix defect, as well as its numerical second moment. -/
+theorem memLp_normalizedCoarseMatrix_sub_one_norm_two_of_size_eq
+    (V : Box d) (hU : 0<U.volume) (hV : 0<V.volume) (hUV : U.size=V.size)
+    {ν : ℝ} (hν : 0<ν) (κ : Ω→Site d→Fin d→Fin d→ℝ)
+    (τ : Site d→Ω≃ᵐ Ω) (hτ : ∀ a,MeasurePreserving (τ a) μ μ)
+    (hκ : ∀ a ω x i j,κ ω (siteShift a x) i j=κ (τ a ω) x i j)
+    (s : Fin d→ℝ)
+    (hD : MemLp (fun ω=>‖(U.normalizedCoarseMatrix hU hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖) 2 μ) :
+    MemLp (fun ω=>‖(V.normalizedCoarseMatrix hV hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖) 2 μ := by
+  generalize ht : V.corner-U.corner=t
+  have he : U.shifted t=V := by rw [←ht]; exact U.shifted_eq_of_size_eq V hUV
+  clear ht
+  subst V
+  have hh := hD.comp_measurePreserving (hτ t)
+  have hm (ω : Ω) : (U.shifted t).normalizedCoarseMatrix (show 0<(U.shifted t).volume from hU)
+      hν (κ ω) s=U.normalizedCoarseMatrix hU hν (κ (τ t ω)) s := by
+    rw [U.normalizedCoarseMatrix_shift t hU hν]
+    congr 1
+    funext x i j
+    exact hκ t ω x i j
+  simp_rw [hm]
+  exact hh
+
 theorem integral_corrector_energy_eq_of_size_eq [IsProbabilityMeasure μ]
     (V : Box d) (hsize : ∀ i,0<U.size i) (hU : 0<U.volume) (hV : 0<V.volume)
     (hUV : U.size=V.size) {ν : ℝ} (hν : 0<ν)

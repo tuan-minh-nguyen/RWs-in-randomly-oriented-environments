@@ -84,6 +84,20 @@ theorem memLp_corrector_energy_two (hsize : ∀ i,0<U.size i) (hU : 0<U.volume)
   rw [he]
   exact (U.memLp_coarseForm_two (fun _ _=>hν.le) hκm hκ4 P).sub (memLp_const _)
 
+theorem integrable_corrector_energy (hsize : ∀ i,0<U.size i) (hU : 0<U.volume)
+    {ν : ℝ} (hν : 0<ν) {κ : Ω→Site d→Fin d→Fin d→ℝ}
+    (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
+    (hκ2 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 2 μ)
+    (P : Datum d) (z : Ω→Site d→ℝ)
+    (hz : ∀ ω,let Z := U.minimiser hU (fun _ _=>hν) (κ ω) P
+      ∀ e∈U.edges,grad (z ω) e.1 e.2=(U.residual (fun _ _=>ν) (κ ω) Z-Z.1) e.1 e.2) :
+    Integrable (fun ω=>ν*U.edgeInner (grad (z ω)) (grad (z ω))) μ := by
+  have he : (fun ω=>ν*U.edgeInner (grad (z ω)) (grad (z ω)))=
+      fun ω=>U.coarseForm (fun _ _=>ν) (κ ω) P.1 P.2-2*∑ i,P.1 i*P.2 i :=
+    funext fun ω=>U.corrector_energy_eq_coarseDefect hsize hU hν (κ ω) P (z ω) (hz ω)
+  rw [he]
+  exact (U.integrable_coarseForm (fun _ _=>hν.le) hκm hκ2 P).sub (integrable_const _)
+
 /-- The restriction of the gradient of an arbitrary choice of corrector is
 measurable on actual cell edges; no measurable choice of constants is needed. -/
 theorem measurable_corrector_grad_apply (hU : 0<U.volume) {ν : ℝ} (hν : 0<ν)
@@ -114,13 +128,50 @@ open scoped Matrix ENNReal
 variable {d : ℕ} {U : Box d} (P : Partition U)
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
 
+omit [IsProbabilityMeasure μ] in
+/-- Square integrability of the large-cell energy follows from the normalized
+coarse-matrix second moments on the partition, without fourth moments of the
+stream coefficients. -/
+theorem memLp_corrector_energy_two_of_cells (hsize : ∀ i,0<U.size i) (hU : 0<U.volume)
+    {ν : ℝ} (hν : 0<ν) {κ : Ω→Site d→Fin d→Fin d→ℝ}
+    (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
+    (s p : Fin d→ℝ) (hs : ∀ i,0<s i)
+    (hD : ∀ k : P.Index,MemLp (fun ω=>‖((P.cell k).normalizedCoarseMatrix
+      (P.cell_volume_pos k) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖) 2 μ)
+    (z : Ω→Site d→ℝ) (w : P.Index→Ω→Site d→ℝ)
+    (hz : ∀ ω,let Z := U.minimiser hU (fun _ _=>hν) (κ ω) (datumEquiv d (Box.normalizationWeight s*Sum.elim p p))
+      ∀ e∈U.edges,grad (z ω) e.1 e.2=(U.residual (fun _ _=>ν) (κ ω) Z-Z.1) e.1 e.2)
+    (hw : ∀ k ω,let B := P.cell k
+      let W := B.minimiser (P.cell_volume_pos k) (fun _ _=>hν) (κ ω) (datumEquiv d (Box.normalizationWeight s*Sum.elim p p))
+      ∀ e∈B.edges,grad (w k ω) e.1 e.2=(B.residual (fun _ _=>ν) (κ ω) W-W.1) e.1 e.2) :
+    MemLp (fun ω=>ν*U.edgeInner (grad (z ω)) (grad (z ω))) 2 μ := by
+  let X := datumEquiv d (Box.normalizationWeight s*Sum.elim p p)
+  let E := fun ω=>ν*U.edgeInner (grad (z ω)) (grad (z ω))
+  let D := fun (k : P.Index) ω=>‖((P.cell k).normalizedCoarseMatrix
+    (P.cell_volume_pos k) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖
+  let A := ∑ i,p i^2
+  have hE : Measurable E := by
+    have he : E=fun ω=>U.coarseForm (fun _ _=>ν) (κ ω) X.1 X.2-2*∑ i,X.1 i*X.2 i :=
+      funext fun ω=>U.corrector_energy_eq_coarseDefect hsize hU hν (κ ω) X (z ω) (hz ω)
+    rw [he]
+    exact (U.measurable_coarseForm (fun _ _=>hν.le) hκm X).sub measurable_const
+  have hDom : MemLp (fun ω=>2*A*∑ k : P.Index,P.cellFraction k*D k ω) 2 μ :=
+    (memLp_finsetSum _ (fun k _=>(hD k).const_mul (P.cellFraction k))).const_mul (2*A)
+  apply hDom.mono' hE.aestronglyMeasurable
+  apply Filter.Eventually.of_forall
+  intro ω
+  rw [Real.norm_eq_abs,abs_of_nonneg (mul_nonneg hν.le (U.edgeInner_self_nonneg _))]
+  exact P.normalizedCorrector_energy_le_cells hsize hU hν (κ ω) s p hs (z ω) (fun k=>w k ω) (hz ω) (fun k=>hw k ω)
+
+omit [IsProbabilityMeasure μ] in
 /-- Equation (adjoint.second.moment) in squared integral form, using the
 actual pointwise normalized coarse matrices. -/
 theorem integral_corrector_energy_sq_le (hsize : ∀ i,0<U.size i) (hU : 0<U.volume)
     {ν ε : ℝ} (hν : 0<ν) {κ : Ω→Site d→Fin d→Fin d→ℝ}
     (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
-    (hκ4 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 4 μ)
     (s p : Fin d→ℝ) (hs : ∀ i,0<s i)
+    (hD : ∀ k : P.Index,MemLp (fun ω=>‖((P.cell k).normalizedCoarseMatrix
+      (P.cell_volume_pos k) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖) 2 μ)
     (hε : ∀ k : P.Index,(∫ ω,‖((P.cell k).normalizedCoarseMatrix
       (P.cell_volume_pos k) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖^2 ∂μ)≤ε^2)
     (z : Ω→Site d→ℝ) (w : P.Index→Ω→Site d→ℝ)
@@ -131,9 +182,6 @@ theorem integral_corrector_energy_sq_le (hsize : ∀ i,0<U.size i) (hU : 0<U.vol
       ∀ e∈B.edges,grad (w k ω) e.1 e.2=(B.residual (fun _ _=>ν) (κ ω) W-W.1) e.1 e.2) :
     (∫ ω,(ν*U.edgeInner (grad (z ω)) (grad (z ω)))^2 ∂μ)≤
       4*(∑ i,p i^2)^2*ε^2 := by
-  have hD (k : P.Index) : MemLp (fun ω=>‖((P.cell k).normalizedCoarseMatrix
-      (P.cell_volume_pos k) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖) 2 μ :=
-    (P.cell k).memLp_normalizedCoarseMatrix_sub_one_norm_two (P.cell_volume_pos k) hν hκm hκ4 s
   let X := datumEquiv d (Box.normalizationWeight s*Sum.elim p p)
   let E := fun ω=>ν*U.edgeInner (grad (z ω)) (grad (z ω))
   let D := fun (k : P.Index) ω=>‖((P.cell k).normalizedCoarseMatrix
@@ -154,7 +202,7 @@ theorem integral_corrector_energy_sq_le (hsize : ∀ i,0<U.size i) (hU : 0<U.vol
       _ = 4*A^2*(∑ k : P.Index,P.cellFraction k*D k ω)^2 := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_left hcs (by positivity)
   have hEi : Integrable (fun ω=>(E ω)^2) μ :=
-    (U.memLp_corrector_energy_two hsize hU hν hκm hκ4 X z hz).integrable_sq
+    (P.memLp_corrector_energy_two_of_cells hsize hU hν hκm s p hs hD z w hz hw).integrable_sq
   have hDi (k : P.Index) : Integrable (fun ω=>P.cellFraction k*(D k ω)^2) μ :=
     ((hD k).integrable_sq).const_mul _
   have hSi : Integrable (fun ω=>∑ k : P.Index,P.cellFraction k*(D k ω)^2) μ :=
@@ -240,12 +288,14 @@ theorem integrable_and_integral_meanFlux_on_good_le (hsize : ∀ i,0<U.size i) (
     {ν C ε g : ℝ} (hν : 0<ν) (hC : 0<C)
     {κ : Ω→Site d→Fin d→Fin d→ℝ}
     (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
-    (hκ4 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 4 μ)
+    (hκ2 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 2 μ)
     (hκ : ∀ ω x i j,κ ω x i j= -κ ω x j i)
     (s p : Fin d→ℝ) (hs : ∀ i,0<s i)
     (G : Set Ω) (hG : MeasurableSet G)
     (hupper : ∀ ω∈G,∀ k (p q : Fin d→ℝ),(P.cell k).coarseForm (fun _ _=>ν) (κ ω) p q≤
       C*(∑ i,(s i*p i^2+(s i)⁻¹*q i^2)))
+    (hD : ∀ k : P.Index,MemLp (fun ω=>‖((P.cell k).normalizedCoarseMatrix
+      (P.cell_volume_pos k) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖) 2 μ)
     (hε : ∀ k : P.Index,(∫ ω,‖((P.cell k).normalizedCoarseMatrix
       (P.cell_volume_pos k) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖^2 ∂μ)≤ε^2)
     (z : Ω→Site d→ℝ) (w : P.Index→Ω→Site d→ℝ)
@@ -261,9 +311,6 @@ theorem integrable_and_integral_meanFlux_on_good_le (hsize : ∀ i,0<U.size i) (
       (∑ i,(s i)⁻¹*((P.cell k).edgeMean ((P.cell k).adjointFlux ν (κ ω) (z ω)) i)^2)) ω ∂μ)≤
       8*C*(g-(∫ ω,ν*U.edgeInner (grad (z ω)) (grad (z ω)) ∂μ))+
         4*(∑ i,p i^2)*ε^2 := by
-  have hD (k : P.Index) : MemLp (fun ω=>‖((P.cell k).normalizedCoarseMatrix
-      (P.cell_volume_pos k) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖) 2 μ :=
-    (P.cell k).memLp_normalizedCoarseMatrix_sub_one_norm_two (P.cell_volume_pos k) hν hκm hκ4 s
   let X := datumEquiv d (Box.normalizationWeight s*Sum.elim p p)
   let A := ∑ i,p i^2
   let E := fun ω=>ν*U.edgeInner (grad (z ω)) (grad (z ω))
@@ -311,10 +358,10 @@ theorem integrable_and_integral_meanFlux_on_good_le (hsize : ∀ i,0<U.size i) (
     · rw [Set.indicator_of_notMem hω]
       exact add_nonneg (mul_nonneg (by positivity) (hDnn ω))
         (mul_nonneg (by positivity) (hHnn ω))
-  have hEi : Integrable E μ := (U.memLp_corrector_energy_two hsize hU hν hκm hκ4 X z hz).integrable (by norm_num)
+  have hEi : Integrable E μ := U.integrable_corrector_energy hsize hU hν hκm hκ2 X z hz
   have hEci (k : P.Index) : Integrable (Ec k) μ :=
-    ((P.cell k).memLp_corrector_energy_two (P.cell_size_pos k) (P.cell_volume_pos k) hν hκm hκ4 X (w k)
-      (hw k)).integrable (by norm_num)
+    (P.cell k).integrable_corrector_energy (P.cell_size_pos k) (P.cell_volume_pos k) hν hκm hκ2 X (w k)
+      (hw k)
   have hEi' : ∀ k : P.Index,Integrable (fun ω=>P.cellFraction k*Ec k ω) μ :=
     fun k=>(hEci k).const_mul _
   have hDi : Integrable D μ := (integrable_finsetSum _ (fun k _=>hEi' k)).sub hEi
@@ -353,12 +400,14 @@ theorem integral_meanFlux_on_good_le (hsize : ∀ i,0<U.size i) (hU : 0<U.volume
     {ν C ε g : ℝ} (hν : 0<ν) (hC : 0<C)
     {κ : Ω→Site d→Fin d→Fin d→ℝ}
     (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
-    (hκ4 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 4 μ)
+    (hκ2 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 2 μ)
     (hκ : ∀ ω x i j,κ ω x i j= -κ ω x j i)
     (s p : Fin d→ℝ) (hs : ∀ i,0<s i)
     (G : Set Ω) (hG : MeasurableSet G)
     (hupper : ∀ ω∈G,∀ k (p q : Fin d→ℝ),(P.cell k).coarseForm (fun _ _=>ν) (κ ω) p q≤
       C*(∑ i,(s i*p i^2+(s i)⁻¹*q i^2)))
+    (hD : ∀ k : P.Index,MemLp (fun ω=>‖((P.cell k).normalizedCoarseMatrix
+      (P.cell_volume_pos k) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖) 2 μ)
     (hε : ∀ k : P.Index,(∫ ω,‖((P.cell k).normalizedCoarseMatrix
       (P.cell_volume_pos k) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖^2 ∂μ)≤ε^2)
     (z : Ω→Site d→ℝ) (w : P.Index→Ω→Site d→ℝ)
@@ -372,6 +421,6 @@ theorem integral_meanFlux_on_good_le (hsize : ∀ i,0<U.size i) (hU : 0<U.volume
       (∑ i,(s i)⁻¹*((P.cell k).edgeMean ((P.cell k).adjointFlux ν (κ ω) (z ω)) i)^2)) ω ∂μ)≤
       8*C*(g-(∫ ω,ν*U.edgeInner (grad (z ω)) (grad (z ω)) ∂μ))+
         4*(∑ i,p i^2)*ε^2 :=
-  (P.integrable_and_integral_meanFlux_on_good_le hsize hU hν hC hκm hκ4 hκ s p hs G hG hupper hε z w hz hw hstationary).2
+  (P.integrable_and_integral_meanFlux_on_good_le hsize hU hν hC hκm hκ2 hκ s p hs G hG hupper hD hε z w hz hw hstationary).2
 
 end OrientedLines.Discrete.Partition

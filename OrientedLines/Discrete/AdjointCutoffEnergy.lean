@@ -57,13 +57,13 @@ theorem integrable_cutoff_corrector_energy
     (hsize : ∀ i,0<U.size i) (hU : 0<U.volume) {ν : ℝ} (hν : 0<ν)
     {κ : Ω→Site d→Fin d→Fin d→ℝ}
     (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
-    (hκ4 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 4 μ)
+    (hκ2 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 2 μ)
     (P : Datum d) (z : Ω→Site d→ℝ)
     (hz : ∀ ω,let Z := U.minimiser hU (fun _ _=>hν) (κ ω) P
       ∀ e∈U.edges,grad (z ω) e.1 e.2=(U.residual (fun _ _=>ν) (κ ω) Z-Z.1) e.1 e.2)
     (η : Site d→Fin d→ℝ) (hη : ∀ e∈U.edges,0≤η e.1 e.2∧η e.1 e.2≤1) :
     Integrable (fun ω=>ν*U.edgeInner (fun x i=>η x i*grad (z ω) x i) (grad (z ω))) μ := by
-  have hE := U.memLp_corrector_energy_two hsize hU hν hκm hκ4 P z hz
+  have hE := U.integrable_corrector_energy hsize hU hν hκm hκ2 P z hz
   have hmeas : Measurable (fun ω=>ν*U.edgeInner (fun x i=>η x i*grad (z ω) x i) (grad (z ω))) := by
     unfold edgeInner
     apply Measurable.const_mul
@@ -72,7 +72,7 @@ theorem integrable_cutoff_corrector_energy
     intro e he
     have h := U.measurable_corrector_grad_apply hU hν hκm P z hz he
     exact (measurable_const.mul (measurable_const.mul h)).mul h
-  apply (hE.integrable (by norm_num)).mono' hmeas.aestronglyMeasurable
+  apply hE.mono' hmeas.aestronglyMeasurable
   apply Filter.Eventually.of_forall
   intro ω
   have h := U.edgeInner_cutoff_nonneg_le η (grad (z ω)) hη
@@ -146,7 +146,7 @@ theorem integral_cutoff_energy_comparison
     (hsize : ∀ i,0<U.size i) (hU : 0<U.volume)
     {ν g r : ℝ} (hν : 0<ν) {κ : Ω→Site d→Fin d→Fin d→ℝ}
     (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
-    (hκ4 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 4 μ)
+    (hκ2 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 2 μ)
     (X : Datum d) (z : Ω→Site d→ℝ) (w : P.Index→Ω→Site d→ℝ)
     (hz : ∀ ω,let Z := U.minimiser hU (fun _ _=>hν) (κ ω) X
       ∀ e∈U.edges,grad (z ω) e.1 e.2=(U.residual (fun _ _=>ν) (κ ω) Z-Z.1) e.1 e.2)
@@ -163,12 +163,12 @@ theorem integral_cutoff_energy_comparison
   let F := fun ω=>ν*U.edgeInner (fun x i=>η x i*grad (z ω) x i) (grad (z ω))
   let Eₖ := fun (k : P.Index) ω=>ν*(P.cell k).edgeInner (grad (w k ω)) (grad (w k ω))
   let Fₖ := fun (k : P.Index) ω=>ν*(P.cell k).edgeInner (fun x i=>η x i*grad (w k ω) x i) (grad (w k ω))
-  have hEi : Integrable E μ := (U.memLp_corrector_energy_two hsize hU hν hκm hκ4 X z hz).integrable (by norm_num)
-  have hFi : Integrable F μ := U.integrable_cutoff_corrector_energy hsize hU hν hκm hκ4 X z hz η hη
+  have hEi : Integrable E μ := U.integrable_corrector_energy hsize hU hν hκm hκ2 X z hz
+  have hFi : Integrable F μ := U.integrable_cutoff_corrector_energy hsize hU hν hκm hκ2 X z hz η hη
   have hEki (k : P.Index) : Integrable (Eₖ k) μ :=
-    ((P.cell k).memLp_corrector_energy_two (P.cell_size_pos k) (P.cell_volume_pos k) hν hκm hκ4 X (w k) (hw k)).integrable (by norm_num)
+    (P.cell k).integrable_corrector_energy (P.cell_size_pos k) (P.cell_volume_pos k) hν hκm hκ2 X (w k) (hw k)
   have hFki (k : P.Index) : Integrable (Fₖ k) μ :=
-    (P.cell k).integrable_cutoff_corrector_energy (P.cell_size_pos k) (P.cell_volume_pos k) hν hκm hκ4 X (w k) (hw k) η
+    (P.cell k).integrable_cutoff_corrector_energy (P.cell_size_pos k) (P.cell_volume_pos k) hν hκm hκ2 X (w k) (hw k) η
       (fun e he=>hη e (P.cell_edges_subset k he))
   have hfrac (k : P.Index) : 0≤P.cellFraction k := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
   let A := fun ω=>∑ k : P.Index,P.cellFraction k*Eₖ k ω

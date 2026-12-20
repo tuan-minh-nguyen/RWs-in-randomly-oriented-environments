@@ -70,7 +70,7 @@ theorem expectedAdjointEnergy_le_of_equal_cells (hsize : ∀ i,0<U.size i)
     (hV : 0<V.volume) (hUV : ∀ k,V.size=(P.cell k).size)
     {ν : ℝ} (hν : 0<ν) (κ : Ω→Site d→Fin d→Fin d→ℝ)
     (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
-    (hκ4 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 4 μ)
+    (hκ2 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 2 μ)
     (τ : Site d→Ω≃ᵐ Ω) (hτ : ∀ a,MeasurePreserving (τ a) μ μ)
     (hκ : ∀ a ω x i j,κ ω (siteShift a x) i j=κ (τ a ω) x i j)
     (s p : Fin d→ℝ) (hs : ∀ i,0<s i) :
@@ -79,7 +79,7 @@ theorem expectedAdjointEnergy_le_of_equal_cells (hsize : ∀ i,0<U.size i)
   let X := datumEquiv d (normalizationWeight s*Sum.elim p p)
   let z := fun ω=>U.adjointCorrector hsize hU hν (κ ω) X
   let w := fun (k : P.Index) ω=>(P.cell k).adjointCorrector (P.cell_size_pos k) (P.cell_volume_pos k) hν (κ ω) X
-  apply P.integral_corrector_energy_le_cell_mean hsize hU hν hκm hκ4 X z w
+  apply P.integral_corrector_energy_le_cell_mean hsize hU hν hκm hκ2 X z w
     (fun ω=>U.adjointCorrector_grad hsize hU hν (κ ω) X)
     (fun k ω=>(P.cell k).adjointCorrector_grad (P.cell_size_pos k) (P.cell_volume_pos k) hν (κ ω) X)
   intro k
@@ -120,7 +120,7 @@ theorem expected_contraction_aligned
     (hder : ∀ x,|deriv slabProfile x|≤C) (hder₂ : ∀ x,|deriv (deriv slabProfile) x|≤C)
     (κ : Ω→Site 3→Fin 3→Fin 3→ℝ)
     (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
-    (hκ4 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 4 μ)
+    (hκ2 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 2 μ)
     (hκskew : ∀ ω x i j,κ ω x i j= -κ ω x j i)
     (τ : Site 3→Ω≃ᵐ Ω) (hτ : ∀ t,MeasurePreserving (τ t) μ μ)
     (hκτ : ∀ t ω x i j,κ ω (siteShift t x) i j=κ (τ t ω) x i j)
@@ -132,6 +132,7 @@ theorem expected_contraction_aligned
     (hweight : ∀ i,s i/((4*b i*q i*a:ℕ):ℝ)^2≤4*sbar/L^2)
     (hratio : ∀ i,((q i*a:ℕ):ℝ)/((4*b i*q i*a:ℕ):ℝ)≤ℓ/L)
     (j₀ : (P).Index)
+    (hεD : MemLp (fun ω=>‖(((P).cell j₀).normalizedCoarseMatrix ((P).cell_volume_pos j₀) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖) 2 μ)
     (hεQ : (∫ ω,‖(((P).cell j₀).normalizedCoarseMatrix ((P).cell_volume_pos j₀) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖^2 ∂μ)≤ε^2)
     (V : Box 3) {R : ℕ} (hR : 0<R) (hV : 0<V.volume) (hVR : ∀ i,V.size i=R) (hRa : R∣a) :
     let H := 100*C*(1+3*C)*(C₀+1)
@@ -159,7 +160,7 @@ theorem expected_contraction_aligned
   have hT : 0≤T := by dsimp [T]; positivity
   have hG : MeasurableSet G := U.measurableSet_coarseGoodEvent N hN ha hsizeB ν hν κ s C₀ hκm
   have hKn (ω : Ω) : 0≤K ω := U.maxPlaquetteAbs_nonneg _
-  have hK : MemLp K 2 μ := U.memLp_maxPlaquetteAbs_two hκm (fun x i j=>(hκ4 x i j).mono_exponent (by norm_num))
+  have hK : MemLp K 2 μ := U.memLp_maxPlaquetteAbs_two hκm hκ2
   have hz (ω : Ω) := U.adjointCorrector_grad hsizeU hU hν (κ ω) X
   have hw (j : (P).Index) (ω : Ω) := ((P).cell j).adjointCorrector_grad ((P).cell_size_pos j) ((P).cell_volume_pos j) hν (κ ω) X
   have hsizeQ (j : (P).Index) := (U.fineUniformPartition_cell_aligned n m q ha hn hm hq hsize j).1
@@ -173,6 +174,10 @@ theorem expected_contraction_aligned
     exact ((P).cell j₀).expectedAdjointEnergy_eq_of_size_eq ((P).cell j)
       ((P).cell_size_pos j₀) ((P).cell_size_pos j) ((P).cell_volume_pos j₀) ((P).cell_volume_pos j)
       (heq j) hν κ τ hτ hκτ s p hs
+  have hD' (j : (P).Index) :
+      MemLp (fun ω=>‖(((P).cell j).normalizedCoarseMatrix ((P).cell_volume_pos j) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖) 2 μ :=
+    ((P).cell j₀).memLp_normalizedCoarseMatrix_sub_one_norm_two_of_size_eq ((P).cell j)
+      ((P).cell_volume_pos j₀) ((P).cell_volume_pos j) (heq j) hν κ τ hτ hκτ s hεD
   have hεQ' (j : (P).Index) :
       (∫ ω,‖(((P).cell j).normalizedCoarseMatrix ((P).cell_volume_pos j) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖^2 ∂μ)≤ε^2 := by
     rw [((P).cell j₀).integral_normalizedCoarseMatrix_eq_of_size_eq ((P).cell j)
@@ -198,7 +203,7 @@ theorem expected_contraction_aligned
       rw [hVR i,Partition.uniform_cell_size (fun i=>q i*c) (fun _=>R)
         (fun i=>Nat.mul_pos (hq i) hcpos) (fun _=>hR) hA k i]
     exact A.expectedAdjointEnergy_le_of_equal_cells ((P).cell_size_pos j₀) ((P).cell_volume_pos j₀)
-      F V hsizeV hV hF hν κ hκm hκ4 τ hτ hκτ s p hs
+      F V hsizeV hV hF hν κ hκm hκ2 τ hτ hκτ s p hs
   have hupper (ω : Ω) (hω : ω∈G) (j : (P).Index) (p' q' : Fin 3→ℝ) :
       ((P).cell j).coarseForm (fun _ _=>ν) (κ ω) p' q'≤
         C₀*(∑ i,(s i*p' i^2+(s i)⁻¹*q' i^2)) := by
@@ -233,7 +238,7 @@ theorem expected_contraction_aligned
     rw [←U.uniformRefinement_cell n m r hn hm hr hsize k j,hsizeQ f i,hsizeW k i]
     exact hratio i
   have hh := (P).expected_adjoint_contraction_of_local_estimate hsizeU hU hν (show 0<C₀ by linarith)
-    hH hε (show 0≤T*(ℓ/L) by positivity) hκm hκ4 hκskew s p hs G hG hupper hεQ'
+    hH hε (show 0≤T*(ℓ/L) by positivity) hκm hκ2 hκskew s p hs G hG hupper hD' hεQ'
     z w hz hw hstationary hQR η hη I hI hvol K hK hKn hlocal
   rw [U.expectedAdjointEnergy_eq_integral hsizeU hU hν κ s p hs]
   refine hh.trans ?_

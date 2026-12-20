@@ -23,7 +23,7 @@ theorem integral_corrector_energy_le_cell_mean
     (hsize : ∀ i,0<U.size i) (hU : 0<U.volume)
     {ν g : ℝ} (hν : 0<ν) {κ : Ω→Site d→Fin d→Fin d→ℝ}
     (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
-    (hκ4 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 4 μ)
+    (hκ2 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 2 μ)
     (X : Datum d) (z : Ω→Site d→ℝ) (w : P.Index→Ω→Site d→ℝ)
     (hz : ∀ ω,let Z := U.minimiser hU (fun _ _=>hν) (κ ω) X
       ∀ e∈U.edges,grad (z ω) e.1 e.2=(U.residual (fun _ _=>ν) (κ ω) Z-Z.1) e.1 e.2)
@@ -35,9 +35,9 @@ theorem integral_corrector_energy_le_cell_mean
   let E := fun ω=>ν*U.edgeInner (grad (z ω)) (grad (z ω))
   let Eₖ := fun (k : P.Index) ω=>ν*(P.cell k).edgeInner (grad (w k ω)) (grad (w k ω))
   let A := fun ω=>∑ k : P.Index,P.cellFraction k*Eₖ k ω
-  have hEi : Integrable E μ := (U.memLp_corrector_energy_two hsize hU hν hκm hκ4 X z hz).integrable (by norm_num)
+  have hEi : Integrable E μ := U.integrable_corrector_energy hsize hU hν hκm hκ2 X z hz
   have hEki (k : P.Index) : Integrable (Eₖ k) μ :=
-    ((P.cell k).memLp_corrector_energy_two (P.cell_size_pos k) (P.cell_volume_pos k) hν hκm hκ4 X (w k) (hw k)).integrable (by norm_num)
+    (P.cell k).integrable_corrector_energy (P.cell_size_pos k) (P.cell_volume_pos k) hν hκm hκ2 X (w k) (hw k)
   have hAi : Integrable A μ := integrable_finsetSum _ fun k _=>(hEki k).const_mul _
   have hp (ω : Ω) : E ω≤A ω := by
     have hcomp := P.sum_adjoint_grad_comparison hU hν (κ ω) X.1 X.2 (z ω) (fun k=>w k ω) (hz ω) (fun k=>hw k ω)
@@ -68,12 +68,14 @@ theorem expected_adjoint_contraction_of_local_estimate
     {ν C₀ C ε gQ gR t : ℝ} (hν : 0<ν) (hC₀ : 0<C₀) (hC : 0≤C) (hε : 0≤ε) (ht : 0≤t)
     {κ : Ω→Site d→Fin d→Fin d→ℝ}
     (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
-    (hκ4 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 4 μ)
+    (hκ2 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 2 μ)
     (hκ : ∀ ω x i j,κ ω x i j= -κ ω x j i)
     (s p : Fin d→ℝ) (hs : ∀ i,0<s i)
     (G : Set Ω) (hG : MeasurableSet G)
     (hupper : ∀ ω∈G,∀ k (p q : Fin d→ℝ),(P.cell k).coarseForm (fun _ _=>ν) (κ ω) p q≤
       C₀*(∑ i,(s i*p i^2+(s i)⁻¹*q i^2)))
+    (hD : ∀ k : P.Index,MemLp (fun ω=>‖((P.cell k).normalizedCoarseMatrix
+      (P.cell_volume_pos k) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖) 2 μ)
     (hεQ : ∀ k : P.Index,(∫ ω,‖((P.cell k).normalizedCoarseMatrix
       (P.cell_volume_pos k) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖^2 ∂μ)≤ε^2)
     (z : Ω→Site d→ℝ) (w : P.Index→Ω→Site d→ℝ)
@@ -109,11 +111,11 @@ theorem expected_adjoint_contraction_of_local_estimate
   have hA : 0≤A := Finset.sum_nonneg fun i _=>sq_nonneg _
   have hEn (ω : Ω) : 0≤E ω := mul_nonneg hν.le (U.edgeInner_self_nonneg _)
   have hL : 0≤gL := integral_nonneg hEn
-  have hLQ : gL≤gQ := P.integral_corrector_energy_le_cell_mean hsize hU hν hκm hκ4 X z w hz hw hstationary
+  have hLQ : gL≤gQ := P.integral_corrector_energy_le_cell_mean hsize hU hν hκm hκ2 X z w hz hw hstationary
   have hgQ : 0≤gQ := hL.trans hLQ
-  have hE := U.memLp_corrector_energy_two hsize hU hν hκm hκ4 X z hz
-  have hF := U.integrable_cutoff_corrector_energy hsize hU hν hκm hκ4 X z hz η hη
-  have hH := P.integrable_and_integral_meanFlux_on_good_le hsize hU hν hC₀ hκm hκ4 hκ s p hs G hG hupper hεQ z w hz hw hstationary
+  have hE := P.memLp_corrector_energy_two_of_cells hsize hU hν hκm s p hs hD z w hz hw
+  have hF := U.integrable_cutoff_corrector_energy hsize hU hν hκm hκ2 X z hz η hη
+  have hH := P.integrable_and_integral_meanFlux_on_good_le hsize hU hν hC₀ hκm hκ2 hκ s p hs G hG hupper hD hεQ z w hz hw hstationary
   change Integrable H μ ∧ (∫ ω,H ω ∂μ)≤8*C₀*(gQ-gL)+4*A*ε^2 at hH
   have hHn (ω : Ω) : 0≤H ω := Set.indicator_nonneg (fun ω _=>Finset.sum_nonneg fun k _=>
     mul_nonneg (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
@@ -125,7 +127,7 @@ theorem expected_adjoint_contraction_of_local_estimate
     rw [Set.indicator_of_mem hω]
     exact hlocal ω hω
   have hI := _root_.OrientedLines.integral_local_flux_bound hE hF hH.1 hK hEn hHn hKn G hG hC ht hν hgood hbad
-  have hsec := P.integral_corrector_energy_sq_le hsize hU hν hκm hκ4 s p hs hεQ z w hz hw
+  have hsec := P.integral_corrector_energy_sq_le hsize hU hν hκm s p hs hD hεQ z w hz hw
   change (∫ ω,(E ω)^2 ∂μ)≤4*A^2*ε^2 at hsec
   have hsec' : Real.sqrt (∫ ω,(E ω)^2 ∂μ)≤2*ε*A := by
     apply (Real.sqrt_le_iff.mpr ⟨by positivity,?_⟩)
@@ -140,7 +142,7 @@ theorem expected_adjoint_contraction_of_local_estimate
       (t*(1+k)+Real.sqrt ((μ Gᶜ).toReal))≤_
     exact add_le_add (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hH.2) (by positivity))
       ((mul_le_mul_of_nonneg_right hsec' (by positivity)).trans hrem)
-  have hcut := P.integral_cutoff_energy_comparison hsize hU hν hκm hκ4 X z w hz hw η hη S hS hgQ hvol hstationary
+  have hcut := P.integral_cutoff_energy_comparison hsize hU hν hκm hκ2 X z w hz hw η hη S hS hgQ hvol hstationary
   have hcut' : gQ/8≤2*(∫ ω,F ω ∂μ)+4*(gQ-gL) := by convert hcut using 1; ring
   exact _root_.OrientedLines.adjoint_contraction_closing hL hLQ hQR hA hR hC₀ hcut' hFi
 
