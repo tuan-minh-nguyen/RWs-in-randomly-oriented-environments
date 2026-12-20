@@ -849,3 +849,125 @@ theorem abs_countable_polarised_energy_comparison_of_limits {n : ℕ} (hn : 1≤
   simp_rw [transformedMinimizer_polarisation]
   exact h
 end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open MeasureTheory ProbabilityTheory Filter Finset ContinuousLinearMap
+open scoped Topology ENNReal NNReal RealInnerProductSpace
+variable {Ω H : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+variable [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+
+/-- The covariance with a coarse linear form equals the corresponding
+linear functional of the deterministic coefficient-weighted operator sum. -/
+theorem integral_coarse_operator_covariance
+    (X : ℕ → Ω → ℝ) (hi : iIndepFun X μ) (hG : ∀ b,HasSubgaussianMGF (X b) 1 μ)
+    (hm : ∀ b,∫ ω,X b ω ∂μ=0) (v : ℝ) (hv : ∀ b,∫ ω,X b ω^2 ∂μ=v)
+    (L : ℕ → H →L[ℝ] H) (hL : Summable (fun b => ‖L b‖^2))
+    (a : ℕ → ℝ) (ha : Summable (fun b => (a b)^2))
+    (S : Ω → H →L[ℝ] H) (Z : Ω → ℝ)
+    (hS : let : MeasurableSpace (H →L[ℝ] H) := borel _
+      TendstoInMeasure μ (fun N ω => ∑ b∈range N,X b ω • L b) atTop S)
+    (hZ : TendstoInMeasure μ (fun N ω => ∑ b∈range N,a b*X b ω) atTop Z)
+    (φ : (H →L[ℝ] H) →L[ℝ] ℝ)
+    (T : H →L[ℝ] H) (hT : Tendsto (fun N => ∑ b∈range N,a b • L b) atTop (𝓝 T)) :
+    Integrable (fun ω => Z ω*φ (S ω)) μ ∧
+      (∫ ω,Z ω*φ (S ω) ∂μ)=v*φ T := by
+  let : MeasurableSpace (H →L[ℝ] H) := borel _
+  let : BorelSpace (H →L[ℝ] H) := ⟨rfl⟩
+  let c := fun b => φ (L b)
+  have hc : Summable (fun b => (c b)^2) := by
+    apply Summable.of_nonneg_of_le (fun _ => sq_nonneg _) _ (hL.mul_left (‖φ‖^2))
+    intro b
+    have h := pow_le_pow_left₀ (norm_nonneg (φ (L b))) (φ.le_opNorm (L b)) 2
+    simpa only [Real.norm_eq_abs,sq_abs,mul_pow] using h
+  have hSm (N : ℕ) : AEStronglyMeasurable (fun ω => ∑ b∈range N,X b ω • L b) μ :=
+    Finset.aestronglyMeasurable_fun_sum _ (fun b _ => (hG b).aestronglyMeasurable.smul aestronglyMeasurable_const)
+  have hSt := tendstoInMeasure_continuous_comp hSm hS φ φ.continuous
+  have he (N : ℕ) : φ ∘ (fun ω => ∑ b∈range N,X b ω • L b) =
+      fun ω => ∑ b∈range N,c b*X b ω := by
+    funext ω
+    simp only [Function.comp_apply,map_sum,map_smul,smul_eq_mul,c,mul_comm]
+  simp_rw [he] at hSt
+  have h := integral_weighted_limit_mul X hi hG hm v hv a c ha hc Z (φ ∘ S) hZ hSt
+  have ht := φ.continuous.continuousAt.tendsto.comp hT
+  change Tendsto (fun N => φ (∑ b∈range N,a b • L b)) atTop (𝓝 (φ T)) at ht
+  simp only [map_sum,map_smul,smul_eq_mul] at ht
+  have heq : (∑' b,a b*c b)=φ T := tendsto_nhds_unique (summable_mul_of_sq ha hc).hasSum.tendsto_sum_nat ht
+  exact ⟨h.1,h.2.trans (congrArg (fun t => v*t) heq)⟩
+
+theorem tendsto_weighted_operator_sum_zero_iff_covariance_zero
+    (X : ℕ → Ω → ℝ) (hi : iIndepFun X μ) (hG : ∀ b,HasSubgaussianMGF (X b) 1 μ)
+    (hm : ∀ b,∫ ω,X b ω ∂μ=0) (v : ℝ) (hv : ∀ b,∫ ω,X b ω^2 ∂μ=v) (hv₀ : 0<v)
+    (L : ℕ → H →L[ℝ] H) {D : ℝ} (hD : 0≤D)
+    (hL : ∀ (s : Finset ℕ) z,∑ b∈s,‖L b z‖^2≤D*‖z‖^2)
+    (a : ℕ → ℝ) (ha : Summable (fun b => (a b)^2))
+    (S : Ω → H →L[ℝ] H) (Z : Ω → ℝ)
+    (hS : let : MeasurableSpace (H →L[ℝ] H) := borel _
+      TendstoInMeasure μ (fun N ω => ∑ b∈range N,X b ω • L b) atTop S)
+    (hZ : TendstoInMeasure μ (fun N ω => ∑ b∈range N,a b*X b ω) atTop Z) :
+    Tendsto (fun N => ∑ b∈range N,a b • L b) atTop (𝓝 0) ↔
+      ∀ z w : H, ∫ ω,Z ω*⟪S ω z,w⟫ ∂μ=0 := by
+  have hLs := summable_norm_sq_operator_of_bound L D hL
+  obtain ⟨T,hT⟩ := exists_tendsto_weighted_operator_sum L a D hD ha hL
+  let φ := fun z w : H => (innerSL ℝ w).comp (ContinuousLinearMap.apply ℝ H z)
+  have hφ (z w : H) (U : H →L[ℝ] H) : φ z w U=⟪U z,w⟫ := by
+    change ⟪w,U z⟫=⟪U z,w⟫
+    exact real_inner_comm _ _
+  have hcov (z w : H) : (∫ ω,Z ω*⟪S ω z,w⟫ ∂μ)=v*⟪T z,w⟫ := by
+    have h := (integral_coarse_operator_covariance X hi hG hm v hv L hLs a ha S Z hS hZ (φ z w) T hT).2
+    simpa only [hφ] using h
+  constructor
+  · intro h z w
+    have he := tendsto_nhds_unique hT h
+    simp [hcov,he]
+  · intro h
+    have hzero : T=0 := by
+      ext z
+      have he : v*⟪T z,T z⟫=0 := (hcov z (T z)).symm.trans (h z (T z))
+      have hz : ⟪T z,T z⟫=0 := (mul_eq_zero.mp he).resolve_left hv₀.ne'
+      exact inner_self_eq_zero.mp hz
+    simpa only [hzero] using hT
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open MeasureTheory ProbabilityTheory Filter Finset ContinuousLinearMap
+open scoped Topology ENNReal NNReal RealInnerProductSpace
+variable {Ω H : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+variable [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {I : Type*} [Fintype I]
+
+theorem continuousLinearMap_eq_zero_of_basis_inner (e : Module.Basis I ℝ H)
+    (T : H →L[ℝ] H) (h : ∀ i j,⟪T (e i),e j⟫=0) : T=0 := by
+  have hz (i : I) : T (e i)=0 := by
+    have he : ⟪T (e i),T (e i)⟫=0 := by
+      calc
+        _ = ⟪T (e i),∑ j,(e.repr (T (e i))) j • e j⟫ := congrArg (fun w : H => ⟪T (e i),w⟫) (e.sum_repr _).symm
+        _ = 0 := by rw [inner_sum]; simp [inner_smul_right,h]
+    exact inner_self_eq_zero.mp he
+  ext z
+  rw [← e.sum_repr z,map_sum]
+  simp [map_smul,hz]
+
+theorem tendsto_weighted_operator_sum_zero_of_basis_covariance
+    (X : ℕ → Ω → ℝ) (hi : iIndepFun X μ) (hG : ∀ b,HasSubgaussianMGF (X b) 1 μ)
+    (hm : ∀ b,∫ ω,X b ω ∂μ=0) (v : ℝ) (hv : ∀ b,∫ ω,X b ω^2 ∂μ=v) (hv₀ : 0<v)
+    (L : ℕ → H →L[ℝ] H) {D : ℝ} (hD : 0≤D)
+    (hL : ∀ (s : Finset ℕ) z,∑ b∈s,‖L b z‖^2≤D*‖z‖^2)
+    (a : ℕ → ℝ) (ha : Summable (fun b => (a b)^2))
+    (S : Ω → H →L[ℝ] H) (Z : Ω → ℝ)
+    (hS : let : MeasurableSpace (H →L[ℝ] H) := borel _
+      TendstoInMeasure μ (fun N ω => ∑ b∈range N,X b ω • L b) atTop S)
+    (hZ : TendstoInMeasure μ (fun N ω => ∑ b∈range N,a b*X b ω) atTop Z)
+    (e : Module.Basis I ℝ H) (hcov : ∀ i j,∫ ω,Z ω*⟪S ω (e i),e j⟫ ∂μ=0) :
+    Tendsto (fun N => ∑ b∈range N,a b • L b) atTop (𝓝 0) := by
+  have hLs := summable_norm_sq_operator_of_bound L D hL
+  obtain ⟨T,hT⟩ := exists_tendsto_weighted_operator_sum L a D hD ha hL
+  let φ := fun i j : I => (innerSL ℝ (e j)).comp (ContinuousLinearMap.apply ℝ H (e i))
+  have hφ (i j : I) (U : H →L[ℝ] H) : φ i j U=⟪U (e i),e j⟫ := by
+    change ⟪e j,U (e i)⟫=⟪U (e i),e j⟫
+    exact real_inner_comm _ _
+  have ht : T=0 := continuousLinearMap_eq_zero_of_basis_inner e T fun i j => by
+    have h := (integral_coarse_operator_covariance X hi hG hm v hv L hLs a ha S Z hS hZ (φ i j) T hT).2
+    simp only [hφ,hcov] at h
+    exact (mul_eq_zero.mp h.symm).resolve_left hv₀.ne'
+  simpa only [ht] using hT
+end OrientedLines.Analysis
