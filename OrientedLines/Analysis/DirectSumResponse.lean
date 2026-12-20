@@ -202,3 +202,165 @@ theorem tendsto_responseOpEmbed_sum_zero (j : J) (L : ℕ → H j →L[ℝ] H j)
   exact responseOpEmbed_sum H (range N) j L a
 
 end OrientedLines.Analysis
+
+open MeasureTheory ProbabilityTheory Filter Finset MvPolynomial ContinuousLinearMap
+open scoped Topology ENNReal NNReal RealInnerProductSpace
+namespace OrientedLines.Analysis
+variable {K X : Type*} [Fintype K] [DecidableEq K]
+variable [TopologicalSpace X] [SecondCountableTopology X] [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+variable (μ : Measure X) [IsProbabilityMeasure μ]
+set_option maxHeartbeats 2000000
+
+theorem abs_countable_quadratic_response_rate_of_limits_dependent {n : ℕ} (hn : 1≤n)
+    (H : Fin n → Type*) [∀ j, NormedAddCommGroup (H j)] [∀ j, InnerProductSpace ℝ (H j)]
+    [∀ j, FiniteDimensional ℝ (H j)] [∀ j, CompleteSpace (H j)]
+    (ξ : X → ℝ) (hξ : Continuous ξ) (hb : ∀ x, |ξ x|≤1)
+    (hmean : ∫ x, ξ x ∂μ=0) (hthird : ∫ x, ξ x^3 ∂μ=0)
+    (V : (j : Fin n) → Submodule ℝ (H j)) (x : (j : Fin n) → H j)
+    (L : (j : Fin n) → ℕ → H j →L[ℝ] H j) (hL : ∀ j b c z,L j b (L j c z)=0)
+    (A : K → ℕ → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support,|p.coeff d|≤1)
+    {C D Q Q' η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hQ' : 0≤Q') (hη : 0≤η)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j (S : Finset ℕ) y, ∑ b∈S,(‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2)≤D*‖y‖^2)
+    (hcancel : ∀ j k,Tendsto (fun N => ∑ b∈range N,A k b • L j b) atTop (𝓝 0))
+    (hmom : ∀ N j, ∫ e, (partialStreamEnergy (V j) (x j) (L j) ξ N e)^(2*n) ∂(Measure.infinitePi fun _ : ℕ => μ)≤Q)
+    (hmom' : ∀ N j, ∫ e, (partialStreamEnergy (V j) (x j) (L j) ξ N e)^(4*n) ∂(Measure.infinitePi fun _ : ℕ => μ)≤Q')
+    (hA : ∀ k b, |A k b|≤η) (hAs : ∀ k,Summable (fun b => (A k b)^2))
+    (hA₂ : ∀ k, ∑' b,(A k b)^2≤1)
+    (S : (ℕ → X) → (j : Fin n) → H j →L[ℝ] H j) (Z : (ℕ → X) → K → ℝ) (G : (ℕ → ℝ) → K → ℝ)
+    (hSt : ∀ j, TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ) (fun N e => ∑ b∈range N,ξ (e b) • L j b) atTop (fun e => S e j))
+    (hZt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ) (fun N e j => ∑ b∈range N,A j b*ξ (e b)) atTop Z)
+    (hGt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)
+      (fun N z j => ∑ b∈range N,(Real.sqrt (∫ x, ξ x^2 ∂μ)*A j b)*z b) atTop G)
+    (B : (j : Fin n) → H j →L[ℝ] H j) (hB : ∀ j,‖B j‖≤1)
+    (hsym : ∀ j x y,⟪B j x,y⟫=⟪x,B j y⟫)
+    (R₀ A₀ : ℝ) (hR₀ : 1≤R₀) (hA₀ : 0≤A₀) (hηR : η≤A₀/R₀) :
+    let ν := Measure.infinitePi fun _ : ℕ => μ
+    let ρ := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1
+    let Y := fun e j => transformedMinimizer (V j) (x j) (1+S e j)
+    let F := fun e => ∏ j,⟪Y e j,B j (Y e j)⟫
+    let M := (n+1:ℝ)^(2*n-1)*(1+n*Q)
+    let W := (m+1:ℝ)^(2*m-1)*(1+m*(2*Real.exp (1/2)*((2*m:ℕ).factorial:ℝ)))
+    let J := (2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m
+      (streamProductMoment (4*C) (32*D) (4^(2*n)*Q) n)
+    |jointMomentDifference ν (fun e => eval (Z e) p) (∫ z,eval (G z) p ∂ρ) F|≤
+      (n*2^n*Real.sqrt M*Real.sqrt W+2^n*J*A₀*4^n)*R₀^(-(1:ℝ)/(n+1)) := by
+  classical
+  dsimp only
+  let V' := fun j => (V j).map (responseEmbed H j).toLinearMap
+  let x' := fun j => responseEmbed H j (x j)
+  let L' := fun j b => responseOpEmbed H j (L j b)
+  let S' := fun e j => responseOpEmbed H j (S e j)
+  have hL' : ∀ j b c z, L' j b (L' j c z)=0 :=
+    fun j b c => responseOpEmbed_mul_zero H j (L j b) (L j c) (hL j b c)
+  have hb' : ∀ j b, ‖L' j b‖≤C := fun j b =>
+    (norm_responseOpEmbed_le H j (L j b)).trans (hbound j b)
+  have hs' : ∀ j (s : Finset ℕ) (z : ResponseDirectSum H),
+      ∑ b∈s,(‖L' j b z‖^2+‖ContinuousLinearMap.adjoint (L' j b) z‖^2)≤D*‖z‖^2 :=
+    fun j s z => sum_sq_responseOpEmbed_le H s j (L j) hD (hsum j s) z
+  have hc' : ∀ j k,Tendsto (fun N => ∑ b∈range N,A k b • L' j b) atTop (𝓝 0) :=
+    fun j k => tendsto_responseOpEmbed_sum_zero H j (L j) (A k) (hcancel j k)
+  let : MeasurableSpace (ResponseDirectSum H →L[ℝ] ResponseDirectSum H) := borel _
+  let : BorelSpace (ResponseDirectSum H →L[ℝ] ResponseDirectSum H) := ⟨rfl⟩
+  have ht' : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ)
+      (fun N e j => ∑ b∈range N,ξ (e b) • L' j b) atTop S' := by
+    apply tendstoInMeasure_pi
+    intro j
+    let : MeasurableSpace (H j →L[ℝ] H j) := borel _
+    let : BorelSpace (H j →L[ℝ] H j) := ⟨rfl⟩
+    have hf (N : ℕ) : AEStronglyMeasurable (fun e : ℕ → X => ∑ b∈range N,ξ (e b) • L j b)
+        (Measure.infinitePi fun _ : ℕ => μ) :=
+      (Finset.measurable_sum _ fun b _ => (hξ.measurable.comp (measurable_pi_apply b)).smul measurable_const).aestronglyMeasurable
+    have h := tendstoInMeasure_continuous_comp hf (hSt j) (responseOpEmbedCLM H j)
+      (responseOpEmbedCLM H j).continuous
+    apply h.congr
+    · intro N
+      filter_upwards [] with e
+      exact responseOpEmbed_sum H (range N) j (L j) (fun b => ξ (e b))
+    · rfl
+
+  let B' := fun j => responseOpEmbed H j (B j)
+  have hB' : ∀ j, ‖B' j‖ ≤ 1 := fun j => (norm_responseOpEmbed_le H j (B j)).trans (hB j)
+  have hsym' : ∀ j z w, ⟪B' j z,w⟫=⟪z,B' j w⟫ := fun j => symm_responseOpEmbed H j (B j) (hsym j)
+  have h := abs_countable_quadratic_response_rate_of_limits μ hn ξ hξ hb hmean hthird V' x' L' hL'
+    A p m hm hp hcoeff hC hD hQ hQ' hη hb' hs' hc'
+    (fun N j => by simpa only [V',x',L',partialStreamEnergy_responseEmbed] using hmom N j)
+    (fun N j => by simpa only [V',x',L',partialStreamEnergy_responseEmbed] using hmom' N j)
+    hA hAs hA₂ S' Z G ht' hZt hGt B' hB' hsym' R₀ A₀ hR₀ hA₀ hηR
+  simpa only [V',x',L',S',B',transformedMinimizer_responseEmbed,quadratic_responseEmbed] using h
+
+theorem abs_countable_polarised_energy_comparison_of_limits_dependent {n : ℕ} (hn : 1≤n)
+    (H : Fin n → Type*) [∀ j, NormedAddCommGroup (H j)] [∀ j, InnerProductSpace ℝ (H j)]
+    [∀ j, FiniteDimensional ℝ (H j)] [∀ j, CompleteSpace (H j)]
+    (ξ : X → ℝ) (hξ : Continuous ξ) (hb : ∀ x, |ξ x|≤1)
+    (hmean : ∫ x, ξ x ∂μ=0) (hthird : ∫ x, ξ x^3 ∂μ=0)
+    (V : (j : Fin n) → Submodule ℝ (H j)) (x y : (j : Fin n) → H j)
+    (L : (j : Fin n) → ℕ → H j →L[ℝ] H j) (hL : ∀ j b c z,L j b (L j c z)=0)
+    (A : K → ℕ → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support,|p.coeff d|≤1)
+    {C D Q Q' η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hQ' : 0≤Q') (hη : 0≤η)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j (S : Finset ℕ) y, ∑ b∈S,(‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2)≤D*‖y‖^2)
+    (hcancel : ∀ j k,Tendsto (fun N => ∑ b∈range N,A k b • L j b) atTop (𝓝 0))
+    (hmom : ∀ N j (b : Bool), ∫ e, (partialStreamEnergy (V j) ((1/2:ℝ) • (if b then x j+y j else x j-y j)) (L j) ξ N e)^(2*n) ∂(Measure.infinitePi fun _ : ℕ => μ)≤Q)
+    (hmom' : ∀ N j (b : Bool), ∫ e, (partialStreamEnergy (V j) ((1/2:ℝ) • (if b then x j+y j else x j-y j)) (L j) ξ N e)^(4*n) ∂(Measure.infinitePi fun _ : ℕ => μ)≤Q')
+    (hA : ∀ k b, |A k b|≤η) (hAs : ∀ k,Summable (fun b => (A k b)^2))
+    (hA₂ : ∀ k, ∑' b,(A k b)^2≤1)
+    (S : (ℕ → X) → (j : Fin n) → H j →L[ℝ] H j) (Z : (ℕ → X) → K → ℝ) (G : (ℕ → ℝ) → K → ℝ)
+    (hSt : ∀ j, TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ) (fun N e => ∑ b∈range N,ξ (e b) • L j b) atTop (fun e => S e j))
+    (hZt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ) (fun N e j => ∑ b∈range N,A j b*ξ (e b)) atTop Z)
+    (hGt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)
+      (fun N z j => ∑ b∈range N,(Real.sqrt (∫ x, ξ x^2 ∂μ)*A j b)*z b) atTop G)
+    : let ν := Measure.infinitePi fun _ : ℕ => μ
+      let ρ := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1
+      let F := fun e => ∏ j,⟪transformedMinimizer (V j) (x j) (1+S e j),
+          transformedMinimizer (V j) (y j) (1+S e j)⟫
+      |jointMomentDifference ν (fun e => eval (Z e) p) (∫ z,eval (G z) p ∂ρ) F|≤
+        2^n*(η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n))) := by
+  classical
+  dsimp only
+  let V' := fun j => (V j).map (responseEmbed H j).toLinearMap
+  let x' := fun j => responseEmbed H j (x j)
+  let L' := fun j b => responseOpEmbed H j (L j b)
+  let S' := fun e j => responseOpEmbed H j (S e j)
+  have hL' : ∀ j b c z, L' j b (L' j c z)=0 :=
+    fun j b c => responseOpEmbed_mul_zero H j (L j b) (L j c) (hL j b c)
+  have hb' : ∀ j b, ‖L' j b‖≤C := fun j b =>
+    (norm_responseOpEmbed_le H j (L j b)).trans (hbound j b)
+  have hs' : ∀ j (s : Finset ℕ) (z : ResponseDirectSum H),
+      ∑ b∈s,(‖L' j b z‖^2+‖ContinuousLinearMap.adjoint (L' j b) z‖^2)≤D*‖z‖^2 :=
+    fun j s z => sum_sq_responseOpEmbed_le H s j (L j) hD (hsum j s) z
+  have hc' : ∀ j k,Tendsto (fun N => ∑ b∈range N,A k b • L' j b) atTop (𝓝 0) :=
+    fun j k => tendsto_responseOpEmbed_sum_zero H j (L j) (A k) (hcancel j k)
+  let : MeasurableSpace (ResponseDirectSum H →L[ℝ] ResponseDirectSum H) := borel _
+  let : BorelSpace (ResponseDirectSum H →L[ℝ] ResponseDirectSum H) := ⟨rfl⟩
+  have ht' : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ)
+      (fun N e j => ∑ b∈range N,ξ (e b) • L' j b) atTop S' := by
+    apply tendstoInMeasure_pi
+    intro j
+    let : MeasurableSpace (H j →L[ℝ] H j) := borel _
+    let : BorelSpace (H j →L[ℝ] H j) := ⟨rfl⟩
+    have hf (N : ℕ) : AEStronglyMeasurable (fun e : ℕ → X => ∑ b∈range N,ξ (e b) • L j b)
+        (Measure.infinitePi fun _ : ℕ => μ) :=
+      (Finset.measurable_sum _ fun b _ => (hξ.measurable.comp (measurable_pi_apply b)).smul measurable_const).aestronglyMeasurable
+    have h := tendstoInMeasure_continuous_comp hf (hSt j) (responseOpEmbedCLM H j)
+      (responseOpEmbedCLM H j).continuous
+    apply h.congr
+    · intro N
+      filter_upwards [] with e
+      exact responseOpEmbed_sum H (range N) j (L j) (fun b => ξ (e b))
+    · rfl
+
+  let y' := fun j => responseEmbed H j (y j)
+  have hxy (j : Fin n) (b : Bool) : (1/2:ℝ) • (if b then x' j+y' j else x' j-y' j) =
+      responseEmbed H j ((1/2:ℝ) • (if b then x j+y j else x j-y j)) := by
+    cases b <;> simp only [Bool.false_eq_true, if_false, if_true, x', y', map_add, map_sub, map_smul]
+  have h := abs_countable_polarised_energy_comparison_of_limits μ hn ξ hξ hb hmean hthird V' x' y' L' hL'
+    A p m hm hp hcoeff hC hD hQ hQ' hη hb' hs' hc'
+    (fun N j b => by simpa only [hxy,V',L',partialStreamEnergy_responseEmbed] using hmom N j b)
+    (fun N j b => by simpa only [hxy,V',L',partialStreamEnergy_responseEmbed] using hmom' N j b)
+    hA hAs hA₂ S' Z G ht' hZt hGt
+  simpa only [V',x',y',L',S',transformedMinimizer_responseEmbed,inner_responseEmbed_responseEmbed] using h
+
+end OrientedLines.Analysis

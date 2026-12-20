@@ -81,3 +81,42 @@ theorem integral_sgn_pow_two_fairOrientation : ∫ b, (sgn b : ℝ)^2 ∂fairOri
   rw [h,integral_const,probReal_univ,one_smul]
 
 end OrientedLines
+
+open MeasureTheory Set Filter Finset
+open scoped ENNReal NNReal Topology
+namespace OrientedLines
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
+theorem tendstoInMeasure_comp_measurableEquiv {X Y E I : Type*} [MeasurableSpace X]
+    [MeasurableSpace Y] [SeminormedAddCommGroup E] {μ : Measure X} {ν : Measure Y}
+    (e : X ≃ᵐ Y) (he : MeasurePreserving e μ ν) {f : I → Y → E} {g : Y → E}
+    {l : Filter I} (h : TendstoInMeasure ν f l g) :
+    TendstoInMeasure μ (fun n x => f n (e x)) l (fun x => g (e x)) := by
+  rw [tendstoInMeasure_iff_norm] at h ⊢
+  intro ε hε
+  apply (h ε hε).congr
+  intro n
+  rw [← he.map_eq, e.measurableEmbedding.map_apply]
+  rfl
+
+theorem tendstoInMeasure_lineField_sign (e : ℕ ≃ LineIndex dfix)
+    (a : lp (fun _ : LineIndex dfix => ℝ) 2) :
+    TendstoInMeasure (Measure.infinitePi fun _ : ℕ => fairOrientation)
+      (fun n ω => ∑ b ∈ range n, a (e b)*(sgn (ω b):ℝ)) atTop
+      (fun ω => lineField dfix a ((lineOrientationEquiv e).symm ω)) := by
+  simpa only [lineVar_lineOrientationEquiv_symm] using
+    tendstoInMeasure_comp_measurableEquiv (lineOrientationEquiv e).symm
+      (measurePreserving_lineOrientationEquiv_symm e) (tendstoInMeasure_lineField_nat e a)
+
+open Discrete
+theorem tendstoInMeasure_stream_operator_sign (e : ℕ ≃ LineIndex dfix)
+    (m : StreamMultipliers dfix T) (U : Box 3) (hU : 0 < U.volume) (ν : ℝ) :
+    TendstoInMeasure (Measure.infinitePi fun _ : ℕ => fairOrientation)
+      (fun n ω => ∑ b ∈ range n, (sgn (ω b):ℝ) •
+        U.responseCoefficient ν (fun x k l => streamLineCoeffs m x k l (e b))) atTop
+      (fun ω => U.responseCoefficient ν
+        (stationaryPlaquette (streamCoeff (fun i j => multiplierField i (m i j)))
+          ((lineOrientationEquiv e).symm ω))) := by
+  simpa only [lineVar_lineOrientationEquiv_symm] using
+    tendstoInMeasure_comp_measurableEquiv (lineOrientationEquiv e).symm
+      (measurePreserving_lineOrientationEquiv_symm e) (tendstoInMeasure_stream_operator_nat e m U hU ν)
+end OrientedLines
