@@ -170,6 +170,7 @@ public import OrientedLines.Model.OneDirectionTheorem
 public import OrientedLines.Model.OneDirectionTimeScaling
 public import OrientedLines.Model.OneDirectionVectorQV
 public import OrientedLines.Model.PathMean
+public import OrientedLines.Model.ContinuousMartingale
 public import OrientedLines.Model.PathMeasurability
 public import OrientedLines.Model.PathMoments
 public import OrientedLines.Model.PathSpaceMeasurability
