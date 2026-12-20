@@ -1,4 +1,4 @@
-# Theorem 1.1 in Lean: statement submitted for approval
+# Theorem 1.1 in Lean: frozen statement and proof status
 
 Source: `paper/main.tex` at commit `3f0ec70`, Section 1.1 (lines 53–92) and
 Theorem 1.1 (lines 95–133). Lean 4.33.1, Mathlib
@@ -7,9 +7,12 @@ definitions below compile without `sorry` and use only the axioms `propext`,
 `Classical.choice` and `Quot.sound`; the theorem statement elaborates with the
 proof body `by sorry`.
 
-The statement is not frozen. It becomes the frozen anchor of the formalisation
-only after the author's approval of the exact text below and of the
-definitions it uses.
+**Proof status.** [`invariance_principle_one`](../OrientedLines/Model/OneDirectionTheorem.lean)
+proves the four clauses below for `LineModel.one`, with the same model,
+normalisation, laws and path space. The combined declaration for all three
+regimes is unchanged; the two- and three-direction proofs are still open in Lean.
+
+The combined statement below is the frozen anchor of the formalisation.
 
 ## The statement
 

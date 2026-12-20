@@ -1,6 +1,7 @@
 module
 
 public import OrientedLines.Discrete.DivForm
+public import OrientedLines.Discrete.StreamDivergence
 public import OrientedLines.Discrete.Symmetry
 
 /-!
@@ -277,56 +278,50 @@ theorem sum_plaquettes_pin_snd {M : Type*} [AddCommMonoid M]
       exact ⟨hk, rfl, rfl⟩
   rw [hset, Finset.sum_image (fun k _ k' _ h => congrArg (fun q => q.2.1) h)]
 
-/-- **the stream of a constant field at an edge**: the plaquette sum collapses to the
-plaquettes carrying the edge `(x,i)`, and only the entries in the directions of those
-plaquettes survive. -/
-theorem streamNum_constField (κ : Site d → Fin d → Fin d → ℝ)
-    (a : Fin d → ℝ) (x : Site d) (i : Fin d) :
-    U.streamNum κ (constField a) (x, i)
+/-- The stream at an edge is the sum over the plaquettes incident to that edge. -/
+theorem streamNum_eq_sum (κ : Site d → Fin d → Fin d → ℝ)
+    (Q : Site d → Fin d → ℝ) (x : Site d) (i : Fin d) :
+    U.streamNum κ Q (x, i)
       = (∑ l ∈ Finset.univ.filter (fun l => (x, i, l) ∈ U.plaquettes),
-            U.plaquetteWeight x i l * κ x i l * a l / 2)
+            U.plaquetteWeight x i l * κ x i l * faceB Q x i l / 2)
         + (∑ l ∈ Finset.univ.filter (fun l => (x - unit l, i, l) ∈ U.plaquettes),
-            U.plaquetteWeight (x - unit l) i l * κ (x - unit l) i l * a l / 2)
+            U.plaquetteWeight (x - unit l) i l * κ (x - unit l) i l * faceB Q (x - unit l) i l / 2)
         - (∑ k ∈ Finset.univ.filter (fun k => (x, k, i) ∈ U.plaquettes),
-            U.plaquetteWeight x k i * κ x k i * a k / 2)
+            U.plaquetteWeight x k i * κ x k i * faceA Q x k i / 2)
         - (∑ k ∈ Finset.univ.filter (fun k => (x - unit k, k, i) ∈ U.plaquettes),
-            U.plaquetteWeight (x - unit k) k i * κ (x - unit k) k i * a k / 2) := by
+            U.plaquetteWeight (x - unit k) k i * κ (x - unit k) k i * faceA Q (x - unit k) k i / 2) := by
   classical
   rw [streamNum]
   have key : ∀ p ∈ U.plaquettes,
       U.plaquetteWeight p.1 p.2.1 p.2.2 * κ p.1 p.2.1 p.2.2 *
-        ((if (x, i) = (p.1, p.2.1) then faceB (constField a) p.1 p.2.1 p.2.2 / 2 else 0)
+        ((if (x, i) = (p.1, p.2.1) then faceB Q p.1 p.2.1 p.2.2 / 2 else 0)
           + (if (x, i) = (p.1 + unit p.2.2, p.2.1) then
-              faceB (constField a) p.1 p.2.1 p.2.2 / 2 else 0)
-          - (if (x, i) = (p.1, p.2.2) then faceA (constField a) p.1 p.2.1 p.2.2 / 2 else 0)
+              faceB Q p.1 p.2.1 p.2.2 / 2 else 0)
+          - (if (x, i) = (p.1, p.2.2) then faceA Q p.1 p.2.1 p.2.2 / 2 else 0)
           - (if (x, i) = (p.1 + unit p.2.1, p.2.2) then
-              faceA (constField a) p.1 p.2.1 p.2.2 / 2 else 0))
+              faceA Q p.1 p.2.1 p.2.2 / 2 else 0))
       = (if p.1 = x ∧ p.2.1 = i then
-            U.plaquetteWeight x i p.2.2 * κ x i p.2.2 * a p.2.2 / 2 else 0)
+            U.plaquetteWeight x i p.2.2 * κ x i p.2.2 * faceB Q x i p.2.2 / 2 else 0)
         + (if p.1 = x - unit p.2.2 ∧ p.2.1 = i then
-            U.plaquetteWeight (x - unit p.2.2) i p.2.2 * κ (x - unit p.2.2) i p.2.2
-              * a p.2.2 / 2 else 0)
+            U.plaquetteWeight (x - unit p.2.2) i p.2.2 * κ (x - unit p.2.2) i p.2.2 * faceB Q (x - unit p.2.2) i p.2.2 / 2 else 0)
         - (if p.1 = x ∧ p.2.2 = i then
-            U.plaquetteWeight x p.2.1 i * κ x p.2.1 i * a p.2.1 / 2 else 0)
+            U.plaquetteWeight x p.2.1 i * κ x p.2.1 i * faceA Q x p.2.1 i / 2 else 0)
         - (if p.1 = x - unit p.2.1 ∧ p.2.2 = i then
-            U.plaquetteWeight (x - unit p.2.1) p.2.1 i * κ (x - unit p.2.1) p.2.1 i
-              * a p.2.1 / 2 else 0) := by
+            U.plaquetteWeight (x - unit p.2.1) p.2.1 i * κ (x - unit p.2.1) p.2.1 i * faceA Q (x - unit p.2.1) p.2.1 i / 2 else 0) := by
     intro p _
-    rw [faceA_constField, faceB_constField]
     have e1 : U.plaquetteWeight p.1 p.2.1 p.2.2 * κ p.1 p.2.1 p.2.2 *
-        (if (x, i) = (p.1, p.2.1) then a p.2.2 / 2 else 0)
+        (if (x, i) = (p.1, p.2.1) then faceB Q p.1 p.2.1 p.2.2 / 2 else 0)
         = if p.1 = x ∧ p.2.1 = i then
-            U.plaquetteWeight x i p.2.2 * κ x i p.2.2 * a p.2.2 / 2 else 0 := by
+            U.plaquetteWeight x i p.2.2 * κ x i p.2.2 * faceB Q x i p.2.2 / 2 else 0 := by
       by_cases hc : p.1 = x ∧ p.2.1 = i
       · rw [if_pos hc, if_pos (Prod.ext hc.1.symm hc.2.symm), hc.1, hc.2]
         ring
       · rw [if_neg hc, if_neg (fun h => hc ⟨(Prod.mk.injEq _ _ _ _ ▸ h).1.symm,
           (Prod.mk.injEq _ _ _ _ ▸ h).2.symm⟩), mul_zero]
     have e2 : U.plaquetteWeight p.1 p.2.1 p.2.2 * κ p.1 p.2.1 p.2.2 *
-        (if (x, i) = (p.1 + unit p.2.2, p.2.1) then a p.2.2 / 2 else 0)
+        (if (x, i) = (p.1 + unit p.2.2, p.2.1) then faceB Q p.1 p.2.1 p.2.2 / 2 else 0)
         = if p.1 = x - unit p.2.2 ∧ p.2.1 = i then
-            U.plaquetteWeight (x - unit p.2.2) i p.2.2 * κ (x - unit p.2.2) i p.2.2
-              * a p.2.2 / 2 else 0 := by
+            U.plaquetteWeight (x - unit p.2.2) i p.2.2 * κ (x - unit p.2.2) i p.2.2 * faceB Q (x - unit p.2.2) i p.2.2 / 2 else 0 := by
       by_cases hc : p.1 = x - unit p.2.2 ∧ p.2.1 = i
       · have hx : x = p.1 + unit p.2.2 := by rw [hc.1]; abel
         rw [if_pos hc, if_pos (Prod.ext hx hc.2.symm), ← hc.1, hc.2]
@@ -336,19 +331,18 @@ theorem streamNum_constField (κ : Site d → Fin d → Fin d → ℝ)
           have h1 := (Prod.mk.injEq _ _ _ _ ▸ h).1
           rw [h1]; abel, (Prod.mk.injEq _ _ _ _ ▸ h).2.symm⟩), mul_zero]
     have e3 : U.plaquetteWeight p.1 p.2.1 p.2.2 * κ p.1 p.2.1 p.2.2 *
-        (if (x, i) = (p.1, p.2.2) then a p.2.1 / 2 else 0)
+        (if (x, i) = (p.1, p.2.2) then faceA Q p.1 p.2.1 p.2.2 / 2 else 0)
         = if p.1 = x ∧ p.2.2 = i then
-            U.plaquetteWeight x p.2.1 i * κ x p.2.1 i * a p.2.1 / 2 else 0 := by
+            U.plaquetteWeight x p.2.1 i * κ x p.2.1 i * faceA Q x p.2.1 i / 2 else 0 := by
       by_cases hc : p.1 = x ∧ p.2.2 = i
       · rw [if_pos hc, if_pos (Prod.ext hc.1.symm hc.2.symm), hc.1, hc.2]
         ring
       · rw [if_neg hc, if_neg (fun h => hc ⟨(Prod.mk.injEq _ _ _ _ ▸ h).1.symm,
           (Prod.mk.injEq _ _ _ _ ▸ h).2.symm⟩), mul_zero]
     have e4 : U.plaquetteWeight p.1 p.2.1 p.2.2 * κ p.1 p.2.1 p.2.2 *
-        (if (x, i) = (p.1 + unit p.2.1, p.2.2) then a p.2.1 / 2 else 0)
+        (if (x, i) = (p.1 + unit p.2.1, p.2.2) then faceA Q p.1 p.2.1 p.2.2 / 2 else 0)
         = if p.1 = x - unit p.2.1 ∧ p.2.2 = i then
-            U.plaquetteWeight (x - unit p.2.1) p.2.1 i * κ (x - unit p.2.1) p.2.1 i
-              * a p.2.1 / 2 else 0 := by
+            U.plaquetteWeight (x - unit p.2.1) p.2.1 i * κ (x - unit p.2.1) p.2.1 i * faceA Q (x - unit p.2.1) p.2.1 i / 2 else 0 := by
       by_cases hc : p.1 = x - unit p.2.1 ∧ p.2.2 = i
       · have hx : x = p.1 + unit p.2.1 := by rw [hc.1]; abel
         rw [if_pos hc, if_pos (Prod.ext hx hc.2.symm), ← hc.1, hc.2]
@@ -361,13 +355,27 @@ theorem streamNum_constField (κ : Site d → Fin d → Fin d → ℝ)
   refine (Finset.sum_congr rfl key).trans ?_
   rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib,
     Finset.sum_add_distrib, U.sum_plaquettes_pin_fst (fun _ => x) i
-      (fun l => U.plaquetteWeight x i l * κ x i l * a l / 2),
+      (fun l => U.plaquetteWeight x i l * κ x i l * faceB Q x i l / 2),
     U.sum_plaquettes_pin_fst (fun l => x - unit l) i
-      (fun l => U.plaquetteWeight (x - unit l) i l * κ (x - unit l) i l * a l / 2),
+      (fun l => U.plaquetteWeight (x - unit l) i l * κ (x - unit l) i l * faceB Q (x - unit l) i l / 2),
     U.sum_plaquettes_pin_snd (fun _ => x) i
-      (fun k => U.plaquetteWeight x k i * κ x k i * a k / 2),
+      (fun k => U.plaquetteWeight x k i * κ x k i * faceA Q x k i / 2),
     U.sum_plaquettes_pin_snd (fun k => x - unit k) i
-      (fun k => U.plaquetteWeight (x - unit k) k i * κ (x - unit k) k i * a k / 2)]
+      (fun k => U.plaquetteWeight (x - unit k) k i * κ (x - unit k) k i * faceA Q (x - unit k) k i / 2)]
+
+theorem streamNum_constField (κ : Site d → Fin d → Fin d → ℝ)
+    (a : Fin d → ℝ) (x : Site d) (i : Fin d) :
+    U.streamNum κ (constField a) (x, i)
+      = (∑ l ∈ Finset.univ.filter (fun l => (x, i, l) ∈ U.plaquettes),
+            U.plaquetteWeight x i l * κ x i l * a l / 2)
+        + (∑ l ∈ Finset.univ.filter (fun l => (x - unit l, i, l) ∈ U.plaquettes),
+            U.plaquetteWeight (x - unit l) i l * κ (x - unit l) i l * a l / 2)
+        - (∑ k ∈ Finset.univ.filter (fun k => (x, k, i) ∈ U.plaquettes),
+            U.plaquetteWeight x k i * κ x k i * a k / 2)
+        - (∑ k ∈ Finset.univ.filter (fun k => (x - unit k, k, i) ∈ U.plaquettes),
+            U.plaquetteWeight (x - unit k) k i * κ (x - unit k) k i * a k / 2) := by
+  simpa only [faceA_constField, faceB_constField] using
+    U.streamNum_eq_sum κ (constField a) x i
 
 /-- the plaquette weight of `(y,k,l)` is a product over the directions other than `k` and
 `l`, so it does not see the `k`-th or `l`-th coordinate of `y`. -/
@@ -453,6 +461,83 @@ theorem filter_plaquettes_snd {x : Site d} (hx : x ∈ U.interior) (i : Fin d)
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
   exact ⟨fun h => (U.mem_plaquettes.1 h).2.1,
     fun h => U.mem_plaquettes_of_interior hx h (hβ k h)⟩
+
+/-- On either edge in direction `i` incident to an interior vertex, the
+finite-cell stream coincides with the full-lattice stream. -/
+theorem streamOp_eq_streamFull_of_interior {x y : Site d} (hx : x ∈ U.interior)
+    (i : Fin d) (hy : y = x ∨ y = x - unit i)
+    (κ : Site d → Fin d → Fin d → ℝ)
+    (hκ : ∀ z k l, κ z k l = -κ z l k)
+    (Q : Site d → Fin d → ℝ) :
+    U.streamOp κ Q y i = streamFull κ Q y i := by
+  classical
+  have hyb : ∀ j, x j - 1 ≤ y j ∧ y j ≤ x j := by
+    rcases hy with rfl | rfl
+    · intro j; omega
+    · exact bounds_of_sub x (unit i) (unit_bounds i)
+  have hsub : ∀ l, l ≠ i → ∀ j, x j - 1 ≤ (y - unit l) j ∧ (y - unit l) j ≤ x j := by
+    intro l hl
+    rcases hy with rfl | rfl
+    · exact bounds_of_sub y (unit l) (unit_bounds l)
+    · rw [sub_sub]
+      exact bounds_of_sub x _ (unit_add_unit_bounds hl.symm)
+  have hw : U.edgeWeight y i = 1 := by
+    rcases hy with rfl | rfl
+    · exact U.edgeWeight_interior hx i
+    · exact U.edgeWeight_sub_unit hx i
+  have hpw : ∀ k l, U.plaquetteWeight x k l = 1 := by
+    intro k l
+    unfold plaquetteWeight
+    exact Finset.prod_eq_one fun j _ => U.faceWeight_interior hx j
+  have hpy : ∀ l, U.plaquetteWeight y i l = 1 ∧ U.plaquetteWeight y l i = 1 := by
+    intro l
+    rcases hy with rfl | rfl
+    · exact ⟨hpw _ _, hpw _ _⟩
+    · rw [U.plaquetteWeight_sub_unit x (Or.inl rfl),
+        U.plaquetteWeight_sub_unit x (Or.inr rfl)]
+      exact ⟨hpw _ _, hpw _ _⟩
+  rw [streamOp, hw, div_one, U.streamNum_eq_sum,
+    U.filter_plaquettes_fst hx i (fun _ => y) (fun _ _ => hyb),
+    U.filter_plaquettes_fst hx i (fun l => y - unit l) (fun l hl => hsub l (ne_of_gt hl)),
+    U.filter_plaquettes_snd hx i (fun _ => y) (fun _ _ => hyb),
+    U.filter_plaquettes_snd hx i (fun l => y - unit l) (fun l hl => hsub l (ne_of_lt hl))]
+  simp only [U.plaquetteWeight_sub_unit y (Or.inr rfl),
+    U.plaquetteWeight_sub_unit y (Or.inl rfl), (hpy _).1, (hpy _).2, one_mul]
+  rw [Finset.sum_filter, Finset.sum_filter, Finset.sum_filter, Finset.sum_filter,
+    streamFull, Finset.sum_div]
+  rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro j _
+  rcases lt_trichotomy i j with hlt | heq | hgt
+  · simp only [hlt, if_true, not_lt_of_gt hlt, if_false, sub_zero, faceB]
+    ring
+  · subst j
+    have h0 : ∀ z, κ z i i = 0 := fun z => by linarith [hκ z i i]
+    simp [h0]
+  · simp only [hgt, if_true, not_lt_of_gt hgt, if_false, zero_add, faceA]
+    rw [hκ y j i, hκ (y - unit j) j i]
+    ring
+
+/-- The finite-cell divergence form agrees with the drift representation at
+every interior vertex. -/
+theorem adjDiv_alpha_interior {x : Site d} (hx : x ∈ U.interior)
+    (κ : Site d → Fin d → Fin d → ℝ) (hκ : ∀ z i j, κ z i j = -κ z j i)
+    (v : Site d → Fin d → ℝ) (hv : ∀ z i, v (z + unit i) i = v z i)
+    (hcurl : ∀ z i, (∑ j, (κ z i j - κ (z - unit j) i j)) = -4 * v z i)
+    (ν : ℝ) (f : Site d → ℝ) :
+    -(1 / 2) * U.adjDiv (ν • grad f + U.streamOp κ (grad f)) x =
+      ν / 2 * (∑ i, (f (x + unit i) + f (x - unit i) - 2 * f x)) +
+        ∑ i, v x i * (f (x + unit i) - f (x - unit i)) := by
+  rw [U.adjDiv_interior hx]
+  have h := adjDivFull_alpha κ hκ v hv hcurl ν f x
+  rw [adjDivFull] at h
+  rw [← h]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  rw [U.streamOp_eq_streamFull_of_interior hx i (Or.inr rfl) κ hκ,
+    U.streamOp_eq_streamFull_of_interior hx i (Or.inl rfl) κ hκ]
 
 /-- **the stream of a constant field does not change along the edge's own direction** at an
 interior vertex, as soon as the plaquette entries it meets do not. This is the manuscript's

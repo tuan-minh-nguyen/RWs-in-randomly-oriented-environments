@@ -61,6 +61,15 @@ theorem measurable_continuousPath {Ω : Type*} [MeasurableSpace Ω] {X : Ω → 
   apply (measurableEmbedding_restrict_path (E := E) hs_dense).measurable_comp_iff.mp
   exact measurable_pi_iff.mpr fun t => h t
 
+/-- Almost-everywhere measurability of continuous paths is also tested
+at fixed times. Only a countable dense set is used in the proof. -/
+theorem aemeasurable_continuousPath {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : Ω → C(T, E)} (h : ∀ t, AEMeasurable (fun ω => X ω t) P) : AEMeasurable X P := by
+  obtain ⟨s, hs_countable, hs_dense⟩ := TopologicalSpace.exists_countable_dense T
+  let _ : Countable s := hs_countable
+  apply (measurableEmbedding_restrict_path (E := E) hs_dense).aemeasurable_comp_iff.mp
+  exact aemeasurable_pi_iff.mpr fun t => h t
+
 /-- Equality in law on a continuous path space from finite restrictions. -/
 theorem continuousPath_measure_ext_of_finset_eval (μ ν : Measure C(T, E))
     [IsFiniteMeasure μ]

@@ -682,6 +682,26 @@ theorem norm_sq_realFourierCorrector_integral
   rw [realFourierCorrector, norm_realPartLp_eq _ (ae_im_fourierCorrector_eq_zero K hK),
     norm_sq_fourierCorrector_integral]
 
+/-- Parseval identifies the energy of the real low-frequency drift with the
+probability Haar mass of the discarded frequencies. -/
+theorem norm_sq_realLowFreqDrift
+    {σ : {j : Axis // j ≠ i.1} → ℝ} (K : Cutoff σ T)
+    (hK : ∀ θ, -θ ∈ K.set ↔ θ ∈ K.set) :
+    ‖realPartLp (lowFreqDrift i K)‖ ^ 2 =
+      (torusMeasure {j : Axis // j ≠ i.1} T).real K.setᶜ := by
+  rw [norm_realPartLp_eq _ (ae_im_lowFreqDrift_eq_zero K hK), lowFreqDrift,
+    norm_multiplierField_eq, norm_sq_torusLp]
+  have heq : (fun θ => ‖(torusCharLp (T := T) (0 : TorusIndex i.1) - indicatorLp K) θ‖ ^ 2) =ᵐ[
+      torusMeasure {j : Axis // j ≠ i.1} T] K.setᶜ.indicator (fun _ => (1 : ℝ)) := by
+    filter_upwards [Lp.coeFn_sub (torusCharLp (T := T) (0 : TorusIndex i.1)) (indicatorLp K),
+      (memLp_torusChar (T := T) (0 : TorusIndex i.1) 2).coeFn_toLp,
+      (memLp_indicator_cutoff K).coeFn_toLp] with θ h₁ h₂ h₃
+    rw [h₁, Pi.sub_apply, torusCharLp] at *
+    rw [h₂, indicatorLp, h₃, torusChar_zero]
+    by_cases hθ : θ ∈ K.set <;> simp [hθ]
+  rw [integral_congr_ae heq]
+  exact integral_indicator_one K.measurableSet'.compl
+
 theorem transLp_neg_self_realFourierCorrector
     (K : Cutoff (fun _ : {j : Axis // j ≠ i.1} => (1 / 2 : ℝ)) T) :
     transLp (-unitVec i.1) (realFourierCorrector i K) = realFourierCorrector i K := by

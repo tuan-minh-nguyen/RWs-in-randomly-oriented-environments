@@ -1,0 +1,279 @@
+module
+
+public import OrientedLines.Model.EnvironmentChain
+public import Mathlib.Probability.Martingale.Basic
+public import Mathlib.Probability.Moments.Covariance
+
+/-!
+# Rewards on the quenched jump skeleton
+
+The conditional mean of a reward of the current prefix and the next jump
+is computed by the actual conditional choice law. No global boundedness
+of the spatial reward is needed: each finite prefix takes finitely many values.
+-/
+
+@[expose] public section
+open MeasureTheory ProbabilityTheory Finset Set Preorder
+open scoped ENNReal
+namespace OrientedLines
+
+abbrev Skeleton := ℕ → Choice
+
+/-- At step (n), the first (n) original choices have been observed. -/
+def skeletonFiltration : Filtration ℕ (inferInstance : MeasurableSpace Skeleton) where
+  seq
+    | 0 => ⊥
+    | n + 1 => MeasurableSpace.comap (frestrictLe n) inferInstance
+  mono' := by
+    intro a b hab
+    cases a with
+    | zero => exact bot_le
+    | succ a =>
+      cases b with
+      | zero => omega
+      | succ b =>
+        have h : a ≤ b := by omega
+        change MeasurableSpace.comap (frestrictLe a : Skeleton → _) _ ≤
+          MeasurableSpace.comap (frestrictLe b : Skeleton → _) _
+        rw [← frestrictLe₂_comp_frestrictLe h, ← MeasurableSpace.comap_comp]
+        exact MeasurableSpace.comap_mono (Measurable.of_discrete (f := frestrictLe₂ h)).comap_le
+  le' n := by
+    cases n with
+    | zero => exact bot_le
+    | succ n => exact (measurable_frestrictLe n).comap_le
+
+private theorem measured_prefix (k : ℕ) :
+    Measurable[skeletonFiltration (k + 1)] (frestrictLe k : Skeleton → _) :=
+  fun _ h => ⟨_, h, rfl⟩
+
+private theorem integrable_finite_comp {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [Finite β] [MeasurableSingletonClass β] {μ : Measure α} [IsFiniteMeasure μ]
+    {f : α → β} (hf : Measurable f) (G : β → ℝ) : Integrable (fun x => G (f x)) μ := by
+  obtain ⟨b, hb⟩ := (Set.finite_range fun y => ‖G y‖).bddAbove
+  exact Integrable.of_bound ((measurable_of_countable G).comp hf).aestronglyMeasurable
+    b (Filter.Eventually.of_forall fun x => hb (Set.mem_range_self (f x)))
+
+variable {dfix : ℕ}
+
+private theorem prefix_reward_integral (ω : Environment dfix) (k : ℕ)
+    (F : (((i : Finset.Iic k) → Choice) × Choice) → ℝ) :
+    (∫ C, F (frestrictLe k C, C (k + 1)) ∂skeletonLaw ω 0) =
+      ∫ C, (∫ c, F (frestrictLe k C, c)
+        ∂nextChoiceKernel ω 0 k (frestrictLe k C)) ∂skeletonLaw ω 0 := by
+  let μ := skeletonLaw ω 0
+  have hm : Measurable (fun C : Skeleton => (frestrictLe k C, C (k + 1))) :=
+    (measurable_frestrictLe k).prodMk (measurable_pi_apply (k + 1))
+  rw [← integral_map hm.aemeasurable (measurable_of_countable F).aestronglyMeasurable,
+    skeleton_step]
+  have : IsProbabilityMeasure (μ.map (frestrictLe k)) :=
+    Measure.isProbabilityMeasure_map (measurable_frestrictLe k).aemeasurable
+  have hF : Integrable F ((μ.map (frestrictLe k)) ⊗ₘ nextChoiceKernel ω 0 k) :=
+    integrable_finite_comp measurable_id F
+  rw [Measure.integral_compProd hF]
+  exact integral_map (measurable_frestrictLe k).aemeasurable
+    (measurable_of_countable (fun v => ∫ c, F (v,c) ∂nextChoiceKernel ω 0 k v)).aestronglyMeasurable
+
+/-- The predictable one-step mean of the reward (r(x,c)) in the quenched walk. -/
+noncomputable def skeletonRewardMean (ω : Environment dfix) (r : Lattice → Choice → ℝ)
+    (n : ℕ) (C : Skeleton) : ℝ :=
+  ∫ c, r (walkState 0 C n) c ∂(choicePMF ω (walkState 0 C n)).toMeasure
+
+/-- The reward earned by the next jump. -/
+def skeletonReward (r : Lattice → Choice → ℝ) (n : ℕ) (C : Skeleton) : ℝ :=
+  r (walkState 0 C n) (C n)
+
+private theorem measurable_rewardMean (ω : Environment dfix) (r : Lattice → Choice → ℝ) (n : ℕ) :
+    Measurable[skeletonFiltration n] (skeletonRewardMean ω r n) := by
+  cases n with
+  | zero =>
+    have h : skeletonRewardMean ω r 0 = fun _ => ∫ c, r 0 c ∂(choicePMF ω 0).toMeasure := by
+      funext C
+      rw [skeletonRewardMean, walkState_zero]
+    rw [h]
+    exact measurable_const
+  | succ n =>
+    have h : skeletonRewardMean ω r (n + 1) =
+        (fun v => ∫ c, r (prefixState 0 v) c ∂(choicePMF ω (prefixState 0 v)).toMeasure)
+          ∘ frestrictLe n := by
+      funext C
+      simp only [skeletonRewardMean, Function.comp_apply, prefixState_frestrictLe]
+    rw [h]
+    exact (measurable_of_countable _).comp (measured_prefix n)
+
+private theorem measurable_reward (r : Lattice → Choice → ℝ) (n : ℕ) :
+    Measurable[skeletonFiltration (n + 1)] (skeletonReward r n) := by
+  cases n with
+  | zero =>
+    have h : skeletonReward r 0 =
+        (fun v : (i : Finset.Iic 0) → Choice => r 0 (v ⟨0, by simp⟩)) ∘ frestrictLe 0 := by
+      funext C
+      rw [skeletonReward, walkState_zero]
+      rfl
+    rw [h]
+    exact (measurable_of_countable _).comp (measured_prefix 0)
+  | succ n =>
+    let F := fun (v : (i : Finset.Iic (n + 1)) → Choice) =>
+      r (prefixState 0 (k := n) (frestrictLe₂ (π := fun _ : ℕ => Choice) (Nat.le_succ n) v)) (v ⟨n + 1, by simp⟩)
+    have h : skeletonReward r (n + 1) = F ∘ frestrictLe (n + 1) := by
+      funext C
+      change r (walkState 0 C (n + 1)) (C (n + 1)) =
+        r (prefixState 0 (frestrictLe₂ (Nat.le_succ n) (frestrictLe (n + 1) C))) (C (n + 1))
+      have H := congrFun (frestrictLe₂_comp_frestrictLe (π := fun _ : ℕ => Choice)
+        (Nat.le_succ n)) C
+      change frestrictLe₂ (Nat.le_succ n) (frestrictLe (n + 1) C) = frestrictLe n C at H
+      rw [H, prefixState_frestrictLe]
+    rw [h]
+    exact (measurable_of_countable F).comp (measured_prefix (n + 1))
+
+theorem integrable_of_measurable_prefix {μ : Measure Skeleton}
+    [IsFiniteMeasure μ] (k : ℕ) {f : Skeleton → ℝ}
+    (hf : Measurable[skeletonFiltration k] f) : Integrable f μ := by
+  cases k with
+  | zero =>
+    let x₀ : Skeleton := fun _ => (0, true)
+    have h : f = fun _ => f x₀ := by
+      funext x
+      have hs : MeasurableSet[⊥] (f ⁻¹' {f x₀}) := hf (measurableSet_singleton _)
+      rcases MeasurableSpace.measurableSet_bot_iff.mp hs with he | he
+      · have hm : x₀ ∈ f ⁻¹' {f x₀} := rfl
+        rw [he] at hm
+        exact hm.elim
+      · have hm : x ∈ f ⁻¹' {f x₀} := by rw [he]; exact mem_univ x
+        exact hm
+    rw [h]
+    exact integrable_const _
+  | succ k =>
+    classical
+    let e : ((i : Finset.Iic k) → Choice) → Skeleton :=
+      fun v n => if hn : n ≤ k then v ⟨n, Finset.mem_Iic.2 hn⟩ else (0, true)
+    have he (x : Skeleton) : frestrictLe k (e (frestrictLe k x)) = frestrictLe k x := by
+      funext a
+      simp [e, Finset.mem_Iic.mp a.2]
+    have h : f = (f ∘ e) ∘ frestrictLe k := by
+      funext x
+      have hs : MeasurableSet[skeletonFiltration (k + 1)] (f ⁻¹' {f x}) :=
+        hf (measurableSet_singleton _)
+      obtain ⟨A, _, hA⟩ := hs
+      have hx : frestrictLe k x ∈ A := by
+        change x ∈ frestrictLe k ⁻¹' A
+        rw [hA]
+        rfl
+      have hx' : e (frestrictLe k x) ∈ f ⁻¹' {f x} := by
+        rw [← hA]
+        change frestrictLe k (e (frestrictLe k x)) ∈ A
+        rw [he]
+        exact hx
+      exact hx'.symm
+    rw [h]
+    exact integrable_finite_comp (f := (frestrictLe k : Skeleton → _))
+      (measurable_frestrictLe k) (f ∘ e)
+
+private theorem integral_reward_set_eq (ω : Environment dfix) (r : Lattice → Choice → ℝ)
+    (n : ℕ) (S : Set Skeleton) (hS : MeasurableSet[skeletonFiltration n] S) :
+    (∫ C in S, skeletonRewardMean ω r n C ∂skeletonLaw ω 0) =
+      ∫ C in S, skeletonReward r n C ∂skeletonLaw ω 0 := by
+  classical
+  cases n with
+  | zero =>
+    change MeasurableSet[⊥] S at hS
+    rcases MeasurableSpace.measurableSet_bot_iff.mp hS with rfl | rfl
+    · simp
+    · simp only [Measure.restrict_univ, skeletonRewardMean, skeletonReward, walkState_zero,
+        integral_const, probReal_univ, one_smul]
+      rw [← skeletonLaw_map_zero, integral_map (measurable_pi_apply 0).aemeasurable
+        (measurable_of_countable (r 0)).aestronglyMeasurable]
+  | succ n =>
+    obtain ⟨A, hA, rfl⟩ := hS
+    let F : (((i : Finset.Iic n) → Choice) × Choice) → ℝ :=
+      fun p => if p.1 ∈ A then r (prefixState 0 p.1) p.2 else 0
+    have hf := prefix_reward_integral ω n F
+    have hs : MeasurableSet ((frestrictLe n : Skeleton → _) ⁻¹' A) :=
+      (measurable_frestrictLe n) hA
+    rw [← integral_indicator hs, ← integral_indicator hs]
+    refine Eq.trans ?_ (hf.symm.trans ?_)
+    · apply integral_congr_ae
+      exact Filter.Eventually.of_forall fun C => by
+        simp only [Set.indicator, skeletonRewardMean, Set.mem_preimage, F,
+          prefixState_frestrictLe, nextChoiceKernel_eq]
+        split <;> simp
+    · apply integral_congr_ae
+      exact Filter.Eventually.of_forall fun C => by
+        simp [Set.indicator, F, skeletonReward, prefixState_frestrictLe]
+
+/-- Quenched conditional expectation of the next reward given the original
+past choices. The statement includes the first jump. -/
+theorem ae_condExp_skeletonReward (ω : Environment dfix) (r : Lattice → Choice → ℝ) (n : ℕ) :
+    (skeletonLaw ω 0)[skeletonReward r n | skeletonFiltration n] =ᵐ[skeletonLaw ω 0]
+      skeletonRewardMean ω r n := by
+  have hi := integrable_of_measurable_prefix (n + 1) (measurable_reward r n)
+    (μ := skeletonLaw ω 0)
+  have hm := integrable_of_measurable_prefix n (measurable_rewardMean ω r n)
+    (μ := skeletonLaw ω 0)
+  exact (ae_eq_condExp_of_forall_setIntegral_eq (skeletonFiltration.le n) hi
+    (fun _ _ _ => hm.integrableOn)
+    (fun S hS _ => integral_reward_set_eq ω r n S hS)
+    (measurable_rewardMean ω r n).stronglyMeasurable.aestronglyMeasurable).symm
+
+/-- The cumulative centred reward on the original quenched jump skeleton. -/
+noncomputable def skeletonRewardMartingale (ω : Environment dfix) (r : Lattice → Choice → ℝ)
+    (n : ℕ) (C : Skeleton) : ℝ :=
+  ∑ k ∈ Finset.range n, (skeletonReward r k C - skeletonRewardMean ω r k C)
+
+theorem martingale_skeletonReward (ω : Environment dfix) (r : Lattice → Choice → ℝ) :
+    Martingale (skeletonRewardMartingale ω r) skeletonFiltration (skeletonLaw ω 0) := by
+  have hint (n : ℕ) : Integrable (skeletonReward r n) (skeletonLaw ω 0) :=
+    integrable_of_measurable_prefix (n + 1) (measurable_reward r n)
+  have hmean (n : ℕ) : StronglyMeasurable[skeletonFiltration n]
+      (skeletonRewardMean ω r n) := (measurable_rewardMean ω r n).stronglyMeasurable
+  have hm_int (n : ℕ) : Integrable (skeletonRewardMean ω r n) (skeletonLaw ω 0) :=
+    integrable_of_measurable_prefix n (measurable_rewardMean ω r n)
+  have hmeas (n : ℕ) : Measurable[skeletonFiltration n] (skeletonRewardMartingale ω r n) := by
+    exact Finset.measurable_sum _ fun k hk =>
+      ((measurable_reward r k).mono (skeletonFiltration.mono (Finset.mem_range.1 hk))
+        le_rfl).sub
+      ((measurable_rewardMean ω r k).mono (skeletonFiltration.mono (Finset.mem_range.1 hk).le)
+        le_rfl)
+  refine martingale_of_condExp_sub_eq_zero_nat (fun n => (hmeas n).stronglyMeasurable)
+    (fun n => integrable_of_measurable_prefix n (hmeas n)) fun n => ?_
+  have heq : skeletonRewardMartingale ω r (n + 1) - skeletonRewardMartingale ω r n =
+      skeletonReward r n - skeletonRewardMean ω r n := by
+    funext C
+    simp only [Pi.sub_apply, skeletonRewardMartingale, Finset.sum_range_succ]
+    ring
+  rw [heq]
+  filter_upwards [condExp_sub (hint n) (hm_int n) (skeletonFiltration n),
+    ae_condExp_skeletonReward ω r n] with C h₁ h₂
+  rw [h₁, Pi.sub_apply, h₂, condExp_of_stronglyMeasurable (skeletonFiltration.le n)
+    (hmean n) (hm_int n), sub_self, Pi.zero_apply]
+
+theorem skeletonRewardMartingale_succ_sub (ω : Environment dfix)
+    (r : Lattice → Choice → ℝ) (n : ℕ) (C : Skeleton) :
+    skeletonRewardMartingale ω r (n + 1) C - skeletonRewardMartingale ω r n C =
+      skeletonReward r n C - skeletonRewardMean ω r n C := by
+  simp only [skeletonRewardMartingale, Finset.sum_range_succ]
+  ring
+
+/-- Conditional covariance of two martingale increments, with exactly the
+choice law at the current departure point. -/
+theorem ae_condExp_skeletonRewardMartingale_cov (ω : Environment dfix)
+    (r s : Lattice → Choice → ℝ) (n : ℕ) :
+    let M := skeletonRewardMartingale ω r
+    let N := skeletonRewardMartingale ω s
+    (skeletonLaw ω 0)[fun C => (M (n + 1) C - M n C) * (N (n + 1) C - N n C) |
+      skeletonFiltration n] =ᵐ[skeletonLaw ω 0] fun C =>
+        let x := walkState 0 C n
+        cov[r x, s x; (choicePMF ω x).toMeasure] := by
+  let Q : Lattice → Choice → ℝ := fun x c =>
+    let ν := (choicePMF ω x).toMeasure
+    (r x c - ∫ b, r x b ∂ν) * (s x c - ∫ b, s x b ∂ν)
+  have h (C : Skeleton) :
+      (skeletonRewardMartingale ω r (n+1) C - skeletonRewardMartingale ω r n C) *
+        (skeletonRewardMartingale ω s (n+1) C - skeletonRewardMartingale ω s n C) =
+        skeletonReward Q n C := by
+    rw [skeletonRewardMartingale_succ_sub, skeletonRewardMartingale_succ_sub]
+    rfl
+  dsimp only
+  simp_rw [h]
+  exact ae_condExp_skeletonReward ω Q n
+
+end OrientedLines
