@@ -1,0 +1,543 @@
+module
+
+public import OrientedLines.Analysis.ProductDerivatives
+public import OrientedLines.Analysis.CoarseMoments
+
+/-! # Finite joint comparison of affine minimum energies -/
+
+@[expose] public section
+
+namespace OrientedLines.Analysis
+open RealInnerProductSpace ContinuousLinearMap Finset
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {B : Type*} [Fintype B] [DecidableEq B]
+
+noncomputable def linearStreamTransform (L : B → H →L[ℝ] H) (ξ : B → ℝ) : H →L[ℝ] H :=
+  1 + ∑ b, ξ b • L b
+
+noncomputable def transformedVariation (V : Submodule ℝ H) (T : H →L[ℝ] H) : Submodule ℝ H :=
+  V.map T.toLinearMap
+
+noncomputable def transformedMinimizer (V : Submodule ℝ H) (x : H) (T : H →L[ℝ] H) : H :=
+  T x - (transformedVariation V T).starProjection (T x)
+
+noncomputable def streamEnergy (V : Submodule ℝ H) (x : H) (L : B → H →L[ℝ] H) (ξ : B → ℝ) : ℝ :=
+  ‖transformedMinimizer V x (linearStreamTransform L ξ)‖^2
+
+omit [CompleteSpace H] in
+theorem transformedMinimizer_orthogonal (V : Submodule ℝ H) (x : H) (T : H →L[ℝ] H) :
+    ∀ v : transformedVariation V T, ⟪transformedMinimizer V x T,(v:H)⟫ = 0 := by
+  intro v
+  rw [real_inner_comm]
+  exact Submodule.inner_right_of_mem_orthogonal v.property
+    ((transformedVariation V T).sub_starProjection_mem_orthogonal (T x))
+
+omit [CompleteSpace H] in
+theorem transformedMinimizer_mem_affine (V : Submodule ℝ H) (x : H) (T : H →L[ℝ] H) :
+    ∃ v : V, transformedMinimizer V x T = T (x+v) := by
+  have h : (transformedVariation V T).starProjection (T x) ∈ transformedVariation V T :=
+    (transformedVariation V T).starProjection_apply_mem _
+  obtain ⟨v,hv,he⟩ := h
+  refine ⟨⟨-v,V.neg_mem hv⟩,?_⟩
+  simp only [transformedMinimizer,← he,map_add,map_neg,sub_eq_add_neg]
+  rfl
+
+omit [CompleteSpace H] in
+theorem transformedMinimizer_norm_le (V : Submodule ℝ H) (x : H) (T : H →L[ℝ] H) (v : V) :
+    ‖transformedMinimizer V x T‖^2 ≤ ‖T (x+v)‖^2 := by
+  let W := transformedVariation V T
+  let w : W := ⟨(W.starProjection (T x)) + T v, W.add_mem (W.starProjection_apply_mem _) ⟨v,v.property,rfl⟩⟩
+  have he : T (x+v) = transformedMinimizer V x T + (w:H) := by
+    simp only [transformedMinimizer,map_add,w,W]
+    abel
+  rw [he,norm_add_sq_real, transformedMinimizer_orthogonal V x T w]
+  nlinarith [sq_nonneg ‖(w:H)‖]
+
+omit [CompleteSpace H] [FiniteDimensional ℝ H] in
+theorem linearStreamTransform_update (L : B → H →L[ℝ] H)
+    (hL : ∀ b c z, L b (L c z)=0) (ξ : B → ℝ) (b : B) (s : ℝ) (z : H) :
+    linearStreamTransform L (Function.update ξ b (ξ b+s)) z =
+      linearStreamTransform L ξ z + s • L b (linearStreamTransform L ξ z) := by
+  classical
+  have hprod : L b (linearStreamTransform L ξ z) = L b z := by
+    simp [linearStreamTransform, _root_.sum_apply, map_sum, hL]
+  rw [hprod]
+  unfold linearStreamTransform
+  simp only [add_apply,_root_.sum_apply,smul_apply]
+  have hsum : (∑ c, Function.update ξ b (ξ b+s) c • L c z) =
+      (∑ c, ξ c • L c z)+s • L b z := by
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ b), ← Finset.add_sum_erase _ _ (Finset.mem_univ b)]
+    have he : ∑ c ∈ Finset.univ.erase b, Function.update ξ b (ξ b+s) c • L c z =
+      ∑ c ∈ Finset.univ.erase b, ξ c • L c z := by
+      apply Finset.sum_congr rfl
+      intro c hc
+      rw [Function.update_of_ne (Finset.ne_of_mem_erase hc)]
+    rw [he,Function.update_self,add_smul]
+    abel
+  rw [hsum]
+  abel
+
+theorem streamEnergy_update_add (V : Submodule ℝ H) (x : H) (L : B → H →L[ℝ] H)
+    (hL : ∀ b c z, L b (L c z)=0) (ξ : B → ℝ) (b : B) (s : ℝ) :
+    streamEnergy V x L (Function.update ξ b (ξ b+s)) =
+      pertEnergyDeriv (transformedVariation V (linearStreamTransform L ξ)) (L b)
+        (transformedMinimizer V x (linearStreamTransform L ξ)) 0 s := by
+  let T := linearStreamTransform L ξ
+  let W := transformedVariation V T
+  let Y := transformedMinimizer V x T
+  let T' := linearStreamTransform L (Function.update ξ b (ξ b+s))
+  have hu (z : H) : T' z = T z+s • L b (T z) := linearStreamTransform_update L hL ξ b s z
+  obtain ⟨v,hv⟩ := transformedMinimizer_mem_affine V x T
+  obtain ⟨w,hw,hmin⟩ := exists_pertEnergyDeriv_minimizer W (L b) (hL b b) Y
+    (transformedMinimizer_orthogonal V x T) s
+  obtain ⟨w₀,hw₀,hw₀'⟩ := w.property
+  let v' : V := v+⟨w₀,hw₀⟩
+  have hv' : T (x+v') = Y+(w:H) := by
+    change T (x+((v:H)+w₀)) = Y+(w:H)
+    rw [← add_assoc,map_add,← hv]
+    congr 1
+  change ‖transformedMinimizer V x T'‖^2 = _
+  apply le_antisymm
+  · have h := transformedMinimizer_norm_le V x T' v'
+    rw [hu,hv',hw] at h
+    exact h
+  · obtain ⟨u,hu'⟩ := transformedMinimizer_mem_affine V x T'
+    let z : W := ⟨T ((u:H)-v), ⟨(u:H)-v,V.sub_mem u.property v.property,rfl⟩⟩
+    have hz : Y+(z:H) = T (x+u) := by
+      change Y+T ((u:H)-v) = T (x+u)
+      change transformedMinimizer V x T + T ((u:H)-v) = T (x+u)
+      rw [map_sub,hv,map_add,map_add]
+      abel
+    have h := hmin z
+    rw [hz,← hu,← hu'] at h
+    exact h
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open RealInnerProductSpace ContinuousLinearMap Finset
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {B : Type*} [Fintype B] [DecidableEq B]
+
+theorem iteratedDeriv_streamEnergy_update (V : Submodule ℝ H) (x : H)
+    (L : B → H →L[ℝ] H) (hL : ∀ b c z, L b (L c z)=0)
+    (ξ : B → ℝ) (b : B) (n : ℕ) (hn : n≤3) :
+    iteratedDeriv n (fun t => streamEnergy V x L (Function.update ξ b t)) =
+      fun t => pertEnergyDeriv (transformedVariation V (linearStreamTransform L ξ)) (L b)
+        (transformedMinimizer V x (linearStreamTransform L ξ)) n (t-ξ b) := by
+  induction n with
+  | zero =>
+    funext t
+    rw [iteratedDeriv_zero]
+    have h := streamEnergy_update_add V x L hL ξ b (t-ξ b)
+    rwa [show ξ b+(t-ξ b)=t by ring] at h
+  | succ n ih =>
+    rw [iteratedDeriv_succ, ih (by omega)]
+    funext t
+    have h := hasDerivAt_pertEnergyDeriv (transformedVariation V (linearStreamTransform L ξ))
+      (L b) (transformedMinimizer V x (linearStreamTransform L ξ)) (hL b b) n (by omega) (t-ξ b)
+    simpa [Function.comp_def] using (h.comp t ((hasDerivAt_id t).sub_const (ξ b))).deriv
+
+noncomputable def streamEnergyProduct {J : Type*} (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (ξ : B → ℝ) : ℝ :=
+  (js.map fun j => streamEnergy (V j) (x j) (L j) ξ).prod
+
+noncomputable def streamEnergyProductPartial {J : Type*} (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (n : ℕ) (b : B) (ξ : B → ℝ) : ℝ :=
+  iteratedDeriv n (fun t => streamEnergyProduct js V x L (Function.update ξ b t)) (ξ b)
+
+theorem streamEnergyProduct_update_fn {J : Type*} (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (ξ : B → ℝ) (b : B) :
+    (fun t => streamEnergyProduct js V x L (Function.update ξ b t)) =
+      fun t => productDeriv (js.map fun j => pertEnergyDeriv (transformedVariation (V j) (linearStreamTransform (L j) ξ))
+        (L j b) (transformedMinimizer (V j) (x j) (linearStreamTransform (L j) ξ))) 0 (t-ξ b) := by
+  funext t
+  rw [productDeriv_zero]
+  unfold streamEnergyProduct
+  rw [List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro j _
+  have h := congrFun (iteratedDeriv_streamEnergy_update (V j) (x j) (L j) (hL j) ξ b 0 (by decide)) t
+  simpa using h
+
+theorem iteratedDeriv_streamEnergyProduct_update {J : Type*} (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (ξ : B → ℝ) (b : B) (n : ℕ) (hn : n≤3) :
+    iteratedDeriv n (fun t => streamEnergyProduct js V x L (Function.update ξ b t)) =
+      fun t => productDeriv (js.map fun j => pertEnergyDeriv (transformedVariation (V j) (linearStreamTransform (L j) ξ))
+        (L j b) (transformedMinimizer (V j) (x j) (linearStreamTransform (L j) ξ))) n (t-ξ b) := by
+  induction n with
+  | zero => rw [iteratedDeriv_zero,streamEnergyProduct_update_fn js V x L hL ξ b]
+  | succ n ih =>
+    rw [iteratedDeriv_succ,ih (by omega)]
+    funext t
+    have h := hasDerivAt_productDeriv
+      (js.map fun j => pertEnergyDeriv (transformedVariation (V j) (linearStreamTransform (L j) ξ))
+        (L j b) (transformedMinimizer (V j) (x j) (linearStreamTransform (L j) ξ)))
+      (fun f hf r hr u => by
+        obtain ⟨j,_,rfl⟩ := List.mem_map.mp hf
+        exact hasDerivAt_pertEnergyDeriv _ _ _ (hL j b b) r hr u) n (by omega) (t-ξ b)
+    simpa [Function.comp_def] using (h.comp t ((hasDerivAt_id t).sub_const (ξ b))).deriv
+
+omit [CompleteSpace H] in
+theorem streamEnergyProductPartial_update {J : Type*} (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (ξ : B → ℝ) (b : B) (s : ℝ) (n : ℕ) :
+    streamEnergyProductPartial js V x L n b (Function.update ξ b s) =
+      iteratedDeriv n (fun u => streamEnergyProduct js V x L (Function.update ξ b u)) s := by
+  unfold streamEnergyProductPartial
+  simp only [Function.update_idem,Function.update_self]
+
+theorem hasDerivAt_streamEnergyProductPartial {J : Type*} (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (ξ : B → ℝ) (b : B) (s : ℝ) (n : ℕ) (hn : n<3) :
+    HasDerivAt (fun u => streamEnergyProductPartial js V x L n b (Function.update ξ b u))
+       (streamEnergyProductPartial js V x L (n+1) b (Function.update ξ b s)) s := by
+  simp_rw [streamEnergyProductPartial_update]
+  rw [iteratedDeriv_streamEnergyProduct_update js V x L hL ξ b n (by omega)]
+  rw [iteratedDeriv_streamEnergyProduct_update js V x L hL ξ b (n+1) (by omega)]
+  have h := hasDerivAt_productDeriv
+      (js.map fun j => pertEnergyDeriv (transformedVariation (V j) (linearStreamTransform (L j) ξ))
+        (L j b) (transformedMinimizer (V j) (x j) (linearStreamTransform (L j) ξ)))
+      (fun f hf r hr u => by
+        obtain ⟨j,_,rfl⟩ := List.mem_map.mp hf
+        exact hasDerivAt_pertEnergyDeriv _ _ _ (hL j b b) r hr u) n hn (s-ξ b)
+  exact (h.comp s ((hasDerivAt_id s).sub_const (ξ b))).congr_deriv (by simp)
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open RealInnerProductSpace ContinuousLinearMap Finset
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {B : Type*} [Fintype B] [DecidableEq B]
+variable {J : Type*}
+
+omit [CompleteSpace H] in
+theorem streamEnergyProductPartial_zero (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (b : B) (ξ : B → ℝ) :
+    streamEnergyProductPartial js V x L 0 b ξ = streamEnergyProduct js V x L ξ := by
+  simp [streamEnergyProductPartial,iteratedDeriv_zero]
+
+theorem sum_streamEnergy_deriv_zero (V : Submodule ℝ H) (x : H)
+    (L : B → H →L[ℝ] H) (hL : ∀ b c z, L b (L c z)=0)
+    (a ξ : B → ℝ) (ha : ∑ b, a b • L b = 0) :
+    ∑ b, a b * deriv (fun t => streamEnergy V x L (Function.update ξ b t)) (ξ b) = 0 := by
+  simp_rw [← iteratedDeriv_one, iteratedDeriv_streamEnergy_update V x L hL ξ _ 1 (by decide),sub_self]
+  simp_rw [← (hasDerivAt_pertEnergyDeriv _ _ _ (hL _ _) 0 (by decide) 0).deriv]
+  exact sum_first_pertEnergy_zero_of_cancel univ _ L _ (fun b => hL b b) a ha
+
+theorem sum_streamEnergyProductPartial_zero (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (a ξ : B → ℝ) (ha : ∀ j ∈ js, ∑ b, a b • L j b = 0) :
+    ∑ b, a b * streamEnergyProductPartial js V x L 1 b ξ = 0 := by
+  induction js with
+  | nil => simp [streamEnergyProductPartial,streamEnergyProduct,iteratedDeriv_one]
+  | cons j js ih =>
+    have hfirst := sum_streamEnergy_deriv_zero (V j) (x j) (L j) (hL j) a ξ (ha j (by simp))
+    have htail := ih (fun k hk => ha k (by simp [hk]))
+    have hder (b : B) :
+        streamEnergyProductPartial (j::js) V x L 1 b ξ =
+          deriv (fun t => streamEnergy (V j) (x j) (L j) (Function.update ξ b t)) (ξ b) *
+            streamEnergyProduct js V x L ξ +
+          streamEnergy (V j) (x j) (L j) ξ * streamEnergyProductPartial js V x L 1 b ξ := by
+      have h₀ := hasDerivAt_streamEnergyProductPartial [j] V x L hL ξ b (ξ b) 0 (by decide)
+      have h₁ := hasDerivAt_streamEnergyProductPartial js V x L hL ξ b (ξ b) 0 (by decide)
+      simp only [streamEnergyProductPartial_zero,Function.update_eq_self] at h₀ h₁
+      have h₀' := h₀.deriv
+      have h₀'' : HasDerivAt (fun t => streamEnergy (V j) (x j) (L j) (Function.update ξ b t))
+          (deriv (fun t => streamEnergy (V j) (x j) (L j) (Function.update ξ b t)) (ξ b)) (ξ b) := by
+        simp only [streamEnergyProduct,List.map_cons,List.map_nil,List.prod_cons,List.prod_nil,mul_one] at h₀ h₀'
+        rw [h₀']
+        exact h₀
+      have hm := (h₀''.mul h₁).deriv
+      unfold streamEnergyProductPartial
+      rw [iteratedDeriv_one]
+      change deriv (fun t => streamEnergy (V j) (x j) (L j) (Function.update ξ b t) *
+        streamEnergyProduct js V x L (Function.update ξ b t)) (ξ b) = _
+      simpa only [Pi.mul_def,Function.update_eq_self,zero_add,streamEnergyProductPartial,iteratedDeriv_one] using hm
+    simp_rw [hder,mul_add,← mul_assoc,Finset.sum_add_distrib,← Finset.sum_mul]
+    have he : ∑ b, a b * streamEnergy (V j) (x j) (L j) ξ *
+        streamEnergyProductPartial js V x L 1 b ξ =
+        streamEnergy (V j) (x j) (L j) ξ *
+          ∑ b, a b * streamEnergyProductPartial js V x L 1 b ξ := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun b _ => by ring
+    rw [he,hfirst,htail]
+    ring
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open RealInnerProductSpace ContinuousLinearMap Finset
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {B J : Type*} [Fintype B] [DecidableEq B]
+
+/-- The dimension-free constant in the derivative estimates for the product. -/
+noncomputable def streamProductBound (C D E : ℝ) (n : ℕ) : ℝ :=
+  (8*((1+(1+2*C)^2+2596*(1+2*C)^16*D+(2*1298^2)*(1+2*C)^34*D)*E))^n
+
+theorem streamProductBound_nonneg {C D E : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D) (hE : 0 ≤ E) (n : ℕ) :
+    0 ≤ streamProductBound C D E n := by
+  unfold streamProductBound
+  positivity
+
+theorem streamEnergyProduct_derivativeSumBound (js : List J) (V : J → Submodule ℝ H) (x : J → H)
+    (L : J → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (ξ : B → ℝ) {C D E : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D) (hE : 0 ≤ E)
+    (henergy : ∀ j ∈ js, streamEnergy (V j) (x j) (L j) ξ ≤ E)
+    (hbound : ∀ j ∈ js, ∀ b, ‖L j b‖ ≤ C)
+    (hsum : ∀ j ∈ js, ∀ y, ∑ b, (‖L j b y‖^2+‖adjoint (L j b) y‖^2) ≤ D*‖y‖^2)
+    (s : B → ℝ) (hs : ∀ b, |s b|≤2) :
+    DerivativeSumBound univ (fun b n => streamEnergyProductPartial js V x L n b
+      (Function.update ξ b (ξ b+s b))) (streamProductBound C D E js.length) := by
+  let W := fun j => transformedVariation (V j) (linearStreamTransform (L j) ξ)
+  let Y := fun j => transformedMinimizer (V j) (x j) (linearStreamTransform (L j) ξ)
+  have h := pertEnergy_product_derivativeSumBound univ js W L Y
+    (fun j _ => transformedMinimizer_orthogonal _ _ _)
+    (fun j _ b => hL j b b) hC hD hE henergy (fun j hj b _ => hbound j hj b)
+    (fun j hj => hsum j hj (Y j)) s (fun b _ => hs b)
+  have he (b : B) (n : ℕ) (hn : n≤3) :
+      streamEnergyProductPartial js V x L n b (Function.update ξ b (ξ b+s b)) =
+      iteratedDeriv n (fun t => (js.map fun j => pertEnergyDeriv (W j) (L j b) (Y j) 0 t).prod) (s b) := by
+    rw [streamEnergyProductPartial_update,iteratedDeriv_streamEnergyProduct_update js V x L hL ξ b n hn]
+    simp only [add_sub_cancel_left]
+    let fs := js.map fun j => pertEnergyDeriv (W j) (L j b) (Y j)
+    have hf : ∀ f ∈ fs, ∀ k<3, ∀ t, HasDerivAt (f k) (f (k+1) t) t := by
+      intro f hf k hk t
+      obtain ⟨j,_,rfl⟩ := List.mem_map.mp hf
+      exact hasDerivAt_pertEnergyDeriv _ _ _ (hL j b b) k hk t
+    have hz : productDeriv fs 0 = fun t => (js.map fun j => pertEnergyDeriv (W j) (L j b) (Y j) 0 t).prod := by
+      funext t
+      rw [productDeriv_zero]
+      simp [fs,List.map_map,Function.comp_def]
+    rw [← hz,iteratedDeriv_productDeriv fs hf hn]
+  unfold DerivativeSumBound
+  simp_rw [he _ 0 (by decide),he _ 1 (by decide),he _ 2 (by decide),he _ 3 (by decide)]
+  exact h
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open Finset Set
+variable {B : Type*} [Fintype B] [DecidableEq B]
+
+omit [DecidableEq B] in
+/-- Independent-coordinate sum estimates give simultaneous pointwise envelopes,
+with no factor depending on the cardinality of the fine index set. -/
+theorem exists_derivative_envelopes (D : B → ℕ → ℝ → ℝ) {M : ℝ} (hM : 0 ≤ M)
+    (h : ∀ s : B → ℝ, (∀ b, |s b| ≤ 2) →
+      DerivativeSumBound univ (fun b n => D b n (s b)) M) :
+    ∃ d₁ d₂ d₃ : B → ℝ,
+      (∀ b, 0 ≤ d₁ b) ∧ (∀ b, 0 ≤ d₂ b) ∧ (∀ b, 0 ≤ d₃ b) ∧
+      (∀ b t, |t|≤2 → |D b 0 t|≤M) ∧
+      (∀ b t, |t|≤2 → |D b 1 t|≤d₁ b) ∧
+      (∀ b t, |t|≤2 → |D b 2 t|≤d₂ b) ∧
+      (∀ b t, |t|≤2 → |D b 3 t|≤d₃ b) ∧
+      Real.sqrt (∑ b, (d₁ b)^2) ≤ M ∧ (∑ b, d₂ b) ≤ M ∧ (∑ b, d₃ b) ≤ M := by
+  classical
+  let f₁ := fun b => (fun t => |D b 1 t|^2) '' Icc (-2:ℝ) 2
+  let f₂ := fun b => (fun t => |D b 2 t|) '' Icc (-2:ℝ) 2
+  let f₃ := fun b => (fun t => |D b 3 t|) '' Icc (-2:ℝ) 2
+  have hpoint (b : B) (t : ℝ) (ht : |t|≤2) : ∀ n≤3, |D b n t|≤M := by
+    have hb := h (fun _ => t) (fun _ => ht)
+    intro n hn
+    interval_cases n
+    · exact hb.1 b (mem_univ b)
+    · exact hb.first_le hM (mem_univ b)
+    · exact (Finset.single_le_sum (f:=fun c => |D c 2 t|) (fun _ _ => abs_nonneg _) (mem_univ b)).trans hb.2.2.1
+    · exact (Finset.single_le_sum (f:=fun c => |D c 3 t|) (fun _ _ => abs_nonneg _) (mem_univ b)).trans hb.2.2.2
+  have hb₁ (b : B) : BddAbove (f₁ b) := by
+    refine ⟨M^2,?_⟩
+    rintro _ ⟨t,ht,rfl⟩
+    exact pow_le_pow_left₀ (abs_nonneg _) (hpoint b t (abs_le.mpr ht) 1 (by decide)) 2
+  have hb₂ (b : B) : BddAbove (f₂ b) := by
+    refine ⟨M,?_⟩
+    rintro _ ⟨t,ht,rfl⟩
+    exact hpoint b t (abs_le.mpr ht) 2 (by decide)
+  have hb₃ (b : B) : BddAbove (f₃ b) := by
+    refine ⟨M,?_⟩
+    rintro _ ⟨t,ht,rfl⟩
+    exact hpoint b t (abs_le.mpr ht) 3 (by decide)
+  have hnon₁ (b : B) : 0 ≤ sSup (f₁ b) :=
+    (sq_nonneg _).trans (le_csSup (hb₁ b) ⟨0,by norm_num,rfl⟩)
+  have hnon₂ (b : B) : 0 ≤ sSup (f₂ b) :=
+    (abs_nonneg _).trans (le_csSup (hb₂ b) ⟨0,by norm_num,rfl⟩)
+  have hnon₃ (b : B) : 0 ≤ sSup (f₃ b) :=
+    (abs_nonneg _).trans (le_csSup (hb₃ b) ⟨0,by norm_num,rfl⟩)
+  refine ⟨fun b => Real.sqrt (sSup (f₁ b)),fun b => sSup (f₂ b),fun b => sSup (f₃ b),
+    fun _ => Real.sqrt_nonneg _,hnon₂,hnon₃,fun b t ht => hpoint b t ht 0 (by decide),?_,?_,?_,?_,?_,?_⟩
+  · intro b t ht
+    have hh : |D b 1 t|^2 ≤ sSup (f₁ b) := le_csSup (hb₁ b) ⟨t,abs_le.mp ht,rfl⟩
+    simpa only [Real.sqrt_sq_eq_abs,abs_abs] using Real.sqrt_le_sqrt hh
+  · exact fun b t ht => le_csSup (hb₂ b) ⟨t,abs_le.mp ht,rfl⟩
+  · exact fun b t ht => le_csSup (hb₃ b) ⟨t,abs_le.mp ht,rfl⟩
+  · simp_rw [Real.sq_sqrt (hnon₁ _)]
+    rw [← Real.sqrt_sq hM]
+    apply Real.sqrt_le_sqrt
+    exact sum_csSup_le_of_forall_selection univ (fun b t => |D b 1 t|^2) _
+      (fun s hs => (h s fun b => hs b (mem_univ b)).2.1)
+  · exact sum_csSup_le_of_forall_selection univ (fun b t => |D b 2 t|) _
+      (fun s hs => (h s fun b => hs b (mem_univ b)).2.2.1)
+  · exact sum_csSup_le_of_forall_selection univ (fun b t => |D b 3 t|) _
+      (fun s hs => (h s fun b => hs b (mem_univ b)).2.2.2)
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open Finset Set MvPolynomial MeasureTheory
+open scoped BigOperators
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {B K : Type*} [Fintype B] [DecidableEq B] [Fintype K] [DecidableEq K]
+
+omit [CompleteSpace H] in
+/-- The product of affine energies has an explicit squared-moment majorant,
+using only the individual energy moments. -/
+theorem signAverage_streamProductBound_sq_le {n : ℕ} (hn : 1 ≤ n)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → B → H →L[ℝ] H) {C D Q : ℝ}
+    (hC : 0 ≤ C) (hD : 0 ≤ D) (_hQ : 0 ≤ Q)
+    (hmom : ∀ j, signAverage (fun e => (streamEnergy (V j) (x j) (L j) (signArray e))^(2*n)) ≤ Q) :
+    let E := fun e => 1+∑ j, streamEnergy (V j) (x j) (L j) (signArray e)
+    let k := 8*(1+(1+2*C)^2+2596*(1+2*C)^16*D+(2*1298^2)*(1+2*C)^34*D)
+    signAverage (fun e => (streamProductBound C D (E e) n)^2) ≤
+      k^(2*n)*(n+1:ℝ)^(2*n-1)*(1+n*Q) := by
+  dsimp only
+  let E := fun e : B → Bool => 1+∑ j, streamEnergy (V j) (x j) (L j) (signArray e)
+  let k : ℝ := 8*(1+(1+2*C)^2+2596*(1+2*C)^16*D+(2*1298^2)*(1+2*C)^34*D)
+  have hk : 0 ≤ k := by dsimp [k]; positivity
+  have he (e : B → Bool) : (streamProductBound C D (E e) n)^2 = k^(2*n)*(E e)^(2*n) := by
+    unfold streamProductBound
+    rw [← pow_mul,show n*2=2*n by omega]
+    rw [show 8*((1+(1+2*C)^2+2596*(1+2*C)^16*D+(2*1298^2)*(1+2*C)^34*D)*E e) = k*E e by dsimp [k]; ring,mul_pow]
+  change signAverage (fun e => (streamProductBound C D (E e) n)^2) ≤ k^(2*n)*(n+1:ℝ)^(2*n-1)*(1+n*Q)
+  simp_rw [he]
+  rw [signAverage_const_mul]
+  rw [mul_assoc]
+  apply mul_le_mul_of_nonneg_left _ (pow_nonneg hk _)
+  have hpt (e : B → Bool) : (E e)^(2*n) ≤ (n+1:ℝ)^(2*n-1)*
+      (1+∑ j, (streamEnergy (V j) (x j) (L j) (signArray e))^(2*n)) := by
+    simpa [E,streamEnergy] using add_sum_pow_le (by omega : 1≤2*n) 1
+      (fun j : Fin n => streamEnergy (V j) (x j) (L j) (signArray e)) (by norm_num)
+      (fun j => sq_nonneg _)
+  refine (signAverage_mono hpt).trans ?_
+  rw [signAverage_const_mul,signAverage_add,signAverage_const,signAverage_sum]
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  have hsum := Finset.sum_le_sum (s:=univ) fun j _ => hmom j
+  simpa [Finset.sum_const,nsmul_eq_mul] using add_le_add_left hsum 1
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open Finset Set MvPolynomial MeasureTheory
+open scoped BigOperators
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {B K : Type*} [Fintype B] [DecidableEq B] [Fintype K] [DecidableEq K]
+
+/-- Finite independent-sign comparison for products of the actual affine
+minimum energies. The hypotheses are the operator cancellation, squared-sum
+bound, and the individual moment bound, with no assumed derivative estimates. -/
+theorem abs_joint_streamEnergyProduct_comparison {n : ℕ} (hn : 1≤n)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → B → H →L[ℝ] H) (hL : ∀ j b c z, L j b (L j c z)=0)
+    (A : K → B → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support, |p.coeff d| ≤ 1)
+    {C D Q η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hη : 0≤η)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j y, ∑ b, (‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2) ≤ D*‖y‖^2)
+    (hcancel : ∀ j k, ∑ b, A k b • L j b = 0)
+    (hmom : ∀ j, signAverage (fun e => (streamEnergy (V j) (x j) (L j) (signArray e))^(2*n)) ≤ Q)
+    (hA : ∀ k b, |A k b|≤η) (hA₂ : ∀ k, ∑ b, (A k b)^2≤1) :
+    let W : ℝ := Fintype.card K
+    let k := 8*(1+(1+2*C)^2+2596*(1+2*C)^16*D+(2*1298^2)*(1+2*C)^34*D)
+    let M := k^(2*n)*(n+1:ℝ)^(2*n-1)*(1+n*Q)
+    let N := (m:ℝ)^4*((W+1)^(m-1)*(1+W*(2*Real.exp (1/2)*(m.factorial:ℝ))))*
+      Real.sqrt ((W+1)^(2*m-1)*((1+2*η)^(2*m)+W*(2*Real.exp (1/2)*((2*m:ℕ).factorial:ℝ)))) * Real.sqrt M
+    let F := streamEnergyProduct (List.finRange n) V x L
+    |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
+      signAverage (fun e => F (signArray e)) *
+        (∫ z, eval (fun j => ∑ b, A j b*z b) p ∂standardGaussianLaw B)| ≤
+      (2/3)*(W*η*N+3*(W*η)^2*N+3*(W*η)^2*W*N+(W*η)^2*W^2*N) := by
+  classical
+  dsimp only
+  let W : ℝ := Fintype.card K
+  let js := List.finRange n
+  let F := streamEnergyProduct js V x L
+  let F₁ := fun b ξ => streamEnergyProductPartial js V x L 1 b ξ
+  let F₂ := fun b ξ => streamEnergyProductPartial js V x L 2 b ξ
+  let F₃ := fun b ξ => streamEnergyProductPartial js V x L 3 b ξ
+  let E := fun e : B → Bool => 1+∑ j, streamEnergy (V j) (x j) (L j) (signArray e)
+  let g := fun e => streamProductBound C D (E e) n
+  have hE (e : B → Bool) : 0 ≤ E e := by dsimp [E,streamEnergy]; positivity
+  have hg (e : B → Bool) : 0 ≤ g e := streamProductBound_nonneg hC hD (hE e) n
+  have hmajor (e : B → Bool) (j : Fin n) : streamEnergy (V j) (x j) (L j) (signArray e) ≤ E e := by
+    have ht := Finset.single_le_sum (f:=fun j => streamEnergy (V j) (x j) (L j) (signArray e))
+      (fun _ _ => sq_nonneg _) (mem_univ j)
+    dsimp [E]
+    linarith
+  have hsum' (e : B → Bool) (s : B → ℝ) (hs : ∀ b, |s b|≤2) :
+      DerivativeSumBound univ (fun b r => streamEnergyProductPartial js V x L r b
+        (Function.update (signArray e) b (signArray e b+s b))) (g e) := by
+    simpa [js,g] using streamEnergyProduct_derivativeSumBound js V x L hL (signArray e)
+      hC hD (hE e) (fun j _ => hmajor e j) (fun j _ => hbound j) (fun j _ => hsum j) s hs
+  choose d₁ d₂ d₃ hd₁ hd₂ hd₃ hD₀ hD₁ hD₂ hD₃ hS₁ hS₂ hS₃ using
+    fun e => exists_derivative_envelopes (fun b r t => streamEnergyProductPartial js V x L r b (Function.update (signArray e) b (signArray e b+t))) (hg e) (hsum' e)
+  have hshift (e : B → Bool) (b : B) (s : ℝ) (hs : s∈Icc (-1:ℝ) 1) :
+      |s-signArray e b|≤2 := by
+    have hsign : |signArray e b|≤1 := by
+      cases h : e b <;> simp [signArray,signValue,h]
+    have habs := abs_le.mpr hs
+    exact (abs_sub_le s 0 (signArray e b)).trans (by rw [sub_zero,zero_sub,abs_neg]; linarith)
+  have hre (e : B → Bool) (b : B) (s : ℝ) : signArray e b+(s-signArray e b)=s := by ring
+  let T := fun e : B → Bool => 1+2*η+∑ j, |coarseForms A (signArray e) j|
+  let c := (m:ℝ)^4*((W+1)^(m-1)*(1+W*(2*Real.exp (1/2)*(m.factorial:ℝ))))
+  let Hc := fun e => c*T e^m
+  let k := 8*(1+(1+2*C)^2+2596*(1+2*C)^16*D+(2*1298^2)*(1+2*C)^34*D)
+  let M := k^(2*n)*(n+1:ℝ)^(2*n-1)*(1+n*Q)
+  let N := c*Real.sqrt ((W+1)^(2*m-1)*((1+2*η)^(2*m)+W*(2*Real.exp (1/2)*((2*m:ℕ).factorial:ℝ)))) * Real.sqrt M
+  have hc : 0≤c := by dsimp [c,W]; positivity
+  have hH (e : B → Bool) : 0 ≤ Hc e := by dsimp [Hc,T]; positivity
+  have hmom' : signAverage (fun e => (g e)^2) ≤ M :=
+    signAverage_streamProductBound_sq_le hn V x L hC hD hQ hmom
+  have hcross : signAverage (fun e => Hc e*g e) ≤ N := by
+    have hh := signAverage_coarse_envelope_mul_le A η hη hA₂ m hm g hg
+    change signAverage (fun e => c*T e^m*g e) ≤ N
+    simp_rw [mul_assoc c]
+    rw [signAverage_const_mul]
+    have hle := hh.trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hmom') (Real.sqrt_nonneg _))
+    have hle' := mul_le_mul_of_nonneg_left hle hc
+    simpa only [N,mul_assoc] using hle'
+  have hcross₁ : signAverage (fun e => Hc e*Real.sqrt (∑ b, (d₁ e b)^2)) ≤ N :=
+    (signAverage_mono fun e => mul_le_mul_of_nonneg_left (hS₁ e) (hH e)).trans hcross
+  have hcross₂ : signAverage (fun e => Hc e*(∑ b, d₂ e b)) ≤ N :=
+    (signAverage_mono fun e => mul_le_mul_of_nonneg_left (hS₂ e) (hH e)).trans hcross
+  have hcross₃ : signAverage (fun e => Hc e*(∑ b, d₃ e b)) ≤ N :=
+    (signAverage_mono fun e => mul_le_mul_of_nonneg_left (hS₃ e) (hH e)).trans hcross
+  change |signAverage (fun e => F (signArray e)*eval (coarseForms A (signArray e)) p) -
+      signAverage (fun e => F (signArray e)) *
+        (∫ z, eval (fun j => ∑ b, A j b*z b) p ∂standardGaussianLaw B)| ≤
+      (2/3)*(W*η*N+3*(W*η)^2*N+3*(W*η)^2*W*N+(W*η)^2*W^2*N)
+  apply abs_joint_sign_comparison_of_fine_envelopes A F F₁ F₂ F₃ p m hm hp hcoeff
+    η N N N N hη hA hA₂ g d₁ d₂ d₃ hg hd₁ hd₂ hd₃ (H := Hc)
+  · intro b ξ s _
+    simpa only [streamEnergyProductPartial_zero] using hasDerivAt_streamEnergyProductPartial js V x L hL ξ b s 0 (by decide)
+  · exact fun b ξ s _ => hasDerivAt_streamEnergyProductPartial js V x L hL ξ b s 1 (by decide)
+  · exact fun b ξ s _ => hasDerivAt_streamEnergyProductPartial js V x L hL ξ b s 2 (by decide)
+  · exact fun e j => sum_streamEnergyProductPartial_zero js V x L hL (A j) (signArray e) (fun k _ => hcancel k j)
+  · intro e b s hs
+    have h := hD₀ e b (s-signArray e b) (hshift e b s hs)
+    simpa only [hre,streamEnergyProductPartial_zero] using h
+  · intro e b s hs
+    simpa only [hre] using hD₁ e b (s-signArray e b) (hshift e b s hs)
+  · intro e b s hs
+    simpa only [hre] using hD₂ e b (s-signArray e b) (hshift e b s hs)
+  · intro e b s hs
+    simpa only [hre] using hD₃ e b (s-signArray e b) (hshift e b s hs)
+  · intro e
+    dsimp [Hc,T,c,W]
+    exact le_of_eq (by ring)
+  · exact hcross
+  · exact hcross₁
+  · exact hcross₂
+  · exact hcross₃
+
+end OrientedLines.Analysis

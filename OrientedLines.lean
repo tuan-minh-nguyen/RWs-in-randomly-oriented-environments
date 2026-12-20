@@ -1,4 +1,5 @@
 module
+public import OrientedLines.Analysis.AffineStreamEnergy
 public import OrientedLines.Analysis.BlockSymmetry
 public import OrientedLines.Analysis.CanonicalForm
 public import OrientedLines.Analysis.ComplexRate
