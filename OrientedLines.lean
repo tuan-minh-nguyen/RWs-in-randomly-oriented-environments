@@ -92,6 +92,8 @@ public import OrientedLines.Discrete.CellTranslation
 public import OrientedLines.Discrete.UniformPartition
 public import OrientedLines.Discrete.UniformRefinement
 public import OrientedLines.Discrete.SmoothSlabCutoff
+public import OrientedLines.Discrete.SlabGeometry
+public import OrientedLines.Discrete.SlabNorm
 public import OrientedLines.Discrete.AnisotropicPoincare
 public import OrientedLines.Discrete.Dual
 public import OrientedLines.Discrete.Energy
