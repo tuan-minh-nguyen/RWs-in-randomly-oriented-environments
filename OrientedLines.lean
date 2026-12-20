@@ -8,6 +8,9 @@ public import OrientedLines.Analysis.ComplexRate
 public import OrientedLines.Analysis.CountableSeries
 public import OrientedLines.Analysis.CountableGaussian
 public import OrientedLines.Analysis.CountableStreamEnergy
+public import OrientedLines.Analysis.ResponseConjugation
+public import OrientedLines.Analysis.ResponseComparison
+public import OrientedLines.Analysis.CountableResponse
 public import OrientedLines.Analysis.Contraction
 public import OrientedLines.Analysis.Covariance
 public import OrientedLines.Analysis.CutoffMultiplier
