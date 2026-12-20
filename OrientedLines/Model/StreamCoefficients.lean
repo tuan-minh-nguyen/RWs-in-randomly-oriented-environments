@@ -1,6 +1,7 @@
 module
 
 public import OrientedLines.Model.StationaryField
+public import OrientedLines.Model.SymmetricPart
 public import OrientedLines.Discrete.TrialMoments
 import OrientedLines.Model.WalkMean
 import OrientedLines.Analysis.FourierEnergy
@@ -783,5 +784,38 @@ theorem integral_ballCutoff_pair_potential_le (U : Box 3)
     (show 0 < ν by linarith) p q
   dsimp only at htail hmoment hp
   gcongr
+
+end OrientedLines
+
+open MeasureTheory OrientedLines.Discrete OrientedLines.Analysis
+namespace OrientedLines
+variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
+
+/-- The actual auxiliary spatial generator has the divergence representation
+(cutgen) with the low-frequency drift remaining explicitly. -/
+theorem ae_auxLatticeGenerator_cutoff
+    (σ : ∀ i : OrientedAxis dfix, {l : Axis // l ≠ i.1} → ℝ)
+    (K : ∀ i, Cutoff (σ i) T) :
+    ∀ᵐ ω ∂environmentLaw dfix,
+      let κ := stationaryPlaquette (streamCoeff (fun i j => multiplierField i (cutLp (K i) j))) ω
+      ∀ (ν : ℝ) (f : Site 3 → ℝ) (x : Site 3),
+      auxLatticeGenerator ν ω f x =
+      -(1/2)*adjDivFull (fun y i => ν*grad f y i + streamFull κ (grad f) y i) x +
+      ∑ i : Axis, (if hi : (i:ℕ) < dfix then
+        realPartLp (lowFreqDrift ⟨i,hi⟩ (K ⟨i,hi⟩)) (translate x ω)/2 else 0) *
+        (f (x+unit i)-f (x-unit i)) := by
+  filter_upwards [ae_cutoff_stream_curl σ K,ae_cutoffFineDrift_eq σ K] with ω hcurl hfine
+  dsimp only at hcurl ⊢
+  obtain ⟨hk,hv,hc⟩ := hcurl
+  intro ν f x
+  rw [auxLatticeGenerator_eq,adjDivFull_alpha _ hk _ hv hc]
+  change _ + (∑ i : Axis,(drift ω x i : ℝ)/2*(f (x+unit i)-f (x-unit i))) = _
+  rw [add_assoc, ← Finset.sum_add_distrib]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  by_cases hi : (i:ℕ) < dfix
+  · rw [dif_pos hi,hfine x ⟨i,hi⟩]
+    ring
+  · simp [hi,cutoffFineDrift,drift]
 
 end OrientedLines

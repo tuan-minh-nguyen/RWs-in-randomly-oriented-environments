@@ -11,8 +11,8 @@ symmetric part,
 `G_ν = -νH + ½∑_i φ_i(τ_{e_i} - τ_{-e_i})`,  `G_ν + G_ν* = -2νH`,
 
 the second identity saying that the antisymmetric part cancels against its adjoint and leaves
-twice the Laplacian. The first identity is `OrientedLines.envGenerator_eq`, at `ν = 1`; this
-file proves the second, also at `ν = 1`.
+twice the Laplacian. The first identity at `ν = 1` is `OrientedLines.envGenerator_eq`; both
+identities at arbitrary `ν` are proved for the auxiliary rates.
 
 The cancellation is pointwise and needs nothing about the law: a move and its reverse carry
 rates `(1 ± φ_i)/2`, which sum to one, so the symmetrised generator weights every neighbour
@@ -75,6 +75,86 @@ theorem envGenerator_add_adjEnvGenerator (f : Environment dfix → ℝ) (ω : En
   rw [Fintype.sum_prod_type]
   simp only [Fintype.sum_bool, spatialJump, sgn]
   rw [Finset.sum_div, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  norm_num [one_zsmul]
+  ring
+
+end OrientedLines
+
+namespace OrientedLines
+open Finset
+variable {dfix : ℕ}
+
+/-- Auxiliary rates in (auxrates), obtained by changing the symmetric rate. -/
+noncomputable def auxJumpRate (ν : ℝ) (ω : Environment dfix) (x : Lattice) (c : Choice) : ℝ :=
+  jumpRate ω x c + (ν-1)/2
+
+theorem auxJumpRate_add_flipChoice (ν : ℝ) (ω : Environment dfix) (x : Lattice) (c : Choice) :
+    auxJumpRate ν ω x c + auxJumpRate ν ω x (flipChoice c) = ν := by
+  unfold auxJumpRate
+  linarith [jumpRate_add_flipChoice ω x c]
+
+theorem auxJumpRate_nonneg {ν : ℝ} (hν : 1 ≤ ν) (ω : Environment dfix)
+    (x : Lattice) (c : Choice) : 0 ≤ auxJumpRate ν ω x c := by
+  unfold auxJumpRate
+  linarith [jumpRate_nonneg ω x c]
+
+/-- The spatial generator of the auxiliary walk. -/
+noncomputable def auxLatticeGenerator (ν : ℝ) (ω : Environment dfix)
+    (f : Lattice → ℝ) (x : Lattice) : ℝ :=
+  ∑ c : Choice, auxJumpRate ν ω x c * (f (x + spatialJump c) - f x)
+
+theorem auxLatticeGenerator_eq (ν : ℝ) (ω : Environment dfix) (f : Lattice → ℝ) (x : Lattice) :
+    auxLatticeGenerator ν ω f x =
+      ν/2*(∑ i : Axis, (f (x + unitVec i)+f (x-unitVec i)-2*f x)) +
+        ∑ i : Axis, (drift ω x i : ℝ)/2*(f (x+unitVec i)-f (x-unitVec i)) := by
+  unfold auxLatticeGenerator auxJumpRate
+  rw [Fintype.sum_prod_type]
+  simp only [Fintype.sum_bool,jumpRate,spatialJump,sgn,Finset.mul_sum,← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  norm_num [one_zsmul,sub_eq_add_neg]
+  ring
+
+noncomputable def auxEnvGenerator (ν : ℝ) (f : Environment dfix → ℝ) (ω : Environment dfix) : ℝ :=
+  ∑ c : Choice, auxJumpRate ν ω 0 c * (f (translate (spatialJump c) ω) - f ω)
+
+noncomputable def adjAuxEnvGenerator (ν : ℝ) (f : Environment dfix → ℝ) (ω : Environment dfix) : ℝ :=
+  ∑ c : Choice, auxJumpRate ν (translate (spatialJump c) ω) 0 (flipChoice c) *
+    (f (translate (spatialJump c) ω) - f ω)
+
+theorem adjAuxEnvGenerator_eq (ν : ℝ) (f : Environment dfix → ℝ) (ω : Environment dfix) :
+    adjAuxEnvGenerator ν f ω =
+      ∑ c : Choice, auxJumpRate ν ω 0 (flipChoice c) * (f (translate (spatialJump c) ω) - f ω) := by
+  unfold adjAuxEnvGenerator auxJumpRate
+  exact Finset.sum_congr rfl fun c _ => by rw [jumpRate_flip_translate_eq]
+
+/-- The first generator identity in (envgen), for the auxiliary rates. -/
+theorem auxEnvGenerator_eq (ν : ℝ) (f : Environment dfix → ℝ) (ω : Environment dfix) :
+    auxEnvGenerator ν f ω =
+      -ν*laplacian f ω +
+        (∑ i : Axis, ((drift ω 0 i : ℝ) * f (translate (unitVec i) ω)
+          - (drift ω 0 i : ℝ) * f (translate (-unitVec i) ω))) / 2 := by
+  unfold auxEnvGenerator auxJumpRate laplacian
+  rw [Fintype.sum_prod_type]
+  simp only [Fintype.sum_bool, jumpRate, spatialJump, sgn, Finset.sum_div,
+    ← Finset.sum_add_distrib, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  norm_num [one_zsmul]
+  ring
+
+/-- The second generator identity in (envgen) at arbitrary ν. -/
+theorem auxEnvGenerator_add_adjAuxEnvGenerator (ν : ℝ) (f : Environment dfix → ℝ) (ω : Environment dfix) :
+    auxEnvGenerator ν f ω + adjAuxEnvGenerator ν f ω = -2*ν*laplacian f ω := by
+  rw [adjAuxEnvGenerator_eq,auxEnvGenerator,← Finset.sum_add_distrib]
+  have hh (c : Choice) :
+      auxJumpRate ν ω 0 c * (f (translate (spatialJump c) ω) - f ω) +
+      auxJumpRate ν ω 0 (flipChoice c) * (f (translate (spatialJump c) ω) - f ω) =
+      ν*(f (translate (spatialJump c) ω) - f ω) := by
+    rw [← add_mul,auxJumpRate_add_flipChoice]
+  rw [Finset.sum_congr rfl fun c _ => hh c]
+  unfold laplacian
+  rw [Fintype.sum_prod_type]
+  simp only [Fintype.sum_bool,spatialJump,sgn,Finset.sum_div,Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   norm_num [one_zsmul]
   ring
