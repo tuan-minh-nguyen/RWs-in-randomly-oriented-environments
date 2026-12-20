@@ -370,6 +370,39 @@ theorem sinvForm_le (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume) {ν : ℝ}
   rw [sinvForm, ← U.coarseForm_eq_coarseBil hU (fun _ _ => hν) κ (0, q)]
   exact le_trans hle (le_of_eq hval)
 
+/-- Equality in the pure-flux trial bound determines the entire corresponding column. -/
+theorem sinvForm_eq_of_saturates (hsize : ∀ j, 0 < U.size j)
+    (ν : ℝ) (hν : 0 < ν) (κ : Site d → Fin d → Fin d → ℝ) (q : Fin d → ℝ)
+    (h : U.coarseForm (fun _ _ => ν) κ 0 q = ν⁻¹ * ∑ i, q i * q i)
+    (r : Fin d → ℝ) :
+    U.sinvForm (U.volume_pos_iff.2 hsize) (fun _ _ => hν) κ q r =
+      ν⁻¹ * ∑ i, q i * r i := by
+  let hU := U.volume_pos_iff.2 hsize
+  let e : (Fin d → ℝ) →ₗ[ℝ] Datum d := LinearMap.inr ℝ _ _
+  let B := (ν⁻¹ • datumDotBil d - U.coarseBil hU (fun _ _ => hν) κ).compl₁₂ e e
+  have hB (u v : Fin d → ℝ) : B u v =
+      ν⁻¹ * (∑ i, u i * v i) - U.sinvForm hU (fun _ _ => hν) κ u v := by
+    change ν⁻¹ * datumDotHom (0,u) (0,v) - _ = _
+    congr 1
+    congr 1
+    change datumDot (0,u) (0,v) = _
+    simp [datumDot,dotProduct]
+  have hs (u v : Fin d → ℝ) : B u v = B v u := by
+    rw [hB,hB,Box.sinvForm_comm]
+    congr 2
+    exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+  have hp (u : Fin d → ℝ) : 0 ≤ B u u := by
+    rw [hB,sub_nonneg]
+    exact U.sinvForm_le hsize hU hν κ u
+  have hz : B q q = 0 := by
+    rw [hB, Box.sinvForm, ← U.coarseForm_eq_coarseBil hU (fun _ _ => hν) κ (0,q)]
+    exact sub_eq_zero.mpr h.symm
+  have hh := Analysis.sq_apply_le (B := B) hs hp q r
+  rw [hz,zero_mul] at hh
+  have : B q r = 0 := by nlinarith [sq_nonneg (B q r)]
+  rw [hB,sub_eq_zero] at this
+  exact this.symm
+
 /-! ### Integrability -/
 
 variable {μ : Measure Ω} [IsFiniteMeasure μ]

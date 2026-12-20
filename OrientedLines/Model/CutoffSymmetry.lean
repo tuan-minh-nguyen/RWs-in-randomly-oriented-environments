@@ -823,3 +823,35 @@ theorem exists_cutoff_expected_canonical (U : Box 3) (hsize : ∀ j, 0 < U.size 
     linarith
 
 end OrientedLines
+
+namespace OrientedLines
+variable {dfix : ℕ}
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+
+/-- Proposition 2.2: each free direction is an eigenvector of the pure-flux block
+in every cell, for almost every orientation environment. -/
+theorem ae_cutoff_sinvForm_single_free (U : Box 3) (hsize : ∀ j, 0 < U.size j)
+    (ν : ℝ) (hν : 0 < ν)
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    (K : ∀ i, Cutoff (σ i) (2*Real.pi)) (i : Axis) (hi : ¬ (i:ℕ) < dfix) :
+    ∀ᵐ ω ∂environmentLaw dfix, ∀ q : Axis → ℝ,
+      U.sinvForm (U.volume_pos_iff.2 hsize) (fun _ _ => hν)
+        (stationaryPlaquette (streamCoeff (fun j k => multiplierField j (cutLp (K j) k))) ω)
+        (Pi.single i 1) q = ν⁻¹ * q i := by
+  have hq (l : Axis) (hl : (l:ℕ) < dfix) : (Pi.single i (1:ℝ) : Axis → ℝ) l = 0 := by
+    have hn : l ≠ i := fun h => hi (h ▸ hl)
+    simp [Pi.single_eq_of_ne hn]
+  filter_upwards [ae_coarseForm_pure_flux_eq_free U
+    (fun _ _ => hν) (s := fun _ => ν) (fun _ _ => rfl)
+    (U' := fun j k => multiplierField j (cutLp (K j) k))
+    (fun _ _ => fieldGradStar_self_multiplierField _) hq] with ω hω q
+  have hval : U.edgeInner (constField (Pi.single i (1:ℝ)))
+      (Box.mulHom (fun _ _ => ν⁻¹) (constField (Pi.single i (1:ℝ)))) = ν⁻¹ := by
+    rw [U.edgeInner_comm,U.edgeInner_constField]
+    have hmean (j : Axis) := U.edgeMean_of_const (F := Box.mulHom (fun _ _ => ν⁻¹) (constField (Pi.single i (1:ℝ))))
+      (c := ν⁻¹ * (Pi.single i (1:ℝ) : Axis → ℝ) j) hsize j (fun _ => rfl)
+    simp [hmean,Pi.single_apply]
+  rw [hval] at hω
+  have hh := U.sinvForm_eq_of_saturates hsize ν hν _ (Pi.single i 1) (by simpa [Pi.single_apply] using hω) q
+  simpa [Pi.single_apply] using hh
+end OrientedLines
