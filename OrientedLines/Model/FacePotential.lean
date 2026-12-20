@@ -3,6 +3,8 @@ module
 public import OrientedLines.Model.DiscreteGradient
 public import OrientedLines.Discrete.Subspaces
 public import OrientedLines.Discrete.FiniteCellResponse
+public import OrientedLines.Analysis.CutoffTranslation
+public import OrientedLines.Model.MultiplierField
 
 /-!
 # The antisymmetric face potential
@@ -16,10 +18,10 @@ whose divergence recovers the field: `∑_j ∇_j^* B_{ji} = (V_ρ)_i`. The manu
 `∇^* V_ρ = 0` together with the commutation of the difference operators, and that is what is
 proved here.
 
-The inverse Laplacian is not formed. What the construction uses of it is exactly two
-identities — that `W_i := (∇^*∇)^{-1}(V_ρ)_i` solves the Poisson equation, and that
-`∑_j ∇_j^* W_j` vanishes, which is where `∇^* V_ρ = 0` enters — so `W` is taken as data
-subject to those.
+For the pointwise divergence identity, we first take a field `W` solving the Poisson
+equation and satisfying `∑_j ∇_j^* W_j = 0`. Later we construct the band-restricted
+inverse on a transverse torus, prove the scalar Poisson identity, show preservation
+of zero divergence on that torus, and estimate the first and second differences.
 
 The subsequent finite-cell construction does not require a Fourier representation: we prove the
 cutoff product identity, solenoidality for the supported cutoff curl, value and difference bounds,
@@ -586,3 +588,299 @@ theorem integral_gradientProjection_adjCurl_le (n t : ℕ)
       (U.adjCurl_cutoff_eq_of_notMem_boundaryStripEdges (B ω) η t hη₁ e he hne).symm
 
 end OrientedLines.Discrete.Box
+
+namespace OrientedLines.Analysis
+open Finset Filter MeasureTheory AddCircle
+open scoped ENNReal NNReal
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+local notation "μ" => torusMeasure ι (2*Real.pi)
+local notation "D" => denom (T := 2*Real.pi) (fun _ : ι => (1:ℝ))
+
+omit [DecidableEq ι] in
+theorem exists_band_inverse_multiplier
+    (m : Lp ℂ 2 μ) (ρ : ℝ) (hρ : 1 ≤ ρ)
+    (hm : ∀ᵐ θ ∂μ, m θ ≠ 0 → ρ⁻¹ ≤ torusRadius θ) :
+    ∃ u : Lp ℂ 2 μ,
+      (⇑u =ᵐ[μ] fun θ => ((D θ : ℂ)⁻¹) * m θ) ∧
+      ‖u‖ ≤ 4*ρ^2*‖m‖ ∧
+      (∀ᵐ θ ∂μ, (D θ : ℂ) * u θ = m θ) := by
+  have hp : 0 < ρ := by linarith
+  have hD : ∀ᵐ θ ∂μ, m θ ≠ 0 → (4*ρ^2)⁻¹ ≤ D θ := by
+    filter_upwards [hm] with θ hθ hne
+    have h := (sq_le_sq₀ (by positivity : 0≤ρ⁻¹) (torusRadius_nonneg θ)).mpr (hθ hne)
+    have hd := denom_torusRadius_lower (fun _ : ι => (1:ℝ)) (fun _ => le_rfl) θ
+    have he : (4*ρ^2)⁻¹ = (ρ⁻¹)^2/4 := by field_simp
+    rw [he]
+    linarith
+  obtain ⟨u,hu,hun⟩ := exists_bounded_multiplier m (fun θ => ((D θ : ℂ)⁻¹))
+    ((Complex.measurable_ofReal.comp (continuous_denom (fun _ : ι => (1:ℝ))).measurable).inv.aestronglyMeasurable)
+    (by positivity : 0 ≤ 4*ρ^2) (by
+      filter_upwards [hD] with θ hθ hne
+      have hpos : 0 < D θ := (by positivity : 0 < (4*ρ^2)⁻¹).trans_le (hθ hne)
+      rw [norm_inv,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hpos]
+      exact inv_le_of_inv_le₀ (by positivity) (hθ hne))
+  refine ⟨u,hu,hun,?_⟩
+  filter_upwards [hu,hD] with θ hui hd
+  rw [hui]
+  by_cases hzero : m θ = 0
+  · simp [hzero]
+  · have hpos : 0 < D θ := (by positivity : 0 < (4*ρ^2)⁻¹).trans_le (hd hzero)
+    have hn : (D θ : ℂ) ≠ 0 := by exact_mod_cast hpos.ne'
+    field_simp
+
+theorem norm_band_inverse_gradient_le
+    (m u : Lp ℂ 2 μ) (ρ : ℝ) (hρ : 1 ≤ ρ)
+    (hm : ∀ᵐ θ ∂μ, m θ ≠ 0 → ρ⁻¹ ≤ torusRadius θ)
+    (hu : ⇑u =ᵐ[μ] fun θ => ((D θ : ℂ)⁻¹) * m θ) (j : ι) :
+    ‖charMul (Pi.single j 1) u - u‖ ≤ 2*ρ*‖m‖ := by
+  have hp : 0 < ρ := by linarith
+  have hD : ∀ᵐ θ ∂μ, m θ ≠ 0 → (4*ρ^2)⁻¹ ≤ D θ := by
+    filter_upwards [hm] with θ hθ hne
+    have h := (sq_le_sq₀ (by positivity : 0≤ρ⁻¹) (torusRadius_nonneg θ)).mpr (hθ hne)
+    have hd := denom_torusRadius_lower (fun _ : ι => (1:ℝ)) (fun _ => le_rfl) θ
+    have he : (4*ρ^2)⁻¹ = (ρ⁻¹)^2/4 := by field_simp
+    rw [he]
+    linarith
+  have hQ : ∀ θ : ι → AddCircle (2*Real.pi), ‖fourier 1 (θ j)-1‖^2 ≤ D θ := by
+    intro θ
+    unfold denom
+    simp only [one_mul]
+    rw [norm_sub_rev]
+    exact Finset.single_le_sum (f := fun k => ‖1-fourier 1 (θ k)‖^2) (fun _ _ => sq_nonneg _) (mem_univ j)
+  have hb : ∀ᵐ θ ∂μ, ‖(charMul (Pi.single j 1) u - u) θ‖ ≤ ‖((2*ρ:ℝ):ℂ) • m θ‖ := by
+    filter_upwards [Lp.coeFn_sub (charMul (Pi.single j 1) u) u,coeFn_charMul_single j u,hu,hD] with θ hsub hchar hθ hd
+    rw [hsub,Pi.sub_apply,hchar,hθ]
+    by_cases hzero : m θ = 0
+    · simp [hzero]
+    · have hpos : 0 < D θ := (by positivity : 0 < (4*ρ^2)⁻¹).trans_le (hd hzero)
+      rw [show fourier 1 (θ j)*((D θ:ℂ)⁻¹*m θ)-(D θ:ℂ)⁻¹*m θ =
+        (fourier 1 (θ j)-1)*(D θ:ℂ)⁻¹*m θ by ring,norm_mul,norm_mul,norm_inv,
+          Complex.norm_real,Real.norm_eq_abs,abs_of_pos hpos]
+      have hq : ‖fourier 1 (θ j)-1‖ ≤ 2*ρ*D θ := by
+        have hh : 1 ≤ (4*ρ^2)*D θ := by
+          have he := hd hzero
+          rw [inv_eq_one_div] at he
+          exact ((div_le_iff₀ (show 0 < 4*ρ^2 by positivity)).mp he).trans_eq (mul_comm _ _)
+        have hsq : ‖fourier 1 (θ j)-1‖^2 ≤ (2*ρ*D θ)^2 := by
+          have he := mul_le_mul_of_nonneg_right hh hpos.le
+          nlinarith [hQ θ]
+        exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp hsq
+      have hqd : ‖fourier 1 (θ j)-1‖ * (D θ)⁻¹ ≤ 2*ρ := by
+        rw [← div_eq_mul_inv]
+        exact (div_le_iff₀ hpos).mpr hq
+      simpa only [norm_smul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (show 0≤2*ρ by positivity)]
+        using mul_le_mul_of_nonneg_right hqd (norm_nonneg (m θ))
+  have hnorm : ‖charMul (Pi.single j 1) u - u‖ ≤ ‖((2*ρ:ℝ):ℂ) • m‖ := by
+    apply Lp.norm_le_norm_of_ae_le
+    filter_upwards [hb,Lp.coeFn_smul (((2*ρ:ℝ):ℂ)) m] with θ hθ he
+    rw [he]
+    exact hθ
+  simpa only [norm_smul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (show 0≤2*ρ by positivity)] using hnorm
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open Finset Filter MeasureTheory AddCircle
+open scoped ENNReal NNReal
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+local notation "μ" => torusMeasure ι (2*Real.pi)
+local notation "D" => denom (T := 2*Real.pi) (fun _ : ι => (1:ℝ))
+
+theorem sum_charMul_adjGrad_grad_band_inverse
+    (m u : Lp ℂ 2 μ) (hu : ∀ᵐ θ ∂μ, (D θ : ℂ)*u θ=m θ) :
+    (∑ j : ι, (charMul (-(Pi.single j 1)) (charMul (Pi.single j 1) u-u) -
+      (charMul (Pi.single j 1) u-u))) = m := by
+  let g := fun j : ι => charMul (Pi.single j 1) u-u
+  let h := fun j : ι => charMul (-(Pi.single j 1)) (g j)-g j
+  change (∑ j,h j)=m
+  have he (j : ι) : ⇑(h j) =ᵐ[μ] fun θ => ((‖1-fourier 1 (θ j)‖^2:ℝ):ℂ)*u θ := by
+    filter_upwards [Lp.coeFn_sub (charMul (-(Pi.single j 1)) (g j)) (g j),
+      coeFn_charMul (-(Pi.single j 1)) (g j),
+      Lp.coeFn_sub (charMul (Pi.single j 1) u) u,
+      coeFn_charMul_single j u] with θ ha hb hc hd
+    rw [show h j = charMul (-(Pi.single j 1)) (g j)-g j from rfl,ha,Pi.sub_apply,hb,
+      torusChar_neg,torusChar_single]
+    have hg : g j θ = (fourier 1 (θ j)-1)*u θ := by
+      change (charMul (Pi.single j 1) u-u) θ = _
+      rw [hc,Pi.sub_apply,hd]; ring
+    rw [hg]
+    have hmul := conj_sub_one_mul_one_sub (fourier 1 (θ j))
+    linear_combination -u θ * hmul
+  apply Lp.ext
+  filter_upwards [coeFn_finset_sum univ h, ae_all_iff.2 he,hu] with θ hs hh huθ
+  rw [hs]
+  change (∑ j, h j θ) = m θ
+  rw [Finset.sum_congr rfl (fun j _ => hh j),← Finset.sum_mul]
+  simpa only [denom_eq_sum,Complex.ofReal_one,one_mul] using huθ
+
+end OrientedLines.Analysis
+
+
+namespace OrientedLines.Analysis
+open Finset Filter MeasureTheory AddCircle
+open scoped ENNReal NNReal
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+local notation "μ" => torusMeasure ι (2*Real.pi)
+local notation "D" => denom (T := 2*Real.pi) (fun _ : ι => (1:ℝ))
+
+theorem norm_band_inverse_second_gradient_le (m u : Lp ℂ 2 μ)
+    (hu : ⇑u =ᵐ[μ] fun θ => ((D θ : ℂ)⁻¹) * m θ) (j k : ι) :
+    ‖charMul (Pi.single k 1) (charMul (Pi.single j 1) u-u) -
+      (charMul (Pi.single j 1) u-u)‖≤‖m‖ := by
+  let g := charMul (Pi.single j 1) u-u
+  let h := charMul (Pi.single k 1) g-g
+  have hQ (l : ι) (θ : ι → AddCircle (2*Real.pi)) : ‖fourier 1 (θ l)-1‖^2 ≤ D θ := by
+    unfold denom
+    simp only [one_mul]
+    rw [norm_sub_rev]
+    exact Finset.single_le_sum (f := fun a => ‖1-fourier 1 (θ a)‖^2) (fun _ _ => sq_nonneg _) (mem_univ l)
+  change ‖h‖ ≤ ‖m‖
+  apply Lp.norm_le_norm_of_ae_le
+  filter_upwards [Lp.coeFn_sub (charMul (Pi.single k 1) g) g,
+    coeFn_charMul_single k g,Lp.coeFn_sub (charMul (Pi.single j 1) u) u,
+    coeFn_charMul_single j u,hu] with θ ha hb hc hd he
+  have hg : g θ=(fourier 1 (θ j)-1)*u θ := by
+    change (charMul (Pi.single j 1) u-u) θ=_
+    rw [hc,Pi.sub_apply,hd]
+    ring
+  have hh : h θ=(fourier 1 (θ k)-1)*g θ := by
+    change (charMul (Pi.single k 1) g-g) θ=_
+    rw [ha,Pi.sub_apply,hb]
+    ring
+  rw [hh,hg,he,← mul_assoc,← mul_assoc,norm_mul,norm_mul,norm_mul,norm_inv,
+    Complex.norm_real,Real.norm_eq_abs]
+  have hD : 0≤D θ := (sq_nonneg _).trans (hQ j θ)
+  rw [abs_of_nonneg hD]
+  have hP : ‖fourier 1 (θ k)-1‖*‖fourier 1 (θ j)-1‖≤D θ := by
+    nlinarith [hQ j θ,hQ k θ,sq_nonneg (‖fourier 1 (θ j)-1‖-‖fourier 1 (θ k)-1‖)]
+  have hB : ‖fourier 1 (θ k)-1‖*‖fourier 1 (θ j)-1‖*(D θ)⁻¹≤1 := by
+    by_cases hz : D θ=0
+    · simp [hz]
+    · rw [← div_eq_mul_inv]
+      exact (div_le_one (lt_of_le_of_ne hD (Ne.symm hz))).mpr hP
+  exact (mul_le_mul_of_nonneg_right hB (norm_nonneg _)).trans_eq (one_mul _)
+end OrientedLines.Analysis
+
+namespace OrientedLines
+open MeasureTheory Filter Finset Analysis AddCircle
+open scoped ENNReal NNReal
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+variable {dfix : ℕ}
+
+theorem exists_band_inverse_line_field (i : OrientedAxis dfix)
+    (m : Lp ℂ 2 (torusMeasure {j : Axis // j≠i.1} (2*Real.pi))) (ρ : ℝ) (hρ : 1≤ρ)
+    (hm : ∀ᵐ θ ∂torusMeasure {j : Axis // j≠i.1} (2*Real.pi), m θ≠0 → ρ⁻¹≤torusRadius θ) :
+    ∃ u : Lp ℂ 2 (torusMeasure {j : Axis // j≠i.1} (2*Real.pi)),
+      (∀ᵐ θ ∂torusMeasure {j : Axis // j≠i.1} (2*Real.pi), m θ=0 → u θ=0) ∧
+      (∑ j : {j : Axis // j≠i.1}, fieldGradStar j.val (fieldGrad j.val (multiplierField i u))) =
+        multiplierField i m ∧
+      ‖multiplierField i u‖≤4*ρ^2*‖multiplierField i m‖ ∧
+      (∀ j : Axis, ‖fieldGrad j (multiplierField i u)‖≤2*ρ*‖multiplierField i m‖) ∧
+      (∀ j k : Axis, ‖fieldGrad k (fieldGrad j (multiplierField i u))‖≤‖multiplierField i m‖) := by
+  classical
+  obtain ⟨u,hu,hun,hmul⟩ := exists_band_inverse_multiplier m ρ hρ hm
+  refine ⟨u,?_,?_,?_,?_,?_⟩
+  · filter_upwards [hu] with θ hθ hz
+    simp [hθ,hz]
+  · have he (j : {j : Axis // j≠i.1}) :
+        fieldGradStar j.val (fieldGrad j.val (multiplierField i u)) =
+          multiplierField i (charMul (-(Pi.single j 1)) (charMul (Pi.single j 1) u-u) -
+            (charMul (Pi.single j 1) u-u)) := by
+      rw [fieldGrad_multiplierField,transversePart_unitVec_of_ne j.property,fieldGradStar_multiplierField j.property]
+    rw [Finset.sum_congr rfl fun j _ => he j, ← multiplierField_sum,
+      sum_charMul_adjGrad_grad_band_inverse m u hmul]
+  · simpa only [norm_multiplierField_eq] using hun
+  · intro j
+    by_cases hj : j=i.1
+    · rw [hj,fieldGrad_self_multiplierField,norm_zero]
+      positivity
+    · rw [fieldGrad_multiplierField,transversePart_unitVec_of_ne hj,norm_multiplierField_eq,norm_multiplierField_eq]
+      exact norm_band_inverse_gradient_le m u ρ hρ hm hu ⟨j,hj⟩
+  · intro j k
+    by_cases hj : j=i.1
+    · rw [hj,fieldGrad_self_multiplierField]
+      simp [fieldGrad]
+    · rw [fieldGrad_multiplierField,transversePart_unitVec_of_ne hj]
+      by_cases hk : k=i.1
+      · rw [hk,fieldGrad_self_multiplierField,norm_zero]
+        exact norm_nonneg _
+      · rw [fieldGrad_multiplierField,transversePart_unitVec_of_ne hk,norm_multiplierField_eq,norm_multiplierField_eq]
+        exact norm_band_inverse_second_gradient_le m u hu ⟨j,hj⟩ ⟨k,hk⟩
+end OrientedLines
+
+namespace OrientedLines.Analysis
+open Finset Filter MeasureTheory AddCircle
+open scoped ENNReal NNReal
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+local notation "μ" => torusMeasure ι (2*Real.pi)
+local notation "D" => denom (T := 2*Real.pi) (fun _ : ι => (1:ℝ))
+
+theorem sum_charMul_adjGrad_band_inverse_eq_zero
+    (m u : ι → Lp ℂ 2 μ)
+    (hu : ∀ j, ⇑(u j) =ᵐ[μ] fun θ => ((D θ : ℂ)⁻¹) * m j θ)
+    (hm : ∑ j, (charMul (-(Pi.single j 1)) (m j) - m j) = 0) :
+    ∑ j, (charMul (-(Pi.single j 1)) (u j) - u j) = 0 := by
+  let L := fun (v : ι → Lp ℂ 2 μ) (j : ι) => charMul (-(Pi.single j 1)) (v j)-v j
+  have hL (v : ι → Lp ℂ 2 μ) (j : ι) :
+      ⇑(L v j) =ᵐ[μ] fun θ => ((starRingEnd ℂ) (fourier 1 (θ j))-1)*v j θ := by
+    filter_upwards [Lp.coeFn_sub (charMul (-(Pi.single j 1)) (v j)) (v j),
+      coeFn_charMul (-(Pi.single j 1)) (v j)] with θ hs ht
+    change (charMul (-(Pi.single j 1)) (v j)-v j) θ=_
+    rw [hs,Pi.sub_apply,ht,torusChar_neg,torusChar_single]
+    ring
+  have h0 : ∀ᵐ θ ∂μ, (∑ j : ι, L m j θ)=0 := by
+    have h := coeFn_finset_sum univ (L m)
+    change ∑ j, L m j = 0 at hm
+    rw [hm] at h
+    filter_upwards [h,Lp.coeFn_zero ℂ 2 μ] with θ hθ hz
+    exact hθ.symm.trans hz
+  change ∑ j,L u j = 0
+  apply Lp.ext
+  filter_upwards [coeFn_finset_sum univ (L u),ae_all_iff.2 (hL u),
+    ae_all_iff.2 (hL m),ae_all_iff.2 hu,h0,Lp.coeFn_zero ℂ 2 μ] with θ hs hlu hlm huu hz hzero
+  rw [hs,hzero]
+  change (∑ j : ι, L u j θ)=0
+  calc
+    _ = ∑ j : ι, ((D θ:ℂ)⁻¹)*L m j θ := Finset.sum_congr rfl fun j _ => by
+      rw [hlu j,hlm j,huu j]
+      ring
+    _ = _ := by rw [← Finset.mul_sum,hz,mul_zero]
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open Finset Filter MeasureTheory AddCircle
+open scoped ENNReal NNReal
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+local notation "μ" => torusMeasure ι (2*Real.pi)
+
+theorem norm_grad_band_multiplier_le (m : Lp ℂ 2 μ) (ρ : ℝ) (hρ : 1≤ρ)
+    (hm : ∀ᵐ θ ∂μ, m θ ≠ 0 → ρ=1 ∨ torusRadius θ≤2/ρ) (j : ι) :
+    ‖charMul (Pi.single j 1) m-m‖≤(2/ρ)*‖m‖ := by
+  have hnn : 0≤2/ρ := by positivity
+  have h : ‖charMul (Pi.single j 1) m-m‖ ≤ ‖((2/ρ:ℝ):ℂ) • m‖ := by
+    apply Lp.norm_le_norm_of_ae_le
+    filter_upwards [Lp.coeFn_sub (charMul (Pi.single j 1) m) m,coeFn_charMul_single j m,
+      Lp.coeFn_smul (((2/ρ:ℝ):ℂ)) m,hm] with θ ha hb hc hd
+    rw [ha,Pi.sub_apply,hb,hc,show fourier 1 (θ j)*m θ-m θ=(fourier 1 (θ j)-1)*m θ by ring]
+    by_cases hz : m θ=0
+    · simp [hz]
+    have hq : ‖fourier 1 (θ j)-1‖≤2/ρ := by
+      rcases hd hz with hr | hrad
+      · rw [hr,div_one]
+        exact (norm_sub_le _ _).trans (by norm_num [Circle.norm_coe])
+      · rw [norm_sub_rev]
+        refine (norm_one_sub_fourier_le _).trans ?_
+        apply le_trans _ hrad
+        apply (sq_le_sq₀ (norm_nonneg _) (torusRadius_nonneg θ)).mp
+        rw [torusRadius_sq]
+        exact Finset.single_le_sum (fun l _ => sq_nonneg ‖θ l‖) (mem_univ j)
+    change ‖(fourier 1 (θ j)-1)*m θ‖ ≤ ‖((2/ρ:ℝ):ℂ)*m θ‖
+    simp only [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg hnn]
+    exact mul_le_mul_of_nonneg_right hq (norm_nonneg _)
+  simpa only [norm_smul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg hnn] using h
+end OrientedLines.Analysis
