@@ -1,6 +1,10 @@
 module
 
 public import Mathlib.Probability.Moments.SubGaussian
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.Algebra.Order.Floor.Ring
+import Mathlib.MeasureTheory.Function.LpOrder
 
 /-!
 # Moments of a sub-Gaussian variable
@@ -204,5 +208,112 @@ theorem integral_sup_abs_pow_le {X : ι → Ω → ℝ} {c : NNReal} (s : Finset
   exact le_trans
     (integral_mono_of_nonneg (.of_forall fun ω => pow_nonneg (hsupnn ω) k) hgi
       (.of_forall hpt)) hint
+
+end OrientedLines
+
+open MeasureTheory ProbabilityTheory Finset
+open scoped ENNReal NNReal Nat
+namespace OrientedLines
+variable {Ω ι : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
+
+omit [IsProbabilityMeasure μ] in
+theorem memLp_finset_sup_abs {X : ι → Ω → ℝ} {s : Finset ι} (hs : s.Nonempty)
+    {p : ℝ≥0∞} (hX : ∀ j∈s, MemLp (X j) p μ) :
+    MemLp (fun ω => s.sup' hs fun j => |X j ω|) p μ := by
+  classical
+  rw [show (fun ω => s.sup' hs fun j => |X j ω|)=s.sup' hs (fun j => fun ω => |X j ω|) from
+    funext fun ω => (Finset.sup'_apply hs (fun j ω => |X j ω|) ω).symm]
+  refine Finset.sup'_induction hs _ (p := fun f => MemLp f p μ) ?_ ?_
+  · intro f hf g hg
+    exact hf.sup hg
+  · intro j hj
+    exact (hX j hj).norm
+
+omit [IsProbabilityMeasure μ] in
+theorem lpNorm_natCast_eq_integral_pow {Z : Ω→ℝ} {p : ℕ} (hp : 1≤p)
+    (hZ : MemLp Z p μ) :
+    (lpNorm Z p μ)^p=∫ ω, |Z ω|^p ∂μ := by
+  have hp0 : 0<(p:ℝ) := by exact_mod_cast hp
+  rw [lpNorm_eq_integral_norm_rpow_toReal (by exact_mod_cast (Nat.ne_of_gt hp)) (by simp) hZ.1]
+  simp only [ENNReal.toReal_natCast,Real.rpow_natCast,Real.norm_eq_abs]
+  rw [← Real.rpow_natCast,← Real.rpow_mul (integral_nonneg fun _ => by positivity),
+    inv_mul_cancel₀ hp0.ne', Real.rpow_one]
+
+theorem lpNorm_nat_mono {Z : Ω→ℝ} {k p : ℕ} (hkp : k≤p) (hZ : MemLp Z p μ) :
+    lpNorm Z k μ≤lpNorm Z p μ := by
+  rw [← toReal_eLpNorm hZ.1,← toReal_eLpNorm hZ.1]
+  exact ENNReal.toReal_mono hZ.eLpNorm_ne_top (eLpNorm_le_eLpNorm_of_exponent_le (by exact_mod_cast hkp) hZ.1)
+
+omit [IsProbabilityMeasure μ] in
+/-- The high moment of a finite maximum is bounded uniformly when its order
+exceeds the logarithm of the number of variables. Independence is not required. -/
+theorem lpNorm_finset_sup_abs_le_of_log_le {X : ι → Ω → ℝ} {c : NNReal} (hc : 0<c)
+    (s : Finset ι) (hs : s.Nonempty) (hX : ∀ j∈s, HasSubgaussianMGF (X j) c μ)
+    {p : ℕ} (hp : 1≤p) (hlog : Real.log (2*s.card:ℝ)≤p) :
+    lpNorm (fun ω => s.sup' hs fun j => |X j ω|) p μ≤
+      Real.exp 2 * Real.sqrt ((c:ℝ)*p) := by
+  let Z := fun ω => s.sup' hs fun j => |X j ω|
+  have hZn (ω : Ω) : 0≤Z ω := by
+    obtain ⟨j,hj⟩ := hs
+    exact (abs_nonneg (X j ω)).trans (Finset.le_sup' (fun j => |X j ω|) hj)
+  have hZ := memLp_finset_sup_abs hs (p := (p:ENNReal)) (fun j hj => by
+    exact_mod_cast (hX j hj).memLp (p:NNReal))
+  have hp0 : 0<(p:ℝ) := by exact_mod_cast hp
+  have hc0 : 0<(c:ℝ) := by exact_mod_cast hc
+  let t := Real.sqrt ((p:ℝ)/c)
+  have ht : 0<t := Real.sqrt_pos.2 (div_pos hp0 hc0)
+  have htsq : t^2=(p:ℝ)/c := Real.sq_sqrt (by positivity)
+  have ht' : (p:ℝ)/t=Real.sqrt ((c:ℝ)*p) := by
+    apply (sq_eq_sq₀ (by positivity) (Real.sqrt_nonneg _)).mp
+    rw [div_pow,htsq,Real.sq_sqrt (by positivity)]
+    field_simp
+  have hN0 : 0<(2*s.card:ℝ) := by
+    have := hs.card_pos
+    positivity
+  have hN : (2*s.card:ℝ)≤Real.exp p := by
+    rw [← Real.exp_log hN0]
+    exact Real.exp_le_exp.mpr hlog
+  have hct : (c:ℝ)*t^2/2≤p := by rw [htsq]; field_simp; linarith
+  have hfac : (p ! :ℝ)≤(p:ℝ)^p := by exact_mod_cast Nat.factorial_le_pow p
+  apply (pow_le_pow_iff_left₀ (lpNorm_nonneg) (by positivity) (Nat.ne_of_gt hp)).mp
+  rw [lpNorm_natCast_eq_integral_pow hp hZ]
+  change (∫ ω, |Z ω|^p ∂μ)≤_
+  have hZabs (ω : Ω) : |Z ω|=Z ω := abs_of_nonneg (hZn ω)
+  simp_rw [hZabs]
+  dsimp only [Z]
+  calc
+    _ ≤ (p ! :ℝ)/t^p*(2*s.card*Real.exp ((c:ℝ)*t^2/2)) :=
+      integral_sup_abs_pow_le s hs hX p ht
+    _ ≤ (p:ℝ)^p/t^p*(Real.exp p*Real.exp p) := by
+      gcongr
+    _ = (Real.exp 2*Real.sqrt ((c:ℝ)*p))^p := by
+      rw [← div_pow,ht',← Real.exp_add,mul_pow,← Real.exp_nat_mul]
+      rw [show (p:ℝ)+p=(p:ℝ)*2 by ring]
+      ring
+
+
+/-- The maximum bound in the form used for line-variable restriction. -/
+theorem lpNorm_finset_sup_abs_le_log {X : ι → Ω → ℝ} {c : NNReal} (hc : 0<c)
+    (s : Finset ι) (hs : s.Nonempty) (hX : ∀ j∈s, HasSubgaussianMGF (X j) c μ)
+    {k : ℕ} (hk : 1≤k) :
+    lpNorm (fun ω => s.sup' hs fun j => |X j ω|) k μ≤
+      Real.exp 2*Real.sqrt ((c:ℝ)*(k+Real.log (2*s.card:ℝ)+1)) := by
+  let p := k+⌈Real.log (2*s.card:ℝ)⌉₊
+  have hcard : 1≤s.card := hs.card_pos
+  have hCard0 : (1:ℝ)≤s.card := by exact_mod_cast hcard
+  have hCard : 1≤(2*s.card:ℝ) := by linarith
+  have hlog := Real.log_nonneg hCard
+  have hkp : k≤p := Nat.le_add_right _ _
+  have hp : 1≤p := hk.trans hkp
+  have hPc : (⌈Real.log (2*s.card:ℝ)⌉₊ : ℕ)≤p := Nat.le_add_left _ _
+  have hp' : Real.log (2*s.card:ℝ)≤p := (Nat.le_ceil _).trans (by exact_mod_cast hPc)
+  have hP : (p:ℝ)≤k+Real.log (2*s.card:ℝ)+1 := by
+    dsimp only [p]
+    push_cast
+    linarith [Nat.ceil_lt_add_one hlog]
+  have hZ := memLp_finset_sup_abs hs (p := (p:ENNReal)) (fun j hj => by
+    exact_mod_cast (hX j hj).memLp (p:NNReal))
+  exact (lpNorm_nat_mono hkp hZ).trans ((lpNorm_finset_sup_abs_le_of_log_le hc s hs hX hp hp').trans
+    (by gcongr))
 
 end OrientedLines
