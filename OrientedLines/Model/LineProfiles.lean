@@ -2,6 +2,8 @@ module
 
 public import OrientedLines.Analysis.Profiles
 public import OrientedLines.Model.LineStreamResponse
+public import OrientedLines.Analysis.BoundedSeriesMoments
+public import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 
 /-! # Fourier profiles of line fields and their coefficient bounds -/
 
@@ -77,3 +79,158 @@ theorem inner_lineProfile_stream_eq_zero
   · exact Or.inl (hθ h)
   · exact Or.inr (hθ' h)
 end OrientedLines
+
+namespace OrientedLines.Analysis
+open MeasureTheory ProbabilityTheory Filter Finset
+open scoped ENNReal NNReal Topology
+variable {Ω I : Type*} [MeasurableSpace Ω] [Countable I] {μ : Measure Ω}
+theorem exists_profile_tail_majorant {p : ℝ≥0∞} (hp : 1≤p)
+    (Z : I→Ω→ℝ) (w : I→ℝ) (hw : ∀ a,0≤w a) (hsw : Summable w)
+    (hZ : ∀ a, MemLp (Z a) p μ) (hbound : ∀ a,lpNorm (Z a) p μ≤w a) :
+    ∃ G : Lp ℝ p μ,
+      (∀ᵐ ω ∂μ, Summable (fun a => |Z a ω|) ∧ G ω=∑' a,|Z a ω|) ∧
+      ‖G‖≤∑' a,w a := by
+  let : Fact (1≤p) := ⟨hp⟩
+  let F := fun a => (hZ a).abs.toLp |Z a|
+  have hF (a : I) : ‖F a‖≤w a := by
+    dsimp [F]
+    rw [Lp.norm_toLp,toReal_eLpNorm ((hZ a).abs.aestronglyMeasurable)]
+    rw [lpNorm_abs (hZ a).aestronglyMeasurable]
+    exact hbound a
+  have hs : Summable (fun a => ‖F a‖) := Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hF hsw
+  let G := ∑' a,F a
+  have hsum := Lp.hasSum_coeFn_tsum (f:=F) (tsum_enorm_ne_top_iff_summable_norm.mpr hs)
+  have hae : ∀ᵐ ω ∂μ, ∀ a, F a ω=|Z a ω| := ae_all_iff.2 fun a => (hZ a).abs.coeFn_toLp
+  refine ⟨G,?_, (norm_tsum_le_tsum_norm hs).trans (hs.tsum_le_tsum hF hsw)⟩
+  filter_upwards [hsum,hae] with ω hω he
+  have hh : HasSum (fun a => |Z a ω|) (G ω) := hω.congr_fun (fun a => (he a).symm)
+  exact ⟨hh.summable,hh.tsum_eq.symm⟩
+
+theorem lpNorm_subgaussian_profile_tail_max_le [IsProbabilityMeasure μ]
+    {J : Type*} (s : Finset J) (hs : s.Nonempty)
+    (Z : I→Ω→ℝ) (σ : I→ℝ≥0) (hZ : ∀ a,HasSubgaussianMGF (Z a) ((σ a)^2) μ)
+    (w : I→ℝ) (hw : ∀ a,0≤w a) (hsw : Summable w)
+    (hσ : ∀ a,(σ a:ℝ)≤w a) (b : J→I→ℝ) (hb : ∀ j a,|b j a|≤1)
+    (k : ℝ) (hk : 1≤k) :
+    let U := fun ω => s.sup' hs (fun j => |∑' a,b j a*Z a ω|)
+    MemLp U (ENNReal.ofReal k) μ ∧
+      lpNorm U (ENNReal.ofReal k) μ≤Real.exp 2*Real.sqrt (2*k)*(∑' a,w a) := by
+  classical
+  dsimp only
+  let p := ENNReal.ofReal k
+  have hp : 1≤p := by exact ENNReal.one_le_ofReal.mpr hk
+  have hz (a : I) : MemLp (Z a) p μ := by
+    have h := (hZ a).memLp (Real.toNNReal k)
+    change MemLp (Z a) (ENNReal.ofReal k) μ
+    rw [← ENNReal.ofNNReal_toNNReal]
+    exact h
+  let C := Real.exp 2*Real.sqrt (2*k)
+  have hC : 0≤C := by dsimp [C]; positivity
+  have hbd (a : I) : lpNorm (Z a) p μ≤C*w a := by
+    have h := lpNorm_subgaussian_real_le (hZ a) hk
+    dsimp [p]
+    refine h.trans ?_
+    rw [NNReal.coe_pow,show 2*(σ a:ℝ)^2*k = (σ a:ℝ)^2*(2*k) by ring,
+      Real.sqrt_mul (sq_nonneg _),Real.sqrt_sq (NNReal.coe_nonneg _)]
+    dsimp [C]
+    nlinarith only [mul_le_mul_of_nonneg_left (hσ a) (show 0≤Real.exp 2*Real.sqrt (2*k) by positivity)]
+  obtain ⟨G,hG,hGn⟩ := exists_profile_tail_majorant hp Z (fun a => C*w a)
+    (fun a => mul_nonneg hC (hw a)) (hsw.mul_left C) hz hbd
+  let U := fun ω => s.sup' hs (fun j => |∑' a,b j a*Z a ω|)
+  have hU (j : J) : AEMeasurable (fun ω => ∑' a,b j a*Z a ω) μ :=
+    AEMeasurable.tsum (fun a => aemeasurable_const.mul (hz a).aemeasurable)
+  have hm : AEStronglyMeasurable U μ := by
+    rw [show U=s.sup' hs (fun j => fun ω => |∑' a,b j a*Z a ω|) from
+      funext fun ω => (Finset.sup'_apply hs (fun j ω => |∑' a,b j a*Z a ω|) ω).symm]
+    refine Finset.sup'_induction hs _ (p:=fun f => AEStronglyMeasurable f μ) ?_ ?_
+    · intro f hf g hg
+      exact hf.sup hg
+    · intro j hj
+      exact (hU j).aestronglyMeasurable.norm
+  have hpoint : ∀ᵐ ω ∂μ, ‖U ω‖≤G ω := by
+    filter_upwards [hG] with ω hω
+    have hpos : 0≤U ω := (abs_nonneg _).trans (Finset.le_sup' (fun j => |∑' a,b j a*Z a ω|) (Classical.choose_spec hs))
+    rw [Real.norm_of_nonneg hpos,hω.2]
+    apply Finset.sup'_le _ _ _
+    intro j _
+    have hs' : Summable (fun a => ‖b j a*Z a ω‖) := Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun a => by
+      rw [Real.norm_eq_abs,abs_mul]
+      exact mul_le_of_le_one_left (abs_nonneg _) (hb j a)) hω.1
+    rw [← Real.norm_eq_abs]
+    exact (norm_tsum_le_tsum_norm hs').trans (hs'.tsum_le_tsum (fun a => by rw [Real.norm_eq_abs,abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) (hb j a)) hω.1)
+  let hmem := (Lp.memLp G).mono' hm hpoint
+  refine ⟨hmem,?_⟩
+  have hnorm : ‖hmem.toLp U‖≤‖G‖ := Lp.norm_le_norm_of_ae_le (by
+    filter_upwards [hmem.coeFn_toLp,hpoint] with ω hω he
+    rw [hω]; exact he.trans (Real.le_norm_self _))
+  rw [Lp.norm_toLp,toReal_eLpNorm hm] at hnorm
+  exact hnorm.trans (hGn.trans_eq (tsum_mul_left))
+end OrientedLines.Analysis
+
+namespace OrientedLines
+open MeasureTheory ProbabilityTheory Finset Analysis
+open scoped ENNReal NNReal
+variable {dfix : ℕ}
+theorem lpNorm_line_profile_tail_max_le {I J : Type*} [Countable I]
+    (s : Finset J) (hs : s.Nonempty)
+    (a : I→lp (fun _ : LineIndex dfix => ℝ) 2)
+    (w : I→ℝ) (hw : ∀ i,0≤w i) (hsw : Summable w)
+    (ha : ∀ i,‖a i‖≤w i) (b : J→I→ℝ) (hb : ∀ j i,|b j i|≤1)
+    (k : ℝ) (hk : 1≤k) :
+    let U := fun (ω : Environment dfix) => s.sup' hs (fun j => |∑' i,b j i*lineField dfix (a i) ω|)
+    MemLp U (ENNReal.ofReal k) (environmentLaw dfix) ∧
+      lpNorm U (ENNReal.ofReal k) (environmentLaw dfix)≤Real.exp 2*Real.sqrt (2*k)*(∑' i,w i) :=
+  lpNorm_subgaussian_profile_tail_max_le s hs (fun i ω => lineField dfix (a i) ω)
+    (fun i => ‖a i‖₊) (fun i => hasSubgaussianMGF_lineField (a i)) w hw hsw ha b hb k hk
+
+theorem lpNorm_line_factorial_profile_tail_max_le {J : Type*}
+    (s : Finset J) (hs : s.Nonempty) (A : ℕ)
+    (a : (ℕ×ℕ×ℕ)→lp (fun _ : LineIndex dfix => ℝ) 2)
+    (D : ℝ) (hD : 0≤D)
+    (ha : ∀ i,‖a i‖≤D*((1:ℝ)/i.1.factorial/i.2.1.factorial/i.2.2.factorial))
+    (b : J→(ℕ×ℕ×ℕ)→ℝ) (hb : ∀ j i,|b j i|≤1) (k : ℝ) (hk : 1≤k) :
+    let T := Subtype (fun i : ℕ × ℕ × ℕ => A < i.1 + i.2.1 + i.2.2)
+    let U := fun (ω : Environment dfix) => s.sup' hs
+      (fun j => |∑' i : T,b j i.val*lineField dfix (a i.val) ω|)
+    MemLp U (ENNReal.ofReal k) (environmentLaw dfix) ∧
+      lpNorm U (ENNReal.ofReal k) (environmentLaw dfix)≤Real.exp 2*Real.sqrt (2*k)*D*
+        (∑' i : T,((1:ℝ)/i.val.1.factorial/i.val.2.1.factorial/i.val.2.2.factorial)) := by
+  dsimp only
+  let T := Subtype (fun i : ℕ × ℕ × ℕ => A < i.1 + i.2.1 + i.2.2)
+  let f := fun i : ℕ×ℕ×ℕ => (1:ℝ)/i.1.factorial/i.2.1.factorial/i.2.2.factorial
+  have hf : Summable f := hasSum_profile_factorial.summable
+  have hft : Summable (fun i : T => f i.val) := hf.subtype _
+  have h := lpNorm_line_profile_tail_max_le s hs (fun i : T => a i.val) (fun i => D*f i.val)
+    (fun i => mul_nonneg hD (by dsimp [f]; positivity)) (hft.mul_left D)
+    (fun i => ha i.val) (fun j i => b j i.val) (fun j i => hb j i.val) k hk
+  refine ⟨h.1,?_⟩
+  convert h.2 using 1
+  rw [tsum_mul_left]
+  ring
+end OrientedLines
+
+namespace OrientedLines.Analysis
+open MeasureTheory Filter
+open scoped ENNReal NNReal
+variable {I Ω : Type*} [Countable I] [MeasurableSpace Ω] {μ : Measure Ω}
+theorem lpNorm_profile_sum_le {p : ℝ≥0∞} (hp : 1≤p)
+    (Z : I→Ω→ℝ) (w : I→ℝ) (hw : ∀ i,0≤w i) (hsw : Summable w)
+    (hZ : ∀ i,MemLp (Z i) p μ) (hbound : ∀ i,lpNorm (Z i) p μ≤w i) :
+    MemLp (fun ω => ∑' i,Z i ω) p μ ∧
+      lpNorm (fun ω => ∑' i,Z i ω) p μ≤∑' i,w i := by
+  let : Fact (1≤p) := ⟨hp⟩
+  obtain ⟨G,hG,hGn⟩ := exists_profile_tail_majorant hp Z w hw hsw hZ hbound
+  let U := fun ω => ∑' i,Z i ω
+  have hm : AEStronglyMeasurable U μ := (AEMeasurable.tsum (fun i => (hZ i).aemeasurable)).aestronglyMeasurable
+  have hpoint : ∀ᵐ ω ∂μ, ‖U ω‖≤G ω := by
+    filter_upwards [hG] with ω hω
+    rw [hω.2]
+    exact norm_tsum_le_tsum_norm (by simpa only [Real.norm_eq_abs] using hω.1)
+  let hmem := (Lp.memLp G).mono' hm hpoint
+  refine ⟨hmem,?_⟩
+  have hnorm : ‖hmem.toLp U‖≤‖G‖ := Lp.norm_le_norm_of_ae_le (by
+    filter_upwards [hmem.coeFn_toLp,hpoint] with ω hω he
+    rw [hω]; exact he.trans (Real.le_norm_self _))
+  rw [Lp.norm_toLp,toReal_eLpNorm hm] at hnorm
+  exact hnorm.trans hGn
+end OrientedLines.Analysis
