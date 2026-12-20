@@ -146,6 +146,7 @@ public import OrientedLines.Model.DyadicProjection
 public import OrientedLines.Model.StreamBandVariance
 public import OrientedLines.Model.FreeEnergy
 public import OrientedLines.Model.GaugeVariance
+public import OrientedLines.Model.GaugeEnergy
 public import OrientedLines.Model.ForwardBackward
 public import OrientedLines.Model.JumpChainStep
 public import OrientedLines.Model.LaplacianL2

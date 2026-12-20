@@ -208,10 +208,11 @@ theorem ae_dyadicStreamCutoff_change_eq_sum (N : ℕ) :
   rw [h₁,h₂,h₃,← Finset.sum_sub_distrib]
   exact Finset.sum_congr rfl fun b _=> (h₄ b).symm
 
-theorem exists_dyadicStreamFree_projection_constant :
+theorem exists_dyadicStream_projection_constant :
     ∃ C : ℝ, 0≤C ∧ ∀ (U : Box 3) (n : ℕ), (∀ i,U.size i=n) → 0<n →
       ∀ (σ : ∀ i : OrientedAxis dfix,{j : Axis // j≠i.1}→ℝ) (hσ : ∀ i j,0<σ i j)
-      (N : ℕ) (p : Axis → ℝ), (∀ i : Axis,(i:ℕ)<dfix → p i=0) →
+      (N : ℕ) (p : Axis → ℝ), (∀ b : ℕ, b∈range (N+1) → ∀ᵐ ω ∂μ,adjDivFull
+        (streamFull (multiplierPlaquette (dyadicStreamBand σ hσ b) ω) (constField p)) 0=0) →
       Real.sqrt (∫ ω,‖U.gradientProjection (U.weightedEdgeRestrict
         (U.streamOp (multiplierPlaquette (dyadicStreamCutoff σ hσ N) ω) (constField p)))‖^2 ∂μ)≤
         C*∑ b∈range (N+1),Real.sqrt ((2:ℝ)^b/n)*Real.sqrt (streamBandVariance (dyadicStreamBand σ hσ b) p) := by
@@ -222,8 +223,19 @@ theorem exists_dyadicStreamFree_projection_constant :
       (fun b _=>by positivity)
       (fun b _ a j=>by simpa only [Nat.cast_pow,Nat.cast_ofNat] using supportedOnBand_dyadicStreamBand σ hσ b a j)
       (fun b _=>ae_im_dyadicStreamBand σ hσ b)
-      (fun b _=>ae_div_dyadicStreamBand_free σ hσ p hp b)
+      hp
       (ae_dyadicStreamCutoff_eq_sum σ hσ N)
+
+theorem exists_dyadicStreamFree_projection_constant :
+    ∃ C : ℝ, 0≤C ∧ ∀ (U : Box 3) (n : ℕ), (∀ i,U.size i=n) → 0<n →
+      ∀ (σ : ∀ i : OrientedAxis dfix,{j : Axis // j≠i.1}→ℝ) (hσ : ∀ i j,0<σ i j)
+      (N : ℕ) (p : Axis → ℝ), (∀ i : Axis,(i:ℕ)<dfix → p i=0) →
+      Real.sqrt (∫ ω,‖U.gradientProjection (U.weightedEdgeRestrict
+        (U.streamOp (multiplierPlaquette (dyadicStreamCutoff σ hσ N) ω) (constField p)))‖^2 ∂μ)≤
+        C*∑ b∈range (N+1),Real.sqrt ((2:ℝ)^b/n)*Real.sqrt (streamBandVariance (dyadicStreamBand σ hσ b) p) := by
+  obtain ⟨C,hC,h⟩ := exists_dyadicStream_projection_constant (dfix:=dfix)
+  exact ⟨C,hC,fun U n hn hn₀ σ hσ N p hp=>h U n hn hn₀ σ hσ N p
+    (fun b _=>ae_div_dyadicStreamBand_free σ hσ p hp b)⟩
 
 theorem exists_dyadicStreamChange_projection_constant :
     ∃ C : ℝ, 0≤C ∧ ∀ (U : Box 3) (n : ℕ), (∀ i,U.size i=n) → 0<n →
