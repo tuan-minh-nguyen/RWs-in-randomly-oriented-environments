@@ -101,6 +101,7 @@ public import OrientedLines.Discrete.AlignedCubes
 public import OrientedLines.Discrete.AlignedGoodEvent
 public import OrientedLines.Discrete.ContractionGood
 public import OrientedLines.Discrete.MaxPlaquette
+public import OrientedLines.Discrete.ContractionAssembly
 public import OrientedLines.Analysis.ContractionConstants
 public import OrientedLines.Discrete.AnisotropicPoincare
 public import OrientedLines.Discrete.Dual
