@@ -110,6 +110,7 @@ public import OrientedLines.Discrete.TrialMoments
 public import OrientedLines.Martingale.BoundedFreedmanRunningMaximum
 public import OrientedLines.Martingale.QuadraticVariation
 public import OrientedLines.Model.AdjointGenerator
+public import OrientedLines.Model.DoublyStochastic
 public import OrientedLines.Model.AxialSpectralMoment
 public import OrientedLines.Model.BrownianBasic
 public import OrientedLines.Model.BrownianExistence
