@@ -379,16 +379,19 @@ variable {B : Type*} [Fintype B] [DecidableEq B]
 omit [DecidableEq B] in
 /-- Independent-coordinate sum estimates give simultaneous pointwise envelopes,
 with no factor depending on the cardinality of the fine index set. -/
-theorem exists_derivative_envelopes (D : B → ℕ → ℝ → ℝ) {M : ℝ} (hM : 0 ≤ M)
+theorem derivative_envelopes_spec (D : B → ℕ → ℝ → ℝ) {M : ℝ} (hM : 0 ≤ M)
     (h : ∀ s : B → ℝ, (∀ b, |s b| ≤ 2) →
       DerivativeSumBound univ (fun b n => D b n (s b)) M) :
-    ∃ d₁ d₂ d₃ : B → ℝ,
-      (∀ b, 0 ≤ d₁ b) ∧ (∀ b, 0 ≤ d₂ b) ∧ (∀ b, 0 ≤ d₃ b) ∧
-      (∀ b t, |t|≤2 → |D b 0 t|≤M) ∧
-      (∀ b t, |t|≤2 → |D b 1 t|≤d₁ b) ∧
-      (∀ b t, |t|≤2 → |D b 2 t|≤d₂ b) ∧
-      (∀ b t, |t|≤2 → |D b 3 t|≤d₃ b) ∧
-      Real.sqrt (∑ b, (d₁ b)^2) ≤ M ∧ (∑ b, d₂ b) ≤ M ∧ (∑ b, d₃ b) ≤ M := by
+    let d₁ := fun b => Real.sqrt (sSup ((fun t => |D b 1 t|^2) '' Icc (-2:ℝ) 2))
+    let d₂ := fun b => sSup ((fun t => |D b 2 t|) '' Icc (-2:ℝ) 2)
+    let d₃ := fun b => sSup ((fun t => |D b 3 t|) '' Icc (-2:ℝ) 2)
+    (∀ b, 0 ≤ d₁ b) ∧ (∀ b, 0 ≤ d₂ b) ∧ (∀ b, 0 ≤ d₃ b) ∧
+    (∀ b t, |t|≤2 → |D b 0 t|≤M) ∧
+    (∀ b t, |t|≤2 → |D b 1 t|≤d₁ b) ∧
+    (∀ b t, |t|≤2 → |D b 2 t|≤d₂ b) ∧
+    (∀ b t, |t|≤2 → |D b 3 t|≤d₃ b) ∧
+    Real.sqrt (∑ b, (d₁ b)^2) ≤ M ∧ (∑ b, d₂ b) ≤ M ∧ (∑ b, d₃ b) ≤ M := by
+  dsimp only
   classical
   let f₁ := fun b => (fun t => |D b 1 t|^2) '' Icc (-2:ℝ) 2
   let f₂ := fun b => (fun t => |D b 2 t|) '' Icc (-2:ℝ) 2
@@ -419,14 +422,14 @@ theorem exists_derivative_envelopes (D : B → ℕ → ℝ → ℝ) {M : ℝ} (h
     (abs_nonneg _).trans (le_csSup (hb₂ b) ⟨0,by norm_num,rfl⟩)
   have hnon₃ (b : B) : 0 ≤ sSup (f₃ b) :=
     (abs_nonneg _).trans (le_csSup (hb₃ b) ⟨0,by norm_num,rfl⟩)
-  refine ⟨fun b => Real.sqrt (sSup (f₁ b)),fun b => sSup (f₂ b),fun b => sSup (f₃ b),
-    fun _ => Real.sqrt_nonneg _,hnon₂,hnon₃,fun b t ht => hpoint b t ht 0 (by decide),?_,?_,?_,?_,?_,?_⟩
+  refine ⟨fun _ => Real.sqrt_nonneg _,hnon₂,hnon₃,fun b t ht => hpoint b t ht 0 (by decide),?_,?_,?_,?_,?_,?_⟩
   · intro b t ht
     have hh : |D b 1 t|^2 ≤ sSup (f₁ b) := le_csSup (hb₁ b) ⟨t,abs_le.mp ht,rfl⟩
     simpa only [Real.sqrt_sq_eq_abs,abs_abs] using Real.sqrt_le_sqrt hh
   · exact fun b t ht => le_csSup (hb₂ b) ⟨t,abs_le.mp ht,rfl⟩
   · exact fun b t ht => le_csSup (hb₃ b) ⟨t,abs_le.mp ht,rfl⟩
-  · simp_rw [Real.sq_sqrt (hnon₁ _)]
+  · change Real.sqrt (∑ b, (Real.sqrt (sSup (f₁ b)))^2) ≤ M
+    simp_rw [Real.sq_sqrt (hnon₁ _)]
     rw [← Real.sqrt_sq hM]
     apply Real.sqrt_le_sqrt
     exact sum_csSup_le_of_forall_selection univ (fun b t => |D b 1 t|^2) _
@@ -435,6 +438,20 @@ theorem exists_derivative_envelopes (D : B → ℕ → ℝ → ℝ) {M : ℝ} (h
       (fun s hs => (h s fun b => hs b (mem_univ b)).2.2.1)
   · exact sum_csSup_le_of_forall_selection univ (fun b t => |D b 3 t|) _
       (fun s hs => (h s fun b => hs b (mem_univ b)).2.2.2)
+
+
+omit [DecidableEq B] in
+theorem exists_derivative_envelopes (D : B → ℕ → ℝ → ℝ) {M : ℝ} (hM : 0 ≤ M)
+    (h : ∀ s : B → ℝ, (∀ b, |s b| ≤ 2) →
+      DerivativeSumBound univ (fun b n => D b n (s b)) M) :
+    ∃ d₁ d₂ d₃ : B → ℝ,
+      (∀ b, 0 ≤ d₁ b) ∧ (∀ b, 0 ≤ d₂ b) ∧ (∀ b, 0 ≤ d₃ b) ∧
+      (∀ b t, |t|≤2 → |D b 0 t|≤M) ∧
+      (∀ b t, |t|≤2 → |D b 1 t|≤d₁ b) ∧
+      (∀ b t, |t|≤2 → |D b 2 t|≤d₂ b) ∧
+      (∀ b t, |t|≤2 → |D b 3 t|≤d₃ b) ∧
+      Real.sqrt (∑ b, (d₁ b)^2) ≤ M ∧ (∑ b, d₂ b) ≤ M ∧ (∑ b, d₃ b) ≤ M := by
+  exact ⟨_,_,_,derivative_envelopes_spec D hM h⟩
 
 end OrientedLines.Analysis
 
