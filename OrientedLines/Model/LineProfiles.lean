@@ -234,3 +234,153 @@ theorem lpNorm_profile_sum_le {p : ℝ≥0∞} (hp : 1≤p)
   rw [Lp.norm_toLp,toReal_eLpNorm hm] at hnorm
   exact hnorm.trans hGn
 end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open Finset Filter
+open scoped Topology
+set_option maxHeartbeats 1000000 in
+theorem hasSum_profile_factorial_products (r : ℕ) :
+    HasSum (fun a : Fin r→ℕ×ℕ×ℕ =>
+      ∏ j, ((1:ℝ)/(a j).1.factorial/(a j).2.1.factorial/(a j).2.2.factorial)) (Real.exp (3*r)) := by
+  let f := fun a : ℕ×ℕ×ℕ => (1:ℝ)/a.1.factorial/a.2.1.factorial/a.2.2.factorial
+  have hf (a) : 0≤f a := by dsimp [f]; positivity
+  have hfs : HasSum f (Real.exp 3) := hasSum_profile_factorial
+  have hfn : Summable (fun a => ‖f a‖) := hfs.summable.congr (fun a => (Real.norm_of_nonneg (hf a)).symm)
+  change HasSum (fun a : Fin r→ℕ×ℕ×ℕ => ∏ j,f (a j)) (Real.exp (3*r))
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    let e := Fin.consEquiv (fun _ : Fin (r+1) => ℕ×ℕ×ℕ)
+    have hprod (a : Fin r→ℕ×ℕ×ℕ) : 0≤∏ j,f (a j) := prod_nonneg fun j _ => hf (a j)
+    have hn : Summable (fun a : Fin r→ℕ×ℕ×ℕ => ‖∏ j,f (a j)‖) :=
+      ih.summable.congr (fun a => (Real.norm_of_nonneg (hprod a)).symm)
+    have h := hfs.mul ih (summable_mul_of_summable_norm hfn hn)
+    rw [← Real.exp_add,show (3:ℝ)+3*r=3*(r+1) by ring] at h
+    have he : HasSum (fun a : (ℕ×ℕ×ℕ) × (Fin r→ℕ×ℕ×ℕ) => ∏ j,f (e a j)) (Real.exp (3*(r+1))) := by
+      apply h.congr_fun
+      intro a
+      rw [Fin.prod_univ_succ]
+      rfl
+    rw [Nat.cast_succ]
+    exact (Equiv.hasSum_iff e).mp he
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open Finset MeasureTheory Filter
+open scoped ENNReal NNReal Topology
+
+set_option maxHeartbeats 2000000 in
+theorem hasSum_profile_products {I : Type*} (r : ℕ)
+    (f : Fin r → I → ℝ) (v : Fin r → ℝ)
+    (hf : ∀ j, HasSum (f j) (v j)) (hn : ∀ j, Summable (fun a => ‖f j a‖)) :
+    HasSum (fun a : Fin r → I => ∏ j, f j (a j)) (∏ j, v j) := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    let e := Fin.consEquiv (fun _ : Fin (r+1) => I)
+    have htail := ih (fun j => f j.succ) (fun j => v j.succ)
+      (fun j => hf j.succ) (fun j => hn j.succ)
+    have hnorm : Summable (fun a : Fin r → I => ‖∏ j, f j.succ (a j)‖) := by
+      simp only [norm_prod]
+      exact (ih (fun j a => ‖f j.succ a‖) (fun j => ∑' a, ‖f j.succ a‖)
+        (fun j => (hn j.succ).hasSum)
+        (fun j => by simpa only [norm_norm] using hn j.succ)).summable
+    have h := (hf 0).mul htail (summable_mul_of_summable_norm (hn 0) hnorm)
+    rw [← Fin.prod_univ_succ] at h
+    have he : HasSum (fun a : I × (Fin r → I) => ∏ j, f j (e a j)) (∏ j, v j) := by
+      apply h.congr_fun
+      intro a
+      rw [Fin.prod_univ_succ]
+      rfl
+    exact (Equiv.hasSum_iff e).mp he
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+
+theorem lpNorm_profile_product_sum_le {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (r : ℕ) (D ε : ℝ) (hD : 0 ≤ D) (hε : 0 ≤ ε)
+    (Z : (Fin r → ℕ × ℕ × ℕ) → Ω → ℝ)
+    (hZ : ∀ a, MemLp (Z a) p μ)
+    (hbound : ∀ a, lpNorm (Z a) p μ ≤
+      D^r * ε * ∏ j, ((1:ℝ)/(a j).1.factorial/(a j).2.1.factorial/(a j).2.2.factorial)) :
+    MemLp (fun ω => ∑' a, Z a ω) p μ ∧
+      lpNorm (fun ω => ∑' a, Z a ω) p μ ≤ D^r * ε * Real.exp (3*r) := by
+  have hs := (hasSum_profile_factorial_products r).mul_left (D^r * ε)
+  obtain ⟨hm, hb⟩ := lpNorm_profile_sum_le hp Z _ (fun a => by
+    apply mul_nonneg (mul_nonneg (pow_nonneg hD _) hε)
+    exact prod_nonneg (fun j _ => by positivity)) hs.summable hZ hbound
+  exact ⟨hm, hb.trans_eq hs.tsum_eq⟩
+
+theorem lpNorm_profile_product_sum_inverse_power_le {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (r b N : ℕ) (S D : ℝ) (hS : 1 ≤ S) (hD : 0 ≤ D) (hDS : D ≤ S^b)
+    (hExp : Real.exp (3*r) ≤ S)
+    (Z : (Fin r → ℕ × ℕ × ℕ) → Ω → ℝ)
+    (hZ : ∀ a, MemLp (Z a) p μ)
+    (hbound : ∀ a, lpNorm (Z a) p μ ≤
+      D^r * (1/S^(N+b*r+1)) * ∏ j, ((1:ℝ)/(a j).1.factorial/(a j).2.1.factorial/(a j).2.2.factorial)) :
+    MemLp (fun ω => ∑' a, Z a ω) p μ ∧
+      lpNorm (fun ω => ∑' a, Z a ω) p μ ≤ 1/S^N := by
+  have hSp : 0 < S := lt_of_lt_of_le zero_lt_one hS
+  have hε : 0 ≤ 1/S^(N+b*r+1) := by positivity
+  obtain ⟨hm, hb⟩ := lpNorm_profile_product_sum_le hp r D _ hD hε Z hZ hbound
+  refine ⟨hm, hb.trans ?_⟩
+  calc
+    _ ≤ (S^b)^r * (1/S^(N+b*r+1)) * S :=
+      mul_le_mul (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hD hDS r) hε)
+        hExp (by positivity) (by positivity)
+    _ = 1/S^N := by
+      rw [← pow_mul, pow_add, pow_succ]
+      field_simp
+      rw [pow_add, mul_comm]
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open Finset MeasureTheory Filter
+open scoped ENNReal NNReal Topology
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+
+theorem ae_hasSum_weighted_profile_products {I J : Type*} [Countable I] [Fintype J]
+    (r : ℕ) (F : J → Fin r → I → Lp ℝ 2 μ) (v : J → Fin r → Lp ℝ 2 μ)
+    (hF : ∀ j k, HasSum (F j k) (v j k))
+    (hn : ∀ j k, Summable (fun a => ‖F j k a‖))
+    (X : J → Ω → ℝ) :
+    ∀ᵐ ω ∂μ, HasSum (fun a : Fin r → I =>
+      ∑ j, X j ω * ∏ k, F j k (a k) ω) (∑ j, X j ω * ∏ k, v j k ω) := by
+  have hAE : ∀ᵐ ω ∂μ, ∀ j k, HasSum (fun a => F j k a ω) (v j k ω) := by
+    refine ae_all_iff.2 fun j => ae_all_iff.2 fun k => ?_
+    have h := Lp.hasSum_coeFn_tsum (f := F j k)
+      (tsum_enorm_ne_top_iff_summable_norm.mpr (hn j k))
+    rw [(hF j k).tsum_eq] at h
+    exact h
+  filter_upwards [hAE] with ω hω
+  have hs (j : J) : HasSum (fun a : Fin r → I => X j ω * ∏ k, F j k (a k) ω)
+      (X j ω * ∏ k, v j k ω) :=
+    (hasSum_profile_products r (fun k a => F j k a ω) (fun k => v j k ω)
+      (hω j) (fun k => by simpa only [Real.norm_eq_abs] using (hω j k).summable.abs)).mul_left _
+  exact hasSum_sum (fun j _ => hs j)
+
+theorem lpNorm_weighted_profile_products_inverse_power_le {J : Type*} [Fintype J]
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (r b N : ℕ)
+    (S D : ℝ) (hS : 1 ≤ S) (hD : 0 ≤ D) (hDS : D ≤ S^b) (hExp : Real.exp (3*r) ≤ S)
+    (F : J → Fin r → (ℕ × ℕ × ℕ) → Lp ℝ 2 μ) (v : J → Fin r → Lp ℝ 2 μ)
+    (hF : ∀ j k, HasSum (F j k) (v j k))
+    (hn : ∀ j k, Summable (fun a => ‖F j k a‖))
+    (X : J → Ω → ℝ)
+    (hZ : ∀ a : Fin r → ℕ × ℕ × ℕ,
+      MemLp (fun ω => ∑ j, X j ω * ∏ k, F j k (a k) ω) p μ)
+    (hbound : ∀ a : Fin r → ℕ × ℕ × ℕ,
+      lpNorm (fun ω => ∑ j, X j ω * ∏ k, F j k (a k) ω) p μ ≤
+        D^r * (1/S^(N+b*r+1)) * ∏ k,
+          ((1:ℝ)/(a k).1.factorial/(a k).2.1.factorial/(a k).2.2.factorial)) :
+    MemLp (fun ω => ∑ j, X j ω * ∏ k, v j k ω) p μ ∧
+      lpNorm (fun ω => ∑ j, X j ω * ∏ k, v j k ω) p μ ≤ 1/S^N := by
+  let Z := fun (a : Fin r → ℕ × ℕ × ℕ) ω => ∑ j, X j ω * ∏ k, F j k (a k) ω
+  obtain ⟨hm,hbd⟩ := lpNorm_profile_product_sum_inverse_power_le hp r b N S D hS hD hDS hExp Z hZ hbound
+  have hae : (fun ω => ∑' a, Z a ω) =ᵐ[μ] fun ω => ∑ j, X j ω * ∏ k, v j k ω := by
+    filter_upwards [ae_hasSum_weighted_profile_products r F v hF hn X] with ω hω
+    exact hω.tsum_eq
+  have hm' := (memLp_congr_ae hae).mp hm
+  refine ⟨hm',?_⟩
+  rw [← toReal_eLpNorm hm'.aestronglyMeasurable, ← eLpNorm_congr_ae hae, toReal_eLpNorm hm.aestronglyMeasurable]
+  exact hbd
+end OrientedLines.Analysis
