@@ -96,7 +96,8 @@ open scoped ENNReal Topology
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 variable {K : Type*} [Fintype K]
 
-theorem tendstoInMeasure_pi_real {f : ℕ → Ω → K → ℝ} {g : Ω → K → ℝ}
+theorem tendstoInMeasure_pi {K E : Type*} [Fintype K] [NormedAddCommGroup E]
+    {f : ℕ → Ω → K → E} {g : Ω → K → E}
     (h : ∀ j, TendstoInMeasure μ (fun n ω => f n ω j) atTop (fun ω => g ω j)) :
     TendstoInMeasure μ f atTop g := by
   rw [tendstoInMeasure_iff_norm]
@@ -118,6 +119,25 @@ theorem tendstoInMeasure_pi_real {f : ℕ → Ω → K → ℝ} {g : Ω → K �
     tendsto_finsetSum _ (fun j _ => hh j)
   simp only [Finset.sum_const_zero] at ht
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht (fun _ => zero_le) hb
+
+theorem tendstoInMeasure_prod {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
+    {f : ℕ → Ω → E} {g : Ω → E} {f' : ℕ → Ω → F} {g' : Ω → F}
+    (h : TendstoInMeasure μ f atTop g) (h' : TendstoInMeasure μ f' atTop g') :
+    TendstoInMeasure μ (fun n ω => (f n ω,f' n ω)) atTop (fun ω => (g ω,g' ω)) := by
+  rw [tendstoInMeasure_iff_norm]
+  intro ε hε
+  have hh := (tendstoInMeasure_iff_norm.mp h) ε hε
+  have hh' := (tendstoInMeasure_iff_norm.mp h') ε hε
+  have hbound (n : ℕ) :
+      μ {ω : Ω | ε≤‖(f n ω,f' n ω)-(g ω,g' ω)‖}≤
+        μ {ω : Ω | ε≤‖f n ω-g ω‖}+μ {ω : Ω | ε≤‖f' n ω-g' ω‖} := by
+    refine (measure_mono (s:= {ω : Ω | ε≤‖(f n ω,f' n ω)-(g ω,g' ω)‖})
+      (t:= {ω : Ω | ε≤‖f n ω-g ω‖} ∪ {ω : Ω | ε≤‖f' n ω-g' ω‖}) ?_).trans (measure_union_le _ _)
+    intro ω hω
+    simpa only [Set.mem_setOf_eq,Prod.sub_def,Prod.norm_def,le_max_iff,Set.mem_union] using hω
+  have ht := hh.add hh'
+  simp only [add_zero] at ht
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht (fun _ => zero_le) hbound
 
 theorem tendstoInMeasure_continuous_comp [IsFiniteMeasure μ]
     {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
@@ -252,7 +272,7 @@ theorem exists_tendstoInMeasure_vector_series
     exact (aemeasurable_pi_lambda _ (fun j => (hg j).aemeasurable)).aestronglyMeasurable
   have hga' : AEStronglyMeasurable G μ := φ.symm.continuous.comp_aestronglyMeasurable hga
   refine ⟨G,hga',?_⟩
-  have hpi := tendstoInMeasure_pi_real (f:=fun n ω j => ∑ b∈range n, a j b*X b ω)
+  have hpi := tendstoInMeasure_pi (f:=fun n ω j => ∑ b∈range n, a j b*X b ω)
     (g:=fun ω j => g j ω) hgt
   have hf (n : ℕ) : AEStronglyMeasurable (fun ω j => ∑ b∈range n, a j b*X b ω) μ := by
     apply AEMeasurable.aestronglyMeasurable
