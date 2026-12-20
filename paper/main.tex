@@ -176,1121 +176,1677 @@ For the quenched theorem, we require summable probability estimates along a sequ
 
 In Sections~2.1--2.3 we formulate the variational quantities for general doubly stochastic environments and prove duality and subadditivity; in Section~2.4 we specialize to the line environments. In Section~3 we prove the joint moment comparison and concentration estimates. Proposition~\ref{joint} applies to linear streams under its operator bounds, while the concentration estimates concern the line environments. In Section~4 we combine the stationary-stream contraction of Proposition~\ref{contract} with the line-environment cutoff comparisons and return to the original rate. In Section~5 we prove the corrector estimates, including deterministic local energy identities for general coefficients in Section~5.2. In Section~6.1 we establish general maximal inequalities and the corrected-coordinate martingale formula; in Sections~6.2 and~6.3 we prove the quenched limits and convergence of the annealed covariances.
 
-\section{Variational formulation}
+\section{Variational formulation}\label{sec:variational}
 
-We formulate the cell problem for a positive diagonal symmetric coefficient and antisymmetric plaquette coefficients. We use the notation for doubly stochastic random environments from~\cite{KT,Toth2018} and adapt the variational formulation of~\cite[Section~2.1]{ABK} to rectangular cells in $\Z^d$. We then construct the coefficients for the line environments in~\eqref{rates} and identify the normalization of their mean cell matrices.
+We first write the generator in divergence form for a class of doubly stochastic random environments. Following Armstrong, Bou-Rabee and Kuusi~\cite[Sections~2.1 and~2.2]{ABK}, we then define the coarse-grained matrices on rectangular subsets of $\Z^d$. For the line environments in~\eqref{rates}, we construct a stationary stream matrix by introducing a Fourier cutoff and determine the form of the mean coarse-grained matrix.
 
-\subsection{Doubly stochastic random environments}
+\subsection{Doubly stochastic random environments}\label{sec:ds}
 
-Let $d\ge2$ and let $(\Omega,\mathcal F,\Pp)$ carry an ergodic, measure-preserving $\Z^d$-action $(\tau_x)_{x\in\Z^d}$. Write $\E$ for expectation under $\Pp$, $e_1,\ldots,e_d$ for the standard basis and $\mathscr E=\{\pm e_1,\ldots,\pm e_d\}$. Let $p_k:\Omega\to[0,s^*]$, $k\in\mathscr E$, be measurable jump rates, with $s^*<\infty$, and assume that
+Let $d\ge2$. Following~\cite{KT,Toth2018}, we consider an ergodic, measure-preserving $\Z^d$-action $(\tau_x)_{x\in\Z^d}$ on a probability space $(\Omega,\mathcal F,\Pp)$. We write $\E$ for expectation under $\Pp$. We denote by $e_1,\ldots,e_d$ the standard basis of $\R^d$ and set $\mathscr E=\{\pm e_1,\ldots,\pm e_d\}$. For $k\in\mathscr E$, let $p_k:\Omega\to[0,s^*]$ be measurable, where $s^*<\infty$. We assume that
 \begin{align}
-\label{ds} \sum_{k\in\mathscr E}p_k=\sum_{k\in\mathscr E}p_{-k}\circ\tau_k\quad \Pp\text{-almost surely}.
+\label{ds}
+\sum_{k\in\mathscr E}p_k=\sum_{k\in\mathscr E}p_{-k}\circ\tau_k
+\quad \Pp\text{-almost surely}\,.
 \end{align}
-For a fixed $\omega$, let $P_\omega$ be the law of the walk started at the origin with generator
+For a fixed environment $\omega$, we denote by $P_\omega$ the law of the walk starting at the origin with generator
 \begin{align}
-\label{gen} (L_\omega f)(x)=\sum_{k\in\mathscr E}p_k(\tau_x\omega)[f(x+k)-f(x)].
+\label{gen}
+(L_\omega h)(x)=\sum_{k\in\mathscr E}p_k(\tau_x\omega)[h(x+k)-h(x)]\,.
 \end{align}
-The total jump rate is at most $2ds^*$, so the walk is nonexplosive. We use $E_\omega$, $\mathbf P$ and $\mathbf E$ as in~\eqref{annlaw}, with this environment law and these quenched laws.
+Since the total jump rate is at most $2ds^*$, the walk is nonexplosive. We retain the notation for expectations and the annealed law in~\eqref{annlaw}.
 
-Define the symmetric and antisymmetric parts of the rates by
+We decompose the rates into their symmetric and antisymmetric parts,
 \begin{align}
-\label{sv} s_k=\tfrac12(p_k+p_{-k}\circ\tau_k),\quad v_k=\tfrac12(p_k-p_{-k}\circ\tau_k).
+\label{sv}
+s_k=\tfrac12(p_k+p_{-k}\circ\tau_k)\,,\quad
+v_k=\tfrac12(p_k-p_{-k}\circ\tau_k)\,.
 \end{align}
-We assume, for some $s_*>0$ and every $k\in\mathscr E$, that
+For some $s_*>0$ and every $k\in\mathscr E$, we assume that
 \begin{align}
-\label{ell} s_k\ge s_*\quad \Pp\text{-almost surely},\quad \E v_k=0.
+\label{ell}
+s_k\ge s_*\quad \Pp\text{-almost surely}\,,\quad \E v_k=0\,.
 \end{align}
 By~\eqref{ds} and~\eqref{sv}, we have
 \begin{align}
-\label{flow} s_{-k}\circ\tau_k=s_k,\quad v_{-k}\circ\tau_k=-v_k,\quad \sum_{k\in\mathscr E}v_k=0.
+\label{flow}
+s_{-k}\circ\tau_k=s_k\,,\quad v_{-k}\circ\tau_k=-v_k\,,\quad
+\sum_{k\in\mathscr E}v_k=0\,.
 \end{align}
-Thus the antisymmetric rates define a divergence-free edge field. For the local drift $\varphi:=\sum_{k\in\mathscr E}kp_k$, by translation invariance we have $\E\varphi_i=\E(p_{e_i}-p_{-e_i})=2\E v_{e_i}=0$.
+In particular, the antisymmetric part is divergence-free. For the drift $\varphi=\sum_{k\in\mathscr E}kp_k$, we have $\E\varphi_i=\E(p_{e_i}-p_{-e_i})=2\E v_{e_i}=0$.
 
-For functions on $\Omega$, write $\tau_x f=f\circ\tau_x$ and $\langle f,g\rangle=\E[fg]$ for the real $L^2(\Pp)$ inner product. The environment process $\eta(t)=\tau_{X(t)}\omega$ has generator $G$. Changing variables by $\tau_k$ in the jump terms and using~\eqref{ds} for the diagonal terms, we obtain
+We write $\tau_x f=f\circ\tau_x$ and $\langle f,g\rangle=\E[fg]$ on the real space $L^2(\Pp)$. The environment seen from the walk is $\eta_t=\tau_{X(t)}\omega$. For each $k\in\mathscr E$, by translation invariance,
+$$
+\E[g\,p_k\,\tau_k f]=\E[f\,(p_k\circ\tau_{-k})\,\tau_{-k}g]\,.
+$$
+Using~\eqref{ds} for the diagonal terms, we obtain the generator $G$ of $(\eta_t)_{t\ge0}$ and its adjoint,
 \begin{align}
-\label{Ggen} Gf=\sum_{k\in\mathscr E}p_k(\tau_k f-f),\quad G^*f=\sum_{k\in\mathscr E}(p_{-k}\circ\tau_k)(\tau_k f-f).
+\label{Ggen}
+Gf=\sum_{k\in\mathscr E}p_k(\tau_k f-f)\,,\quad
+G^*f=\sum_{k\in\mathscr E}(p_{-k}\circ\tau_k)(\tau_k f-f)\,.
 \end{align}
-In particular, $G^*\one=0$. By~\eqref{sv} and the symmetry relation in~\eqref{flow}, for real $f\in L^2(\Pp)$ we have
+Since $G$ is bounded on $L^2(\Pp)$ and $G^*\one=0$, we have $\E[e^{tG}f]=\E f$ for all $t\ge0$. Thus $\Pp$ is invariant. By~\eqref{flow},
 \begin{align}
-\label{dirform} -\langle f,Gf\rangle=-\tfrac12\langle f,(G+G^*)f\rangle=\tfrac12\sum_{k\in\mathscr E}\E[s_k|\tau_k f-f|^2],\quad \E Gf=0.
+\label{dirform}
+-\langle f,Gf\rangle
+&=-\tfrac12\langle f,(G+G^*)f\rangle
+=\tfrac12\sum_{k\in\mathscr E}\E[s_k|\tau_k f-f|^2]\,.
 \end{align}
-Since $G$ is bounded on $L^2(\Pp)$, we obtain $\E e^{tG}f=\E f$ for every $t\ge0$, so $\Pp$ is invariant. To verify ergodicity, suppose that $e^{tG}f=f$ for every $t\ge0$. Then $Gf=0$ and, by~\eqref{ell} and~\eqref{dirform},
+If $e^{tG}f=f$ for all $t\ge0$, then $Gf=0$. By~\eqref{ell} and~\eqref{dirform}, $\tau_k f=f$ almost surely for every $k\in\mathscr E$. By ergodicity of the translations, $f$ is constant. Now let $A$ be a time-invariant event of the stationary process and set $f(\eta_0)=\mathbf E[\one_A\mid\eta_0]$. By the Markov property and time invariance of $A$, we have
 $$
-\frac{s_*}{2}\sum_{k\in\mathscr E}\E|\tau_k f-f|^2\le-\langle f,Gf\rangle=0.
+\mathbf E[\one_A\mid\sigma(\eta_s:0\le s\le t)]=f(\eta_t)\,,\quad e^{tG}f=f\,.
 $$
-Thus $f$ is invariant under the spatial translations and is constant by their ergodicity. By the fixed-function criterion for a stationary Markov semigroup, the stationary environment process is ergodic.
+Letting $t\to\infty$ and applying martingale convergence, we obtain $\one_A=\mathbf P(A)$ almost surely. Hence the stationary environment process is ergodic.
 
-\subsection{Discrete gradients and stream matrices}
+\subsection{Discrete gradients and stream matrices}\label{sec:stream}
 
-We write $|x|$ for the Euclidean norm, $|x|_\infty=\max_i|x_i|$, and $\|\cdot\|_{\rm op}$ for operator norms. For symmetric matrices, $B\le C$ means that $C-B$ is positive semidefinite. We write $\|Z\|_k=(\E|Z|^k)^{1/k}$ for probability norms. The positive constants $c,C$ may change between estimates, and we indicate additional dependence when needed. A dyadic length is $2^n$ for $n\in\mathbb N_0=\{0,1,2,\ldots\}$.
+We write $|x|$ for the Euclidean norm, $|x|_\infty=\max_i|x_i|$, $\|\cdot\|_{\rm op}$ for the operator norm and $\|Z\|_k=(\E|Z|^k)^{1/k}$ for $1\le k<\infty$. For symmetric matrices, $B\le C$ means that $C-B$ is positive semidefinite. The positive constants $c,C$ may vary from line to line. We indicate their dependence on parameters when needed. A dyadic length is $2^n$ with $n\in\mathbb N_0=\{0,1,\ldots\}$.
 
-For a vertex function $f$ and an edge field $F=(F_i(x))_{x,i}$, set
+An edge $e=(x,i)$ joins $x$ to $x+e_i$. We write $F(e)=F_i(x)$ for the value of an edge field $F$ at $e$. For a vertex function $h$ and an edge field $F$ on $\Z^d$, we set
 $$
-\nabla_i f(x)=f(x+e_i)-f(x),\quad \nabla^*F(x)=\sum_{i=1}^d[F_i(x-e_i)-F_i(x)].
+\nabla_i h(x)=h(x+e_i)-h(x)\,,\quad
+\nabla^*F(x)=\sum_{i=1}^d[F_i(x-e_i)-F_i(x)]\,.
 $$
-On $L^2(\Pp)$, we use $\nabla_i=\tau_{e_i}-I$ and $\nabla_i^*=\tau_{-e_i}-I$. We set $H:=\tfrac12\nabla^*\nabla$, so $\langle f,Hf\rangle=\tfrac12\sum_i\|\nabla_i f\|_2^2$.
+On $L^2(\Pp)$, we write $\nabla_i=\tau_{e_i}-I$, $\nabla_i^*=\tau_{-e_i}-I$ and $\nabla^*F=\sum_i\nabla_i^*F_i$. In both settings we put $H=\tfrac12\nabla^*\nabla$. In particular, $\langle h,Hh\rangle=\tfrac12\sum_i\|\nabla_i h\|_2^2$ on $L^2(\Pp)$.
 
-Let $U=\prod_{i=1}^d\{a_i,\ldots,a_i+R_i\}$, where $a_i\in\Z$ and the sides $R_i$ are positive integers. Set $|U|=\prod_iR_i$. We write $\partial U$ for the vertices with at least one coordinate at a side endpoint, and $U^\circ=U\setminus\partial U$. An edge $(x,i)$ joins $x$ to $x+e_i$. A plaquette $(x,i,j)$ with $i<j$ has vertices $x,x+e_i,x+e_j,x+e_i+e_j$. An edge or plaquette is contained in $U$ when all its vertices belong to $U$. We use the weights
+Let $U=\prod_{i=1}^d\{a_i,\ldots,a_i+R_i\}$, where $a_i\in\Z$ and the side lengths $R_i$ are positive integers. We write $|U|=\prod_iR_i$ for the number of unit cubes in $U$, $\partial U$ for the set of vertices $x$ with $x_i\in\{a_i,a_i+R_i\}$ for some $i$, and $U^\circ=U\setminus\partial U$. A plaquette $f=(x,i,j)$, $i<j$, has vertices $x,x+e_i,x+e_i+e_j,x+e_j$. An edge or a plaquette is contained in $U$ if all its vertices belong to $U$.
+
+For a vertex, edge or plaquette $\zeta$ of dimension $m=0,1,2$, respectively, we define
 \begin{align}
-\label{weights} w_U(x)&=\prod_{j=1}^d\bigl(1-\tfrac12\one_{\{x_j\in\{a_j,a_j+R_j\}\}}\bigr),\\
-w_U(x,i)&=\prod_{j\ne i}\bigl(1-\tfrac12\one_{\{x_j\in\{a_j,a_j+R_j\}\}}\bigr),\quad w_U(x,i,j)=\prod_{\ell\notin\{i,j\}}\bigl(1-\tfrac12\one_{\{x_\ell\in\{a_\ell,a_\ell+R_\ell\}\}}\bigr).\notag
+\label{weights}
+w_U(\zeta)=2^{m-d}\#\{C\subset U:C\text{ is a unit cube containing }\zeta\}\,.
 \end{align}
-The weight of a vertex, edge or plaquette of dimension $m$ is $2^{m-d}$ times the number of incident unit $d$-cubes in $U$. Each unit $d$-cube contributes total weight one to the vertices and to the edges and plaquettes of each fixed orientation. Hence each of these total weights is $|U|$. We use rectangular partitions into cells that tile the unit $d$-cubes of $U$. By counting the incident cubes, we have $\sum_{Q:\zeta\subset Q}w_Q(\zeta)=w_U(\zeta)$ for every vertex, edge or plaquette $\zeta$.
-
-For vertex functions and edge fields, respectively, we use
+For instance, $w_U(x,i)=\prod_{j\ne i}(1-\tfrac12\one_{\{x_j\in\{a_j,a_j+R_j\}\}})$. Each unit cube has $2^d$ vertices, $2^{d-1}$ edges in each direction and $2^{d-2}$ plaquettes in each pair of directions. Thus, for fixed $i$ and fixed $j<k$,
 $$
-\langle f,h\rangle_U=\frac1{|U|}\sum_{x\in U}w_U(x)f(x)h(x),\quad \langle F,F'\rangle_U=\frac1{|U|}\sum_{(x,i)\subset U}w_U(x,i)F_i(x)F'_i(x).
+\sum_{x\in U}w_U(x)=\sum_{x:\,(x,i)\subset U}w_U(x,i)
+=\sum_{x:\,(x,j,k)\subset U}w_U(x,j,k)=|U|\,.
 $$
-We denote the corresponding norms by $\|\cdot\|_U$ and the weighted means by $\langle f\rangle_U=\langle f,\one\rangle_U$ and $(\langle F\rangle_U)_i=\langle F,e_i\rangle_U$, identifying vectors with constant edge fields. The mean of a plaquette field is taken componentwise with the weights of its orientation. The weighted adjoint $\nabla_U^*$ satisfies
-\begin{align}
-\label{adjoint} (\nabla_U^*F)(x)=\frac1{w_U(x)}\left[\sum_{i:x-e_i\in U}w_U(x-e_i,i)F_i(x-e_i)-\sum_{i:x+e_i\in U}w_U(x,i)F_i(x)\right].
-\end{align}
-We abbreviate it by $\nabla^*$ when the cell is understood. At interior vertices it agrees with the full-lattice adjoint. For an edge $e=(x,i)$ and a vertex function $f$, put $f_e=[f(x)+f(x+e_i)]/2$. The discrete product rule is
-\begin{align}
-\label{product} \nabla_i(fh)(x)=f_e\nabla_i h(x)+h_e\nabla_i f(x).
-\end{align}
-
-For $f=(x,i,j)$, define the means along its two coordinate directions by
-\begin{align}
-\label{faceavg} a_f(F)=\tfrac12[F_i(x)+F_i(x+e_j)],\quad b_f(F)=\tfrac12[F_j(x)+F_j(x+e_i)].
-\end{align}
-Given coefficients $\k_{ij}(x)$ with $\k_{ji}(x)=-\k_{ij}(x)$ and $\k_{ii}(x)=0$, define the stream operator on $U$ by
-\begin{align}
-\label{stream} \langle F,\k_U F'\rangle_U=\frac1{|U|}\sum_{f=(x,i,j)\subset U}w_U(f)\k_{ij}(x)[a_f(F)b_f(F')-b_f(F)a_f(F')].
-\end{align}
-We have $\k_U^t=-\k_U$, where the transpose is taken with respect to $\langle\cdot,\cdot\rangle_U$. On the full lattice, $\k$ is defined by the same plaquette sum without the weights and the factor $|U|^{-1}$, tested against finitely supported edge fields. Each edge is incident to finitely many plaquettes, so this defines the action pointwise. For an $i$-edge $e$ in $U$ and $j\ne i$, the weights of the incident $i,j$ plaquettes sum to $2w_U(e)$. By~\eqref{stream}, a constant antisymmetric matrix of plaquette coefficients therefore acts on constant edge fields by matrix multiplication. We also have $w_U(f)/w_U(e)\le2$ whenever $e$ is an edge of $f$.
-
-To represent the antisymmetric rates, we apply~\cite[Proposition~4(i)]{KT}, or equivalently~\cite[Proposition~1(i)]{Toth2018}, to the centered edge field in~\eqref{ell}--\eqref{flow}. If $K_{k,\ell}(\omega,x)$ denotes the antisymmetric tensor in that result, then
+By a rectangular partition of $U$ we mean a family of rectangular cells $Q$ in which each unit cube of $U$ belongs to exactly one cell. In particular,
 $$
-v_{e_i}(\tau_x\omega)=\sum_{j=1}^d[K_{e_i,e_j}(\omega,x)+K_{e_i,-e_j}(\omega,x)]=\sum_{j=1}^d[K_{e_i,e_j}(\omega,x)-K_{e_i,e_j}(\omega,x-e_j)].
-$$
-Taking $\k_{ij}(\omega,x)=-4K_{e_i,e_j}(\omega,x)$, we obtain, almost surely for all $x$ and $i$,
-\begin{align}
-\label{curl} \sum_{j=1}^d[\k_{ij}(\omega,x)-\k_{ij}(\omega,x-e_j)]=-4v_{e_i}(\tau_x\omega).
-\end{align}
-For every fixed $x$, $\k_{ij}(\cdot,x)\in L^2(\Pp)$, and the increments satisfy
-$$
-\k_{ij}(\omega,y)-\k_{ij}(\omega,x)=\k_{ij}(\tau_x\omega,y-x)-\k_{ij}(\tau_x\omega,0).
+\sum_{Q:\,\zeta\subset Q}w_Q(\zeta)=w_U(\zeta)\,.
 $$
 
-For vertex functions $u,h$, we expand~\eqref{faceavg} on the plaquette $f=(x,i,j)$ to obtain
+For vertex functions and edge fields we define, respectively,
 \begin{align*}
-2[a_f(\nabla u)b_f(\nabla h)-b_f(\nabla u)a_f(\nabla h)]&=[u(x+e_i)-u(x+e_j)][h(x+e_i+e_j)-h(x)]\\
-&\quad-[u(x+e_i+e_j)-u(x)][h(x+e_i)-h(x+e_j)].
+\langle h,u\rangle_U&=\frac1{|U|}\sum_{x\in U}w_U(x)h(x)u(x)\,,\\
+\langle F,F'\rangle_U&=\frac1{|U|}\sum_{e\subset U}w_U(e)F(e)F'(e)\,.
 \end{align*}
-In particular, only nearest-neighbor pairs occur. We suppress $\omega$ in the coefficients. For each $j\ne i$, the two $i,j$ plaquettes at the edge $(x,i)$ contribute $\k_{ij}(x)/2$ and $-\k_{ij}(x-e_j)/2$ to the coefficient of $h(x+e_i)$ in $(\nabla^*\k\nabla h)(x)$. Thus this coefficient is
-\begin{align}
-\label{eq:stream.neighbor} \frac12\sum_{j=1}^d[\k_{ij}(x)-\k_{ij}(x-e_j)].
-\end{align}
-By~\eqref{curl}, it equals $-2v_{e_i}(\tau_x\omega)$. By skew-symmetry and~\eqref{flow}, the coefficient of $h(x-e_i)$ is $2v_{e_i}(\tau_{x-e_i}\omega)=-2v_{-e_i}(\tau_x\omega)$. Since $\sum_k v_k=0$, we have
+We denote the corresponding norms by $\|\cdot\|_U$. Identifying vectors with constant edge fields, we write $\langle h\rangle_U=\langle h,\one\rangle_U$ and $(\langle F\rangle_U)_i=\langle F,e_i\rangle_U$. For a scalar density $a$ on edges, we set
 $$
-(\nabla^*\k\nabla h)(x)=-2\sum_{k\in\mathscr E}v_k(\tau_x\omega)[h(x+k)-h(x)].
+\langle a\rangle_U=\frac1{|U|}\sum_{e\subset U}w_U(e)a(e)\,.
 $$
-We define $(\s F)_i(x)=2s_{e_i}(\tau_x\omega)F_i(x)$, so $2s_*I\le\s\le2s^*I$. By the symmetry of $s_k$ in~\eqref{flow},
-$$
--\tfrac12(\nabla^*\s\nabla h)(x)=\sum_{k\in\mathscr E}s_k(\tau_x\omega)[h(x+k)-h(x)].
-$$
-Combining the two identities with~\eqref{gen}, for $\a=\s+\k$ we obtain
-\begin{align}
-\label{divform} L_\omega=-\tfrac12\nabla^*\a\nabla.
-\end{align}
-At each interior vertex, all incident edges and the plaquettes used at those edges have weight one. Thus by~\eqref{stream} and~\eqref{adjoint} we obtain the same identity there. In the cell problems below we allow arbitrary positive diagonal edge coefficients $\s$ and real antisymmetric plaquette coefficients $\k_{ij}$.
+We average plaquette coefficients separately for each orientation with weights $w_U(f)/|U|$.
 
-\subsection{Coarse-grained matrices}
+The adjoint of the gradient on $U$ is
+\begin{align}
+\label{adjoint}
+(\nabla_U^*F)(x)=\frac1{w_U(x)}
+\left(\sum_{i:\,x-e_i\in U}w_U(x-e_i,i)F_i(x-e_i)
+-\sum_{i:\,x+e_i\in U}w_U(x,i)F_i(x)\right).
+\end{align}
+Indeed, collecting the coefficients of $h(x)$, we have $\langle\nabla h,F\rangle_U=\langle h,\nabla_U^*F\rangle_U$. For $e=(x,i)$, we write $h_e=\tfrac12[h(x)+h(x+e_i)]$. Then
+\begin{align}
+\label{product}
+\nabla_i(hu)(x)=h_e\nabla_i u(x)+u_e\nabla_i h(x)\,.
+\end{align}
+
+For a plaquette $f=(x,i,j)$, let
+\begin{align}
+\label{faceavg}
+a_f(F)=\tfrac12[F_i(x)+F_i(x+e_j)]\,,\quad
+b_f(F)=\tfrac12[F_j(x)+F_j(x+e_i)]\,.
+\end{align}
+Given a real coefficient $\k_{ij}(x)$ on each plaquette $f=(x,i,j)$, we write $\k(f)=\k_{ij}(x)$ and put $\k_{ji}(x)=-\k_{ij}(x)$ and $\k_{ii}(x)=0$. We define the stream matrix $\k_U$ on edge fields by
+\begin{align}
+\label{stream}
+\langle F,\k_U F'\rangle_U
+=\frac1{|U|}\sum_{f\subset U}w_U(f)\k(f)
+\big[a_f(F)b_f(F')-b_f(F)a_f(F')\big]\,.
+\end{align}
+Thus $\k_U^t=-\k_U$, where the transpose is taken with respect to $\langle\cdot,\cdot\rangle_U$. On $\Z^d$ we define $\k$ by the same sum without the weights and the factor $|U|^{-1}$, testing against finitely supported $F$. Only plaquettes containing $e$ contribute to $(\k F')(e)$.
+
+For $e=(x,i)$ and $j\ne i$, each unit cube containing $e$ has exactly one plaquette containing $e$ and parallel to $e_i,e_j$. By~\eqref{weights}, the weights of these plaquettes sum to $2w_U(e)$. In particular, $w_U(f)\le2w_U(e)$ for $e\subset f$. By~\eqref{faceavg} and~\eqref{stream}, for constant coefficients $\k_{ij}$ and a constant field $p$, we have $(\k_U p)_i(x)=\sum_j\k_{ij}p_j$.
+
+We now compute $\nabla^*\k\nabla$. For $f=(x,i,j)$, let $(y_0,y_1,y_2,y_3)=(x,x+e_i,x+e_i+e_j,x+e_j)$, with indices taken modulo four. Expanding~\eqref{faceavg}, we obtain
+$$
+2\big[a_f(\nabla u)b_f(\nabla h)-b_f(\nabla u)a_f(\nabla h)\big]
+=\sum_{r=0}^3u(y_r)[h(y_{r+1})-h(y_{r-1})]\,.
+$$
+Only nearest-neighbor pairs occur. For $j\ne i$, the two plaquettes parallel to $e_i,e_j$ containing $(x,i)$ contribute $\k_{ij}(x)/2$ and $-\k_{ij}(x-e_j)/2$ to the coefficient of $u(x)h(x+e_i)$. Hence the coefficient of $h(x+e_i)$ in $(\nabla^*\k\nabla h)(x)$ is
+\begin{align}
+\label{eq:stream.neighbor}
+\tfrac12\sum_{j=1}^d[\k_{ij}(x)-\k_{ij}(x-e_j)]\,.
+\end{align}
+At $x\in U^\circ$, all edges and plaquettes containing $x$ lie in $U$ and have weight one. Thus $(\nabla_U^*\k_U\nabla h)(x)=(\nabla^*\k\nabla h)(x)$.
+
+By boundedness of the rates,~\eqref{ell} and~\eqref{flow}, the field $(v_k)_{k\in\mathscr E}$ is centered, square-integrable and divergence-free. By~\cite[Proposition~4(i)]{KT} (see also~\cite[Proposition~1(i)]{Toth2018}), there exists an antisymmetric tensor $K$ with stationary increments such that
+$$
+v_k(\tau_x\omega)=\sum_{\ell\in\mathscr E}K_{k,\ell}(\omega,x)\,,\quad
+K_{k,-\ell}(\omega,x)=-K_{k,\ell}(\omega,x-\ell)\,.
+$$
+Here $K_{k,\ell}(\cdot,x)\in L^2(\Pp)$ for each $x$, and by stationary increments we mean that
+$$
+K(\omega,y)-K(\omega,x)=K(\tau_x\omega,y-x)-K(\tau_x\omega,0)\,.
+$$
+Setting $\k_{ij}(\omega,x)=-4K_{e_i,e_j}(\omega,x)$ and pairing the terms with $\ell=\pm e_j$, we obtain, almost surely for all $x$ and $i$,
+\begin{align}
+\label{curl}
+\sum_{j=1}^d[\k_{ij}(\omega,x)-\k_{ij}(\omega,x-e_j)]=-4v_{e_i}(\tau_x\omega)\,.
+\end{align}
+By~\eqref{eq:stream.neighbor} and~\eqref{curl}, the coefficient of $h(x+e_i)$ is $-2v_{e_i}(\tau_x\omega)$. By antisymmetry and~\eqref{flow}, the coefficient of $h(x-e_i)$ is $2v_{e_i}(\tau_{x-e_i}\omega)=-2v_{-e_i}(\tau_x\omega)$. Set $(\s F)_i(x)=2s_{e_i}(\tau_x\omega)F_i(x)$, so $2s_*I\le\s\le2s^*I$. Using~\eqref{flow}, we obtain
+\begin{align*}
+-\tfrac12(\nabla^*\k\nabla h)(x)&=\sum_{k\in\mathscr E}v_k(\tau_x\omega)[h(x+k)-h(x)]\,,\\
+-\tfrac12(\nabla^*\s\nabla h)(x)&=\sum_{k\in\mathscr E}s_k(\tau_x\omega)[h(x+k)-h(x)]\,.
+\end{align*}
+Combining these identities with~\eqref{gen}, we obtain
+\begin{align}
+\label{divform}
+L_\omega=-\tfrac12\nabla^*\a\nabla\,,\quad \a=\s+\k\,.
+\end{align}
+
+\subsection{Coarse-grained matrices}\label{sec:coarse}
+
+In this subsection we allow an arbitrary positive diagonal operator $\s$ on edge fields and arbitrary real antisymmetric plaquette coefficients. We write $\a_U=\s+\k_U$. For pairs of edge fields, we take the sum of the two inner products and the mean of each component separately.
 
 We define the potential and solenoidal subspaces by
+\begin{align*}
+\Lpoto(U)&=\{\nabla u:u:U\to\R,\ u|_{\partial U}=0\}\,,\\
+\Lsolo(U)&=\{j:\langle j,\nabla h\rangle_U=0\text{ for every }h:U\to\R\}\,.
+\end{align*}
+By~\eqref{adjoint}, $j\in\Lsolo(U)$ if and only if $\nabla_U^*j=0$ on all of $U$. Taking $h(x)=x_i$ in the definition of $\Lsolo(U)$, we obtain $\langle j\rangle_U=0$. For $u|_{\partial U}=0$, the edge weights are constant along each line in direction $e_i$, so
 $$
-\Lpoto(U):=\{\nabla u:u|_{\partial U}=0\},\quad \Lsolo(U):=\{j:\langle j,\nabla f\rangle_U=0\text{ for every }f:U\to\R\}.
+|U|(\langle\nabla u\rangle_U)_i
+=\sum_{\substack{x\in U\\x_i=a_i}}w_U(x,i)[u(x+R_ie_i)-u(x)]=0\,.
 $$
-By~\eqref{adjoint}, $\Lsolo(U)=\{j:\nabla_U^*j=0\text{ on }U\}$. For $j\in\Lsolo(U)$, testing with $f(x)=x_i$, we obtain $\langle j\rangle_U=0$. For $u$ vanishing on $\partial U$, we have
-$$
-|U|(\langle\nabla u\rangle_U)_i=\sum_{\substack{x\in U\\x_i=a_i}}w_U(x,i)[u(x+R_ie_i)-u(x)]=0.
-$$
-In particular, both variation spaces have zero mean.
 
-We omit the cell subscript on $\k$ when the cell is fixed. Following~\cite[Section~2.1]{ABK}, we use the symmetric block operator $\bfA=T^tT$, where
+For a pair $(F,\g)$ of edge fields, we set
 $$
-T(F,\g):=(\s^{1/2}F,\s^{-1/2}(\g-\k F)),\quad \bfA=\begin{pmatrix}\s+\k^t\s^{-1}\k&-\k^t\s^{-1}\\-\s^{-1}\k&\s^{-1}\end{pmatrix}.
+T(F,\g)=\big(\s^{1/2}F,\s^{-1/2}(\g-\k_U F)\big)\,,\quad \bfA=T^tT\,.
 $$
-Inner products of pairs are sums of the two component inner products, and their means are taken componentwise. For $P=(p,q)\in\R^{2d}$, the coarse-grained matrix $\bfA(U)$ is defined by
+Following~\cite[Section~2.1]{ABK}, for $P=(p,q)\in\R^{2d}$ we define the coarse-grained matrix $\bfA(U)$ by
 \begin{align}
-\label{energy} \tfrac12P\cdot\bfA(U)P=\min_{(\nabla u,j)\in\Lpoto(U)\times\Lsolo(U)}\tfrac12\left[\langle F,\s F\rangle_U+\langle\g-\k F,\s^{-1}(\g-\k F)\rangle_U\right],\\
-F=p+\nabla u,\quad \g=q+j.\notag
+\label{energy}
+\tfrac12P\cdot\bfA(U)P
+=\min_{\substack{F-p\in\Lpoto(U)\\ \g-q\in\Lsolo(U)}}\tfrac12\|T(F,\g)\|_U^2\,.
 \end{align}
-Since $T$ is invertible, we have a unique minimizing pair $Z_P=(F,\g)$. The field $T Z_P$ is the orthogonal projection of $TP$ onto $[T(\Lpoto(U)\times\Lsolo(U))]^\perp$, so $Z_P$ is linear in $P$. If the minimum is zero, then $F=\g=0$ and, taking means, we obtain $p=q=0$. Thus $\bfA(U)$ is positive definite.
+We also use~\eqref{energy} for any antisymmetric operator $\k_U$ on edge fields. Since $T$ is invertible, the minimizer $Z_P=(F,\g)$ is unique. We write $F=p+\nabla u$ with $u|_{\partial U}=0$ and $\g=q+j$ with $j\in\Lsolo(U)$. By the first variation,
+$$
+\langle\bfA Z_P,(\nabla h,j')\rangle_U=0
+\quad\text{for every }(\nabla h,j')\in\Lpoto(U)\times\Lsolo(U)\,.
+$$
+Thus $TZ_P$ is the orthogonal projection of $TP$ onto $[T(\Lpoto(U)\times\Lsolo(U))]^\perp$. In particular, $Z_P$ is linear in $P$. Since $\langle Z_P\rangle_U=P$, the minimum vanishes only for $P=0$. Thus $\bfA(U)$ is symmetric and positive definite.
 
-By first variation in $j$ and $\Lsolo(U)^\perp=\{\nabla f:f:U\to\R\}$, we obtain the potential $\psi$ with
+Varying the flux in~\eqref{energy} and using $\Lsolo(U)^\perp=\{\nabla h:h:U\to\R\}$, we obtain a unique $\psi:U\to\R$ such that
 \begin{align}
-\label{psi} \nabla\psi=\s^{-1}(\g-\k F),\quad \langle\psi\rangle_U=0.
+\label{psi}
+\nabla\psi=\s^{-1}(\g-\k_U F)\,,\quad \langle\psi\rangle_U=0\,.
 \end{align}
-For $h|_{\partial U}=0$, the derivative in the direction $\nabla h$ is $\langle\s F-\k^t\nabla\psi,\nabla h\rangle_U$. At the minimum it vanishes. Using $\k^t=-\k$ and~\eqref{adjoint}, we obtain
+Since $\k_U^t=-\k_U$, we have $\bfA Z_P=(\s F+\k_U\nabla\psi,\nabla\psi)$. Varying $u$ and applying~\eqref{adjoint}, we obtain
 \begin{align}
-\label{euler} \langle\s F+\k\nabla\psi,\nabla h\rangle_U=0\quad(h|_{\partial U}=0),\quad \nabla_U^*(\s F+\k\nabla\psi)=0\text{ in }U^\circ.
+\label{euler}
+\langle\s F+\k_U\nabla\psi,\nabla h\rangle_U=0\quad(h|_{\partial U}=0)\,,\quad
+\nabla_U^*(\s F+\k_U\nabla\psi)=0\quad\text{in }U^\circ\,.
 \end{align}
-By the first variation, $\bfA Z_P\perp\Lpoto(U)\times\Lsolo(U)$. Since $Z_{P'}-P'$ belongs to this variation space, polarizing~\eqref{energy} we obtain, for every constant datum $P'$,
+For every $P'\in\R^{2d}$, by polarization and the first variation,
 $$
-P'\cdot\bfA(U)P=\langle Z_{P'},\bfA Z_P\rangle_U=P'\cdot\langle\bfA Z_P\rangle_U.
+P'\cdot\bfA(U)P=\langle Z_{P'},\bfA Z_P\rangle_U
+=\langle P',\bfA Z_P\rangle_U\,.
 $$
-Thus
+Consequently,
 \begin{align}
-\label{eq:cell.mean.response} \langle\bfA Z_P\rangle_U=\bfA(U)P.
+\label{eq:cell.mean.response}
+\bfA(U)P=\langle\bfA Z_P\rangle_U
+=\big(\langle\s F+\k_U\nabla\psi\rangle_U,\langle\nabla\psi\rangle_U\big)\,.
 \end{align}
+We denote the upper left $d\times d$ block of $\bfA(U)$ by $\bmat(U)$ and the inverse of the lower right block by $\s_*(U)$. We call $\bmat(U)$ the gradient block and $\s_*^{-1}(U)$ the flux block.
 
 \paragraph{Duality.}
-Write $\bmat(U)=(\bfA(U))_{pp}$ and $\s_*^{-1}(U)=(\bfA(U))_{qq}$ for the gradient and flux blocks. Let $S(p,q)=(q,p)$, with the same exchange on pairs of edge fields. For $\bfA_*(U):=S\bfA(U)^{-1}S$, we have
+Let $S(p,q)=(q,p)$, with the same action on pairs of edge fields. By antisymmetry of $\k_U$, for $Z=(F,\g)$ and $Z'=(F',\g')$ we have
+$$
+\langle TZ,STZ'\rangle_U
+=\langle F,\g'-\k_U F'\rangle_U+\langle\g-\k_U F,F'\rangle_U
+=\langle Z,SZ'\rangle_U\,.
+$$
+Thus $T^tST=S$ and $T^{-1}=ST^tS$. In particular, $\bfA^{-1}=S\bfA S$.
+
+We claim that $\bfA_*(U)=S\bfA(U)^{-1}S$ satisfies
 \begin{align}
-\label{freevar} \tfrac12P\cdot\bfA_*(U)P=\min_{\substack{F=\nabla f,\ f:U\to\R,\ \langle F\rangle_U=p\\\nabla_U^*\g=0\text{ in }U^\circ,\ \langle\g\rangle_U=q}}\tfrac12\left[\langle F,\s F\rangle_U+\langle\g-\k F,\s^{-1}(\g-\k F)\rangle_U\right].
+\label{freevar}
+\tfrac12P\cdot\bfA_*(U)P
+=\min_{\substack{F=\nabla h,\ h:U\to\R,\ \langle F\rangle_U=p\\
+\nabla_U^*\g=0\ \text{in }U^\circ,\ \langle\g\rangle_U=q}}
+\tfrac12\|T(F,\g)\|_U^2\,.
 \end{align}
-To prove~\eqref{freevar}, let $Q=\bfA(U)^{-1}P$ and $Y=\bfA Z_Q$. By the first variation and~\eqref{eq:cell.mean.response}, $Y$ is orthogonal to $\Lpoto(U)\times\Lsolo(U)$ and has mean $P$. For any other such field $Y+W$, we have $\langle W\rangle_U=0$ and $\langle W,Z_Q-Q\rangle_U=0$, so $\langle W,\bfA^{-1}Y\rangle_U=0$. Therefore
+Indeed, by~\eqref{adjoint}, $\Lpoto(U)^\perp$ consists of the fields with zero divergence in $U^\circ$. Hence a pair $Z$ is admissible in~\eqref{freevar} if and only if
 $$
-\langle Y+W,\bfA^{-1}(Y+W)\rangle_U=P\cdot\bfA(U)^{-1}P+\langle W,\bfA^{-1}W\rangle_U.
+\langle Z\rangle_U=P\,,\quad SZ\perp\Lpoto(U)\times\Lsolo(U)\,.
 $$
-By block multiplication, using $\k^t=-\k$, we have $\bfA^{-1}=S\bfA S$. The orthogonal complement of $\Lpoto(U)$ consists of the fields with $\nabla_U^*F=0$ in $U^\circ$, and the orthogonal complement of $\Lsolo(U)$ consists of all gradients on $U$. Exchanging the two components of $Y+W$ and applying the preceding minimum at datum $SP$, we obtain~\eqref{freevar}. The admissible set in~\eqref{energy} is contained in that of~\eqref{freevar}, so
+Set $Q=\bfA(U)^{-1}SP$ and $\widehat Z=S\bfA Z_Q$. By~\eqref{eq:cell.mean.response} and the first variation, $\widehat Z$ is admissible. For any other admissible pair $\widehat Z+W$, we have $\langle W\rangle_U=0$ and $SW\perp\Lpoto(U)\times\Lsolo(U)$. Since $\bfA S\bfA=S$, we obtain
+$$
+\langle W,\bfA\widehat Z\rangle_U
+=\langle SW,Z_Q-Q\rangle_U+\langle SW\rangle_U\cdot Q=0\,.
+$$
+Thus $\widehat Z$ minimizes the energy, and
+$$
+\|T\widehat Z\|_U^2=\langle S\bfA Z_Q,S Z_Q\rangle_U
+=Q\cdot\bfA(U)Q=P\cdot\bfA_*(U)P\,.
+$$
+Every pair in~\eqref{energy} is admissible in~\eqref{freevar}, since $\nabla_U^*q=0$ in $U^\circ$ for a constant field $q$. We conclude that
 \begin{align}
-\label{dual} \bfA_*(U)\le\bfA(U).
+\label{dual}
+S\bfA(U)^{-1}S=\bfA_*(U)\le\bfA(U)\,.
 \end{align}
 
-We record the matrix comparison used below. For symmetric positive definite matrices $M,B$ with $M\ge SM^{-1}S$, $SB^{-1}S=B$ and $M\le B+\eps I$, $\eps\ge0$, we have
+More generally, let $M,B$ be symmetric positive definite $2d\times2d$ matrices such that $SM^{-1}S\le M$, $SB^{-1}S=B$ and $M\le B+\eps I$ for some $\eps\ge0$. Then
 \begin{align}
-\label{matlower} B-\eps\|B^{-1}\|_{\rm op}^2I\le S(B+\eps I)^{-1}S\le M\le B+\eps I.
+\label{matlower}
+B-\eps\|B^{-1}\|_{\rm op}^2I\le S(B+\eps I)^{-1}S\le M\le B+\eps I\,.
 \end{align}
-Indeed, $M^{-1}\ge(B+\eps I)^{-1}$ and
+Indeed, $(B+\eps I)^{-1}\le M^{-1}$ and
 $$
-0\le B^{-1}-(B+\eps I)^{-1}=\eps B^{-1}(B+\eps I)^{-1}\le\eps\|B^{-1}\|_{\rm op}^2I.
+0\le B^{-1}-(B+\eps I)^{-1}
+=\eps B^{-1}(B+\eps I)^{-1}\le\eps\|B^{-1}\|_{\rm op}^2I\,.
 $$
-For $B=I$, the middle lower bound in~\eqref{matlower} is $(1+\eps)^{-1}I$, so $\|M-I\|_{\rm op}\le\eps$.
+In particular, for $B=I$ we have $\|M-I\|_{\rm op}\le\eps$.
 
-\paragraph{Adjoint-harmonic functions.}
-Let $\Acal^*(U):=\{h:U\to\R:\nabla_U^*\a^t\nabla h=0\text{ in }U^\circ\}$, where $\a=\s+\k_U$. We use the adjoint-harmonic variational quantity of~\cite[Section~2.1]{ABK},
+\paragraph{The adjoint equation.}
+We call $h:U\to\R$ adjoint-harmonic if $\nabla_U^*\a_U^t\nabla h=0$ in $U^\circ$. Denoting the space of these functions by $\Acal^*(U)$, we define, as in~\cite[Section~2.1]{ABK},
 \begin{align}
-\label{Jdef} J^*(U,p,q)=\sup_{h\in\Acal^*(U)}\left[-\tfrac12\langle\nabla h,\s\nabla h\rangle_U-\langle p,\a^t\nabla h\rangle_U+\langle q,\nabla h\rangle_U\right].
+\label{Jdef}
+J^*(U,p,q)=\sup_{h\in\Acal^*(U)}
+\left\{-\tfrac12\langle\nabla h,\s\nabla h\rangle_U
+-\langle p,\a_U^t\nabla h\rangle_U+\langle q,\nabla h\rangle_U\right\}.
 \end{align}
-Set $v^*(x)=\psi(x)-p\cdot x-u(x)$ for the potentials in~\eqref{energy}--\eqref{psi}. Then, by~\eqref{psi} and~\eqref{euler},
+For the potentials $u,\psi$ in~\eqref{energy} and~\eqref{psi}, set $v^*(x)=\psi(x)-p\cdot x-u(x)$. Using $\nabla v^*=\nabla\psi-F$, we obtain
 $$
-\a^t\nabla v^*=\g-(\s F+\k_U\nabla\psi),\quad \nabla_U^*\a^t\nabla v^*=0\text{ in }U^\circ.
+\a_U^t\nabla v^*=\g-(\s F+\k_U\nabla\psi)\,,\quad
+\s\nabla v^*=\g-\a_U F\,.
 $$
-Here $\nabla_U^*\g=0$ in $U^\circ$ since $\g-q\in\Lsolo(U)$ and $q$ is constant. For $h\in\Acal^*(U)$, we have
+By~\eqref{euler} and $\nabla_U^*\g=0$ in $U^\circ$, we have $v^*\in\Acal^*(U)$. For $h\in\Acal^*(U)$, we have
+\begin{align*}
+\langle\s\nabla v^*,\nabla h\rangle_U
+&=\langle\g,\nabla h\rangle_U-\langle F,\a_U^t\nabla h\rangle_U\\
+&=\langle q,\nabla h\rangle_U-\langle p,\a_U^t\nabla h\rangle_U\,,
+\end{align*}
+since $j\in\Lsolo(U)$ and $\langle\nabla u,\a_U^t\nabla h\rangle_U=\langle u,\nabla_U^*\a_U^t\nabla h\rangle_U=0$. Completing the square, we may therefore write the expression in braces in~\eqref{Jdef} as
 $$
-\langle\s\nabla v^*,\nabla h\rangle_U=\langle\g-\a F,\nabla h\rangle_U=\langle q,\nabla h\rangle_U-\langle p,\a^t\nabla h\rangle_U.
+\tfrac12\langle\nabla v^*,\s\nabla v^*\rangle_U
+-\tfrac12\langle\nabla(h-v^*),\s\nabla(h-v^*)\rangle_U\,.
 $$
-In the last equality we used $\langle\g-q,\nabla h\rangle_U=0$ and $\langle\nabla u,\a^t\nabla h\rangle_U=\langle u,\nabla_U^*\a^t\nabla h\rangle_U=0$. Thus the functional in~\eqref{Jdef} equals
+Hence $v^*$ is the unique maximizer up to an additive constant. By antisymmetry of $\k_U$ and the definitions of the two subspaces,
 $$
-\tfrac12\langle\nabla v^*,\s\nabla v^*\rangle_U-\tfrac12\langle\nabla(h-v^*),\s\nabla(h-v^*)\rangle_U.
+\langle F,\s\nabla\psi\rangle_U=\langle F,\g-\k_U F\rangle_U
+=\langle p+\nabla u,q+j\rangle_U=p\cdot q\,.
 $$
-In particular $v^*$ is the unique maximizer modulo constants. Also, using~\eqref{psi}, $\k_U^t=-\k_U$ and the zero means and orthogonality of the variations, we have $\langle F,\s\nabla\psi\rangle_U=\langle F,\g-\k_UF\rangle_U=p\cdot q$. Expanding the energy of $\nabla v^*=\nabla\psi-F$, we obtain
+Expanding the squared norm of $\s^{1/2}(\nabla\psi-F)$, we conclude that
 \begin{align}
-\label{Jid} v^*=\psi-p\cdot x-u,\quad J^*(U,p,q)=\tfrac12P\cdot\bfA(U)P-p\cdot q=\tfrac12\langle\nabla v^*,\s\nabla v^*\rangle_U.
+\label{Jid}
+J^*(U,p,q)=\tfrac12\langle\nabla v^*,\s\nabla v^*\rangle_U
+=\tfrac12P\cdot\bfA(U)P-p\cdot q\,.
 \end{align}
 
-\paragraph{Subadditivity and changes of stream.}
-For a fixed datum $P$ and a cell $V$, let $Y_V$ denote the transformed minimizer
+\paragraph{Subadditivity.}
+Let $\{Q\}$ be a rectangular partition of $U$. On each $Q$ we restrict the edge and plaquette coefficients to $Q$ and define $\k_Q$ by~\eqref{stream} with the weights of $Q$. By additivity of the plaquette weights, for arbitrary edge fields $F,F'$ on $U$,
 $$
-Y_V:=T_V(F_V,\g_V)=(\s^{1/2}F_V,\s^{1/2}\nabla\psi_V),
+|U|\langle F',\k_U F\rangle_U=\sum_Q|Q|\langle F'|_Q,\k_Q(F|_Q)\rangle_Q\,.
 $$
-where $T_V$ is the map $T$ on the cell $V$. We use an exact identity for the energy difference between a cell and its subcells.
+Taking $F'$ supported on a single edge $e$, we obtain
+\begin{align}
+\label{eq:stream.partition}
+w_U(e)(\k_U F)(e)=\sum_{Q:\,e\subset Q}w_Q(e)\big(\k_Q(F|_Q)\big)(e)\,.
+\end{align}
+For fixed $P=(p,q)$, we denote the minimizer in~\eqref{energy} on a cell $V$ by $(F_V,\g_V)$ and set
+$$
+Y_V=T_V(F_V,\g_V)=(\s^{1/2}F_V,\s^{1/2}\nabla\psi_V)\,,
+$$
+where $T_V$ denotes $T$ on $V$. In inner products and norms on a subcell $Q$, we restrict fields on $U$ to $Q$.
 
 \begin{proposition}[Subadditivity]\label{gluing}
-Let $\{Q\}$ be a rectangular partition of $U$ on the lattice grid, with common coefficients and datum $P$ on every cell. Then
+For every rectangular partition $\{Q\}$ of $U$ and every $P\in\R^{2d}$, we have
 \begin{align}
-\label{strict} P\cdot\left(\sum_Q\frac{|Q|}{|U|}\bfA(Q)-\bfA(U)\right)P=\sum_Q\frac{|Q|}{|U|}\|Y_Q-Y_U\|_Q^2.
+\label{strict}
+P\cdot\left(\sum_Q\frac{|Q|}{|U|}\bfA(Q)-\bfA(U)\right)P
+=\sum_Q\frac{|Q|}{|U|}\|Y_Q-Y_U\|_Q^2\,.
 \end{align}
-In particular, $\bfA(U)\le\sum_Q(|Q|/|U|)\bfA(Q)$.
 \end{proposition}
 
 \begin{proof}
-The potentials $u_Q$ vanish on their cell boundaries and hence define a single potential $\widetilde u$ on $U$, with $\widetilde u=0$ on $\partial U$. Thus $\widetilde F=p+\nabla\widetilde u$ restricts to $F_Q$ on each $Q$. On an edge $e$ of $U$ set
+Since $u_Q=0$ on $\partial Q$, we may define $\widetilde u$ on $U$ by $\widetilde u|_Q=u_Q$. Then $\widetilde u=0$ on $\partial U$ and $\widetilde F=p+\nabla\widetilde u$ agrees with $F_Q$ on every $Q$. For each edge $e$ of $U$, set
 $$
-\widetilde\g(e)=\frac1{w_U(e)}\sum_{Q:e\subset Q}w_Q(e)\g_Q(e).
+\widetilde\g(e)=\frac1{w_U(e)}\sum_{Q:\,e\subset Q}w_Q(e)\g_Q(e)\,.
 $$
-By additivity of the weights, for every $f:U\to\R$,
+For every $h:U\to\R$, by additivity of the edge weights,
 $$
-\langle\widetilde\g-q,\nabla f\rangle_U=\sum_Q\frac{|Q|}{|U|}\langle\g_Q-q,\nabla(f|_Q)\rangle_Q=0.
+\langle\widetilde\g-q,\nabla h\rangle_U
+=\sum_Q\frac{|Q|}{|U|}\langle\g_Q-q,\nabla(h|_Q)\rangle_Q=0\,.
 $$
-Consequently $(\widetilde F,\widetilde\g)$ is admissible in~\eqref{energy}. By the plaquette sum in~\eqref{stream} and additivity of the plaquette weights, for every edge $e$ we have
+Thus $(\widetilde F,\widetilde\g)$ is admissible in~\eqref{energy}. By~\eqref{eq:stream.partition},
 $$
-w_U(e)(\k_U\widetilde F)(e)=\sum_{Q:e\subset Q}w_Q(e)(\k_Q F_Q)(e),\quad w_U(e)T_U(\widetilde F,\widetilde\g)(e)=\sum_{Q:e\subset Q}w_Q(e)Y_Q(e).
+w_U(e)T_U(\widetilde F,\widetilde\g)(e)
+=\sum_{Q:\,e\subset Q}w_Q(e)Y_Q(e)\,.
 $$
-By the first variation on $U$ and the last identity, we have
+Using the first variation on $U$, we obtain
 $$
-0=\langle Y_U,T_U(\widetilde F,\widetilde\g)-Y_U\rangle_U=\sum_Q\frac{|Q|}{|U|}\langle Y_U,Y_Q-Y_U\rangle_Q.
+\sum_Q\frac{|Q|}{|U|}\langle Y_U,Y_Q\rangle_Q
+=\langle Y_U,T_U(\widetilde F,\widetilde\g)\rangle_U=\|Y_U\|_U^2\,.
 $$
-Expanding the squared differences in~\eqref{strict}, using this cancellation and additivity of edge weights, we obtain
+Expanding the squares and using additivity of the edge weights, we obtain
 $$
-\sum_Q\frac{|Q|}{|U|}\|Y_Q-Y_U\|_Q^2=\sum_Q\frac{|Q|}{|U|}\|Y_Q\|_Q^2-\|Y_U\|_U^2.
+\sum_Q\frac{|Q|}{|U|}\|Y_Q-Y_U\|_Q^2
+=\sum_Q\frac{|Q|}{|U|}\|Y_Q\|_Q^2-\|Y_U\|_U^2\,.
 $$
-Using~\eqref{energy}, we obtain~\eqref{strict}.
+By~\eqref{energy}, $\|Y_V\|_V^2=P\cdot\bfA(V)P$ for each cell $V$, as required.
 \end{proof}
 
+In particular, $\bfA(U)\le\sum_Q(|Q|/|U|)\bfA(Q)$.
+
 \begin{lemma}[Invariance of the flux block]\label{lem:flux.block.invariance}
-Let $\ell_U$ be skew-symmetric on the edge space of $U$ and satisfy $\nabla_U^*\ell_U\nabla f=0$ in $U^\circ$ for every vertex function $f$. Then $\ell_U\Lpoto(U)\subseteq\Lsolo(U)$, and the flux block in~\eqref{energy} is the same for $\k_U$ and $\k_U+\ell_U$ with fixed $\s$.
+Let $\ell_U$ be an antisymmetric operator on edge fields such that $\nabla_U^*\ell_U\nabla h=0$ in $U^\circ$ for every $h:U\to\R$. Then $\ell_U\Lpoto(U)\subseteq\Lsolo(U)$ and, for fixed $\s$, the flux block is unchanged when we replace $\k_U$ by $\k_U+\ell_U$.
 \end{lemma}
 
 \begin{proof}
-For $u|_{\partial U}=0$ and arbitrary $f$, we have $\langle\ell_U\nabla u,\nabla f\rangle_U=-\langle u,\nabla_U^*\ell_U\nabla f\rangle_U=0$. Thus $\ell_U\nabla u\in\Lsolo(U)$. At datum $(0,q)$, the map $(\nabla u,\g)\mapsto(\nabla u,\g+\ell_U\nabla u)$ is a bijection of the admissible set. Since
+For $u|_{\partial U}=0$ and arbitrary $h$, we have
 $$
-\g+\ell_U\nabla u-(\k_U+\ell_U)\nabla u=\g-\k_U\nabla u,
+\langle\ell_U\nabla u,\nabla h\rangle_U
+=-\langle u,\nabla_U^*\ell_U\nabla h\rangle_U=0\,.
 $$
-the two minima coincide for every $q$, which proves equality of the flux blocks.
+Hence $\ell_U\nabla u\in\Lsolo(U)$. For $P=(0,q)$, the change $\g\mapsto\g+\ell_U\nabla u$ is a bijection of the admissible fluxes for each fixed $F=\nabla u$. Since
+$$
+\g+\ell_U\nabla u-(\k_U+\ell_U)\nabla u=\g-\k_U\nabla u\,,
+$$
+the minima in~\eqref{energy} coincide for every $q$.
 \end{proof}
 
-\subsection{Application to the line environments}
+\subsection{Application to the line environments}\label{sec:lines}
 
-We return to the three-dimensional model of~\eqref{rates}. For $\nu\ge1$, define
+We return to the model in~\eqref{rates}. For $\nu\ge1$ we consider the generator
 \begin{align}
-\label{auxrates} (L_\omega^\nu f)(x)=\tfrac12\sum_{i=1}^3\big[(\nu+\omega(x,i))(f(x+e_i)-f(x))+(\nu-\omega(x,i))(f(x-e_i)-f(x))\big].
+\label{auxrates}
+(L_\omega^\nu h)(x)=\tfrac12\sum_{i=1}^3\sum_{\sigma=\pm1}
+(\nu+\sigma\omega(x,i))[h(x+\sigma e_i)-h(x)]\,.
 \end{align}
-The original generator is $L_\omega^1$. We use the parameter $\nu$ in the cutoff comparison of Proposition~\ref{steps} and return to $\nu=1$ in Proposition~\ref{spatial}. Since $\phi_i\circ\tau_{e_i}=\phi_i$ and $\E\phi_i=0$, the rates and their decomposition in~\eqref{sv} satisfy
+We recover~\eqref{rates} at $\nu=1$. Since $\tau_{e_i}\phi_i=\phi_i$ and $\E\phi_i=0$, we have
 \begin{align}
-\label{linesv} p_{\pm e_i}^\nu=\tfrac12(\nu\pm\phi_i),\quad s_{\pm e_i}^\nu=\tfrac\nu2,\quad v_{\pm e_i}^\nu=\pm\tfrac12\phi_i,\quad \varphi_i=\phi_i.
+\label{linesv}
+p_{\pm e_i}^\nu=\tfrac12(\nu\pm\phi_i)\,,\quad
+s_{\pm e_i}^\nu=\tfrac\nu2\,,\quad
+v_{\pm e_i}^\nu=\pm\tfrac12\phi_i\,,\quad \varphi_i=\phi_i\,.
 \end{align}
-In particular,~\eqref{ds} and~\eqref{ell} hold and the symmetric edge coefficient is $\s=\nu I$.
+In particular,~\eqref{ds} and~\eqref{ell} hold with $s_*=\nu/2$, and $\s=\nu I$ in~\eqref{divform}.
 
-The translations preserve the product law of the line variables. To check ergodicity, let $A$ be a translation-invariant event and let $f\in L^2(\Pp)$ depend on finitely many line variables. For all sufficiently large integers $m$, the variables in $f$ and in $\tau_{m(e_1+e_2+e_3)}f$ are disjoint. By independence and invariance of $A$, we have
+To check ergodicity of the translations, let $x_m=m(e_1+e_2+e_3)$. If $f,g$ depend on finitely many line variables, then $f$ and $\tau_{x_m}g$ depend on disjoint sets of line variables for all sufficiently large $m$. By independence and then by density in $L^2(\Pp)$, we obtain
 $$
-\E[f\,\tau_{m(e_1+e_2+e_3)}f]=(\E f)^2,\quad |\Pp(A)-\Pp(A)^2|\le2(1+\|f\|_2)\|f-\one_A\|_2.
+\lim_{m\to\infty}\E[f\,\tau_{x_m}g]=\E f\,\E g
+\quad\text{for all }f,g\in L^2(\Pp)\,.
 $$
-Approximating $\one_A$ in $L^2(\Pp)$ by such functions, we obtain $\Pp(A)\in\{0,1\}$. By~\eqref{Ggen} and~\eqref{linesv}, the environment generator at rate $\nu$ satisfies
+Taking $f=g=\one_A$ for a translation-invariant event $A$, we obtain $\Pp(A)=\Pp(A)^2$. Thus the conclusions of Section~\ref{sec:ds} apply. By~\eqref{Ggen} and~\eqref{linesv}, the generator of the environment process is
 \begin{align}
-\label{envgen} G_\nu=-\nu H+\tfrac12\sum_{i=1}^3\phi_i(\tau_{e_i}-\tau_{-e_i}),\quad G_\nu+G_\nu^*=-2\nu H.
+\label{envgen}
+G_\nu=-\nu H+\tfrac12\sum_{i=1}^3\phi_i(\tau_{e_i}-\tau_{-e_i})\,,\quad
+G_\nu+G_\nu^*=-2\nu H\,.
 \end{align}
-By~\eqref{dirform}, $\Pp$ is invariant for this process. For $i,j\le d_{\rm fix}$, using independence of distinct line variables and constancy along each line, we have
+For $\nu=1$ and $d_{\rm fix}=3$, this is the decomposition in~\cite[Section~2]{Nguyen}.
+
+For $j>d_{\rm fix}$, since $p^1_{e_j}=p^1_{-e_j}=1/2$, the process $X_j$ is a square-integrable quenched martingale. For $j,\ell>d_{\rm fix}$, its predictable quadratic covariation with $X_\ell$ is
 $$
-\E[\phi_i(\tau_x\phi_j)]=\one_{\{i=j,\ x-x_i e_i=0\}}.
+\langle X_j,X_\ell\rangle_t
+=\int_0^t\sum_{k\in\mathscr E}k_jk_\ell p_k^1(\tau_{X(s)}\omega)\,\mathrm ds
+=t\one_{\{j=\ell\}}\,.
 $$
 
 \paragraph{Fourier cutoff.}
-Let $\shom$ be a positive diagonal matrix and put $H_{\shom}:=\tfrac12\nabla^*\shom\nabla$. For the $i$th line family we identify the transverse torus with the coordinates $\theta_i=0$ in $[-\pi,\pi]^3$ and integrate in the other two coordinates. A multiplier $m\in L^2([-\pi,\pi]^2)$ satisfying $m(-\theta)=\overline{m(\theta)}$ defines the real random variable
+For $i\le d_{\rm fix}$, we represent the transverse torus $\mathbb T^2$ by $\{\theta\in[-\pi,\pi]^3:\theta_i=0\}$ with opposite sides identified. We equip it with the normalized measure $\mathrm d\theta/(2\pi)^2$ in the two remaining variables and write $|\theta|$ for the distance to the origin. For $Z$ in the closed linear span of $\{\omega(z,i):z\in\mathcal U_i\}$ in $L^2(\Pp)$, we define $\widehat Z\in L^2(\mathbb T^2)$ by
 $$
-\sum_{z:z_i=0}\left(\int_{[-\pi,\pi]^2}m(\theta)e^{-\mathrm i\theta\cdot z}\frac{\mathrm d\theta}{(2\pi)^2}\right)\omega(z,i).
+Z=\sum_{z\in\mathcal U_i}
+\left(\int_{\mathbb T^2}\widehat Z(\theta)e^{-\mathrm i\theta\cdot z}
+\frac{\mathrm d\theta}{(2\pi)^2}\right)\omega(z,i)\,.
 $$
-By independence of the line variables and Parseval's identity, the series converges in $L^2(\Pp)$ and its squared norm is the integral of $|m|^2$ against $(2\pi)^{-2}\mathrm d\theta$. Translation by $x$ multiplies $m(\theta)$ by $e^{\mathrm i\theta\cdot x}$, by a change of index in the series.
+By independence and Parseval's identity, the series converges in $L^2(\Pp)$ for every square-integrable $\widehat Z$ satisfying $\widehat Z(-\theta)=\overline{\widehat Z(\theta)}$, and
+$$
+\E Z^2=\int_{\mathbb T^2}|\widehat Z(\theta)|^2\frac{\mathrm d\theta}{(2\pi)^2}\,,\quad
+\widehat{\tau_x Z}(\theta)=e^{\mathrm i\theta\cdot x}\widehat Z(\theta)\,,\quad
+\widehat{\phi_i}(\theta)=1\,.
+$$
+For the translation identity we reindex the sum using $(\tau_x\omega)(z,i)=\omega(z+x-x_ie_i,i)$ and $\theta_i=0$.
 
-For $R\ge1$, we denote by $P_R$ multiplication by $\one_{\{|\theta|\le R^{-1}\}}$ in each transverse torus and set $v_i:=P_R\phi_i$, the low-frequency part of the drift in direction $i$. We set $U_{i,j}=0$ when $i=j$ or $i>d_{\rm fix}$. For the remaining indices, we use the following multiplier for $U_{i,j}$ in the $i$th family, and for all $i,j$ we define the plaquette coefficients as follows.
+For $R\ge1$, let $P_R$ be the orthogonal projection with multiplier $\one_{\{|\theta|\le R^{-1}\}}$ on each of these mutually orthogonal subspaces. We write $v_i=P_R\phi_i$ for the low-frequency part of the drift, with $v_i=0$ for $i>d_{\rm fix}$.
+
+Let $\shom$ be a deterministic positive diagonal $3\times3$ matrix. For $H_{\shom}=\tfrac12\nabla^*\shom\nabla$, we have
+$$
+\widehat{H_{\shom} Z}(\theta)=\tfrac12\sum_{\ell\ne i}\shom_{\ell\ell}|1-e^{\mathrm i\theta_\ell}|^2\widehat Z(\theta)\,.
+$$
+We set $U_{i,j}=0$ if $i=j$ or $i>d_{\rm fix}$. For the other indices we define $U_{i,j}$ in the $i$th subspace by its Fourier transform. With the quotient taken to be zero at $\theta=0$, we set
 \begin{align}
-\label{fourier} \one_{\{|\theta|>R^{-1}\}}\frac{\shom_{jj}(1-e^{\mathrm i\theta_j})}{\sum_{\ell\ne i}\shom_{\ell\ell}|1-e^{\mathrm i\theta_\ell}|^2},\quad \k_{R,ij}:=2(U_{j,i}-U_{i,j}).
+\label{fourier}
+\widehat U_{i,j}(\theta)
+&=\one_{\{|\theta|>R^{-1}\}}
+\frac{\shom_{jj}(1-e^{\mathrm i\theta_j})}{\sum_{\ell\ne i}\shom_{\ell\ell}|1-e^{\mathrm i\theta_\ell}|^2}
+\quad(i\le d_{\rm fix},\ j\ne i)\,,\\
+\k_{R,ij}&=2(U_{j,i}-U_{i,j})\quad(1\le i,j\le3)\,.\notag
 \end{align}
-On $|\theta|>R^{-1}$, the denominator in~\eqref{fourier} is at least $cR^{-2}\min_{\ell\ne i}\shom_{\ell\ell}$ since $|1-e^{\mathrm i t}|\ge 2|t|/\pi$ for $|t|\le\pi$. Thus $U_{i,j}\in L^2(\Pp)$. We use $\k_{R,ij}(\tau_x\omega)$ as the coefficient at the plaquette $(x,i,j)$ and denote the resulting operator in~\eqref{stream} by $\k_{R,U}$.
+On $|\theta|>R^{-1}$, the denominator in~\eqref{fourier} is at least $4(\pi R)^{-2}\min_{\ell\ne i}\shom_{\ell\ell}$, since $|1-e^{\mathrm i t}|\ge2|t|/\pi$ for $|t|\le\pi$. Thus $U_{i,j}\in L^2(\Pp)$. With plaquette coefficients $\k_{R,ij}(\tau_x\omega)$, we denote the stream matrices on $\Z^3$ and $U$ by $\k_R$ and $\k_{R,U}$, respectively.
 
-Since $\nabla_j^*$ has multiplier $e^{-\mathrm i\theta_j}-1$ and $(e^{-\mathrm i\theta_j}-1)(1-e^{\mathrm i\theta_j})=-|1-e^{\mathrm i\theta_j}|^2$, we obtain
+The multiplier of $\nabla_j^*$ is $e^{-\mathrm i\theta_j}-1$. Using $(e^{-\mathrm i\theta_j}-1)(1-e^{\mathrm i\theta_j})=-|1-e^{\mathrm i\theta_j}|^2$ in~\eqref{fourier}, we obtain
 $$
-\sum_{j\ne i}\nabla_j^*U_{i,j}=-(\phi_i-v_i),\quad \nabla_i U_{i,j}=\nabla_i v_i=0.
+\sum_{j\ne i}\nabla_j^*U_{i,j}=-(\phi_i-v_i)\,,\quad
+\nabla_i U_{i,j}=\nabla_i v_i=0\,.
 $$
-In particular,
+In particular, $\nabla_j^*U_{j,i}=0$, so
 $$
-\sum_j[\k_{R,ij}(\tau_x\omega)-\k_{R,ij}(\tau_{x-e_j}\omega)]=2\sum_{j\ne i}(\nabla_j^*U_{i,j})(\tau_x\omega)=-2(\phi_i-v_i)(\tau_x\omega).
+\sum_j(\k_{R,ij}-\tau_{-e_j}\k_{R,ij})
+=2\sum_{j\ne i}\nabla_j^*U_{i,j}=-2(\phi_i-v_i)\,.
 $$
-By~\eqref{eq:stream.neighbor}, the coefficient of $f(x+e_i)$ in $(\nabla^*\k_R\nabla f)(x)$ is $-(\phi_i-v_i)(\tau_x\omega)$. By skew-symmetry and constancy in direction $i$, the coefficient of $f(x-e_i)$ has the opposite sign. Evaluating also at the affine function $x\mapsto x_i$, we have
+By~\eqref{eq:stream.neighbor} and antisymmetry, the coefficients of $h(x\pm e_i)$ in $(\nabla^*\k_R\nabla h)(x)$ are $\mp(\phi_i-v_i)(\tau_x\omega)$, since $\tau_{e_i}(\phi_i-v_i)=\phi_i-v_i$. Taking also $h(x)=x_i$, we obtain
 \begin{align}
-\label{rep} (\nabla^*\k_Re_i)(x)&=-2(\phi_i-v_i)(\tau_x\omega),\\
-(\nabla^*\k_R\nabla f)(x)&=-\sum_{i=1}^3(\phi_i-v_i)(\tau_x\omega)[f(x+e_i)-f(x-e_i)].\notag
+\label{rep}
+(\nabla^*\k_R\nabla h)(x)
+&=-\sum_{i=1}^3(\phi_i-v_i)(\tau_x\omega)[h(x+e_i)-h(x-e_i)]\,,\\
+(\nabla^*\k_R e_i)(x)&=-2(\phi_i-v_i)(\tau_x\omega)\,.\notag
 \end{align}
-We use these identities on stationary fields by evaluating them at the origin. They hold on finite cells at interior vertices by the same local calculation. For $\a_R:=\nu I+\k_R$, combining~\eqref{rep} with~\eqref{auxrates}, we obtain
+These identities hold with $\nabla_U^*,\k_{R,U}$ at every $x\in U^\circ$. For a stationary field $h(x,\omega)=h(0,\tau_x\omega)$, we evaluate them at the origin. With $\a_R=\nu I+\k_R$, by~\eqref{auxrates} and~\eqref{rep} we have
 \begin{align}
-\label{cutgen} (L_\omega^\nu f)(x)=-\tfrac12(\nabla^*\a_R\nabla f)(x)+\tfrac12\sum_{i=1}^3v_i(\tau_x\omega)[f(x+e_i)-f(x-e_i)].
+\label{cutgen}
+(L_\omega^\nu h)(x)
+=-\tfrac12(\nabla^*\a_R\nabla h)(x)
++\tfrac12\sum_{i=1}^3v_i(\tau_x\omega)[h(x+e_i)-h(x-e_i)]\,.
 \end{align}
 
-\paragraph{Normalization of the mean matrix.}
-We write $\bfA_R(U)$ for the cell matrix in~\eqref{energy} with coefficients $\a_R$, and $\bmat_R(U),\s_{R,*}^{-1}(U)$ for its gradient and flux blocks. We suppress the subscript $R$ when the cutoff is fixed. In this setting, we have
-$$
-P\cdot\bfA_R(U)P=\min_{(\nabla u,j)\in\Lpoto(U)\times\Lsolo(U)}\left[\nu\|p+\nabla u\|_U^2+\nu^{-1}\|q+j-\k_{R,U}(p+\nabla u)\|_U^2\right].
-$$
-The transformed fields in~\eqref{strict} are $Y_U=(\sqrt\nu F_U,\sqrt\nu\nabla\psi_U)$.
+\paragraph{The mean coarse-grained matrix.}
+For $\a_{R,U}=\nu I+\k_{R,U}$, we denote the matrix in~\eqref{energy} by $\bfA_R(U)$ and its gradient and flux blocks by $\bmat_R(U)$ and $\s_{R,*}^{-1}(U)$, respectively. We omit $R$ when the cutoff is fixed. We distinguish the parameter $\shom$ in~\eqref{fourier} from the matrix $\shom_R$ determined below by the mean flux block. For an integer $R\ge1$, let $D_R=\{0,\ldots,R\}^3$ and $\bar{\bmat}_R=\E\bmat_R(D_R)$.
 
-\begin{proposition}[Mean cell matrix for the line environments]\label{line}
-Fix $\nu\ge1$ and an integer $R\ge1$. For any two choices of $\shom$ in~\eqref{fourier}, the associated flux blocks $\s_{R,*}^{-1}(U)$ agree almost surely for every rectangular cell $U$. For every free direction $j>d_{\rm fix}$, they satisfy $\s_{R,*}^{-1}(U)e_j=\nu^{-1}e_j$.
+\begin{proposition}\label{line}
+Fix $\nu\ge1$ and an integer $R\ge1$. For any two choices of $\shom$ in~\eqref{fourier}, the flux blocks agree almost surely on every rectangular cell $U$. For $j>d_{\rm fix}$, we have $\s_{R,*}^{-1}(U)e_j=\nu^{-1}e_j$.
 
-Let $D_R=\{0,\ldots,R\}^3$. There is a scalar $\bar s=\bar s_{R,*}(D_R)\ge\nu$ such that, taking $\shom=\diag(\bar s I_{d_{\rm fix}},\nu I_{3-d_{\rm fix}})$ in~\eqref{fourier}, we have
+There exists $\bar s=\bar s_{R,*}(D_R)\ge\nu$ such that, for $\shom_R=\diag(\bar s I_{d_{\rm fix}},\nu I_{3-d_{\rm fix}})$ and every choice of $\shom$ in~\eqref{fourier},
 \begin{align}
-\label{canon} \bfAhom_R(D_R):=\E\bfA_R(D_R)=\diag(\bar{\bmat}_R,\shom^{-1}),\quad \bar{\bmat}_R:=\E\bmat_R(D_R)\ge\shom.
+\label{canon}
+\bfAhom_R(D_R):=\E\bfA_R(D_R)
+=\diag(\bar{\bmat}_R,\shom_R^{-1})\,,\quad \bar{\bmat}_R\ge\shom_R\,.
 \end{align}
 \end{proposition}
 
 \begin{proof}
-\emph{Step 1. Invariance and the free directions.}\par\nobreak
-For any two choices of $\shom$, we obtain the same low-frequency drift $v_i=P_R\phi_i$. Hence by~\eqref{rep}, the difference $\ell_U$ of the two cell stream operators satisfies $\nabla_U^*\ell_U\nabla f=0$ in $U^\circ$ for every $f$. Lemma~\ref{lem:flux.block.invariance} proves the asserted equality. Taking zero variations with $p=0$ in~\eqref{energy}, we have
-$$
-0<q\cdot\s_{R,*}^{-1}(U)q\le\nu^{-1}|q|^2\quad(q\ne0).
-$$
+\emph{Step 1. The flux block.}
+By~\eqref{rep}, the difference $\ell_U$ of the two stream matrices satisfies $\nabla_U^*\ell_U\nabla h=0$ in $U^\circ$ for every $h$. Applying Lemma~\ref{lem:flux.block.invariance}, we obtain the first assertion. Since there are countably many cells, the assertion holds simultaneously on all of them.
 
-For $j>d_{\rm fix}$, the pair $(F,\g)=(0,e_j)$ is admissible at datum $(0,e_j)$. Its potential gradient in~\eqref{psi} is $\nu^{-1}e_j$. The flux variation vanishes since $\langle j'\rangle_U=0$ for $j'\in\Lsolo(U)$. The potential variation vanishes by $\nabla_U^*\k_{R,U}e_j=0$ in $U^\circ$, from~\eqref{rep}. By uniqueness of the minimum and~\eqref{eq:cell.mean.response}, we have
-$$
-\s_{R,*}^{-1}(U)e_j=\langle\nabla\psi\rangle_U=\nu^{-1}e_j.
-$$
+Taking $p=0$ in~\eqref{Jdef} and~\eqref{Jid}, we obtain
+\begin{align}
+\label{eq:flux.variational}
+q\cdot\s_{R,*}^{-1}(U)q
+&=\sup_{h\in\Acal^*(U)}\{2q\cdot\langle\nabla h\rangle_U-\nu\|\nabla h\|_U^2\}\notag\\
+&=\nu^{-1}|q|^2-\nu\inf_{h\in\Acal^*(U)}\|\nabla h-\nu^{-1}q\|_U^2\,.
+\end{align}
+By positive definiteness in~\eqref{energy} and the last equality, $0<\s_{R,*}^{-1}(U)\le\nu^{-1}I$. For $j>d_{\rm fix}$, by~\eqref{rep} we have $\nabla_U^*\k_{R,U}e_j=0$ in $U^\circ$. Hence $h(x)=x_j/\nu$ belongs to $\Acal^*(U)$ and the infimum vanishes for $q=e_j$. Since $\nu^{-1}I-\s_{R,*}^{-1}(U)$ is positive semidefinite, we obtain $\s_{R,*}^{-1}(U)e_j=\nu^{-1}e_j$.
 
-\emph{Step 2. Symmetries of the flux block.}\par\nobreak
-We can take $\shom=\nu I$ in computing the flux block, by Step~1. Let $\rho(x)=b+Ox$ be a lattice isometry of $D_R$, with $Oe_i=\varepsilon_i e_{\sigma(i)}$, $\varepsilon_i\in\{-1,1\}$, and with $\sigma$ preserving the set of oriented directions. Define the transformed environment by $\omega^\rho(x,i)=\varepsilon_i\omega(\rho(x),\sigma(i))$. The line-variable law is preserved. Applying the change of variables $\theta\mapsto O\theta$ in the transverse Fourier representation of $v_i$, we obtain
+\emph{Step 2. Symmetries of the cube.}
+Let $\rho(x)=b+Ox$ map $D_R$ onto itself, where $Oe_i=\varepsilon_i e_{\sigma(i)}$, $\varepsilon_i\in\{-1,1\}$ and $\sigma$ is a permutation preserving the set of oriented directions. The environment $\omega^\rho(x,i)=\varepsilon_i\omega(\rho(x),\sigma(i))$ has law $\Pp$, since we permute the lines and change the signs of independent symmetric variables. For $i\le d_{\rm fix}$, we have
 $$
-\phi_i(\tau_x\omega^\rho)=\varepsilon_i\phi_{\sigma(i)}(\tau_{\rho(x)}\omega),\quad v_i(\tau_x\omega^\rho)=\varepsilon_i v_{\sigma(i)}(\tau_{\rho(x)}\omega).
+v_i(\tau_x\omega)=\sum_{z\in\mathcal U_i}
+\left(\int_{|\theta|\le R^{-1}}e^{-\mathrm i\theta\cdot z}\frac{\mathrm d\theta}{(2\pi)^2}\right)\omega(x+z,i)\,.
 $$
-Here we used invariance of the frequency indicator under signed permutations and constancy along each line.
+Since $O\mathcal U_i=\mathcal U_{\sigma(i)}$ and $|O\theta|=|\theta|$, changing variables from $(z,\theta)$ to $(Oz,O\theta)$, we obtain
+$$
+(\phi_i-v_i)(\tau_x\omega^\rho)
+=\varepsilon_i(\phi_{\sigma(i)}-v_{\sigma(i)})(\tau_{\rho(x)}\omega)\,.
+$$
+Taking $U=D_R$ in~\eqref{rep}, we obtain, for $x\in U^\circ$,
+$$
+\big(\nabla_U^*\a_{R,U}(\omega^\rho)^t\nabla(h\circ\rho)\big)(x)
+=\big(\nabla_U^*\a_{R,U}(\omega)^t\nabla h\big)(\rho(x))\,.
+$$
+Indeed, $\rho(x\pm e_i)=\rho(x)\pm\varepsilon_i e_{\sigma(i)}$, so the two signs cancel in the antisymmetric part. Thus $h\mapsto h\circ\rho$ is a bijection between the two spaces of adjoint-harmonic functions.
 
-On edge fields the isometry acts by
+For each edge $(x,i)$,
 $$
-(\mathcal T_\rho F)_i(x):=\varepsilon_i F_{\sigma(i)}\bigl(\rho(x)+\tfrac{\varepsilon_i-1}{2}e_{\sigma(i)}\bigr).
+\nabla_i(h\circ\rho)(x)=\varepsilon_i\nabla_{\sigma(i)}h
+\big(\rho(x)+\tfrac{\varepsilon_i-1}{2}e_{\sigma(i)}\big)\,.
 $$
-By~\eqref{weights}, this map is an isometry for the cell inner product, and it satisfies
+Since $\rho$ preserves the weights in~\eqref{weights}, we have
 $$
-\mathcal T_\rho\nabla f=\nabla(f\circ\rho),\quad \langle\mathcal T_\rho F\rangle_{D_R}=O^t\langle F\rangle_{D_R}.
+\|\nabla(h\circ\rho)\|_U=\|\nabla h\|_U\,,\quad
+\langle\nabla(h\circ\rho)\rangle_U=O^t\langle\nabla h\rangle_U\,.
 $$
-Thus $\mathcal T_\rho$ preserves the two variation spaces. For $x\in D_R^\circ$, applying the adjoint identity~\eqref{adjoint}, then~\eqref{rep} and the transformation of $\phi_i-v_i$, we obtain
-\begin{align*}
-\big(\nabla_{D_R}^*\mathcal T_\rho\k_{R,D_R}(\omega)\mathcal T_\rho^{-1}\nabla h\big)(x)&=\big[\nabla_{D_R}^*\k_{R,D_R}(\omega)\nabla(h\circ\rho^{-1})\big](\rho(x))\\
-&=-\sum_i\varepsilon_i(\phi_{\sigma(i)}-v_{\sigma(i)})(\tau_{\rho(x)}\omega)[h(x+e_i)-h(x-e_i)]\\
-&=(\nabla_{D_R}^*\k_{R,D_R}(\omega^\rho)\nabla h)(x).
-\end{align*}
-Applying Lemma~\ref{lem:flux.block.invariance} and using $\mathcal T_\rho$ to transform the cell problem at datum $(0,q)$, we obtain
+Changing variables in~\eqref{eq:flux.variational} and taking expectations, we obtain
 $$
-q\cdot\s_{R,*}^{-1}(D_R;\omega^\rho)q=(Oq)\cdot\s_{R,*}^{-1}(D_R;\omega)(Oq).
+q\cdot\E[\s_{R,*}^{-1}(D_R)]q
+=(Oq)\cdot\E[\s_{R,*}^{-1}(D_R)](Oq)\,.
 $$
-Taking expectations, we have $\E\s_{R,*}^{-1}(D_R)=O^t(\E\s_{R,*}^{-1}(D_R))O$. Taking a reflection in coordinate $i$ for the off-diagonal entries and a transposition for the diagonal entries, we obtain
-\begin{align*}
-\big(\E\s_{R,*}^{-1}(D_R)\big)_{ij}&=-\big(\E\s_{R,*}^{-1}(D_R)\big)_{ij}=0\quad(i\ne j),\\
-\big(\E\s_{R,*}^{-1}(D_R)\big)_{ii}&=\big(\E\s_{R,*}^{-1}(D_R)\big)_{jj}\quad(i,j\le d_{\rm fix}).
-\end{align*}
-The common diagonal entry in the oriented directions is in $(0,\nu^{-1}]$ by the constant trial in Step~1. Define $\bar s$ as its reciprocal. With $\shom=\diag(\bar s I_{d_{\rm fix}},\nu I_{3-d_{\rm fix}})$, by Step~1 we have $\E\s_{R,*}^{-1}(D_R)=\shom^{-1}$.
+Taking reflections in each direction, we find that the off-diagonal entries vanish. Taking transpositions of oriented directions, we find that the corresponding diagonal entries coincide. By Step~1, their common value belongs to $(0,\nu^{-1}]$. Denoting its reciprocal by $\bar s$, we obtain $\E[\s_{R,*}^{-1}(D_R)]=\shom_R^{-1}$.
 
-\emph{Step 3. The full mean matrix.}\par\nobreak
-Taking zero variations in~\eqref{energy}, we have
+\emph{Step 3. The mixed and gradient blocks.}
+Taking $F=p$ and $\g=q$ in~\eqref{energy}, we have
 $$
-P\cdot\bfA_R(U)P\le\nu|p|^2+2\nu^{-1}|q|^2+2\nu^{-1}\|\k_{R,U}p\|_U^2,\quad \E\|\k_{R,U}p\|_U^2<\infty.
+P\cdot\bfA_R(U)P\le\nu|p|^2+\nu^{-1}\|q-\k_{R,U}p\|_U^2\,.
 $$
-The integrability follows from~\eqref{fourier} and the finite sum in~\eqref{stream}. Simultaneous reversal of all line orientations preserves the law and sends $\k_R$ to $-\k_R$. Changing the sign of $\g$ in~\eqref{energy}, we obtain
+The right-hand side is integrable by~\eqref{stream} and~\eqref{fourier}. Under $\omega\mapsto-\omega$, the law is unchanged and $\k_{R,U}$ changes sign. Replacing $\g$ by $-\g$ in~\eqref{energy}, we obtain
 $$
-(p,q)\cdot\bfA_R(U;-\omega)(p,q)=(p,-q)\cdot\bfA_R(U;\omega)(p,-q).
+(p,q)\cdot\bfA_R(U;-\omega)(p,q)=(p,-q)\cdot\bfA_R(U;\omega)(p,-q)\,.
 $$
-Thus the expected mixed blocks vanish, and Step~2 identifies the expected flux block in~\eqref{canon}.
-
-By~\eqref{dual}, $\bfA_R(D_R)^{-1}\le S\bfA_R(D_R)S$, so the inverse is integrable. Using~\eqref{dual} and Jensen's inequality for matrix inversion, we have
+Taking expectations, we conclude that the mixed blocks vanish in the mean. Finally, by~\eqref{Jid} and Step~2,
 $$
-\bfAhom_R(D_R)\ge S\E[\bfA_R(D_R)^{-1}]S\ge S\bfAhom_R(D_R)^{-1}S=\diag(\shom,\bar{\bmat}_R^{-1}).
+0\le 2\E J^*(D_R,p,\shom_R p)=p\cdot(\bar{\bmat}_R-\shom_R)p\,.
 $$
-Taking the gradient block, we obtain $\bar{\bmat}_R\ge\shom$.
+Since $p\in\R^3$ is arbitrary, we conclude that $\bar{\bmat}_R\ge\shom_R$.
 \end{proof}
 
-With the choice of $\shom$ in Proposition~\ref{line}, we define the reference matrix and the trace difference by
+For a positive diagonal $d\times d$ matrix $\shom$, we write $\bfA_1$ for the reference matrix and $c=(p,q)\in\R^{2d}$ for the normalized data corresponding to $P$ in~\eqref{energy}. For the line environments at cutoff $R$, we take $\shom=\shom_R$ in~\eqref{fourier} unless otherwise specified. With this choice we also define the trace difference $\delta_R$. More precisely,
 \begin{align}
-\label{delta} \bfA_1=\diag(\shom,\shom^{-1}),\quad \delta_R=\tr(\shom^{-1/2}\bar{\bmat}_R\shom^{-1/2}-I)\ge0.
+\label{delta}
+\bfA_1&=\diag(\shom,\shom^{-1})\,,\quad
+P=\bfA_1^{-1/2}c=(\shom^{-1/2}p,\shom^{1/2}q)\,,\notag\\
+\delta_R&=\tr\big(\bfA_1^{-1/2}\bfAhom_R(D_R)\bfA_1^{-1/2}-I\big)
+=\tr\big(\shom^{-1/2}\bar{\bmat}_R\shom^{-1/2}-I\big)\ge0\,.
 \end{align}
-For normalized data $(p,q)\in\R^6$, we take $P=\bfA_1^{-1/2}(p,q)=(\shom^{-1/2}p,\shom^{1/2}q)$ in~\eqref{energy}. The normalized basis data are $\bfA_1^{-1/2}(e_i,0)$ and $\bfA_1^{-1/2}(0,e_i)$.
+By~\eqref{canon}, the normalized mean flux block is $I$ and the normalized mean gradient block is at least $I$.
+When comparing cutoffs $R\le L$, we may keep $\shom=\shom_R$ in both Fourier multipliers. By Proposition~\ref{line}, we still have $\E[\s_{L,*}^{-1}(D_L)]=\shom_L^{-1}$.
 
-Finally, the free coordinates of the original walk are quenched martingales. For $j,\ell>d_{\rm fix}$, by the rates in~\eqref{rates},
+\section{Moment and concentration estimates}\label{sec:moments}
+
+The plaquette coefficients in~\eqref{fourier} have zero covariance with linear forms in the line variables whose Fourier transforms are supported on $|\theta|\le R^{-1}$. For Rademacher variables, zero covariance alone does not ensure independence. In Proposition~\ref{joint} we estimate the error in joint moments when we replace these linear forms by an independent Gaussian vector with the same covariance. In Proposition~\ref{concen} we combine this comparison with Lemma~\ref{lem:line.restriction} to prove concentration of spatial averages.
+
+\subsection{Fourier estimates}\label{sec:fourier.estimates}
+
+For the line environments in this section we take $d_{\rm fix}\in\{2,3\}$ and
 $$
-L_\omega x_j=0,\quad L_\omega(x_jx_\ell)=\one_{\{j=\ell\}},\quad \langle X_j,X_\ell\rangle_t=t\one_{\{j=\ell\}}.
+\shom=\diag(\bar s I_{d_{\rm fix}},\nu I_{3-d_{\rm fix}})\,,\quad
+\bar s\ge\nu\ge1\,.
 $$
-The last expression is the predictable quadratic covariation. We use these identities together with~\eqref{canon} in the analysis of the joint limit in Theorem~\ref{main}.
-
-\section{Moment and concentration estimates}
-
-We estimate moments of the stream in~\eqref{fourier} and compare joint moments of the cell responses and polynomial functions of the complementary Fourier modes. We use this comparison and a restriction to finitely many line variables to prove concentration of spatial averages of cell responses.
-
-\subsection{Fourier estimates}
-
-For the line environments in this section and Section~4, we take $d_{\rm fix}\in\{2,3\}$, $\shom=\operatorname{diag}(\bar s I_{d_{\rm fix}},\nu I_{3-d_{\rm fix}})$, and $\bar s\ge\nu\ge1$. We use dyadic $R$ in the ranges
+We allow $\shom$ in~\eqref{fourier} to differ from $\shom_R$ in Proposition~\ref{line}. We consider dyadic $R$ such that, for fixed $c_0,C_0>0$,
 \begin{align}
-\label{range} c\bar s^{3/2}\le 1+\log R&\le C\sqrt{\nu}\,\bar s^{3/2}\quad(d_{\rm fix}=2)\,,\\
-c\bar s^{3/2}\le 1+\log R&\le C\bar s^2\quad(d_{\rm fix}=3)\,.\notag
+\label{range}
+c_0\bar s^{3/2}\le 1+\log R&\le C_0\sqrt{\nu}\,\bar s^{3/2}\quad(d_{\rm fix}=2)\,,\\
+c_0\bar s^{3/2}\le 1+\log R&\le C_0\bar s^2\quad(d_{\rm fix}=3)\,.\notag
 \end{align}
-Constants may depend on the fixed constants in~\eqref{range}. For dyadic $\rho\ge2$, define $\k^{(\rho)}$ by replacing the indicator in~\eqref{fourier} by $\one_{\{\rho^{-1}<|\theta|\le2\rho^{-1}\}}$. For $\rho=1$ use $\one_{\{|\theta|>1\}}$. Thus $\k_R=\sum_{\rho\le R}\k^{(\rho)}$. We have
+The constants in the estimates may depend on $c_0,C_0$.
+
+For dyadic $\rho\ge2$, we define $U_{i,j}^{(\rho)}$ and $\k_{ij}^{(\rho)}$ by replacing the indicator in~\eqref{fourier} by $\one_{\{\rho^{-1}<|\theta|\le2\rho^{-1}\}}$. For $\rho=1$ we take $\one_{\{|\theta|>1\}}$. Thus $\k_{R,ij}=\sum_{\rho\le R}\k_{ij}^{(\rho)}$, where the sum is over dyadic lengths. We claim that
 \begin{align}
-\label{varband} \E|\k_{12}^{(\rho)}|^2&\le C\sqrt{\bar s/\nu},\quad \E\big[|\k_{13}^{(\rho)}|^2+|\k_{23}^{(\rho)}|^2\big]\le C\sqrt{\nu/\bar s}\quad(d_{\rm fix}=2)\,,\\
+\label{varband}
+\E|\k_{12}^{(\rho)}|^2&\le C\sqrt{\bar s/\nu}\,,\quad
+\E\big[|\k_{13}^{(\rho)}|^2+|\k_{23}^{(\rho)}|^2\big]\le C\sqrt{\nu/\bar s}
+\quad(d_{\rm fix}=2)\,,\\
 \E|\k_{ij}^{(\rho)}|^2&\le C\quad(d_{\rm fix}=3)\,.\notag
 \end{align}
-Indeed, for $i\le d_{\rm fix}$ and $\{j,\ell\}=\{1,2,3\}\setminus\{i\}$, write $a_j=\shom_{jj}$ and $a_\ell=\shom_{\ell\ell}$. In Parseval's identity for $U_{i,j}^{(\rho)}$, use $(2/\pi)|\theta_k|\le|1-e^{\mathrm i\theta_k}|\le|\theta_k|$ for $|\theta_k|\le\pi$. In polar coordinates $\theta_j=r\cos t$, $\theta_\ell=r\sin t$, the radial integral is bounded by $\int_{\rho^{-1}}^{2\rho^{-1}}\mathrm dr/r$ for $\rho\ge2$ and by $\int_1^{\sqrt{2}\pi}\mathrm dr/r$ for $\rho=1$. Differentiating $\int_0^{2\pi}(a_j\cos^2t+a_\ell\sin^2t)^{-1}\mathrm dt=2\pi/\sqrt{a_ja_\ell}$ in $a_j$, we obtain
-\begin{equation*}
-\E|U_{i,j}^{(\rho)}|^2\le C\int_0^{2\pi}\frac{a_j^2\cos^2t}{(a_j\cos^2t+a_\ell\sin^2t)^2}\,\mathrm dt=C\pi\sqrt{a_j/a_\ell}\,.
-\end{equation*}
-Substituting $\k_{ij}^{(\rho)}=2(U_{j,i}^{(\rho)}-U_{i,j}^{(\rho)})$ proves~\eqref{varband}. The multipliers for distinct bands have disjoint supports. Thus the variance of each entry of $\k_R$ is the sum of the corresponding band variances, with at most $C(1+\log R)$ terms.
 
-Enumerate the line variables $\omega(z,i)$ by $(\xi_b)_b$, with $z_i=0$ and $i\le d_{\rm fix}$. For square-summable real arrays $(a_b)_b$ and $(c_b)_b$, put $Z=\sum_ba_b\xi_b$ and $W=\sum_bc_b\xi_b$. For independent centered variables in $[-1,1]$, $t\in\R$ and $k\ge2$, we have
+Fix $i\le d_{\rm fix}$ and let $\{i,j,\ell\}=\{1,2,3\}$. Write $a_j=\shom_{jj}$ and $a_\ell=\shom_{\ell\ell}$. Setting $\theta_j=r\cos t$, $\theta_\ell=r\sin t$ and using Parseval's identity in Section~\ref{sec:lines} and $2|u|/\pi\le|1-e^{\mathrm i u}|\le|u|$ for $|u|\le\pi$, we obtain
+$$
+\E|U_{i,j}^{(\rho)}|^2
+\le C\int_0^{2\pi}\frac{a_j^2\cos^2t}{(a_j\cos^2t+a_\ell\sin^2t)^2}\,\mathrm dt
+\le C\sqrt{a_j/a_\ell}\,.
+$$
+Indeed, the radial integral is bounded by $\int_{\rho^{-1}}^{2\rho^{-1}}\mathrm dr/r$ for $\rho\ge2$ and by $\int_1^{\sqrt2\pi}\mathrm dr/r$ for $\rho=1$. For the angular integral we differentiate
+$$
+\int_0^{2\pi}\frac{\mathrm dt}{a_j\cos^2t+a_\ell\sin^2t}
+=4\int_0^\infty\frac{\mathrm du}{a_j+a_\ell u^2}
+=\frac{2\pi}{\sqrt{a_ja_\ell}}
+$$
+with respect to $a_j$ and multiply by $-a_j^2$. Substituting $\k_{ij}^{(\rho)}=2(U_{j,i}^{(\rho)}-U_{i,j}^{(\rho)})$ and recalling that $U_{i,j}^{(\rho)}=0$ for $i>d_{\rm fix}$, we obtain~\eqref{varband}.
+
+Since distinct Fourier bands are disjoint and the line families are independent, for $i<j$ we have
 \begin{align}
-\label{signmom} \E e^{tZ}&\le\exp\big(t^2\textstyle\sum_ba_b^2/2\big),\quad \|Z\|_k\le C\sqrt{k}\big(\textstyle\sum_ba_b^2\big)^{1/2}\,,\\
-\E[Z^2W^2]&\le C\big(\textstyle\sum_ba_b^2\big)\big(\textstyle\sum_bc_b^2\big)\,.\notag
+\label{eq:plaquette.variance}
+\E|\k_{R,ij}|^2=\sum_{\rho\le R}\E|\k_{ij}^{(\rho)}|^2
+\le C\bar s\min\{\shom_{ii},\shom_{jj}\}\,.
 \end{align}
-By convexity, $\E e^{t\xi_b}\le\cosh t\le e^{t^2/2}$. We multiply over the independent variables and pass to the limit by Fatou's lemma. Optimizing the exponential Markov bound, we obtain $\Pp(|Z|\ge u)\le2\exp(-u^2/(2\sum_ba_b^2))$. We integrate this bound for the $k$th moment and apply Cauchy--Schwarz at $k=4$ for the last inequality in~\eqref{signmom}. For Rademacher variables $\E Z^2=\sum_ba_b^2$, so $\E[Z^2W^2]\le C\E Z^2\,\E W^2$. If $(Z_j)_{j=1}^J$ are such linear forms with squared coefficient sums at most $v^2$, then $\Pp(\max_j|Z_j|\ge u)\le\min\{1,2J\exp(-u^2/(2v^2))\}$. Integrating this tail bound, we have
-\begin{equation}
-\label{eq:line.max} \big\|\max_{1\le j\le J}|Z_j|\big\|_k\le Cv\sqrt{k+\log(2+J)}\,.
-\end{equation}
+Indeed, for $d_{\rm fix}=2$, multiplying the two bounds in~\eqref{varband} by $C(1+\log R)$ and using~\eqref{range}, we obtain $C\bar s^2$ and $C\nu\bar s$, respectively. For $d_{\rm fix}=3$ all three bounds are $C\bar s^2$.
 
-By~\eqref{stream}, each $(\k_U F)(e)$ is a sum over the plaquettes containing $e$. Using Cauchy--Schwarz, bounded incidence, and $w_U(f)\le2w_U(e)$ for $e\subset f$, we have
-\begin{equation}
-\label{eq:stream.local.bound} \|\k_U F\|_U^2\le\frac{C}{|U|}\sum_{f\subset U}w_U(f)|\k(f)|^2\sum_{e\subset f}|F(e)|^2,\quad \|\k_U\|_{\rm op}\le C\max_{f\subset U}|\k(f)|\,.
-\end{equation}
-With $\k=\k_R$ and normalized data $P=\bfA_1^{-1/2}(p,q)$ from~\eqref{delta}, we use the constant trial in~\eqref{energy} to obtain
-\begin{equation*}
-P\cdot\bfA(U)P\le\nu|\shom^{-1/2}p|^2+\nu^{-1}\|\shom^{1/2}q-\k_U\shom^{-1/2}p\|_U^2\,.
-\end{equation*}
-By~\eqref{range} and~\eqref{varband} the squared coefficient sums of the plaquette entries are at most $C\bar s^C$. For a constant edge field $F$ we use Minkowski's inequality in~\eqref{eq:stream.local.bound} and then~\eqref{signmom} and $\sum_{f\subset U}w_U(f)=3|U|$ to obtain $\big\|\|\k_U F\|_U^2\big\|_k\le Ck\bar s^C|F|^2$. Using this bound in the constant trial and applying~\eqref{eq:line.max} to the at most $C|U|$ plaquettes, we have
-\begin{equation}
-\label{rough} \|P\cdot\bfA(U)P\|_k\le(Ck\bar s)^C(|p|^2+|q|^2),\quad \big\|\max_{f\subset U}|\k(f)|\big\|_k\le C\bar s^C\sqrt{k+\log(2+|U|)}\,.
-\end{equation}
-Both inequalities also hold when the coefficients of any subset of the line variables are set to zero, since this reduces the squared coefficient sums.
+\paragraph{Linear forms.}
+We enumerate the line variables $\omega(z,i)$, $z\in\mathcal U_i$, $i\le d_{\rm fix}$, by $(\xi_b)_{b\ge1}$. For the following estimates we only require independent centered variables with $|\xi_b|\le1$. For real square-summable sequences $(a_b)_b,(c_b)_b$, set $Z=\sum_ba_b\xi_b$ and $W=\sum_bc_b\xi_b$. For $t\in\R$ and $k\ge2$ we have
+\begin{align}
+\label{signmom}
+\E e^{tZ}&\le\exp\left(\tfrac12t^2\sum_ba_b^2\right)\,,\quad
+\|Z\|_k\le C\sqrt{k}\left(\sum_ba_b^2\right)^{1/2}\,,\\
+\E[Z^2W^2]&\le C\left(\sum_ba_b^2\right)\left(\sum_bc_b^2\right)\,.\notag
+\end{align}
+By convexity, $\E e^{t\xi_b}\le\cosh t\le e^{t^2/2}$. Multiplying over finite sets of indices and applying Fatou's lemma along an almost surely convergent subsequence, we obtain the exponential moment bound. For $v^2=\sum_ba_b^2>0$, applying the exponential Markov inequality with $t=\pm u/v^2$, we obtain
+$$
+\Pp(|Z|\ge u)\le2e^{-u^2/(2v^2)}\quad(u>0)\,.
+$$
+Integrating the tail and applying Cauchy--Schwarz at $k=4$, we obtain the remaining bounds in~\eqref{signmom}. For Rademacher variables, $\E Z^2=v^2$. If $Z_1,\ldots,Z_J$ are linear forms with squared coefficient sums at most $v^2$, taking $r=k+\log J$ we have
+\begin{align}
+\label{eq:line.max}
+\left\|\max_{1\le j\le J}|Z_j|\right\|_k
+\le\left(\sum_{j=1}^J\|Z_j\|_r^r\right)^{1/r}
+\le Cv\sqrt{k+\log J}\,.
+\end{align}
 
-\subsection{Joint moment comparison}
+\paragraph{The stream matrix and the cell energy.}
+For any rectangular cell $U\subset\Z^d$, testing~\eqref{stream} against the indicator of an edge $e$, we obtain
+$$
+w_U(e)|(\k_U F)(e)|
+\le\tfrac14\sum_{f\supset e}w_U(f)|\k(f)|\sum_{e'\subset f}|F(e')|\,,
+$$
+where the sum is over plaquettes in $U$. By~\eqref{weights}, $\sum_{f\supset e}w_U(f)=2(d-1)w_U(e)$. Applying Cauchy--Schwarz and summing over edges, we obtain
+\begin{align}
+\label{eq:stream.local.bound}
+\|\k_U F\|_U^2
+&\le\frac C{|U|}\sum_{f\subset U}w_U(f)|\k(f)|^2\sum_{e\subset f}|F(e)|^2\,,\quad
+\|\k_U\|_{\rm op}\le C\max_{f\subset U}|\k(f)|\,.
+\end{align}
 
-In this subsection the cells are rectangles in $\Z^d$ with symmetric coefficient $\nu I$. We take $\nu\ge1$ and a deterministic diagonal $\shom$ with $\nu I\le\shom\le\bar s I$, and use $\bfA_1$ from~\eqref{delta}. Let the $\xi_b$ be independent with a common symmetric law on $[-1,1]$ of variance $\varsigma^2>0$. Assume that every plaquette entry of the stream is a square-summable linear combination of the $\xi_b$. In the coordinates $(\sqrt{\nu}F,\nu^{-1/2}\g)$ of~\eqref{energy}, the map to $(\sqrt{\nu}F,\nu^{-1/2}(\g-\k_U F))$ is $I+\sum_b\xi_bL_b$, where
-\begin{equation*}
-L_b=\begin{pmatrix}0&0\\-\nu^{-1}\partial_{\xi_b}\k_U&0\end{pmatrix}\,.
-\end{equation*}
-Here $\partial_{\xi_b}\k_U$ is the coefficient of $\xi_b$ in $\k_U$. We assume the bounds
-\begin{equation}
-\label{Lb} L_bL_c=0,\quad \sup_b\|L_b\|_{\rm op}\le C\bar s^C,\quad \sum_b\big(\|L_bz\|_U^2+\|L_b^tz\|_U^2\big)\le C\bar s^C\|z\|_U^2\,.
-\end{equation}
-For the line streams, apply~\eqref{eq:stream.local.bound} to $\partial_{\xi_b}\k_U$ and sum in $b$. By~\eqref{range} and~\eqref{varband}, $\sum_b|\partial_{\xi_b}\k(f)|^2\le C\bar s^C$ at each plaquette. This proves the squared-sum bound for $L_b$ and, by skew-symmetry of $\partial_{\xi_b}\k_U$, for $L_b^t$. We have $L_bL_c=0$ by the block form. The bounds also hold on finite direct sums, with the sum of the cell inner products. We omit the cell subscripts on these spatial inner products and norms when the cells are understood.
+For the line environments, we fix the cutoff $R$ and omit it from $\k_U$ and $\bfA(U)$. For deterministic normalized data $c=(p,q)$ and $P=\bfA_1^{-1/2}c$ as in~\eqref{delta}, we have
+\begin{align}
+\label{rough}
+\|P\cdot\bfA(U)P\|_k&\le Ck\bar s|c|^2\,,\quad
+\left\|\max_{f\subset U}|\k(f)|\right\|_k
+\le C\bar s\sqrt{k+\log(2+|U|)}\quad(k\ge2)\,.
+\end{align}
+Indeed, taking constant fields in~\eqref{energy}, we have
+$$
+P\cdot\bfA(U)P\le\nu|\shom^{-1/2}p|^2+
+\nu^{-1}\|\shom^{1/2}q-\k_U\shom^{-1/2}p\|_U^2\,.
+$$
+For $f=(x,i,j)$, by~\eqref{eq:plaquette.variance} and~\eqref{signmom},
+$$
+\|\k(f)\|_{2k}^2\left(\frac{p_i^2}{\shom_{ii}}+\frac{p_j^2}{\shom_{jj}}\right)
+\le Ck\bar s(p_i^2+p_j^2)\,.
+$$
+Using Minkowski's inequality in~\eqref{eq:stream.local.bound} and summing the weights separately for each pair $i<j$, we obtain
+$$
+\big\|\|\k_U\shom^{-1/2}p\|_U^2\big\|_k\le Ck\bar s|p|^2\,.
+$$
+Since $I\le\nu I\le\shom\le\bar s I$, we obtain the first bound in~\eqref{rough}. For the second we apply~\eqref{eq:line.max} to the at most $C|U|$ plaquettes. Both bounds hold if we set any deterministic subset of the coefficients of the line variables equal to zero, since the squared coefficient sums can only decrease.
+
+\subsection{Joint moment comparison}\label{sec:joint}
+
+We consider rectangular cells in $\Z^d$ with $\s=\nu I$ and a deterministic diagonal matrix $\nu I\le\shom\le\bar s I$, where $\nu\ge1$. In this subsection the variables $(\xi_b)_{b\ge1}$ are independent with a common symmetric law on $[-1,1]$ of variance $\varsigma^2>0$. We assume that
+$$
+\k(f)=\sum_b(\partial_b\k(f))\xi_b\,,\quad \sum_b|\partial_b\k(f)|^2<\infty\,,
+$$
+where $\partial_b\k(f)$ denotes the deterministic coefficient of $\xi_b$. We write $\partial_b\k_U$ for the operator in~\eqref{stream} with coefficients $\partial_b\k(f)$.
+
+For $Z=(\sqrt{\nu}F,\nu^{-1/2}\g)$, the transformation in~\eqref{energy} takes the form
+$$
+T_U(F,\g)=\left(I+\sum_b\xi_bL_b\right)Z\,,\quad
+L_b=\begin{pmatrix}0&0\\-\nu^{-1}\partial_b\k_U&0\end{pmatrix}\,.
+$$
+We have $L_bL_{b'}=0$ for all $b,b'$. We assume that for every pair $z$ of edge fields, uniformly in $U$,
+\begin{align}
+\label{Lb}
+\sum_b\big(\|L_bz\|_U^2+\|L_b^tz\|_U^2\big)\le C\bar s^C\|z\|_U^2\,.
+\end{align}
+For the line environments, $\sum_b|\partial_b\k(f)|^2=\E|\k(f)|^2\le C\bar s^2$ by~\eqref{eq:plaquette.variance}. Applying~\eqref{eq:stream.local.bound} to $\partial_b\k_U$, summing in $b$ and using $(\partial_b\k_U)^t=-\partial_b\k_U$, we obtain~\eqref{Lb}.
+
+We write $Y_U(c)$ for the field $Y_U$ defined before Proposition~\ref{gluing} with $P=\bfA_1^{-1/2}c$. For deterministic cells $U_j$ and data $c_j$, we consider a finite direct sum
+$$
+Y=\bigoplus_jY_{U_j}(c_j)\,,\quad \sum_j|c_j|^2\le1\,,
+$$
+with the sum of the cell inner products. The cells may coincide. We may append a constant component $1$ to $Y$, extending the operators $L_b$ by zero on this component. We omit the subscript on the resulting inner product and norm. The bound~\eqref{Lb} holds on the direct sum.
+
+We consider random variables $O$ of the form
+\begin{align}
+\label{eq:cell.quadratic}
+O=\langle Y,BY\rangle\,,\quad B=B^t\,,\quad \|B\|_{\rm op}\le1\,,
+\end{align}
+where $B$ is deterministic. This includes constants of absolute value at most one and, by adjoining $1$, linear functionals of norm at most one. For $|c|,|c'|\le1$, we have
+$$
+c\cdot\bfA_1^{-1/2}\bfA(U)\bfA_1^{-1/2}c'
+=\langle Y_U(c),Y_U(c')\rangle_U\,.
+$$
+Taking $Y=2^{-1/2}(Y_U(c),Y_U(c'))$ and letting $B$ exchange the two fields, we represent each entry of the normalized matrix $\bfA_1^{-1/2}\bfA(U)\bfA_1^{-1/2}$ in the form~\eqref{eq:cell.quadratic}.
+
+For a finite vector $\zeta$ of linear forms $\zeta_\ell=\sum_ba_{\ell b}\xi_b$, we denote by $\gamma$ a centered Gaussian vector independent of $(\xi_b)_b$ with
+$$
+\E[\gamma_\ell\gamma_j]=\E[\zeta_\ell\zeta_j]=\varsigma^2\sum_b a_{\ell b}a_{jb}\,.
+$$
 
 \begin{proposition}[Joint moment comparison]\label{joint}
-Let $R\ge1$ and assume the energy bound in~\eqref{rough} and the operator bounds~\eqref{Lb}. Let $O_1,\ldots,O_n$, $n\ge1$, be entries of $\bfA_1^{-1/2}\bfA(U)\bfA_1^{-1/2}$ or deterministic quadratic forms of operator norm at most one in transformed minimizing fields with normalized data of squared norm at most one. For a direct sum we use the sum of the squared data norms. Let $\zeta_\ell=\sum_ba_{\ell b}\xi_b$ be a finite family such that
-\begin{equation*}
-\sum_ba_{\ell b}^2\le1,\quad \sup_{\ell,b}|a_{\ell b}|\le C\bar s^C/R,\quad \E[\zeta_\ell\k_{ij}(f)]=0
-\end{equation*}
-for each $\ell$ and every stream entry in the cells of the $O_j$. Let $\gamma$ be a centered Gaussian vector independent of the line variables with covariance $\E[\gamma_\ell\gamma_j]=\E[\zeta_\ell\zeta_j]=\varsigma^2\sum_ba_{\ell b}a_{jb}$. For a polynomial $Q$ of degree at most $m$ whose coefficients have absolute sum at most one, we have
-\begin{equation}
-\label{replace} \left|\E\left[\prod_{j=1}^nO_j\,Q(\zeta)\right]-\E\left[\prod_{j=1}^nO_j\right]\E Q(\gamma)\right|\le(C(n+m+1)\bar s)^{C(n+m+1)}R^{-1/(n+1)}\,.
-\end{equation}
-If all $O_j$ are matrix entries, the factor $R^{-1/(n+1)}$ may be replaced by $R^{-1}$. The constant depends only on the dimension and the constants in the assumed bounds.
+Let $O_1,\ldots,O_n$ satisfy~\eqref{eq:cell.quadratic}, $n\ge1$. Assume~\eqref{Lb} and, for $R\ge1$,
+\begin{align}
+\label{eq:joint.forms}
+\sum_ba_{\ell b}^2\le1\,,\quad
+\sup_{\ell,b}|a_{\ell b}|\le C\bar s^C/R\,,\quad
+\E[\zeta_\ell\k(f)]=0
+\end{align}
+for each $\ell$ and plaquette $f$ in these cells. For polynomials $Q$ of degree at most $m$ with sum of absolute coefficients at most one,
+\begin{align}
+\label{replace}
+\left|\E\left[\prod_{j=1}^nO_j\,Q(\zeta)\right]
+-\E\left[\prod_{j=1}^nO_j\right]\E Q(\gamma)\right|
+\le (C(n+m+1)\bar s)^{C(n+m+1)}R^{-1/(n+1)}\,.
+\end{align}
+For normalized matrix entries, we may replace $R^{-1/(n+1)}$ by $R^{-1}$.
 \end{proposition}
 
-We include bilinear forms on two responses by using their direct sum in Proposition~\ref{joint} and rescaling the data by a fixed factor. For forms involving $u/r$ and $\psi/r$, with $r$ the largest cell side, let $Y=(Y_1,Y_2)$ be the transformed minimizing field. By the zero-mean property of $\Lpoto(U)$ and~\eqref{psi}, $\nabla u=\nu^{-1/2}\operatorname{proj}_{\Lpoto(U)}Y_1$ and $\nabla\psi=\nu^{-1/2}Y_2$. The zero-boundary and mean-zero Poincar\'e inequalities give
-\begin{equation*}
-\|u/r\|_U+\|\psi/r\|_U\le C(\|\nabla u\|_U+\|\nabla\psi\|_U)\le C\|Y\|_U\,.
-\end{equation*}
-Thus both scaled potentials are deterministic bounded linear images of $Y$. We can represent a linear functional by a quadratic form on $(Y,1)$ by extending every $L_b$ by zero on the constant coordinate. In that case $\|Y\|^2+1$ satisfies the bound in~\eqref{rough} with the squared data norm increased by one.
-
 \begin{proof}
-\emph{Step 1. Differentiate the cell energies.}\par\nobreak
+We first compare products of energies $\mathcal E=\|Y\|^2$. We then approximate each quadratic form in~\eqref{eq:cell.quadratic} by a difference quotient of two energies. All constants below depend only on the dimension and the constants in~\eqref{Lb} and~\eqref{eq:joint.forms}.
 
-Let $Y$ be a transformed minimizer, $\mathcal E=\|Y\|^2$, and $\Pi$ the orthogonal projection onto the transformed variation space. Thus $\Pi Y=0$. When $\xi_b$ is changed to $\xi_b+s$, the transformed affine space becomes $(I+sL_b)(Y+\operatorname{ran}\Pi)$ by~\eqref{Lb}. Set $D_s=s(L_b+L_b^t)+s^2L_b^tL_b$ and $A_s=I+\Pi D_s\Pi$ on $\operatorname{ran}\Pi$. Since $(I+sL_b)^{-1}=I-sL_b$, $\|A_s^{-1}\|_{\rm op}\le(1+2\|L_b\|_{\rm op})^2$ for $|s|\le2$. The minimizing variation $v$ satisfies $A_sv=-\Pi D_sY$. Substituting it into the energy, we obtain
-\begin{equation}
-\label{perturb} \mathcal E_b(s)=\mathcal E+\langle Y,D_sY\rangle-\langle\Pi D_sY,A_s^{-1}\Pi D_sY\rangle\,.
-\end{equation}
-In particular, $\mathcal E_b'(0)=2\langle Y,L_bY\rangle$. Differentiating $A_sA_s^{-1}=I$ for $1\le j\le3$, we have
-\begin{equation*}
-(A_s^{-1})^{(j)}=-A_s^{-1}\sum_{r=1}^{\min(j,2)}\binom{j}{r}\Pi D_s^{(r)}\Pi(A_s^{-1})^{(j-r)}\,.
-\end{equation*}
-By~\eqref{Lb}, $\|(A_s^{-1})^{(j)}\|_{\rm op}\le C\bar s^C$ for $j\le3$, and $\|D_s^{(j)}Y\|\le C\bar s^C(\|L_bY\|+\|L_b^tY\|)$ for $j\le2$. In~\eqref{perturb}, the second derivative of the middle term is $2\|L_bY\|^2$ and its third derivative vanishes. Using the trial $Y$ in the new energy and differentiating~\eqref{perturb}, we obtain the bounds, uniform for $|s|\le2$,
+\emph{Step 1. Derivatives of the minimum energy.}
+We first record a moment bound valid under~\eqref{Lb}. For any deterministic $z$, expanding in an orthonormal basis $(e_j)_j$ of the direct sum and applying~\eqref{signmom}, we obtain
 \begin{align*}
-\mathcal E_b(s)&\le C\bar s^C\mathcal E,\quad |\mathcal E_b'(s)|\le C\bar s^C\mathcal E^{1/2}(\|L_bY\|+\|L_b^tY\|)\,,\\
+\left\|\left\|\sum_b\xi_bL_bz\right\|^2\right\|_k
+&\le\sum_j\left\|\sum_b\xi_b\langle e_j,L_bz\rangle\right\|_{2k}^2
+\le Ck\sum_b\|L_bz\|^2
+\le Ck\bar s^C\|z\|^2\,.
+\end{align*}
+For the constant fields in~\eqref{energy}, the corresponding $z$ has components $(\sqrt{\nu}\shom^{-1/2}p,\nu^{-1/2}\shom^{1/2}q)$ and possibly a constant $1$. Thus $\|z\|^2\le1+\bar s/\nu$, and by minimality $\|\mathcal E\|_k\le Ck\bar s^C$ for $k\ge2$.
+
+Let $\Pi$ be the orthogonal projection onto the image under $T_U$ of $\Lpoto(U)\times\Lsolo(U)$, taking the direct sum of these spaces and zero in the constant component when present. The transformed admissible set is $Y+\operatorname{ran}\Pi$, with $\Pi Y=0$. When we replace $\xi_b$ by $\xi_b+s$, the admissible set becomes $(I+sL_b)(Y+\operatorname{ran}\Pi)$, since
+$$
+(I+sL_b)\left(I+\sum_{b'}\xi_{b'}L_{b'}\right)
+=I+\sum_{b'}\xi_{b'}L_{b'}+sL_b\,.
+$$
+We denote the new minimum squared norm by $\mathcal E_b(s)$. Set
+$$
+D_s=s(L_b+L_b^t)+s^2L_b^tL_b\,,\quad
+A_s=I+\Pi D_s\Pi\quad\text{on }\operatorname{ran}\Pi\,.
+$$
+For $v\in\operatorname{ran}\Pi$, we have
+$$
+\langle v,A_sv\rangle=\|(I+sL_b)v\|^2
+\ge(1+|s|\|L_b\|_{\rm op})^{-2}\|v\|^2\,,
+$$
+since $(I+sL_b)^{-1}=I-sL_b$. Minimizing $\|(I+sL_b)(Y+v)\|^2$ over $v$, we obtain $v=-A_s^{-1}\Pi D_sY$ and
+\begin{align}
+\label{perturb}
+\mathcal E_b(s)=\mathcal E+\langle Y,D_sY\rangle
+-\langle\Pi D_sY,A_s^{-1}\Pi D_sY\rangle\,.
+\end{align}
+In particular, $\partial_b\mathcal E=\mathcal E_b'(0)=2\langle Y,L_bY\rangle$, where $\partial_b$ denotes differentiation with respect to the real variable $\xi_b$.
+
+For $|s|\le2$, by~\eqref{Lb} we have $\|A_s^{-1}\|_{\rm op}\le C\bar s^C$. Differentiating $A_sA_s^{-1}=I$ for $1\le j\le3$, we obtain
+$$
+(A_s^{-1})^{(j)}
+=-A_s^{-1}\sum_{r=1}^{\min(j,2)}\binom jr\Pi D_s^{(r)}\Pi(A_s^{-1})^{(j-r)}\,.
+$$
+Thus $\|(A_s^{-1})^{(j)}\|_{\rm op}\le C\bar s^C$. For $0\le j\le2$ we also have
+$$
+\|D_s^{(j)}Y\|\le C\bar s^C(\|L_bY\|+\|L_b^tY\|)\,.
+$$
+In~\eqref{perturb}, the second derivative of $\langle Y,D_sY\rangle$ is $2\|L_bY\|^2$ and its third derivative is zero. Taking $v=0$ for the upper bound on the energy and differentiating~\eqref{perturb}, we obtain, uniformly for $|s|\le2$,
+\begin{align*}
+\mathcal E_b(s)&\le C\bar s^C\mathcal E\,,\\
+|\mathcal E_b'(s)|&\le C\bar s^C\mathcal E^{1/2}(\|L_bY\|+\|L_b^tY\|)\,,\\
 |\mathcal E_b^{(j)}(s)|&\le C\bar s^C(\|L_bY\|^2+\|L_b^tY\|^2)\quad(j=2,3)\,.
 \end{align*}
 
-Let $F=\prod_{i=1}^n\mathcal E_i$ be a product of energies and write $\xi^b(s)$ for the array with coordinate $b$ set equal to $s$. Define $F_b^{(j)}=\sup_{|s|\le1}|\partial_b^jF(\xi^b(s))|$. For a single energy the derivative estimates and~\eqref{Lb} bound the suprema of orders $0,1,2,3$ in $\ell^\infty,\ell^2,\ell^1,\ell^1$, respectively, by $C\bar s^C\mathcal E$. To sum the product derivatives of orders two and three, we use $\ell^2$ for two first derivatives or $\ell^1$ for a derivative of order two or three, with $\ell^\infty$ for the remaining factors. With H\"older and~\eqref{rough} in probability, we obtain
+For $F=\prod_{i=1}^n\mathcal E_i$, write $\xi^b(s)$ for the array obtained by replacing $\xi_b$ by $s$ and set
+$$
+F_b^{(j)}=\sup_{|s|\le1}|\partial_b^j F(\xi^b(s))|\quad(0\le j\le3)\,.
+$$
+The change in $\xi_b$ has absolute value at most two. By the preceding bounds and~\eqref{Lb}, for a single energy the sequences of suprema of orders $0,1,2,3$ have respective $\ell^\infty,\ell^2,\ell^1,\ell^1$ norms at most $C\bar s^C\mathcal E$. In each term of the second or third derivative of a product, we sum a derivative of order at least two in $\ell^1$, or two first derivatives by Cauchy--Schwarz. We bound the remaining factors in $\ell^\infty$. By the product rule and H\"older's inequality in probability,
 \begin{align}
-\label{eq:energy.products} \sup_b F_b^{(0)}+\left(\sum_b(F_b^{(1)})^2\right)^{1/2}+\sum_b(F_b^{(2)}+F_b^{(3)})&\le(Cn\bar s)^{Cn}\prod_{i=1}^n\mathcal E_i\,,\\
-\left\|\prod_{i=1}^n\mathcal E_i\right\|_k&\le\prod_{i=1}^n\|\mathcal E_i\|_{kn}\le(Ckn\bar s)^{Cn}\,.\notag
+\label{eq:energy.products}
+\sup_b F_b^{(0)}+\left(\sum_b(F_b^{(1)})^2\right)^{1/2}
++\sum_b(F_b^{(2)}+F_b^{(3)})&\le(Cn\bar s)^{Cn}F\,,\\
+\|F\|_k&\le\prod_{i=1}^n\|\mathcal E_i\|_{kn}\le(Ckn\bar s)^{Cn}\,.\notag
 \end{align}
 
-\emph{Step 2. Compare the joint moments of the energies.}\par\nobreak
-
-We use a third-order Taylor estimate in the Lindeberg replacement method of~\cite{Chatterjee}. For a symmetric $\xi\in[-1,1]$ and $a\in C^3([-1,1])$, we expand at zero to obtain
-\begin{equation*}
-|\E[\xi a(\xi)]-\E\xi^2a'(0)|\le\tfrac16\E\xi^4\|a^{(3)}\|_\infty,\quad |\E a'(\xi)-a'(0)|\le\tfrac12\E\xi^2\|a^{(3)}\|_\infty\,.
-\end{equation*}
-Since $(\E\xi^2)^2\le\E\xi^4$, we obtain
-\begin{equation}
-\label{ibp} |\E[\xi a(\xi)]-\E\xi^2\,\E a'(\xi)|\le\tfrac23\E\xi^4\|a^{(3)}\|_\infty\,.
-\end{equation}
-By linearity it suffices to consider a monomial $Q$ of degree at most $m$. Let $\zeta^{(J)}_\ell=\sum_{b\le J}a_{\ell b}\xi_b$ and $\gamma^{(J)}_\ell=\varsigma\sum_{b\le J}a_{\ell b}g_b$, where the $g_b$ are independent standard Gaussian variables independent of $(\xi_b)_b$. For $0<t<1$ set $W(t)=\sqrt t\,\zeta^{(J)}+\sqrt{1-t}\,\gamma^{(J)}$. Write $W_b(t,s)$ for $W(t)$ with $\xi_b$ set to $s$. Differentiating, applying~\eqref{ibp} conditionally on the other variables, and integrating by parts in the Gaussian variables, we obtain
+\emph{Step 2. Gaussian comparison for products of energies.}
+By~\eqref{eq:joint.forms}, for each relevant plaquette $f$,
+$$
+0=\E[\zeta_\ell\k(f)]=\varsigma^2\sum_ba_{\ell b}\partial_b\k(f)\,.
+$$
+Since $\varsigma^2>0$, by~\eqref{stream} we have $\sum_ba_{\ell b}L_b=0$ on each direct sum. The series converges in operator norm, since for each finite set $I$ of indices,
+$$
+\left\|\sum_{b\in I}a_{\ell b}L_bz\right\|
+\le\left(\sum_{b\in I}a_{\ell b}^2\right)^{1/2}
+\left(\sum_b\|L_bz\|^2\right)^{1/2}\,.
+$$
+Writing $L_{b,i}$ for the operator on the direct sum defining $\mathcal E_i=\|Y_i\|^2$, by Step~1 and the product rule we obtain
 \begin{align}
-\label{eq:joint.interpolation} \frac{\mathrm d}{\mathrm dt}\E[FQ(W(t))]&=\frac{\varsigma^2}{2\sqrt t}\sum_\ell\E\left[\left(\sum_{b\le J}a_{\ell b}\partial_bF\right)\partial_\ell Q(W(t))\right]+\mathcal R_J(t)\,,\\
-|\mathcal R_J(t)|&\le\frac C{\sqrt t}\sum_\ell\sum_{b\le J}|a_{\ell b}|\E\sup_{|s|\le1}\left|\partial_s^3\big[F(\xi^b(s))\partial_\ell Q(W_b(t,s))\big]\right|\,.\notag
+\label{eq:joint.cancellation}
+\sum_ba_{\ell b}\partial_b F
+=2\sum_{i=1}^n\left(\prod_{j\ne i}\mathcal E_j\right)
+\left\langle Y_i,\left(\sum_ba_{\ell b}L_{b,i}\right)Y_i\right\rangle=0\,.
 \end{align}
-Only the coordinates of the monomial contribute to the sum in $\ell$. The terms with $\partial_{\ell j}Q$ cancel since both integration by parts formulas have the coefficient $\varsigma^2\sum_{b\le J}a_{\ell b}a_{jb}/2$.
 
-For every plaquette entry, $\E[\zeta_\ell\k_{ij}(f)]=\varsigma^2\sum_ba_{\ell b}\partial_{\xi_b}\k_{ij}(f)=0$. Since $\varsigma^2>0$, we have $\sum_ba_{\ell b}L_b=0$. By~\eqref{Lb},
-\begin{equation*}
-\left\|\sum_{b\le J}a_{\ell b}L_b\right\|_{\rm op}=\left\|\sum_{b>J}a_{\ell b}L_b\right\|_{\rm op}\le C\bar s^C\left(\sum_{b>J}a_{\ell b}^2\right)^{1/2}\,.
-\end{equation*}
-By $\partial_b\mathcal E_i=2\langle Y_i,L_bY_i\rangle$ from~\eqref{perturb} and the product rule, we have
-\begin{equation*}
-\left|\sum_{b\le J}a_{\ell b}\partial_bF\right|\le2n\left\|\sum_{b\le J}a_{\ell b}L_b\right\|_{\rm op}\prod_{i=1}^n\mathcal E_i\,.
-\end{equation*}
-The moments of $\partial_\ell Q(W(t))$ are bounded uniformly in $J,t$ by~\eqref{signmom} and Gaussian moments. By~\eqref{eq:energy.products}, the integral of the term containing $\partial_bF$ in~\eqref{eq:joint.interpolation} tends to zero as $J\to\infty$.
-
-For the remainder, put $a_b=(a_{\ell b})_\ell$ and $\eta=\sup_{\ell,b}|a_{\ell b}|\le\min\{1,C\bar s^C/R\}$. The chain rule writes the differentiated product as
-\begin{equation*}
-\sum_{j=0}^3\binom{3}{j}\partial_b^jF(\xi^b(s))\,t^{(3-j)/2}(a_b\cdot\nabla)^{3-j}\partial_\ell Q(W_b(t,s))\,.
-\end{equation*}
-If $Q(w)=\prod_{i=1}^{m'}w_{\ell_i}$, then $|W_{b,\ell_i}(t,s)-W_{\ell_i}(t)|\le2$. The partial derivatives of $Q$ up to order four are bounded in absolute value at $W_b(t,s)$ by $(1+m')^4\prod_{i=1}^{m'}(3+|W_{\ell_i}(t)|)$. This bound is independent of $b,s$ and has $L^2$ norm at most $(C(m+1))^{C(m+1)}$, by H\"older,~\eqref{signmom} and Gaussian moments. After expanding the directional derivatives, the four coefficient sums for $j=3,2,1,0$ satisfy
+We use a Taylor expansion as in the Lindeberg method of~\cite[Section~2]{Chatterjee}. For a symmetric random variable $\xi$ in $[-1,1]$ with variance $\varsigma^2$ and $a\in C^3([-1,1])$, expanding at zero, we have
 \begin{align*}
-\sum_b |a_{\ell b}|F_b^{(3)}&\le\eta\sum_b F_b^{(3)},\quad \sum_b |a_{\ell b}a_{ib}|F_b^{(2)}\le\eta^2\sum_b F_b^{(2)}\,,\\
-\sum_b |a_{\ell b}a_{ib}a_{hb}|F_b^{(1)}&\le\eta^2\left(\sum_b(F_b^{(1)})^2\right)^{1/2},\quad \sum_b |a_{\ell b}a_{ib}a_{hb}a_{jb}|F_b^{(0)}\le\eta^2\sup_b F_b^{(0)}\,.
+|\E[\xi a(\xi)]-\varsigma^2a'(0)|&\le\tfrac16\E[\xi^4]\|a^{(3)}\|_\infty\,,\\
+|\E a'(\xi)-a'(0)|&\le\tfrac12\varsigma^2\|a^{(3)}\|_\infty\,.
 \end{align*}
-The last two estimates use Cauchy--Schwarz and $\sum_ba_{\ell b}^2\le1$. By~\eqref{eq:energy.products} and Cauchy--Schwarz in probability, we obtain
-\begin{equation*}
-|\mathcal R_J(t)|\le (C(n+m+1)\bar s)^{C(n+m+1)}R^{-1}t^{-1/2}\,.
-\end{equation*}
-Integrate~\eqref{eq:joint.interpolation} over $t\in(0,1)$ and let $J\to\infty$. The endpoint expectations converge by~\eqref{signmom}, Gaussian moments and H\"older, since the coefficient tails of every coarse form tend to zero in $\ell^2$. The limit of $\gamma^{(J)}$ has the covariance of $\zeta$ and is independent of the fine variables. This proves the bound with $R^{-1}$ for products of energies and, by polarization, for products of entries of the normalized cell matrices.
+Since $\varsigma^4\le\E[\xi^4]$, we obtain
+\begin{align}
+\label{ibp}
+|\E[\xi a(\xi)]-\varsigma^2\E a'(\xi)|
+\le\tfrac23\E[\xi^4]\|a^{(3)}\|_\infty\,.
+\end{align}
 
-\emph{Step 3. Compare quadratic forms in the minimizing fields.}\par\nobreak
+By linearity it suffices to consider $Q(w)=\prod_{i=1}^r w_{\ell_i}$ with $1\le r\le m$, since the comparison is exact for constants. For $0<t<1$, let
+$$
+W(t)=\sqrt t\,\zeta+\sqrt{1-t}\,\gamma\,,\quad
+W_b(t,s)=W(t)+\sqrt t\,(s-\xi_b)(a_{\ell b})_\ell\,.
+$$
+Differentiating the polynomial in $\sqrt t,\sqrt{1-t}$, we obtain
+\begin{align}
+\label{eq:joint.interpolation}
+\frac{\mathrm d}{\mathrm dt}\E[FQ(W(t))]
+=\frac12\sum_\ell\E\left[
+F\partial_\ell Q(W(t))
+\left(\frac{\zeta_\ell}{\sqrt t}-\frac{\gamma_\ell}{\sqrt{1-t}}\right)\right]\,.
+\end{align}
+For the first term, we expand $\zeta_\ell$ and apply~\eqref{ibp} conditionally on $\gamma$ and $(\xi_{b'})_{b'\ne b}$ to
+$$
+a(s)=F(\xi^b(s))\partial_\ell Q(W_b(t,s))\,.
+$$
+Writing $W=W(t)$, we have
+$$
+a'(\xi_b)=\partial_bF\,\partial_\ell Q(W)
++\sqrt t\,F\sum_j a_{jb}\partial_{\ell j}Q(W)\,.
+$$
+The first term vanishes after summation with weights $a_{\ell b}$ by~\eqref{eq:joint.cancellation}. For the second, by Gaussian integration by parts and independence of $\gamma$ and $(\xi_b)_b$,
+$$
+\frac{\E[\gamma_\ell F\partial_\ell Q(W)]}{\sqrt{1-t}}
+=\varsigma^2\sum_j\left(\sum_ba_{\ell b}a_{jb}\right)
+\E[F\partial_{\ell j}Q(W)]\,.
+$$
+Thus the second derivatives cancel in~\eqref{eq:joint.interpolation}, and
+\begin{align}
+\label{eq:joint.remainder}
+\left|\frac{\mathrm d}{\mathrm dt}\E[FQ(W(t))]\right|
+\le\frac C{\sqrt t}\sum_{\ell,b}|a_{\ell b}|
+\E\sup_{|s|\le1}\left|\partial_s^3\big[F(\xi^b(s))\partial_\ell Q(W_b(t,s))\big]\right|\,.
+\end{align}
+For countably many variables we first sum the conditional identities over $b\le J$, keeping $F$ and $W$ unchanged. As $J\to\infty$, the partial sums for $\zeta_\ell$ converge in $L^2$, and the derivative sums converge in $L^1$ by~\eqref{eq:energy.products}, Cauchy--Schwarz and $\sum_ba_{\ell b}^2\le1$. We bound the sum of the absolute remainders next.
 
-Let $B=B^t$, $\|B\|_{\rm op}\le1$. Write $\mathcal E(h)$ for the minimum of $\langle Y,(I+hB)Y\rangle$ on the transformed affine space and $Y_h$ for its minimizer, with $|h|\le1/4$. By the Euler equations, $\langle (I+hB)(Y_h-Y_0),v\rangle=-h\langle BY_0,v\rangle$ for every transformed variation $v$. Taking $v=Y_h-Y_0$ and expanding the quadratic form, we obtain
+Put $d_b=\max_{1\le i\le r}|a_{\ell_i b}|$ and $\eta=\sup_b d_b$. By~\eqref{eq:joint.forms}, $\sum_b d_b^2\le r$ and $\eta\le\min\{1,C\bar s^C/R\}$. For $|s|\le1$ we have
+$$
+|(W_b(t,s))_{\ell_i}|\le2+|W_{\ell_i}|\,,\quad
+|\partial_s(W_b(t,s))_{\ell_i}|=\sqrt t\,|a_{\ell_i b}|\le d_b\,.
+$$
+Applying the product rule, we obtain
 \begin{align*}
-\|Y_h-Y_0\|&\le C|h|\|Y_0\|\,,\\
-\mathcal E(h)-\mathcal E(0)-h\langle Y_0,BY_0\rangle&=-\langle Y_h-Y_0,(I+hB)(Y_h-Y_0)\rangle\,.
+&\sum_\ell |a_{\ell b}|\sup_{|s|\le1}
+\left|\partial_s^3\big[F(\xi^b(s))\partial_\ell Q(W_b(t,s))\big]\right|\\
+&\quad\le Cr^4\prod_{i=1}^r(2+|W_{\ell_i}|)
+\sum_{j=0}^3d_b^{4-j}F_b^{(j)}\,.
 \end{align*}
-Consequently the difference quotient has error at most $C|h|\mathcal E(0)$. With $S_h=(I+hB)^{1/2}$ the perturbed energy is the squared norm in the coordinates $S_hY$, and the coefficient operators there are $S_hL_bS_h^{-1}$. They satisfy~\eqref{Lb} and the covariance cancellation because $S_h,S_h^{-1}$ are uniformly bounded and $\sum_ba_{\ell b}S_hL_bS_h^{-1}=0$. Also $\mathcal E(h)\le(1+|h|)\mathcal E(0)$ by using $Y_0$ as a trial. The bound of Step~2 thus applies to these energies.
+Here we count at most $r$ choices for each of the four differentiations. By Cauchy--Schwarz,
+\begin{align*}
+\sum_b\sum_{j=0}^3d_b^{4-j}F_b^{(j)}
+&\le\eta^2\left(r\sup_bF_b^{(0)}
++\sqrt r\left(\sum_b(F_b^{(1)})^2\right)^{1/2}+\sum_b F_b^{(2)}\right)
++\eta\sum_bF_b^{(3)}\,.
+\end{align*}
+By~\eqref{signmom}, Gaussian moments and H\"older's inequality,
+$$
+\left\|\prod_{i=1}^r(2+|W_{\ell_i}|)\right\|_2
+\le\prod_{i=1}^r(2+\|W_{\ell_i}\|_{2r})\le(C\sqrt r)^r\,.
+$$
+Using~\eqref{eq:energy.products} in~\eqref{eq:joint.remainder}, we obtain
+$$
+\left|\frac{\mathrm d}{\mathrm dt}\E[FQ(W(t))]\right|
+\le(C(n+m+1)\bar s)^{C(n+m+1)}R^{-1}t^{-1/2}\,.
+$$
+Integrating over $(0,1)$ and using independence at $t=0$, we obtain~\eqref{replace} with $R^{-1}$ for products of energies. For normalized matrix entries we apply the same bound by polarization, since for unit vectors $c,c'$,
+$$
+\langle Y_U(c),Y_U(c')\rangle_U
+=\|Y_U((c+c')/2)\|_U^2-\|Y_U((c-c')/2)\|_U^2\,.
+$$
 
-Replace each $O_j$ by the difference quotient, using the quadratic representation by polarization for matrix entries. Telescoping the product and applying H\"older with~\eqref{rough} bounds the resulting error by $(C(n+m+1)\bar s)^{C(n+m+1)}|h|$. Expanding the product of difference quotients into at most $2^n$ products of energies and applying Step~2 bounds the comparison error by $(C(n+m+1)\bar s)^{C(n+m+1)}R^{-1}|h|^{-n}$. Take $h=R^{-1/(n+1)}$ when this is at most $1/4$. For larger $R^{-1/(n+1)}$, the moment bounds alone prove~\eqref{replace} with an enlarged constant.
+\emph{Step 3. Quadratic forms in the minimizing fields.}
+For $O=\langle Y,BY\rangle$ as in~\eqref{eq:cell.quadratic} and $|h|\le1/4$, let
+$$
+\mathcal E(h)=\min_{v\in\operatorname{ran}\Pi}\langle Y+v,(I+hB)(Y+v)\rangle
+$$
+and write $Y_h$ for the minimizing field. By the first variation and $\Pi Y=0$, we have
+$$
+\langle (I+hB)(Y_h-Y),v\rangle=-h\langle BY,v\rangle
+\quad(v\in\operatorname{ran}\Pi)\,.
+$$
+Taking $v=Y_h-Y$ and expanding the energy, we obtain
+\begin{align*}
+\|Y_h-Y\|&\le\tfrac43|h|\|Y\|\,,\\
+\mathcal E(h)-\mathcal E(0)-hO
+&=-\langle Y_h-Y,(I+hB)(Y_h-Y)\rangle\,.
+\end{align*}
+Consequently, for $0<|h|\le1/4$,
+$$
+\left|\frac{\mathcal E(h)-\mathcal E(0)}h-O\right|\le C|h|\mathcal E(0)\,.
+$$
+
+For $S_h=(I+hB)^{1/2}$, the new energy is the minimum squared norm on $S_h(Y+\operatorname{ran}\Pi)$. Changing $\xi_b$ by $s$ acts on this set by $I+sS_hL_bS_h^{-1}$. Since $S_h$ and $S_h^{-1}$ are uniformly bounded, the conjugated operators satisfy~\eqref{Lb} and their pairwise products vanish. Moreover,
+$$
+\sum_ba_{\ell b}S_hL_bS_h^{-1}=0\,,\quad
+\mathcal E(h)\le(1+|h|)\mathcal E(0)\,.
+$$
+Thus Steps~1 and~2 apply uniformly to products of the perturbed energies.
+
+Replacing the $n$ factors in~\eqref{replace} by the difference quotients, we bound the error by telescoping the product. Each quotient is bounded by $C\mathcal E_i(0)$, so the pointwise error in the product is at most $nC^n|h|\prod_i\mathcal E_i(0)$. Expanding the product of quotients into $2^n$ terms and applying Step~2, we bound the left-hand side of~\eqref{replace} by
+$$
+(C(n+m+1)\bar s)^{C(n+m+1)}\big(|h|+R^{-1}|h|^{-n}\big)\,,
+$$
+where we used~\eqref{eq:energy.products} and the moment bounds for $Q(\zeta)$ and $Q(\gamma)$. Taking $h=\tfrac14R^{-1/(n+1)}$, we obtain~\eqref{replace}.
 \end{proof}
 
-For a linear form $Z$ and a polynomial $Q_2$ of degree at most two in a centered Gaussian vector, we have
-\begin{equation}
-\label{gaussquad} \|Q_2\|_4\le C\|Q_2\|_2,\quad \E[Z^2Q_2^2]\le C\E Z^2\,\E Q_2^2\,.
-\end{equation}
-Represent the vector as a linear image of independent standard Gaussian variables and diagonalize the quadratic form. Then $Q_2$ has the form $a+b\cdot g+\sum_i\lambda_i(g_i^2-1)$, whose three terms are orthogonal in $L^2$. By independence and the second and fourth moments of $g_i^2-1$, we have
-\begin{equation*}
-\E\left[\left(\sum_i\lambda_i(g_i^2-1)\right)^4\right]=12\left(\sum_i\lambda_i^2\right)^2+48\sum_i\lambda_i^4\le60\left(\sum_i\lambda_i^2\right)^2\,.
-\end{equation*}
-Minkowski's inequality proves the first bound, and Cauchy--Schwarz with $\E Z^4=3(\E Z^2)^2$ proves the second. Applying the second bound to $Q_2=v\cdot c$ for every deterministic vector $v$, we have $\E[Z^2cc^t]\le C\E Z^2\,\E[cc^t]$.
+\paragraph{The potentials and Gaussian moments.}
+We explain how to apply Proposition~\ref{joint} to the potentials $u,\psi$ in Section~\ref{sec:coarse}. Let $r$ be the largest side length of $U$ and write $Y_U(c)=(Y_1,Y_2)$. By~\eqref{psi} and the zero mean of fields in $\Lpoto(U)$,
+$$
+\nabla u=\nu^{-1/2}\operatorname{proj}_{\Lpoto(U)}Y_1\,,\quad
+\nabla\psi=\nu^{-1/2}Y_2\,.
+$$
+Since $u|_{\partial U}=0$ and $\langle\psi\rangle_U=0$, we have
+\begin{align}
+\label{eq:scaled.potentials}
+\|u/r\|_U+\|\psi/r\|_U
+\le C(\|\nabla u\|_U+\|\nabla\psi\|_U)\le C\|Y_U(c)\|_U\,.
+\end{align}
+Indeed, for $u$ we sum the differences along a line from a boundary face and apply Cauchy--Schwarz. For fixed $\psi$, let $x,y$ be independent vertices with law $w_U/|U|$ and write $\E_{x,y}$ for expectation over these vertices. This law is a product by~\eqref{weights}. Replacing $x_i$ by $y_i$ successively and applying Cauchy--Schwarz along each segment, we obtain
+$$
+2\|\psi\|_U^2=\E_{x,y}|\psi(x)-\psi(y)|^2
+\le d\sum_{i=1}^d\frac{R_i^2}{|U|}
+\sum_{z:\,(z,i)\subset U}w_U(z,i)|\nabla_i\psi(z)|^2\,.
+$$
+Indeed, the probability that the $i$th segment lies on the line through $(z,i)$ is $R_iw_U(z,i)/|U|$. Thus $u/r$ and $\psi/r$ are deterministic bounded linear images of $Y_U(c)$. After rescaling by a constant, we may include bilinear forms in these potentials and the minimizing fields in~\eqref{eq:cell.quadratic}.
 
-\subsection{Concentration on rectangles}
+For a linear form $Z$ and a polynomial $Q_2$ of degree at most two in the same centered Gaussian vector, we have
+\begin{align}
+\label{gaussquad}
+\|Q_2\|_4\le C\|Q_2\|_2\,,\quad
+\E[Z^2Q_2^2]\le C\E Z^2\,\E Q_2^2\,.
+\end{align}
+Writing the vector as a linear image of independent standard Gaussian variables and diagonalizing the quadratic part, we may write $Q_2=a+b\cdot g+\sum_i\lambda_i(g_i^2-1)$. The three terms are orthogonal in $L^2$ and
+$$
+\E\left[\left(\sum_i\lambda_i(g_i^2-1)\right)^4\right]
+=12\left(\sum_i\lambda_i^2\right)^2+48\sum_i\lambda_i^4
+\le60\left(\sum_i\lambda_i^2\right)^2\,.
+$$
+Applying Minkowski's inequality and then Cauchy--Schwarz with $\E Z^4=3(\E Z^2)^2$, we obtain~\eqref{gaussquad}. For a vector $c$ of such polynomials, taking $Q_2=v\cdot c$ for every deterministic $v$, we obtain $\E[Z^2cc^t]\le C\E Z^2\,\E[cc^t]$.
 
-We return to the three-dimensional Rademacher line environments. The restriction estimate below is used for concentration and for the corrector estimates in Section~5.
+\subsection{Concentration on rectangles}\label{sec:rectangles}
+
+We first estimate the sum of the squares of the Fourier coefficients outside a disk. For $m\in L^2(\mathbb T^2)$ with Fourier coefficients $(a_z)_{z\in\Z^2}$ and $D\ge1$, applying Parseval's identity and integrating in $t$, we obtain
+\begin{align*}
+\frac{D^2}{4}\int_{[-D^{-1},D^{-1}]^2}
+\|m(\cdot+t)-m\|_{L^2(\mathbb T^2)}^2\,\mathrm dt
+=2\sum_{z\in\Z^2}|a_z|^2
+\left(1-\prod_{j=1}^2\frac{\sin(z_j/D)}{z_j/D}\right)\,,
+\end{align*}
+where the quotient at zero is one. If $|z|>D$, some $|z_j|/D>1/\sqrt2$. Since $\sup_{|u|\ge1/\sqrt2}|\sin u/u|<1$, we obtain
+\begin{align}
+\label{eq:fourier.coefficient.tail}
+\sum_{|z|>D}|a_z|^2
+\le CD^2\int_{[-D^{-1},D^{-1}]^2}
+\|m(\cdot+t)-m\|_{L^2(\mathbb T^2)}^2\,\mathrm dt\,.
+\end{align}
+In particular, for $m=\one_{\{|\theta|\le R^{-1}\}}$ and $|t|\le(4R)^{-1}$, the integrand is bounded by $C|t|/R$, since the symmetric difference of the two disks lies in $\{\,||\theta|-R^{-1}|\le|t|\,\}$. Thus $\sum_{|z|>D}|a_z|^2\le C/(RD)$ for $D\ge CR$.
+
+We return to the Rademacher line environments of Section~\ref{sec:fourier.estimates}. For a cube $Q$ of side $R$ and direction $i\le d_{\rm fix}$, let $\pi_i x=x-x_ie_i$. In the plaquette coefficients of $Q$ we retain only the variables
+$$
+\omega(z,i)\quad\text{with }z\in\mathcal U_i\,,\quad
+\min_{x\in Q}|z-\pi_i x|_\infty\le D\,.
+$$
+We denote the resulting stream matrix and transformed minimizer by $\k_Q^{[D]}$ and $Y_Q^{[D]}(c)$.
 
 \begin{lemma}[Restriction of the line variables]\label{lem:line.restriction}
-Assume~\eqref{range}. On a cube $Q$ of side $R$, restrict the stream in~\eqref{fourier} by retaining, in each line family, the variables at sup norm distance at most $D$ from the transverse projection of $Q$. For $D\ge CR$, denote the restricted operator and transformed minimizer by $\k_Q^{[D]}$ and $Y^{[D]}$, and the original ones by $\k_Q$ and $Y$. For normalized data of squared norm at most one and $k\ge2$, we have
+Assume~\eqref{range}. For a cube $Q$ of side $R$, $D\ge CR$, $|c|\le1$ and $k\ge2$, we have
 \begin{align}
-\label{eq:stream.restriction} \big\|\|\k_Q-\k_Q^{[D]}\|_{\rm op}\big\|_k&\le C\bar s^C\sqrt{(k+\log(2+R))R/D}\,,\\
-\label{stable} \big(\E\|Y^{[D]}-Y\|_Q^k\big)^{1/k}&\le(Ck\bar s)^C(R/D)^{1/2}\,.
+\label{eq:stream.restriction}
+\big\|\|\k_Q-\k_Q^{[D]}\|_{\rm op}\big\|_k
+&\le C\bar s^C\sqrt{(k+\log(2+R))R/D}\,,\\
+\label{stable}
+\big\|\|Y_Q^{[D]}(c)-Y_Q(c)\|_Q\big\|_k
+&\le(Ck\bar s)^C(R/D)^{1/2}\,.
 \end{align}
 \end{lemma}
 
 \begin{proof}
-For any $m\in L^2(\mathbb T^2)$ with Fourier coefficients $(a_z)_z$, we apply Parseval with the normalized transverse torus measure from Section~2.4 to obtain
-\begin{equation*}
-\frac{D^2}{4}\int_{[-D^{-1},D^{-1}]^2}\|m(\cdot+t)-m\|_{L^2(\mathbb T^2)}^2\,\mathrm dt=2\sum_{z\in\Z^2}|a_z|^2\left(1-\prod_{j=1}^2\frac{\sin(z_j/D)}{z_j/D}\right)\,,
-\end{equation*}
-with the quotient at zero interpreted as one. For $|z|>D$, some $|z_j|/D>1/\sqrt2$, so the product is bounded above by a numerical constant strictly below one. Thus
-\begin{equation}
-\label{eq:fourier.coefficient.tail} \sum_{|z|>D}|a_z|^2\le CD^2\int_{[-D^{-1},D^{-1}]^2}\|m(\cdot+t)-m\|_{L^2(\mathbb T^2)}^2\,\mathrm dt\,.
-\end{equation}
-For a multiplier $m=\one_{\{|\theta|>R^{-1}\}}m_0$ of~\eqref{fourier}, write $m_0=N_0/D_0$ and use $|\theta|$ for the distance to zero in $\mathbb T^2$. The numerator satisfies $|N_0|\le C\bar s|\theta|$ and $|\nabla_\theta N_0|\le C\bar s$, while $D_0\ge c\nu|\theta|^2$ and $|\nabla_\theta D_0|\le C\bar s|\theta|$. Thus $|m_0(\theta)|\le C\bar s^C|\theta|^{-1}$ and $|\nabla_\theta m_0(\theta)|\le C\bar s^C|\theta|^{-2}$. For $|t|\le(4R)^{-1}$, the region where exactly one of $\theta,\theta+t$ lies outside the cutoff disk has area at most $C|t|/R$, since it is contained in $\{\,||\theta|-R^{-1}|\le|t|\,\}$. Where both points lie outside the disk, the segment stays at distance at least $3|\theta|/4$ from zero. We obtain
-\begin{equation*}
-\|m(\cdot+t)-m\|_{L^2(\mathbb T^2)}^2\le C\bar s^C\left(R^2\frac{|t|}{R}+|t|^2\int_{|\theta|>R^{-1}}|\theta|^{-4}\,\mathrm d\theta\right)\le C\bar s^C(R|t|+R^2|t|^2)\,.
-\end{equation*}
-Inserting the translation bound in~\eqref{eq:fourier.coefficient.tail}, we obtain $\sum_{|z|>D}|a_z|^2\le C\bar s^C R/D$ for $D\ge CR$. Translation of a plaquette translates its coefficient array, so at each plaquette of $Q$ the omitted coefficients have squared sum at most $C\bar s^C R/D$. By~\eqref{eq:line.max} over at most $CR^3$ plaquettes and the operator bound in~\eqref{eq:stream.local.bound}, we obtain~\eqref{eq:stream.restriction}.
+Write a multiplier in~\eqref{fourier} as $m=\one_{\{|\theta|>R^{-1}\}}m_0$. For the numerator $N_0$ and denominator $D_0$ of $m_0$ we have
+$$
+|N_0|\le C\bar s|\theta|\,,\quad |\nabla_\theta N_0|\le C\bar s\,,\quad
+D_0\ge c\nu|\theta|^2\,,\quad |\nabla_\theta D_0|\le C\bar s|\theta|\,.
+$$
+Hence $|m_0|\le C\bar s|\theta|^{-1}$ and $|\nabla_\theta m_0|\le C\bar s^2|\theta|^{-2}$. For $|t|\le(4R)^{-1}$, the set where the two indicators at $\theta$ and $\theta+t$ differ has area at most $C|t|/R$. If both points lie outside the disk, then $|\theta+ut|\ge3|\theta|/4$ for $0\le u\le1$, with distances taken on the torus. Splitting the integral over these two sets, we obtain
+\begin{align*}
+\|m(\cdot+t)-m\|_{L^2(\mathbb T^2)}^2
+&\le C\bar s^C\left(R^2\frac{|t|}{R}
++|t|^2\int_{|\theta|>R^{-1}}|\theta|^{-4}\,\mathrm d\theta\right)\\
+&\le C\bar s^C(R|t|+R^2|t|^2)\,.
+\end{align*}
+By~\eqref{eq:fourier.coefficient.tail}, $\sum_{|z|>D}|a_z|^2\le C\bar s^C R/D$ for $D\ge CR$. For the contribution of $U_{i,j}(\tau_x\omega)$ at $x\in Q$, the coefficient of $\omega(z,i)$ is $a_{z-\pi_i x}$. Each omitted index satisfies $|z-\pi_i x|>D$. Applying~\eqref{eq:line.max} to the at most $CR^3$ plaquettes and using~\eqref{eq:stream.local.bound}, we obtain~\eqref{eq:stream.restriction}.
 
-The restriction changes the transformed affine space by $I+\Delta$, where $\Delta$ has only the lower left block $-\nu^{-1}(\k_Q^{[D]}-\k_Q)$, so $\Delta^2=0$. Write $Y^{[D]}=(I+\Delta)(Y+z)$, with $z$ in the original transformed variation space. By the Euler equation tested against $z$ and orthogonality of $Y$ to that space,
-\begin{equation*}
-\|(I+\Delta)z\|_Q^2=-\langle(\Delta+\Delta^t+\Delta^t\Delta)Y,z\rangle_Q\,.
-\end{equation*}
-Using $\|(I+\Delta)^{-1}\|_{\rm op}\le1+\|\Delta\|_{\rm op}$ and $Y^{[D]}-Y=\Delta Y+(I+\Delta)z$, we obtain
-\begin{equation*}
-\|Y^{[D]}-Y\|_Q\le C\|\Delta\|_{\rm op}(1+\|\Delta\|_{\rm op})^4\|Y\|_Q\,.
-\end{equation*}
-H\"older,~\eqref{eq:stream.restriction}, $1+\log R\le C\bar s^2$, and the energy bound in~\eqref{rough} prove~\eqref{stable}.
+For fixed $c$, write $Y=Y_Q(c)$, $Y^{[D]}=Y_Q^{[D]}(c)$ and set
+$$
+\Delta=\begin{pmatrix}0&0\\-\nu^{-1}(\k_Q^{[D]}-\k_Q)&0\end{pmatrix}\,.
+$$
+By the definition of $T_Q$, we have $Y^{[D]}=(I+\Delta)(Y+z)$ for some $z$ in the original transformed variation space. Since $\langle Y,z\rangle_Q=0$ and $\langle Y^{[D]},(I+\Delta)z\rangle_Q=0$, we obtain
+$$
+\|(I+\Delta)z\|_Q^2
+=-\langle(\Delta+\Delta^t+\Delta^t\Delta)Y,z\rangle_Q\,.
+$$
+Using $(I+\Delta)^{-1}=I-\Delta$, we have
+\begin{align*}
+\|Y^{[D]}-Y\|_Q
+&\le\|\Delta\|_{\rm op}\|Y\|_Q+\|(I+\Delta)z\|_Q\\
+&\le C\|\Delta\|_{\rm op}(1+\|\Delta\|_{\rm op})^2\|Y\|_Q\,.
+\end{align*}
+Applying H\"older's inequality with~\eqref{eq:stream.restriction} and~\eqref{rough}, and using $1+\log R\le C\bar s^2$ and $R/D\le1$, we obtain~\eqref{stable}.
 \end{proof}
 
+We now average over a rectangular cell $U$ of side lengths $\ell,\ell,\ell/\beta$, with $\ell/\beta$ a positive integer multiple of $R$. For $d_{\rm fix}=2$ we take dyadic $1\le\beta\le2\sqrt{\bar s/\nu}$, and for $d_{\rm fix}=3$ we take $\beta=1$. We partition $U$ into cubes $Q$ of side $R$. On each cube let $O_Q$ be as in~\eqref{eq:cell.quadratic}, with all its fields computed on $Q$. For a family of deterministic polynomials $\mathcal P_Q$, set
+$$
+S_U(w)=\sum_Q\frac{|Q|}{|U|}(O_Q-\E O_Q)\mathcal P_Q(w)\,.
+$$
+
 \begin{proposition}[Concentration on rectangles]\label{concen}
-Assume~\eqref{range}. Let $U$ have sides $\ell,\ell,\ell/\beta$ and be tiled by cubes $Q$ of side $R$, where $\ell/\beta\in R\mathbb N$. Take dyadic $1\le\beta\le2\sqrt{\bar s/\nu}$ when $d_{\rm fix}=2$ and take $\beta=1$ when $d_{\rm fix}=3$. On each $Q$ let $O_Q$ be a response quantity of that cube as in Proposition~\ref{joint}. Let $\gamma$ be a centered Gaussian vector independent of the family $(O_Q)_Q$ and let $\mathcal P_Q(\gamma)$ be polynomial factors with $\sup_Q\|\mathcal P_Q(\gamma)\|_k\le(Ck\bar s)^C$ for $k\ge2$. For fixed $N,K>0$ there is $B<\infty$ such that, for all sufficiently large $\bar s$ and $\ell/R\ge\bar s^B$,
-\begin{equation}
-\label{eq:rectangle.concentration} \left\|\sum_Q\frac{|Q|}{|U|}(O_Q-\E O_Q)\mathcal P_Q(\gamma)\right\|_k\le\bar s^{-N}\quad(2\le k\le K\log\bar s)\,.
-\end{equation}
-The estimate holds with $\zeta$ in place of $\gamma$ if $(\zeta,\gamma)$ satisfy Proposition~\ref{joint}, the degrees of $\mathcal P_Q$ are uniformly bounded, and the sum of the absolute polynomial coefficients is at most $C\bar s^C$ uniformly in $Q$.
+Assume~\eqref{range} with $U,S_U$ as above. Let $\gamma$ be a centered Gaussian vector independent of $(O_Q)_Q$ with $\sup_Q\|\mathcal P_Q(\gamma)\|_k\le(Ck\bar s)^C$ for $k\ge2$. For fixed $N,K>0$ there exists $B<\infty$ such that, for sufficiently large $\bar s$ and $\ell/R\ge\bar s^B$,
+\begin{align}
+\label{eq:rectangle.concentration}
+\|S_U(\gamma)\|_k\le\bar s^{-N}\quad(2\le k\le K\log\bar s)\,.
+\end{align}
+The same bound holds for $S_U(\zeta)$ if $\zeta$ satisfies~\eqref{eq:joint.forms} on all the cubes, $\gamma$ has its covariance, and the polynomials have uniformly bounded degree and sum of absolute coefficients at most $C\bar s^C$.
 \end{proposition}
 
 \begin{proof}
-\emph{Step 1. Concentration with Gaussian factors.}\par\nobreak
+\emph{Step 1. Independent Gaussian vector.}
+Since $(O_Q)_Q$ and $\gamma$ are independent, we may realize $\gamma$ independently of all the line variables. Write $O_Q^{[D]}$ for the quadratic form in the restricted fields. For $O_Q=\langle Y,B_QY\rangle$, we have
+$$
+|O_Q-O_Q^{[D]}|\le\|Y-Y^{[D]}\|(\|Y\|+\|Y^{[D]}\|)\,.
+$$
+On a direct sum, by linearity in the data and Minkowski's inequality,
+$$
+\big\|\|Y-Y^{[D]}\|\big\|_{2k}^2
+\le\sum_j\big\|\|Y_Q(c_j)-Y_Q^{[D]}(c_j)\|_Q\big\|_{2k}^2
+\le(Ck\bar s)^C R/D\,,
+$$
+where we apply~\eqref{stable} to $c_j/|c_j|$ for $c_j\ne0$ and use $\sum_j|c_j|^2\le1$. By~\eqref{rough} and H\"older's inequality,
+$$
+\|O_Q-O_Q^{[D]}\|_k\le(Ck\bar s)^C(R/D)^{1/2}\,,\quad
+\|O_Q^{[D]}\|_k\le(Ck\bar s)^C\,.
+$$
+For $Z_Q=(O_Q^{[D]}-\E O_Q^{[D]})\mathcal P_Q(\gamma)$ and $M=\ell^3/(\beta R^3)$, the number of cubes, we therefore have
+$$
+\left\|S_U(\gamma)-\frac1M\sum_QZ_Q\right\|_k
+\le(Ck\bar s)^C(R/D)^{1/2}\,.
+$$
 
-For~\eqref{eq:rectangle.concentration} we may realize $\gamma$ independently of all line variables, since the joint law of $(O_Q)_Q$ and $\gamma$ is the product of their laws. Let $O_Q^{[D]}$ be the quantity computed from the restricted minimizer of Lemma~\ref{lem:line.restriction}. For a quadratic form $O_Q=\langle Y,BY\rangle_Q$ with $\|B\|_{\rm op}\le1$, we have
-\begin{equation*}
-|O_Q-O_Q^{[D]}|\le\|Y-Y^{[D]}\|_Q(\|Y\|_Q+\|Y^{[D]}\|_Q)\,.
-\end{equation*}
-The same bound up to a fixed factor applies to matrix entries by polarization. By H\"older,~\eqref{stable} and~\eqref{rough}, we obtain
-\begin{equation*}
-\|O_Q-O_Q^{[D]}\|_k\le(Ck\bar s)^C(R/D)^{1/2},\quad \|O_Q^{[D]}\|_k\le(Ck\bar s)^C\,.
-\end{equation*}
-After centering each restricted quantity by its own expectation, replacing the $O_Q$ in~\eqref{eq:rectangle.concentration} costs at most $(Ck\bar s)^C(R/D)^{1/2}$ by H\"older and $\sum_Q|Q|/|U|=1$.
+Join two cubes if their sets of retained line variables intersect. For each line family there are at most $C\ell/R$ possible positions of a neighboring cube along the lines and $C(D/R)^2$ possible transverse positions. Assigning successively to each cube a color distinct from those of its previously colored neighbors, we obtain classes $\mathcal C_1,\ldots,\mathcal C_J$ with
+$$
+J\le1+C(\ell/R)(D/R)^2\,,\quad
+J/M\le C\beta D^2/\ell^2\,.
+$$
+Conditionally on $\gamma$, the variables $Z_Q$ within each class are independent and centered. For independent centered variables $Z_j$, independent copies $Z'_j$ and independent Rademacher signs $\varepsilon_j$, by Jensen's inequality, symmetry and~\eqref{signmom},
+$$
+\left\|\sum_j Z_j\right\|_k
+\le\left\|\sum_j\varepsilon_j(Z_j-Z'_j)\right\|_k
+\le C\sqrt k\left(\sum_j\|Z_j\|_k^2\right)^{1/2}\,.
+$$
+For the last step we condition on $(Z_j,Z'_j)_j$ and apply Minkowski's inequality in $L^{k/2}$. Applying this bound conditionally on $\gamma$ and then taking the $L^k$ norm in $\gamma$, we obtain
+\begin{align*}
+\left\|\frac1M\sum_Q Z_Q\right\|_k
+&\le\frac{C\sqrt k}M\sum_{a=1}^J
+\left(\sum_{Q\in\mathcal C_a}\|Z_Q\|_k^2\right)^{1/2}\\
+&\le(Ck\bar s)^C\sqrt{kJ/M}
+\le(Ck\bar s)^C\sqrt{k\beta}\,D/\ell\,.
+\end{align*}
+Taking $D=R\bar s^b$ and using $\beta\le2\sqrt{\bar s}$, for $\ell/R\ge\bar s^B$ we have
+$$
+\|S_U(\gamma)\|_k\le(Ck\bar s)^C
+\big(\bar s^{-b/2}+\sqrt k\,\bar s^{b+1/4-B}\big)\,.
+$$
+Choosing first $b$ and then $B$ sufficiently large in terms of $N,K$ and the constants in the moment bounds, we obtain $\|S_U(\gamma)\|_k\le\tfrac12\bar s^{-N}$ for $2\le k\le2K\log\bar s$ and all sufficiently large $\bar s$.
 
-There are $M=\ell^3/(\beta R^3)$ cubes. Join two cubes by an edge if their enlarged transverse projections intersect in one of the line families. A cube has at most $C(\ell/R)(D/R)^2$ neighbors, since for each line family there are at most $C\ell/R$ positions along the line and $C(D/R)^2$ positions transversely. By greedy coloring we partition the cubes into classes $\mathcal C_1,\ldots,\mathcal C_J$ so that the restricted responses within each class depend on disjoint sets of line variables, with
-\begin{equation*}
-J\le1+C(\ell/R)(D/R)^2,\quad J/M\le C\beta D^2/\ell^2\,.
-\end{equation*}
-For independent centered variables $(Z_j)_j$, we symmetrize with an independent copy $(Z'_j)_j$ and independent Rademacher signs $(\varepsilon_j)_j$. By Jensen,~\eqref{signmom} conditional on $Z,Z'$ and Minkowski in $L^{k/2}$, we have
-\begin{equation*}
-\left\|\sum_j Z_j\right\|_k\le\left\|\sum_j\varepsilon_j(Z_j-Z'_j)\right\|_k\le C\sqrt{k}\left(\sum_j\|Z_j\|_k^2\right)^{1/2}\,.
-\end{equation*}
-Apply this in each class conditionally on $\gamma$, with $Z_Q=(O_Q^{[D]}-\E O_Q^{[D]})\mathcal P_Q(\gamma)$. Since the restricted line variables are independent of $\gamma$, these conditional variables are centered and independent within the class. Taking the $L^k$ norm in $\gamma$ and using Minkowski for the sum of squares, we obtain
-\begin{equation*}
-\frac1M\sum_{a=1}^J\left\|\sum_{Q\in\mathcal C_a}Z_Q\right\|_k\le(Ck\bar s)^C\frac{\sqrt{k}}M\sum_{a=1}^J|\mathcal C_a|^{1/2}\le(Ck\bar s)^C\sqrt{k\beta}\,\frac D\ell\,.
-\end{equation*}
-Set $D=R\bar s^b$. Choose $b$ and then $B$ so that the restriction error and the last bound are each at most $\tfrac14\bar s^{-N}$, uniformly for $2\le k\le 2K\log\bar s$ and large $\bar s$. This is possible since $\beta\le2\sqrt{\bar s}$.
-
-\emph{Step 2. Transfer to the original line variables.}\par\nobreak
-
-For even $k$ expand the $k$th moment of the average in~\eqref{eq:rectangle.concentration} before restriction. For a tuple $Q_1,\ldots,Q_k$, the polynomial $\prod_{j=1}^k\mathcal P_{Q_j}$ has degree at most $Ck$ and sum of absolute coefficients at most $(C\bar s^C)^k$. The expansion of $\prod_{j=1}^k(O_{Q_j}-\E O_{Q_j})$ has at most $2^k$ terms with products of $n\le k$ responses, and the deterministic means are bounded by~\eqref{rough}. Apply Proposition~\ref{joint} to each product, and use $\sum_{Q_1,\ldots,Q_k}\prod_{j=1}^k(|Q_j|/|U|)=1$. Writing $S(w)=\sum_Q(|Q|/|U|)(O_Q-\E O_Q)\mathcal P_Q(w)$, we obtain
-\begin{equation*}
-\big|\E|S(\zeta)|^k-\E|S(\gamma)|^k\big|\le(Ck\bar s)^{Ck}R^{-1/(k+1)}\,.
-\end{equation*}
-For matrix entries the last factor is $R^{-1}$. After taking $k$th roots, the error is bounded by $(Ck\bar s)^C R^{-1/[k(k+1)]}$. By~\eqref{range}, uniformly for $2\le k\le2K\log\bar s$,
-\begin{equation*}
-C\log(Ck\bar s)-\frac{\log R}{k(k+1)}\le C\log(Ck\bar s)-\frac{c\bar s^{3/2}-1}{k(k+1)}\le-N\log\bar s-\log 2
-\end{equation*}
-for sufficiently large $\bar s$. Together with the Gaussian estimate this proves~\eqref{eq:rectangle.concentration} for $\zeta$ at even exponents. For a non-even $k\le K\log\bar s$, use the next even exponent and monotonicity of probability norms.
+\emph{Step 2. The original line variables.}
+For even $k$, we expand $S_U(w)^k$ with the original fields, before restricting the line variables. For each tuple $Q_1,\ldots,Q_k$, the polynomial $\prod_{j=1}^k\mathcal P_{Q_j}$ has degree at most $Ck$ and sum of absolute coefficients at most $(C\bar s^C)^k$. By~\eqref{rough}, $1+|\E O_Q|\le C\bar s^C$. Including the constant component $1$ in $Y$, let $\Pi_0$ be the projection onto this component. We have
+$$
+\frac{O_Q-\E O_Q}{1+|\E O_Q|}
+=\left\langle Y,\frac{B_Q-(\E O_Q)\Pi_0}{1+|\E O_Q|}Y\right\rangle\,,\quad
+\left\|\frac{B_Q-(\E O_Q)\Pi_0}{1+|\E O_Q|}\right\|_{\rm op}\le1\,.
+$$
+Applying Proposition~\ref{joint} to these $k$ quadratic forms and the polynomial divided by $(C\bar s^C)^k$, and averaging over the $M^k$ tuples, we obtain
+$$
+\left|\E|S_U(\zeta)|^k-\E|S_U(\gamma)|^k\right|
+\le(Ck\bar s)^{Ck}R^{-1/(k+1)}\,.
+$$
+Taking $k$th roots and using~\eqref{range}, we have
+\begin{align*}
+\|S_U(\zeta)\|_k
+&\le\|S_U(\gamma)\|_k+(Ck\bar s)^C R^{-1/[k(k+1)]}\\
+&\le\tfrac12\bar s^{-N}+(Ck\bar s)^C
+\exp\left(-\frac{c_0\bar s^{3/2}-1}{k(k+1)}\right)
+\le\bar s^{-N}
+\end{align*}
+for even $2\le k\le2K\log\bar s$ and sufficiently large $\bar s$. For arbitrary $2\le k\le K\log\bar s$, we take the next even integer and use monotonicity of the probability norms.
 \end{proof}
 
-In Section~4 we use Proposition~\ref{concen} with the expansion~\eqref{profiles}. For a coarse multiplier $m$ supported on $|\theta|\le R^{-1}$, the term of index $\alpha$ has multiplier $(\mathrm iR\theta)^\alpha m/\alpha!$. Thus
-\begin{equation*}
-\left\|\frac{(\mathrm iR\theta)^\alpha}{\alpha!}m\right\|_{L^2(\mathbb T^2)}\le\frac{\|m\|_{L^2(\mathbb T^2)}}{\alpha!},\quad \sum_{\alpha\in\mathbb N_0^3}\frac{1}{\alpha!}=e^3\,.
-\end{equation*}
-After normalizing the linear forms, these summable factors bound the absolute coefficient sums of the finite expansions. By~\eqref{signmom}, Gaussian moments and H\"older, the terms omitted from the expansions tend to zero in each finite probability norm.
+\paragraph{Linear forms supported on $|\theta|\le R^{-1}$.}
+We explain how to apply Propositions~\ref{joint} and~\ref{concen} when the linear forms depend on $x\in Q$. Let $Z$ belong to the $i$th subspace of Section~\ref{sec:lines}, with $\widehat Z=m$ supported on $|\theta|\le R^{-1}$. For a corner $x_Q$ of $Q$ and $\alpha\in\mathbb N_0^3$, let $Z_{Q,\alpha}$ have Fourier transform
+$$
+\widehat Z_{Q,\alpha}(\theta)
+=e^{\mathrm i\theta\cdot x_Q}\frac{(\mathrm iR\theta)^\alpha}{\alpha!}m(\theta)\,,
+\quad \alpha!=\prod_{j=1}^3\alpha_j!\,.
+$$
+Expanding the exponential for $x\in Q$, we obtain
+$$
+\tau_x Z=\sum_{\alpha\in\mathbb N_0^3}
+\left(\frac{x-x_Q}{R}\right)^\alpha Z_{Q,\alpha}\,,\quad
+\|Z_{Q,\alpha}\|_2\le\frac{\|m\|_{L^2(\mathbb T^2)}}{\alpha!}\,.
+$$
+By Cauchy--Schwarz on the disk of normalized measure $1/(4\pi R^2)$, each coefficient of $Z_{Q,\alpha}$ in the line variables has absolute value at most $(2\sqrt\pi R)^{-1}\|Z_{Q,\alpha}\|_2$. By disjointness of the Fourier supports, $\E[Z_{Q,\alpha}\k(f)]=0$ for every plaquette $f$ at cutoff $R$. Thus, omitting zero terms and dividing each remaining form by its $L^2$ norm, we obtain~\eqref{eq:joint.forms}.
 
-\section{Effective diffusivity}
+The spatial factors have absolute value at most one on $Q$. Hence multiplication by these factors has operator norm at most one in the weighted spatial norms. In particular, by~\eqref{eq:scaled.potentials} we may include such multiplications in quadratic forms in $u/R$ and $\psi/R$. By~\eqref{signmom}, for $k\ge2$ and $|\alpha|_1=\sum_j\alpha_j$,
+$$
+\left\|\max_{x\in Q}
+\left|\sum_{|\alpha|_1>A}
+\left(\frac{x-x_Q}{R}\right)^\alpha Z_{Q,\alpha}\right|\right\|_k
+\le C\sqrt k\,\|m\|_{L^2(\mathbb T^2)}
+\sum_{|\alpha|_1>A}\frac1{\alpha!}\,.
+$$
+The same estimate holds for Gaussian forms with the corresponding joint covariance.
 
-For cutoff lengths~$R\le L$ with $L/R$ comparable to a fixed power of~$\bar s=\bar s_{R,*}(D_R)$, we prove the contraction estimate~\eqref{short}. Over a larger logarithmic interval, we compute the leading change in the effective coefficient in~\eqref{wide}. We iterate the two estimates and pass from large~$\nu$ to the original rate~$\nu=1$.
+Consider a product of $r$ expansions, with $r$ fixed and $\sup_{Q,j}\|m_{Q,j}\|_{L^2(\mathbb T^2)}\le C\bar s^C$ for the corresponding multipliers. After normalization, the absolute value of the coefficient indexed by $\alpha_1,\ldots,\alpha_r$ is bounded by
+$$
+\frac{(C\bar s^C)^r}{\prod_{j=1}^r\alpha_j!}\,,\quad
+\sum_{\alpha_1,\ldots,\alpha_r}\frac1{\prod_{j=1}^r\alpha_j!}=e^{3r}\,.
+$$
+By H\"older's inequality, the $L^k$ norm of the product of the normalized Gaussian forms is at most $(C\sqrt{kr})^r$. We apply~\eqref{eq:rectangle.concentration} separately for each tuple with $N$ increased to absorb the factor $(C\bar s^C)^re^{3r}$. Summing by Minkowski's inequality and using the preceding tail bound, we obtain the estimate for the full expansions.
 
-\subsection{Boundary estimates and changes of stream}
 
-Let $V_\rho$ be a stationary edge field with $\nabla^*V_\rho=0$ and $\|V_\rho\|_2\le\sigma_\rho$. We assume that its Fourier support on each transverse torus lies in $\{\rho^{-1}<|\theta|\le2\rho^{-1}\}$ for dyadic~$\rho\ge2$ and in $\{|\theta|>1\}$ for $\rho=1$. On these sets the multiplier $\sum_i|1-e^{\mathrm i\theta_i}|^2$ of~$\nabla^*\nabla$ is comparable to~$\rho^{-2}$. We define
-\begin{equation*}
+\section{Effective diffusivity}\label{sec:effective}
+
+For $d_{\rm fix}\in\{2,3\}$, we study how the effective coefficient $\bar s_{R,*}(D_R)$ and the trace difference $\delta_R$ change when we increase the Fourier cutoff from $R$ to $L$. We write $\bar s=\bar s_{R,*}(D_R)$. By~\eqref{canon} and~\eqref{delta}, with $\shom=\shom_R$ in~\eqref{fourier}, we have
+$$
+\bar s^{-1}=e_i\cdot\E[\s_{R,*}^{-1}(D_R)]e_i\quad(i\le d_{\rm fix})\,,\quad
+\delta_R=\sum_{i=1}^3\left(\frac{(\bar{\bmat}_R)_{ii}}{(\shom_R)_{ii}}-1\right)\,.
+$$
+
+We prove that there exist $\nu_0\ge1$, $M>0$ and $\theta\in(0,1)$ with the following property. Let $\nu\ge\nu_0$ and let $R$ be dyadic and satisfy~\eqref{range} and $\delta_R\le\bar s^{-1/8}$. For dyadic $L\ge R$ with $\log(L/R)=M\log\bar s+O(1)$, we have
+$$
+\delta_L\le\theta\delta_R+C f(\bar s,\nu)\,,\quad
+\frac{|\bar s_{L,*}(D_L)-\bar s|}{\bar s}\le C\big(\delta_R+f(\bar s,\nu)\big)\,,
+$$
+where
+$$
+f(\bar s,\nu)=\left(1+\frac{\nu\log\bar s}{\bar s}\right)
+\begin{cases}
+\bar s^{-1/2}\nu^{-3/2}&\text{if }d_{\rm fix}=2\,,\\
+(\nu\bar s)^{-1}&\text{if }d_{\rm fix}=3\,.
+\end{cases}
+$$
+If $\delta_R\le C_*f(\bar s,\nu)$ for fixed $C_*>0$, we consider a larger range of $L$. We compare the increment $\bar s_{L,*}(D_L)-\bar s$ with $2\log(L/R)/(\pi\sqrt{\nu\bar s})$ if $d_{\rm fix}=2$ and with $2\log(L/R)/(\pi\bar s)$ if $d_{\rm fix}=3$. In Proposition~\ref{steps} we specify the range of $L$ and the error in each case.
+
+In Section~\ref{sec:boundary} we estimate the effect of changing $\shom$ in~\eqref{fourier} at fixed $R$. In Section~\ref{sec:contraction} we compare the expected adjoint energies on $D_R$ and $D_L$ for fixed plaquette coefficients. Finally, we compare the two cutoffs, iterate the estimates for large $\nu$ and pass to $\nu=1$.
+
+\subsection{Boundary estimates and changes of the Fourier parameter}\label{sec:boundary}
+
+In this subsection we allow the parameter $\shom$ in~\eqref{fourier} to differ from $\shom_R$. We first estimate the error in approximating a stationary divergence-free field by a field in $\Lsolo(U)$ on a cube $U$.
+
+\paragraph{Approximation by solenoidal fields.}
+Let $\rho\ge1$ be dyadic. We consider a stationary edge field $V_\rho$ on $\Z^3$ with $\nabla^*V_\rho=0$ and $\|V_\rho\|_2\le\sigma_\rho$. We assume that each component at the origin belongs to the closed linear span of the line variables in Section~\ref{sec:lines}. On each transverse torus we assume that its Fourier transform is supported on $\{\rho^{-1}<|\theta|\le2\rho^{-1}\}$ for $\rho\ge2$ and $\{|\theta|>1\}$ for $\rho=1$. We write $V_\rho(x,\omega)=V_\rho(0,\tau_x\omega)$ and omit $x$ at the origin.
+
+On this band the multiplier $\sum_i|1-e^{\mathrm i\theta_i}|^2$ of $\nabla^*\nabla$ lies between $c\rho^{-2}$ and $C\rho^{-2}$. Restricting the inverse to this band, we set
+$$
 B_{ij}=\nabla_i(\nabla^*\nabla)^{-1}(V_\rho)_j
--\nabla_j(\nabla^*\nabla)^{-1}(V_\rho)_i\,,
-\end{equation*}
-where the inverse is restricted to the indicated Fourier support. By commutation of the differences, we have
-\begin{equation*}
+-\nabla_j(\nabla^*\nabla)^{-1}(V_\rho)_i\,.
+$$
+By commutation of the differences and $\nabla^*V_\rho=0$, we have
+$$
 \sum_j\nabla_j^*B_{ji}
-=(\nabla^*\nabla)(\nabla^*\nabla)^{-1}(V_\rho)_i
--\nabla_i(\nabla^*\nabla)^{-1}\nabla^*V_\rho
+=(V_\rho)_i-\nabla_i(\nabla^*\nabla)^{-1}\nabla^*V_\rho
 =(V_\rho)_i\,.
-\end{equation*}
-Since the multiplier of each first difference is bounded by~$C/\rho$ on the support, by Parseval's identity we obtain
-\begin{equation}
+$$
+Since $|1-e^{\mathrm i\theta_i}|\le C/\rho$ on the band, by Parseval's identity we obtain
+\begin{align}
 \label{eq:bdry.plaquette}
 \rho^{-2}\|B\|_2^2+\|\nabla B\|_2^2+\rho^2\|\nabla V_\rho\|_2^2
-\le C\sigma_\rho^2\,.
-\end{equation}
+\le C\sigma_\rho^2\,,
+\end{align}
+where we sum the squared norms over all entries and difference directions.
 
-Let $U$ be a cube of side~$n\ge\rho$. We take a product cutoff~$\eta_\rho$ with values in~$[0,1]$, equal to zero outside~$U$ and within distance~$2$ of~$\partial U$, and equal to one at distance greater than~$C\rho$ from~$\partial U$ inside~$U$. By restricting smooth one-dimensional cutoffs to the lattice, we take $\|\nabla\eta_\rho\|_\infty\le C/\rho$ and $\|\nabla^2\eta_\rho\|_\infty\le C/\rho^2$. For an edge field~$F$ on~$U$, we define
-\begin{equation*}
-\langle j_\rho,F\rangle_U=\frac1{|U|}
-\sum_{f=(x,i,j)\subset U}w_U(f)\eta_\rho(x)B_{ij}(x)
-\big[\nabla_iF_j(x)-\nabla_jF_i(x)\big]\,.
-\end{equation*}
-For $F=\nabla h$ the bracket vanishes, so $j_\rho\in\Lsolo(U)$. Taking $h(x)=x_i$ for each~$i$, we obtain $\langle j_\rho\rangle_U=0$. By~\eqref{weights}, every plaquette with $\eta_\rho(x)\ne0$ and each of its edges have weight one. Collecting the coefficient of $F_i(x)$ in the pairing, we obtain $(j_\rho)_i=\sum_j\nabla_j^*(\eta_\rho B_{ji})$, with~$\eta_\rho$ extended by zero. Expanding this difference, we obtain
-\begin{equation}
+Let $U=b+D_n$ be a cube of side $n\ge\rho$. We fix a smooth function $\eta:\R\to[0,1]$ equal to zero on $(-\infty,2]$ and to one on $[3,\infty)$. For $x\in\Z^3$, we set
+$$
+\eta_\rho(x)=\prod_{i=1}^3\eta\left(\frac{x_i-b_i}{\rho}\right)
+\eta\left(\frac{b_i+n-x_i}{\rho}\right).
+$$
+Then $\eta_\rho$ vanishes outside $U$ and within distance $2\rho$ of $\partial U$, and equals one in $U$ at distance at least $3\rho$ from $\partial U$. We measure distances in $|\cdot|_\infty$ and take the distance of an edge to a set to be the minimum of the distances of its endpoints. By the mean value theorem,
+$$
+\|\nabla\eta_\rho\|_\infty\le C/\rho\,,\quad
+\|\nabla^2\eta_\rho\|_\infty\le C/\rho^2\,.
+$$
+
+We define the edge field $j_\rho$ on $U$ by requiring that for every edge field $F$ on $U$,
+$$
+\langle j_\rho,F\rangle_U
+=\frac1{|U|}\sum_{f=(x,i,j)\subset U}w_U(f)\eta_\rho(x)B_{ij}(x)
+\big[\nabla_i F_j(x)-\nabla_j F_i(x)\big]\,.
+$$
+For $F=\nabla h$ the two mixed differences coincide. Hence $j_\rho\in\Lsolo(U)$. By~\eqref{weights}, every plaquette with $\eta_\rho(x)\ne0$ and all its edges have weight one. Collecting the coefficients of $F_i(x)$ and using $B_{ij}=-B_{ji}$, we obtain
+$$
+(j_\rho)_i(x)=\sum_j\big[\eta_\rho(x-e_j)B_{ji}(x-e_j)-\eta_\rho(x)B_{ji}(x)\big]\,.
+$$
+Consequently,
+\begin{align}
 \label{eq:bdry.product}
-(j_\rho-V_\rho)_i=(\eta_\rho-1)(V_\rho)_i
-+\sum_j(\nabla_j^*\eta_\rho)\tau_{-e_j}B_{ji}\,.
-\end{equation}
-Both terms on the right of~\eqref{eq:bdry.product} vanish on edges of~$U$ at distance greater than~$C\rho$ from~$\partial U$. By~\eqref{eq:bdry.plaquette} and the bounds on~$\eta_\rho$, we have at each edge
-\begin{equation}
+(j_\rho-V_\rho)_i(x)
+&=(\eta_\rho(x)-1)(V_\rho)_i(x)
++\sum_j[\eta_\rho(x-e_j)-\eta_\rho(x)]B_{ji}(x-e_j)\,.
+\end{align}
+Both terms vanish on edges of $U$ at distance greater than $C\rho$ from $\partial U$. By stationarity and~\eqref{eq:bdry.plaquette},
+\begin{align}
 \label{eq:bdry.value}
 \|(j_\rho-V_\rho)_i(x)\|_2
 \le C\big(\|V_\rho\|_2+\rho^{-1}\|B\|_2\big)
 \le C\sigma_\rho\,.
-\end{equation}
-Applying~\eqref{product} to the two terms in~\eqref{eq:bdry.product} and then using~\eqref{eq:bdry.plaquette}, we obtain
+\end{align}
+For $(x,i),(x+e_k,i)\subset U$, applying~\eqref{product} to~\eqref{eq:bdry.product} and using~\eqref{eq:bdry.plaquette}, we obtain
 \begin{align}
 \label{eq:bdry.diff}
 \|\nabla_k(j_\rho-V_\rho)_i(x)\|_2
 &\le C\big(\|\nabla V_\rho\|_2+\rho^{-1}\|V_\rho\|_2
-+\rho^{-1}\|\nabla B\|_2+\rho^{-2}\|B\|_2\big)\\
-&\le C\rho^{-1}\sigma_\rho\,,\notag
++\rho^{-1}\|\nabla B\|_2+\rho^{-2}\|B\|_2\big)\notag\\
+&\le C\rho^{-1}\sigma_\rho\,.
 \end{align}
-whenever both edges are in~$U$. Summing~\eqref{eq:bdry.diff} along a coordinate path between the base points~$x,y$ of two $i$-edges of~$U$, we obtain
-\begin{equation*}
+In particular, summing along a shortest lattice path from $x$ to $y$ through the base points of $i$-edges of $U$, we have
+$$
 \E\big|(j_\rho-V_\rho)_i(x)-(j_\rho-V_\rho)_i(y)\big|^2
 \le C|x-y|^2\rho^{-2}\sigma_\rho^2\,.
-\end{equation*}
+$$
 
-Let $\Pi_U$ be the orthogonal projection in the weighted edge norm onto all gradients on~$U$. Since $\Pi_U j_\rho=0$, we may replace $V_\rho$ by $V_\rho-j_\rho$ inside this projection. The normalized weight of the edges within distance~$C\rho$ of~$\partial U$ is at most~$C\rho/n$. Summing the square of~\eqref{eq:bdry.value} over these edges and using the triangle inequality for the sum over dyadic~$\rho$, we obtain
+We denote by $\Pi_U$ the orthogonal projection in the edge inner product of Section~\ref{sec:stream} onto $\{\nabla h:h:U\to\R\}$. Thus $I-\Pi_U$ is the orthogonal projection onto $\Lsolo(U)$. Since $\Pi_U j_\rho=0$ and the sum of the weights of the edges within distance $C\rho$ of $\partial U$ is at most $C\rho n^2$, by~\eqref{eq:bdry.value} we have
 \begin{align}
 \label{bdry}
-\E\|V_\rho-j_\rho\|_U^2&\le C(\rho/n)\sigma_\rho^2\,,\\
-\left(\E\left\|\Pi_U\sum_{\rho\le n}V_\rho\right\|_U^2\right)^{1/2}
-&\le\sum_{\rho\le n}\left(\E\|V_\rho-j_\rho\|_U^2\right)^{1/2}
-\le C\sum_{\rho\le n}\sqrt{\rho/n}\,\sigma_\rho\,.\notag
+\E\|\Pi_U V_\rho\|_U^2
+\le\E\|V_\rho-j_\rho\|_U^2
+\le C\frac{\rho}{n}\sigma_\rho^2\,.
 \end{align}
 
-For a constant field~$p_0$, we extract the coefficient of a test field on the $i$-edge~$(x,i)$ in the full-lattice version of~\eqref{stream} to obtain
-\begin{equation*}
+\paragraph{The stream matrix on a cube.}
+Let $\k^{(\rho)}$ and $\k_U^{(\rho)}$ be the stream matrices on $\Z^3$ and $U$ with plaquette coefficients $\k_{ij}^{(\rho)}$ from Section~\ref{sec:fourier.estimates}. For a constant field $p_0$, by~\eqref{faceavg} and~\eqref{stream},
+$$
 (\k^{(\rho)}p_0)_i(x)
-=\frac12\sum_{j\ne i}\big[\k_{ij}^{(\rho)}(x)+\k_{ij}^{(\rho)}(x-e_j)\big](p_0)_j\,.
-\end{equation*}
-For $\k_U^{(\rho)}$, we retain only the plaquettes~$f\subset U$ and multiply their terms by $w_U(f)/w_U(x,i)\le2$. Thus the two actions coincide on edges at distance greater than~$1$ from~$\partial U$. By Cauchy--Schwarz over the incident plaquettes, we have on an $i$-edge~$e$
-\begin{equation*}
-\E\big|\big[(\k_U^{(\rho)}-\k^{(\rho)})p_0\big](e)\big|^2
-\le C\one_{\{\operatorname{dist}(e,\partial U)\le1\}}
-\sum_{j\ne i}|(p_0)_j|^2\E|\k_{ij}^{(\rho)}|^2\,.
-\end{equation*}
-Bounding the full-lattice action in the same way and summing the difference over the boundary edges, we obtain
+=\tfrac12\sum_{j\ne i}
+\big[\k_{ij}^{(\rho)}(x)+\k_{ij}^{(\rho)}(x-e_j)\big](p_0)_j\,.
+$$
+For $\k_U^{(\rho)}$ we retain only the plaquettes $f\subset U$ containing $e=(x,i)$ and multiply each contribution by $w_U(f)/w_U(e)$. This ratio is at most two and equals one if $e$ is at distance greater than one from $\partial U$. By Cauchy--Schwarz and stationarity,
 \begin{align*}
-\E|\k^{(\rho)}p_0|^2&\le C\sum_{i,j}|(p_0)_j|^2\E|\k_{ij}^{(\rho)}|^2\,,\\
-\E\|(\k_U^{(\rho)}-\k^{(\rho)})p_0\|_U^2
-&\le \frac Cn\sum_{i,j}|(p_0)_j|^2\E|\k_{ij}^{(\rho)}|^2\,.
+\E|(\k^{(\rho)}p_0)_i(x)|^2
+&\le C\sum_{j\ne i}|(p_0)_j|^2\E|\k_{ij}^{(\rho)}|^2\,,\\
+\E\big|[(\k_U^{(\rho)}-\k^{(\rho)})p_0](e)\big|^2
+&\le C\one_{\{\operatorname{dist}(e,\partial U)\le1\}}
+\sum_{j\ne i}|(p_0)_j|^2\E|\k_{ij}^{(\rho)}|^2\,.
 \end{align*}
-If each $V_\rho=\k^{(\rho)}p_0$ has zero divergence, we use~\eqref{bdry} band by band and $n^{-1/2}\le\sqrt{\rho/n}$. For $R\le n$ we obtain
+Here $\k^{(\rho)}p_0$ is restricted to the edges of $U$ in the second line.
+
+Fix a dyadic $R\le n$ and suppose that $\nabla^*(\k^{(\rho)}p_0)=0$ for each dyadic $\rho\le R$. Setting $V_\rho=\k^{(\rho)}p_0$ and applying~\eqref{bdry} and the triangle inequality, we obtain
 \begin{align}
 \label{eq:bdry.stream}
 \left(\E\|\Pi_U\k_{R,U}p_0\|_U^2\right)^{1/2}
 &\le\sum_{\rho\le R}\left[
 \left(\E\|\Pi_U V_\rho\|_U^2\right)^{1/2}
-+\left(\E\|(\k_U^{(\rho)}-\k^{(\rho)})p_0\|_U^2\right)^{1/2}\right]\\
-&\le C\sum_{\rho\le R}\sqrt{\rho/n}
-\left(\sum_{i,j}|(p_0)_j|^2\E|\k_{ij}^{(\rho)}|^2\right)^{1/2}\,.\notag
++\left(\E\|(\k_U^{(\rho)}-\k^{(\rho)})p_0\|_U^2\right)^{1/2}\right]\notag\\
+&\le C\sum_{\rho\le R}\sqrt{\frac{\rho}{n}}
+\left(\sum_{i,j}|(p_0)_j|^2\E|\k_{ij}^{(\rho)}|^2\right)^{1/2}\,.
 \end{align}
-The proof of~\eqref{eq:bdry.stream} also applies to a difference of streams with these Fourier supports and the same divergence condition on each band.
+Indeed, the second squared norm in the first line has expectation at most $Cn^{-1}\sum_{i,j}|(p_0)_j|^2\E|\k_{ij}^{(\rho)}|^2$. The proof also applies to a difference of stream matrices with the same Fourier supports, provided the difference applied to $p_0$ is divergence-free on each band.
 
-Suppose $d_{\rm fix}=2$ and put $p_0=\nu^{-1/2}e_3$. Since $\phi_3=0$, by~\eqref{rep} we have $\nabla^*\k^{(\rho)}p_0=0$. The admissible fields at datum~$(p_0,0)$ in~\eqref{energy} satisfy $\nu\|F\|_{D_R}^2\ge \nu|\langle F\rangle_{D_R}|^2=1$. For the upper bound in~\eqref{energy}, we choose $F=p_0$ and $\g=(I-\Pi_{D_R})\k_{R,D_R}p_0$, so $\g-\k_{R,D_R}F=-\Pi_{D_R}\k_{R,D_R}p_0$. By~\eqref{varband}, the coefficient sum in~\eqref{eq:bdry.stream} is $\nu^{-1}\sum_i\E|\k_{i3}^{(\rho)}|^2\le C(\nu\bar s)^{-1/2}$. With $n=R$ in~\eqref{eq:bdry.stream} and $\sum_{\rho\le R}\sqrt{\rho/R}\le C$, we obtain
+\paragraph{The free direction.}
+Suppose $d_{\rm fix}=2$, $\bar s\ge\nu\ge1$ and $\shom=\diag(\bar s,\bar s,\nu)$. The estimates below hold for every dyadic $R$, since the proof of~\eqref{varband} does not require~\eqref{range}. Set $p_0=\nu^{-1/2}e_3$. By~\eqref{rep} and $\phi_3=v_3=0$, we have $\nabla^*\k_Rp_0=0$ at every cutoff. Subtracting the identities at $\rho$ and $\rho/2$ for $\rho\ge2$, and taking $R=1$ for the first band, we obtain $\nabla^*\k^{(\rho)}p_0=0$.
+
+For $P=(p_0,0)$, every admissible pair in~\eqref{energy} satisfies $\nu\|F\|_{D_R}^2\ge\nu|\langle F\rangle_{D_R}|^2=1$. For the upper bound we take the admissible pair
+$$
+F=p_0\,,\quad \g=(I-\Pi_{D_R})\k_{R,D_R}p_0\in\Lsolo(D_R)\,.
+$$
+By~\eqref{varband}, $\nu^{-1}\sum_i\E|\k_{i3}^{(\rho)}|^2\le C(\nu\bar s)^{-1/2}$. Applying~\eqref{eq:bdry.stream} with $n=R$ and summing $\sum_{\rho\le R}\sqrt{\rho/R}\le C$, we obtain
 \begin{align}
 \label{free}
-0\le\nu^{-1}\E\bmat_{33}(D_R)-1
-&\le\nu^{-1}\E\|\Pi_{D_R}\k_{R,D_R}\nu^{-1/2}e_3\|_{D_R}^2\\
-&\le C\bar s^{-1/2}\nu^{-3/2}\,.\notag
+0\le\nu^{-1}(\bar{\bmat}_R)_{33}-1
+&\le\nu^{-1}\E\|\Pi_{D_R}\k_{R,D_R}p_0\|_{D_R}^2
+\le C\bar s^{-1/2}\nu^{-3/2}\,.
 \end{align}
-By Proposition~\ref{line}, the flux block satisfies $\s_{R,*}^{-1}(U)e_3=\nu^{-1}e_3$.
+For the flux block, by Proposition~\ref{line} we have $\s_{R,*}^{-1}(U)e_3=\nu^{-1}e_3$ on every rectangular cell $U$.
 
-We keep $\nu$, the drift and the cutoff~$R$ fixed and change~$\bar s$ to~$\bar s'$ with $\bar s'/\bar s\in[1/2,2]$. Put $\eps=|\log(\bar s'/\bar s)|$ and write $\ell=\k'-\k$ for the difference of the two streams. For $d_{\rm fix}=2$ and $i\le2$, let $j$ be the other oriented direction. In the $i$-th line family of~\eqref{fourier}, put $a=|1-e^{\mathrm i\theta_j}|^2$ and $b=|1-e^{\mathrm i\theta_3}|^2$. Omitting the common cutoff, we compute
+\paragraph{Changing the Fourier parameter.}
+We fix $\bar s\ge\nu\ge1$ and a dyadic cutoff $R$. We replace $\bar s$ by $\bar s'$ in~\eqref{fourier}, with $\bar s'/\bar s\in[1/2,2]$. We write $\eps=|\log(\bar s'/\bar s)|$ and denote the changed stream and cell matrices by $\k'_{R,U}$ and $\bfA'_R(U)$. For $d_{\rm fix}=3$ the factor $\bar s$ cancels in~\eqref{fourier}. We therefore consider $d_{\rm fix}=2$.
+
+For $i\le2$ let $j$ be the other oriented direction. Set $a=|1-e^{\mathrm i\theta_j}|^2$ and $b=|1-e^{\mathrm i\theta_3}|^2$. On the Fourier support of the $i$th line family the two multipliers at parameter $s>0$ are
+$$
+m_j(s)=\frac{s(1-e^{\mathrm i\theta_j})}{sa+\nu b}\,,\quad
+m_3(s)=\frac{\nu(1-e^{\mathrm i\theta_3})}{sa+\nu b}\,.
+$$
+By subtraction,
 \begin{align*}
-\partial_{\log\bar s}\left(\frac{\bar s(1-e^{\mathrm i\theta_j})}{\bar s a+\nu b}\right)
-&=\frac{\nu b}{\bar s a+\nu b}\frac{\bar s(1-e^{\mathrm i\theta_j})}{\bar s a+\nu b}\,,\\
-\partial_{\log\bar s}\left(\frac{\nu(1-e^{\mathrm i\theta_3})}{\bar s a+\nu b}\right)
-&=-\frac{\bar s a}{\bar s a+\nu b}\frac{\nu(1-e^{\mathrm i\theta_3})}{\bar s a+\nu b}\,.
+m_j(\bar s')-m_j(\bar s)
+&=\frac{\bar s'-\bar s}{\bar s}\frac{\nu b}{\bar s'a+\nu b}\,m_j(\bar s)\,,\\
+m_3(\bar s')-m_3(\bar s)
+&=-\frac{(\bar s'-\bar s)a}{\bar s'a+\nu b}\,m_3(\bar s)\,.
 \end{align*}
-The prefactors have absolute value at most one. If $m_t$ is either multiplier at parameter~$t$, then $|m_t|\le4|m_{\bar s}|$ between~$\bar s$ and~$\bar s'$. Hence
-\begin{equation*}
-|m_{\bar s'}-m_{\bar s}|
-\le \int_{\min(\log\bar s,\log\bar s')}^{\max(\log\bar s,\log\bar s')}
-|\partial_\tau m_{e^\tau}|\,\mathrm d\tau
-\le 4\eps |m_{\bar s}|\,.
-\end{equation*}
-Let $\ell^{(\rho)}$ be the stream difference on band~$\rho$. The two line families in $\k_{ij}^{(\rho)}=2(U_{j,i}^{(\rho)}-U_{i,j}^{(\rho)})$ are independent and centered. By Parseval's identity we therefore have $\E|\ell_{ij}^{(\rho)}|^2\le C\eps^2\E|\k_{ij}^{(\rho)}|^2$. Taking $\shom$ at~$\bar s$ and applying~\eqref{varband}, we obtain
-\begin{equation}
+Since $|\bar s'-\bar s|\le2\eps\min\{\bar s,\bar s'\}$, we have $|m_k(\bar s')-m_k(\bar s)|\le2\eps|m_k(\bar s)|$ for $k=j,3$.
+
+We write $\ell_U=\k'_{R,U}-\k_{R,U}$ and denote the difference on band $\rho$ by $\ell^{(\rho)}$. By Parseval's identity and the independence and centering of the line variables in $\k_{ij}^{(\rho)}=2(U_{j,i}^{(\rho)}-U_{i,j}^{(\rho)})$, we have
+$$
+\E|\ell_{ij}^{(\rho)}|^2\le C\eps^2\E|\k_{ij}^{(\rho)}|^2\,.
+$$
+For $p_0=\shom^{-1/2}p$, with $\shom=\diag(\bar s,\bar s,\nu)$, by~\eqref{varband} we obtain
+\begin{align}
 \label{eq:stream.change.variance}
-\sum_{i,j}|(\shom^{-1/2}p)_j|^2\E|\ell_{ij}^{(\rho)}|^2
-\le C\eps^2(\nu\bar s)^{-1/2}|p|^2\,.
-\end{equation}
+\sum_{i,j}|(p_0)_j|^2\E|\ell_{ij}^{(\rho)}|^2
+&\le C\eps^2\left(\sqrt{\frac{\bar s}{\nu}}\,\frac{p_1^2+p_2^2}{\bar s}
++\sqrt{\frac{\nu}{\bar s}}\,\frac{p_3^2}{\nu}\right)\notag\\
+&\le C\eps^2(\nu\bar s)^{-1/2}|p|^2\,.
+\end{align}
 
-The low-frequency drift in~\eqref{rep} is independent of~$\bar s$. Subtracting the two identities in~\eqref{rep}, we have $\nabla_U^*\ell_U\nabla f=0$ in~$U^\circ$ for every vertex function~$f$. On the full lattice, we apply the same subtraction to the band $\k_\rho-\k_{\rho/2}$ for $\rho\ge2$ and to $\k_1$ for $\rho=1$. Taking the affine function with gradient~$\shom^{-1/2}p$, we obtain $\nabla^*(\ell^{(\rho)}\shom^{-1/2}p)=0$. Substituting~\eqref{eq:stream.change.variance} into~\eqref{eq:bdry.stream} on a cube~$U$ of side at least~$R$, we obtain
-\begin{equation}
+The functions $v_i=P_R\phi_i$ in~\eqref{rep} are independent of the choice of $\bar s$. Subtracting~\eqref{rep} for the two parameters, we obtain $\nabla_U^*\ell_U\nabla h=0$ in $U^\circ$ for every $h:U\to\R$. On $\Z^3$, taking $h(x)=p_0\cdot x$ and subtracting at successive dyadic cutoffs (using cutoff one for the first band), we obtain $\nabla^*(\ell^{(\rho)}p_0)=0$. Applying~\eqref{eq:bdry.stream} and~\eqref{eq:stream.change.variance} on a cube $U$ of side $n\ge R$, we have
+\begin{align}
 \label{gauge}
-\nu^{-1}\E\|\Pi_U\ell_U\shom^{-1/2}p\|_U^2
+\nu^{-1}\E\|\Pi_U\ell_Up_0\|_U^2
 \le C\eps^2\bar s^{-1/2}\nu^{-3/2}|p|^2\,.
-\end{equation}
+\end{align}
 
-At datum $P=\bfA_1^{-1/2}(p,q)$, let $(F,\g)$ minimize~\eqref{energy} for~$\k_U$, and write $F=p_0+\nabla u$ with $p_0=\shom^{-1/2}p$. We take
-\begin{equation*}
+At the fixed datum $P=\bfA_1^{-1/2}(p,q)$, let $(F,\g)$ minimize~\eqref{energy} for $\k_{R,U}$. Writing $F=p_0+\nabla u$, we take
+$$
 \g'=\g+\ell_U\nabla u+(I-\Pi_U)\ell_Up_0\,.
-\end{equation*}
-By Lemma~\ref{lem:flux.block.invariance}, $\ell_U\nabla u\in\Lsolo(U)$. Also $(I-\Pi_U)\ell_Up_0\in\Lsolo(U)$ by the definition of~$\Pi_U$. Thus $(F,\g')$ is admissible at the same datum and $\g'-(\k_U+\ell_U)F=\g-\k_UF-\Pi_U\ell_Up_0$. If $\bfA'(U)$ is the matrix for the changed stream, then by~\eqref{energy} and the triangle inequality,
-\begin{align*}
-\sqrt{P\cdot\E\bfA'(U)P}
-&\le\left(\E\big[\nu\|F\|_U^2+\nu^{-1}\|\g-\k_UF-\Pi_U\ell_Up_0\|_U^2\big]\right)^{1/2}\\
-&\le\sqrt{P\cdot\E\bfA(U)P}
+$$
+By Lemma~\ref{lem:flux.block.invariance}, $\ell_U\nabla u\in\Lsolo(U)$. Thus $\g'-\g\in\Lsolo(U)$ and
+$$
+\g'-\k'_{R,U}F=\g-\k_{R,U}F-\Pi_U\ell_Up_0\,.
+$$
+Using $(F,\g')$ in~\eqref{energy} and applying the triangle inequality in $L^2(\Pp)$ for pairs of edge fields, we obtain
+$$
+\sqrt{P\cdot\E\bfA'_R(U)P}
+\le\sqrt{P\cdot\E\bfA_R(U)P}
 +\nu^{-1/2}\left(\E\|\Pi_U\ell_Up_0\|_U^2\right)^{1/2}\,.
-\end{align*}
-Using the reverse trial at the same~$P$ and applying~\eqref{gauge}, we obtain
-\begin{equation}
+$$
+Interchanging the streams at the same $P$ and applying~\eqref{gauge}, we conclude that
+\begin{align}
 \label{eq:stream.change.root}
-\left|\sqrt{P\cdot\E\bfA'(U)P}-\sqrt{P\cdot\E\bfA(U)P}\right|
+\left|\sqrt{P\cdot\E\bfA'_R(U)P}-\sqrt{P\cdot\E\bfA_R(U)P}\right|
 \le C\eps\bar s^{-1/4}\nu^{-3/4}|p|\,.
-\end{equation}
-For $X,Y\ge0$ we have $|X-Y|\le |\sqrt X-\sqrt Y|(2\sqrt Y+|\sqrt X-\sqrt Y|)$. Taking $X=P\cdot\E\bfA'(U)P$ and $Y=P\cdot\E\bfA(U)P$, we apply~\eqref{eq:stream.change.root}. If $\|\bfA_1^{-1/2}\E\bfA(U)\bfA_1^{-1/2}\|_{\rm op}\le C$, we take the supremum over $|(p,q)|=1$ and obtain
-\begin{equation}
+\end{align}
+
+Suppose that $\|\bfA_1^{-1/2}\E\bfA_R(U)\bfA_1^{-1/2}\|_{\rm op}\le C_0$. For $X,Y\ge0$ we have $|X-Y|\le|\sqrt X-\sqrt Y|(2\sqrt Y+|\sqrt X-\sqrt Y|)$. Applying this inequality to the two quadratic forms in~\eqref{eq:stream.change.root} and taking the supremum over $|(p,q)|=1$, we obtain
+\begin{align}
 \label{gauge2}
-\|\bfA_1^{-1/2}\E[\bfA'(U)-\bfA(U)]\bfA_1^{-1/2}\|_{\rm op}
-\le C\big(\eps\bar s^{-1/4}\nu^{-3/4}+\eps^2\bar s^{-1/2}\nu^{-3/2}\big)\,.
-\end{equation}
-The flux blocks agree by Lemma~\ref{lem:flux.block.invariance}. For $d_{\rm fix}=3$, the factor~$\bar s$ cancels in~\eqref{fourier}, so the stream is independent of~$\bar s$.
+\|\bfA_1^{-1/2}\E[\bfA'_R(U)-\bfA_R(U)]\bfA_1^{-1/2}\|_{\rm op}
+\le C\eps\bar s^{-1/4}\nu^{-3/4}\,,
+\end{align}
+where $C$ depends only on $C_0$. Here we used $\eps\bar s^{-1/4}\nu^{-3/4}\le1$. The same estimate holds with the new normalization on the left, since the ratios of corresponding diagonal entries of the two reference matrices lie in $[1/2,2]$. By Lemma~\ref{lem:flux.block.invariance}, the flux block itself is unchanged.
 
-\subsection{A deterministic energy estimate}
+\subsection{Contraction of the expected adjoint energy}\label{sec:contraction}
 
-We compare the expected adjoint-harmonic energies on two cubes using bounds on the normalized cell matrices on intermediate rectangles.
+In this subsection we fix a stationary field of square-integrable plaquette coefficients on $\Z^3$ and take $\s=\nu I$. For the variational formulation and the coarse-grained Poincar\'e and Caccioppoli inequalities in the continuum, see~\cite[Sections~2.1--2.3]{ABK} and~\cite[Lemma~2.3 and Proposition~2.5]{AK}. We prove the discrete estimates below with the weights in~\eqref{weights}.
+
+Let $\bar s\ge\nu>0$. We consider the two choices
+$$
+\shom=\diag(\bar s,\bar s,\nu)\,,\quad
+\sqrt{\bar s/\nu}\le\beta<2\sqrt{\bar s/\nu}\,,
+\quad\text{or}\quad
+\shom=\bar s I\,,\quad\beta=1\,,
+$$
+where $\beta$ is dyadic. With $\bfA_1$ as in~\eqref{delta}, for each rectangular cell $U$ and fixed $p\in\R^3$ we set
+$$
+M_U=\bfA_1^{-1/2}\bfA(U)\bfA_1^{-1/2}\,,\quad
+g_U=2\E J^*(U,\shom^{-1/2}p,\shom^{1/2}p)\,.
+$$
+By~\eqref{Jid}, $g_U=(p,p)\cdot(\E M_U-I)(p,p)\ge0$.
+
+For dyadic $R,a,m,L$ with $R\le a$, $a\beta\le m$ and $4m\le L$, we partition $D_L$ into rectangles $Q$ of sides $m,m,m/\beta$ and each $Q$ into cubes $B$ of side $a$. For $C_0\ge1$, we set
+$$
+\mathcal G=\{\max_B\|M_B\|_{\rm op}\le C_0\}\,,\quad
+K_*=\max_{f\subset D_L}|\k(f)|\,.
+$$
 
 \begin{proposition}\label{contract}
-Consider stationary stream coefficients on~$\Z^3$ with symmetric edge operator~$\nu I$. Let $\bar s\ge\nu>0$. Take $\shom=\operatorname{diag}(\bar s,\bar s,\nu)$ and dyadic $\sqrt{\bar s/\nu}\le\beta<2\sqrt{\bar s/\nu}$, or take $\shom=\bar s I$ and $\beta=1$. Let $R\le a\le m\le L$ be dyadic, with $m\ge Ca\bar s/\nu$ and $L\ge b_0m$ for a sufficiently large absolute constant~$C$ and a sufficiently large fixed dyadic~$b_0$. Set $\bfA_1=\operatorname{diag}(\shom,\shom^{-1})$ and $M_U=\bfA_1^{-1/2}\bfA(U)\bfA_1^{-1/2}$.
-
-On an event~$\mathcal G$, assume $M_Q\le C_0I$ on every side-$a$ cube of the aligned partition of~$D_L$. For each dyadic $m\le r\le L/b_0$, assume $\E\|M_Q-I\|_{\rm op}^2\le\epsilon^2$ on every rectangle~$Q$ of the aligned partition with sides~$r,r,r/\beta$. For $p\in\R^3$ set $g_U=2\E J^*(U,\shom^{-1/2}p,\shom^{1/2}p)$. Then
-\begin{equation}
+Let $\eps\ge0$ and suppose that $\E\|M_{Q_0}-I\|_{\rm op}^2\le\eps^2$ for one rectangle $Q_0$ of the partition. Then for every $p\in\R^3$,
+\begin{align}
 \label{decay}
-g_{D_L}\le\theta g_{D_R}+C\epsilon^2|p|^2+\mathcal R|p|^2\,,\qquad 0<\theta<1\,,
-\end{equation}
-where $\theta,C$ depend only on~$C_0$ and, with $K_*=\max_{f=(x,i,j)\subset D_L}|\k_{ij}(x)|$,
-\begin{equation*}
-\mathcal R=C\big(1+\big\|\|M_{D_L}\|_{\rm op}\big\|_2\big)
-\left[\left(\frac mL+\sqrt{\frac\beta L}\right)\left(1+\nu^{-1}\|K_*\|_2\right)+\Pp(\mathcal G^c)^{1/2}\right]\,.
-\end{equation*}
+g_{D_L}\le\theta g_{D_R}+C(\eps^2+\mathcal R)|p|^2\,,
+\end{align}
+where $0<\theta<1$ and $C$ depend only on $C_0$, and
+$$
+\mathcal R=\left(\frac mL\right)^2\big(1+\nu^{-2}\|K_*\|_2^2\big)+\Pp(\mathcal G^c)\,.
+$$
 \end{proposition}
 
 \begin{proof}
-It suffices to consider $p\ne0$ and $\mathcal R<\infty$.
+We first control the oscillation of an adjoint-harmonic function by the averages of its gradient on the cubes $B$ and its oscillation inside each cube. We then test the adjoint equation on $D_L$ against a cutoff. By~\eqref{eq:stream.partition}, we can compute the resulting flux pairing using the stream matrix of each rectangle $Q$.
 
-\emph{Step 1. A Poincar\'e estimate on rectangles.}\par\nobreak
-
-Let $U$ be a rectangle of sides~$\ell,\ell,\ell/\beta$, tiled by side-$a$ cubes with $M_Q\le C_0I$. Let~$h$ be adjoint-harmonic on~$U$, so $\nabla_U^*\a_U^t\nabla h=0$ in~$U^\circ$. On a rectangular subcell~$Q\subseteq U$, write $J_h^Q=-\a_Q^t\nabla h$ for the flux computed using~$\a_Q$ and the restriction of~$h$. For $x\in Q^\circ$, every plaquette incident to~$x$ lies in~$Q$. By~\eqref{weights} and~\eqref{stream}, its weight and the weights of the edges incident to~$x$ agree with those in~$U$. By~\eqref{adjoint}, we have
-\begin{equation}
+\emph{Step 1. A Poincar\'e inequality on rectangles.}
+For a vertex function $h$ and a rectangular cell $U$ we write
+$$
+J_h^U=-\a_U^t\nabla h=-\nu\nabla h+\k_U\nabla h\,.
+$$
+If $h$ is adjoint-harmonic on $U$ and $B\subseteq U$ is a rectangular cell, then
+\begin{align}
 \label{eq:adjoint.restriction}
-(\nabla_Q^*J_h^Q)(x)=(\nabla_U^*J_h^U)(x)=0\qquad(x\in Q^\circ)\,.
-\end{equation}
-Whenever $M_Q\le C_0I$, the block exchange~$S$ in~\eqref{freevar} satisfies
-\begin{equation*}
-\bfA_*(Q)=S\bfA(Q)^{-1}S\ge C_0^{-1}S\bfA_1^{-1}S=C_0^{-1}\bfA_1\,.
-\end{equation*}
-We use $(\nabla h,J_h^Q)$ in~\eqref{freevar} at their cell means. By~\eqref{eq:adjoint.restriction}, this pair is admissible, and $J_h^Q-\k_Q\nabla h=-\nu\nabla h$. We obtain
-\begin{equation}
+(\nabla_B^*J_h^B)(x)=(\nabla_U^*J_h^U)(x)=0
+\quad(x\in B^\circ)\,.
+\end{align}
+Indeed, at such $x$ all the incident edges and plaquettes lie in $B$ and have weight one in both cells. Here $J_h^B$ denotes the flux computed with $\k_B$ and the restriction of $h$ to $B$.
+
+If $M_B\le C_0I$, then by~\eqref{dual},
+$$
+\bfA_*(B)=S\bfA(B)^{-1}S
+\ge C_0^{-1}S\bfA_1^{-1}S=C_0^{-1}\bfA_1\,.
+$$
+By~\eqref{eq:adjoint.restriction}, the pair $(\nabla h,J_h^B)$ is admissible in~\eqref{freevar} at its means. Since $J_h^B-\k_B\nabla h=-\nu\nabla h$, we obtain
+\begin{align}
 \label{eq:contract.cell}
-|\shom^{1/2}\langle\nabla h\rangle_Q|^2
-+|\shom^{-1/2}\langle J_h^Q\rangle_Q|^2
-\le 2C_0\nu\|\nabla h\|_Q^2\,.
-\end{equation}
-
-Put $f=h-\langle h\rangle_U$ and let $z_0$ solve $\bar s^{-1}\nabla_U^*\shom\nabla z_0=f$ with $\langle z_0\rangle_U=0$. Write $R_1=R_2=\ell$ and $R_3=\ell/\beta$ for the side lengths of~$U$. By~\eqref{adjoint}, the $i$-direction contribution to~$\nabla_U^*\shom\nabla z_0$ is $2\shom_{ii}[z_0(x)-z_0(x\pm e_i)]$ at an endpoint, with the plus sign at the left endpoint. This is the periodic second difference on the even reflection of period~$2R_i$ in each coordinate. Each vertex of~$U$ has multiplicity $2^3w_U(x)$ on the reflected torus, so the normalized squared norm of the reflected~$f$ is $\|f\|_U^2$.
-
-The cosine modes indexed by $n=(n_1,n_2,n_3)$ with $0\le n_i\le R_i$ have eigenvalues
-\begin{equation*}
-\lambda_n=4\bar s^{-1}\sum_i\shom_{ii}\sin^2\left(\frac{\pi n_i}{2R_i}\right)\,.
-\end{equation*}
-Since $\beta^2\shom_{33}\ge\bar s$, we have $\lambda_n\ge c\ell^{-2}$ for $n\ne0$. Writing $\widehat f(n)$ for the coefficient in the orthonormal cosine basis, we test the equation against~$z_0$ to obtain $\|\bar s^{-1/2}\shom^{1/2}\nabla z_0\|_U^2=\sum_{n\ne0}|\widehat f(n)|^2/\lambda_n$. For the second differences on the reflected torus we use
-\begin{equation*}
-\sum_{i,j}\frac{\shom_{ii}\shom_{jj}}{\bar s^2}
-\left|e^{\mathrm i\pi n_i/R_i}-1\right|^2
-\left|e^{\mathrm i\pi n_j/R_j}-1\right|^2=\lambda_n^2\,.
-\end{equation*}
-In $\|\nabla_i\nabla_j z_0\|_U^2$ we sum over base points for which all arguments are in~$U$ and divide by~$|U|$. This sum is bounded by~$2^3$ times the normalized sum on the reflected torus. Applying Parseval to the solution with multiplier~$\lambda_n^{-1}$ on the nonconstant modes, we obtain
-\begin{align}
-\label{eq:neumann.bounds}
-\|\bar s^{-1/2}\shom^{1/2}\nabla z_0\|_U^2&\le C\ell^2\|f\|_U^2\,,\\
-\sum_{i,j}\frac{\shom_{ii}\shom_{jj}}{\bar s^2}\|\nabla_i\nabla_j z_0\|_U^2
-&\le C\|f\|_U^2\,.\notag
+|\shom^{1/2}\langle\nabla h\rangle_B|^2
++|\shom^{-1/2}\langle J_h^B\rangle_B|^2
+\le2C_0\nu\|\nabla h\|_B^2\,.
 \end{align}
 
-Testing the Neumann equation against~$h$ and splitting the gradients at their means on the side-$a$ cubes, we obtain
+Let $U$ have sides $r_1=r_2=r$, $r_3=r/\beta$ and be partitioned into cubes $B$ of side $a$ on which $M_B\le C_0I$. We claim that for every adjoint-harmonic $h$ on $U$,
 \begin{align}
-\label{eq:neumann.test}
-\|f\|_U^2
-&=\bar s^{-1}\sum_Q\frac{|Q|}{|U|}\langle\nabla h\rangle_Q\cdot\shom\langle\nabla z_0\rangle_Q\\
-&\quad+\bar s^{-1}\sum_Q\frac{|Q|}{|U|}
-\langle\nabla h-\langle\nabla h\rangle_Q,\shom(\nabla z_0-\langle\nabla z_0\rangle_Q)\rangle_Q\,.\notag
-\end{align}
-By Cauchy--Schwarz, Jensen's inequality for~$\langle\nabla z_0\rangle_Q$ and the cell estimate~\eqref{eq:contract.cell}, the first term on the right of~\eqref{eq:neumann.test} is bounded in absolute value by
-\begin{equation*}
-C\frac{\sqrt\nu}{\bar s}\|\nabla h\|_U\|\shom^{1/2}\nabla z_0\|_U
-\le C\ell\sqrt{\nu/\bar s}\,\|\nabla h\|_U\|f\|_U
-\end{equation*}
-by~\eqref{eq:neumann.bounds}. For the second term, we apply the one-dimensional Poincar\'e inequality in each coordinate of the product weights on the $j$-edge bases in~\eqref{weights}. Thus
-\begin{equation*}
-\|\nabla_j z_0-(\langle\nabla z_0\rangle_Q)_j\|_Q^2
-\le Ca^2\sum_i\|\nabla_i\nabla_j z_0\|_Q^2\,.
-\end{equation*}
-Here the norm on the left uses only the $j$-edges. Each base point in the sum of second differences belongs to at most~$2^3$ cubes. Using $\shom_{jj}/\shom_{ii}\le\bar s/\nu$ and~\eqref{eq:neumann.bounds}, we obtain
-\begin{align*}
-\sum_Q\frac{|Q|}{|U|}\|\shom(\nabla z_0-\langle\nabla z_0\rangle_Q)\|_Q^2
-&\le Ca^2\sum_{i,j}\shom_{jj}^2\|\nabla_i\nabla_j z_0\|_U^2\\
-&\le Ca^2\bar s^2(\bar s/\nu)\|f\|_U^2\,.
-\end{align*}
-Cauchy--Schwarz in the second term of~\eqref{eq:neumann.test} therefore bounds its absolute value by $Ca\sqrt{\bar s/\nu}\,\|\nabla h\|_U\|f\|_U$. Combining the bounds in~\eqref{eq:neumann.test} and dividing by~$\|f\|_U$ when it is nonzero, we obtain
-\begin{equation}
 \label{anpoin}
-\|h-\langle h\rangle_U\|_U\le C\big(\ell\sqrt{\nu/\bar s}
-+a\sqrt{\bar s/\nu}\big)\|\nabla h\|_U\,.
-\end{equation}
-By the choice of~$m$, for $\ell\ge m$ we have $a\sqrt{\bar s/\nu}\le C\ell\sqrt{\nu/\bar s}$.
+\|h-\langle h\rangle_U\|_U
+\le C\big(a+r\sqrt{\nu/\bar s}\big)\|\nabla h\|_U\,.
+\end{align}
+By additivity of the vertex weights,
+\begin{align}
+\label{eq:cell.variance}
+\|h-\langle h\rangle_U\|_U^2
+=\sum_B\frac{|B|}{|U|}
+\left(\|h-\langle h\rangle_B\|_B^2
++|\langle h\rangle_B-\langle h\rangle_U|^2\right).
+\end{align}
+Applying the weighted Poincar\'e inequality from the proof of~\eqref{eq:scaled.potentials} to $h-\langle h\rangle_B$, we bound the first sum by $Ca^2\|\nabla h\|_U^2$.
 
-\emph{Step 2. Mean adjoint fluxes on the rectangles.}\par\nobreak
+For $B=b+D_a$ and $t\in\{0,\ldots,a\}$, let
+$$
+h_{B,i}(t)=\frac1{a^2}\sum_{\substack{x\in B\\x_i=b_i}}w_B(x,i)h(x+te_i)\,.
+$$
+By~\eqref{weights}, the edge weights are constant along each line in direction $e_i$, and $\langle h\rangle_B$ is a weighted average of the $h_{B,i}(t)$. Summing the differences along the lines and applying Cauchy--Schwarz, we obtain
+\begin{align}
+\label{eq:face.means}
+h_{B,i}(a)-h_{B,i}(0)&=a(\langle\nabla h\rangle_B)_i\,,\\
+|\langle h\rangle_B-h_{B,i}(0)|^2
+&\le\max_{0\le t\le a}|h_{B,i}(t)-h_{B,i}(0)|^2
+\le a^2\|\nabla h\|_B^2\,.\notag
+\end{align}
+Let $\mathcal I_i(B)$ be the set of cubes obtained by translating $B$ by integer multiples of $ae_i$ within $U$. Since $h_{B,i}(a)=h_{B+ae_i,i}(0)$ for consecutive cubes, summing~\eqref{eq:face.means} and applying Cauchy--Schwarz, for $B'\in\mathcal I_i(B)$ we obtain
+$$
+|h_{B,i}(0)-h_{B',i}(0)|^2
+\le r_i^2\frac a{r_i}\sum_{B''\in\mathcal I_i(B)}|(\langle\nabla h\rangle_{B''})_i|^2\,.
+$$
 
-We fix $P=(\shom^{-1/2}p,\shom^{1/2}p)=\bfA_1^{-1/2}(p,p)$, set $z_U=-v^*$ at this datum and write $z=z_{D_L}$. By~\eqref{Jid}, $\nabla z_U=F_U-\nabla\psi_U$ and $g_U=\nu\E\|\nabla z_U\|_U^2$. We use $Y_U=(\sqrt\nu F_U,\sqrt\nu\nabla\psi_U)$ in~\eqref{strict}. For dyadic $m\le r\le L/b_0$, let $\mathcal P_r$ be the aligned partition of~$D_L$ into rectangles of sides~$r,r,r/\beta$. Write $g_L=g_{D_L}$, $g_R=g_{D_R}$ and $g_r=g_Q$ for $Q\in\mathcal P_r$. The last value is independent of~$Q$ by stationarity.
+The second sum in~\eqref{eq:cell.variance} is half the mean squared difference of the averages on two independent uniform cubes of the partition. As in the proof of~\eqref{eq:scaled.potentials}, we replace the three components of the lower corner of the first cube successively by those of the second. At step $i$, the current cube $B$ is uniform on the partition and, conditionally on $B$, the next cube is uniform on $\mathcal I_i(B)$. Applying Cauchy--Schwarz to the three differences and then using~\eqref{eq:face.means} and the preceding bound, we obtain
+\begin{align*}
+\sum_B\frac{|B|}{|U|}|\langle h\rangle_B-\langle h\rangle_U|^2
+&\le\frac32\sum_i\sum_B\frac{|B|}{|U|}\frac a{r_i}
+\sum_{B'\in\mathcal I_i(B)}|\langle h\rangle_B-\langle h\rangle_{B'}|^2\\
+&\le C\sum_B\frac{|B|}{|U|}
+\left(a^2\|\nabla h\|_B^2+\sum_i r_i^2|(\langle\nabla h\rangle_B)_i|^2\right)\\
+&\le C(a^2+r^2\nu/\bar s)\|\nabla h\|_U^2\,.
+\end{align*}
+For the last inequality we used $r_i^2\le r^2\shom_{ii}/\bar s$ and~\eqref{eq:contract.cell}. Substituting in~\eqref{eq:cell.variance}, we obtain~\eqref{anpoin}.
 
-By~\eqref{psi} and $\a_Q^t=\nu I-\k_Q$, we have
-\begin{equation*}
-J_{z_Q}^Q=-\a_Q^t(F_Q-\nabla\psi_Q)
-=\g_Q-(\nu F_Q+\k_Q\nabla\psi_Q)\,.
-\end{equation*}
-Write $(\cdot)_p$ for the first three coordinates of a pair. By~\eqref{eq:cell.mean.response}, $\langle \nu F_Q+\k_Q\nabla\psi_Q\rangle_Q=(\bfA(Q)P)_p$. Since $\langle\g_Q\rangle_Q=\shom^{1/2}p$, we obtain
-\begin{equation}
-\label{fluxder}
-\shom^{-1/2}\langle J_{z_Q}^Q\rangle_Q
-=p-(M_Q(p,p))_p=-\big[(M_Q-I)(p,p)\big]_p\,.
-\end{equation}
-
-Since $r/\beta\ge a$ and the lengths are dyadic, each $Q\in\mathcal P_r$ is tiled by side-$a$ cubes. By Proposition~\ref{gluing}, we have $M_Q\le C_0I$ on~$\mathcal G$. The maximizer in~\eqref{Jdef} is adjoint-harmonic, so by~\eqref{eq:adjoint.restriction} the difference $z-z_Q$ is adjoint-harmonic in~$Q^\circ$. Applying~\eqref{eq:contract.cell} to their difference, we obtain on~$\mathcal G$
-\begin{equation*}
-|\shom^{-1/2}\langle J_z^Q-J_{z_Q}^Q\rangle_Q|^2
-\le 2C_0\nu\|\nabla z-\nabla z_Q\|_Q^2\,.
-\end{equation*}
-For the gradient difference we use $\nabla z_U=F_U-\nabla\psi_U$. For the expected energy difference between the two scales we use~\eqref{strict} and~\eqref{Jid}. We obtain
+\emph{Step 2. The mean flux on each rectangle.}
+We fix $P=\bfA_1^{-1/2}(p,p)$ and denote by $z_U$ a maximizer in~\eqref{Jdef} at this datum. We write $z=z_{D_L}$. By~\eqref{psi} and~\eqref{Jid},
+$$
+\nabla z_U=\nabla\psi_U-F_U\,,\quad
+\nu\|\nabla z_U\|_U^2=(p,p)\cdot(M_U-I)(p,p)\,,\quad
+g_U=\nu\E\|\nabla z_U\|_U^2\,.
+$$
+By stationarity, $g_Q=g_{Q_0}$ and $\E\|M_Q-I\|_{\rm op}^2\le\eps^2$ for every rectangle $Q$ of the partition. Since $m/\beta$ is a multiple of $a$, each $Q$ is also a union of cubes of side $R$. Applying Proposition~\ref{gluing} to the two partitions and using~\eqref{Jid}, we obtain
+$$
+0\le g_{D_L}\le g_{Q_0}\le g_{D_R}\,.
+$$
+More precisely, for $Y_U=(\sqrt\nu F_U,\sqrt\nu\nabla\psi_U)$ at datum $P$, by~\eqref{strict} we have
 \begin{align}
 \label{eq:adjoint.energy.comparison}
-\nu\|\nabla z-\nabla z_Q\|_Q^2&\le 2\|Y_{D_L}-Y_Q\|_Q^2\,,\\
-\E\sum_{Q\in\mathcal P_r}\frac{|Q|}{|D_L|}\|Y_{D_L}-Y_Q\|_Q^2&=g_r-g_L\,.\notag
+\nu\|\nabla z-\nabla z_Q\|_Q^2&\le2\|Y_{D_L}-Y_Q\|_Q^2\,,\\
+\E\sum_Q\frac{|Q|}{|D_L|}\|Y_{D_L}-Y_Q\|_Q^2&=g_{Q_0}-g_{D_L}\,.\notag
 \end{align}
-By applying~\eqref{strict} to a subdivision of~$Q$ into side-$R$ cubes and using~\eqref{Jid}, we likewise obtain $g_R-g_r\ge0$. Combining~\eqref{fluxder},~\eqref{eq:adjoint.energy.comparison} and the assumption on $\E\|M_Q-I\|_{\rm op}^2$, we obtain
+
+By~\eqref{psi},
+$$
+J_{z_Q}^Q=-\a_Q^t(\nabla\psi_Q-F_Q)
+=\nu F_Q+\k_Q\nabla\psi_Q-\g_Q\,.
+$$
+Since $\langle F_Q\rangle_Q=\shom^{-1/2}p$ and $\langle\g_Q\rangle_Q=\shom^{1/2}p$, by~\eqref{eq:cell.mean.response} we have
+\begin{align}
+\label{fluxder}
+\big(\shom^{-1/2}\langle J_{z_Q}^Q\rangle_Q,\shom^{1/2}\langle\nabla z_Q\rangle_Q\big)
+=(M_Q-I)(p,p)\,.
+\end{align}
+On $\mathcal G$ we have $M_Q\le C_0I$ by subadditivity on the cubes of side $a$. By~\eqref{eq:adjoint.restriction}, $z-z_Q$ is adjoint-harmonic on $Q$. Applying~\eqref{eq:contract.cell} to this difference and using~\eqref{fluxder}, we obtain on $\mathcal G$
+$$
+|\shom^{-1/2}\langle J_z^Q\rangle_Q|^2
+\le4C_0\nu\|\nabla z-\nabla z_Q\|_Q^2
++4|p|^2\|M_Q-I\|_{\rm op}^2\,.
+$$
+Averaging over $Q$ and applying~\eqref{eq:adjoint.energy.comparison}, we conclude that
 \begin{align}
 \label{fluxmean}
-\E\left[\one_{\mathcal G}\sum_{Q\in\mathcal P_r}\frac{|Q|}{|D_L|}
+\E\left[\one_{\mathcal G}\sum_Q\frac{|Q|}{|D_L|}
 |\shom^{-1/2}\langle J_z^Q\rangle_Q|^2\right]
-&\le C\E\sum_{Q\in\mathcal P_r}\frac{|Q|}{|D_L|}
-\left(\|Y_{D_L}-Y_Q\|_Q^2+|p|^2\|M_Q-I\|_{\rm op}^2\right)\\
-&\le C(g_r-g_L+\epsilon^2|p|^2)\,,\qquad 0\le g_L\le g_r\le g_R\,.\notag
+\le C\big(g_{Q_0}-g_{D_L}+\eps^2|p|^2\big)\,.
 \end{align}
 
-\emph{Step 3. The energy tested against a cutoff.}\par\nobreak
+We also need a second moment bound without restriction to $\mathcal G$. By~\eqref{strict},
+$$
+0\le\nu\|\nabla z\|_{D_L}^2
+\le\sum_Q\frac{|Q|}{|D_L|}(p,p)\cdot(M_Q-I)(p,p)
+\le2|p|^2\sum_Q\frac{|Q|}{|D_L|}\|M_Q-I\|_{\rm op}\,.
+$$
+By Minkowski's inequality and the assumed second moment bound on $M_Q-I$,
+\begin{align}
+\label{eq:adjoint.second.moment}
+\big\|\nu\|\nabla z\|_{D_L}^2\big\|_2\le2\eps|p|^2\,.
+\end{align}
 
-Partition~$D_L$ into slabs~$W$ with sides $L_1=L_2=L$ and $L_3=L/\beta$. On each slab we use a nonnegative product cutoff~$\chi$, supported in its middle half, with $\langle\chi\rangle_W=1$, $\|\chi\|_\infty\le C$, $|\nabla_i\chi|\le C/L_i$ and $|\nabla_j\nabla_i\chi|\le C/(L_iL_j)$. By~\eqref{weights}, for any vertex function~$h$ on a rectangle~$Q$ and any direction~$i$,
-\begin{equation}
-\label{eq:cutoff.edge.mean}
-\frac1{|Q|}\sum_{\substack{e\subset Q\\ e\parallel e_i}}w_Q(e)h_e
-=\frac1{|Q|}\sum_{x\in Q}w_Q(x)h(x)=\langle h\rangle_Q\,.
-\end{equation}
-Indeed, half the sum of the weights of the $i$-edges incident to each vertex~$x$ equals~$w_Q(x)$. Set $V=(z_e-\langle z\rangle_W)\nabla\chi$ on~$W$. Both $\chi$ and~$V$ vanish on the shared faces of the slabs.
-
-We test the adjoint equation on~$D_L$ with the function equal to $\chi(z-\langle z\rangle_W)$ on each slab. By~\eqref{product}, its gradient is $\chi_e\nabla z+V$. Since $J_z^{D_L}=-\nu\nabla z+\k_{D_L}\nabla z$, we have
-\begin{equation*}
-0=-\nu\langle\chi_e\nabla z,\nabla z\rangle_{D_L}
-+\langle V,J_z^{D_L}\rangle_{D_L}
+\emph{Step 3. Testing the adjoint equation.}
+We partition $D_L$ into slabs $W$ of sides $L_1=L_2=L$, $L_3=L/\beta$. We take a smooth function $\xi:\R\to[0,1]$ supported in $(0,1)$ and equal to one on $[1/4,3/4]$. On each slab $W$ with lower corner $b$, we set
+$$
+\chi(x)=\prod_{i=1}^3\xi\left(\frac{x_i-b_i}{L_i}\right)\,,\quad
+V(e)=(z_e-\langle z\rangle_W)\nabla_i\chi(x)\quad(e=(x,i)\subset W)\,.
+$$
+Both $\chi$ and $V$ vanish on the common faces of adjacent slabs. Within each slab we have
+$$
+|\nabla_i\chi|\le C/L_i\,,\quad
+|\nabla_j\nabla_i\chi|\le C/(L_iL_j)\,.
+$$
+We test the adjoint equation for $z$ with the function equal to $\chi(z-\langle z\rangle_W)$ on each $W$. This function vanishes on $\partial D_L$. By~\eqref{product}, its gradient is $\chi_e\nabla z+V$. Thus
+$$
+\nu\langle\chi_e\nabla z,\nabla z\rangle_{D_L}
+=\langle V,J_z^{D_L}\rangle_{D_L}
 +\langle\chi_e\nabla z,\k_{D_L}\nabla z\rangle_{D_L}\,.
-\end{equation*}
-In~\eqref{stream}, on each plaquette $f=(x,i,j)$, we may subtract $\chi(x)$ from each edge average in the first field. The term removed is proportional to $a_f(\nabla z)b_f(\nabla z)-b_f(\nabla z)a_f(\nabla z)=0$. Since $|\chi_e-\chi(x)|\le C\beta/L$ on the four edges of~$f$, we obtain
+$$
+On each plaquette $f=(x,i,j)$ in~\eqref{stream}, we subtract $\chi(x)$ from the four values $\chi_e$ in the first field. By antisymmetry, the contribution of $\chi(x)\nabla z$ on $f$ is zero. Since $|\chi_e-\chi(x)|\le C\beta/L$ for $e\subset f$, by~\eqref{weights} we obtain
 \begin{align*}
-\big|\langle\chi_e\nabla z,\k_{D_L}\nabla z\rangle_{D_L}\big|
-&\le \frac{CK_*\beta}{L|D_L|}\sum_{f\subset D_L}w_{D_L}(f)\sum_{e\subset f}|\nabla z(e)|^2\\
-&\le C K_*\frac{\beta}{L}\|\nabla z\|_{D_L}^2\,,
+|\langle\chi_e\nabla z,\k_{D_L}\nabla z\rangle_{D_L}|
+&\le\frac{CK_*\beta}{L|D_L|}\sum_{f\subset D_L}w_{D_L}(f)\sum_{e\subset f}|\nabla z(e)|^2\\
+&\le CK_*\frac{\beta}{L}\|\nabla z\|_{D_L}^2\,.
 \end{align*}
-where we used $w_{D_L}(f)\le2w_{D_L}(e)$ and bounded incidence. Thus
-\begin{equation}
+In particular,
+\begin{align}
 \label{loccont}
 \nu\langle\chi_e\nabla z,\nabla z\rangle_{D_L}
-\le|\langle V,J_z^{D_L}\rangle_{D_L}|+C K_*\frac{\beta}{L}\|\nabla z\|_{D_L}^2\,.
-\end{equation}
+\le|\langle V,J_z^{D_L}\rangle_{D_L}|+CK_*\frac{\beta}{L}\|\nabla z\|_{D_L}^2\,.
+\end{align}
 
-On~$\mathcal G$ we apply~\eqref{anpoin} to the slabs and the rectangles in~$\mathcal P_r$, since each is tiled by side-$a$ cubes. We have $\sqrt{\shom_{ii}}/L_i\le C\sqrt{\bar s}/L$. Using $|h_e|^2\le (|h|^2)_e$ in~\eqref{eq:cutoff.edge.mean} and then~\eqref{anpoin} on the slabs, we obtain
-\begin{equation}
+For a vertex function $h$ on a rectangular cell $U$ and each $i$, by~\eqref{weights},
+\begin{align}
+\label{eq:cutoff.edge.mean}
+\frac1{|U|}\sum_{x:\,(x,i)\subset U}w_U(x,i)h_{(x,i)}
+=\langle h\rangle_U\,.
+\end{align}
+Indeed, half the sum of the weights of the $i$-edges incident to a vertex equals its weight. Since $|h_e|^2\le(|h|^2)_e$ and $\sqrt{\shom_{ii}}/L_i\le2\sqrt{\bar s}/L$, applying~\eqref{eq:cutoff.edge.mean} and then~\eqref{anpoin} on each slab, we obtain on $\mathcal G$
+\begin{align}
 \label{eq:cutoff.norm}
 \|\shom^{1/2}V\|_{D_L}^2
-\le\frac{C\bar s}{L^2}\sum_W\frac{|W|}{|D_L|}\|z-\langle z\rangle_W\|_W^2
-\le C\nu\|\nabla z\|_{D_L}^2\,.
-\end{equation}
-By alignment, each $Q\in\mathcal P_r$ lies in a slab~$W$, since $r$ divides~$L$ and $r/\beta$ divides~$L/\beta$. On~$Q$ we subtract the constant field $(\langle z\rangle_Q-\langle z\rangle_W)\langle\nabla\chi\rangle_Q$ from~$V$. The resulting field equals
-\begin{equation*}
-(z_e-\langle z\rangle_Q)\nabla\chi
-+(\langle z\rangle_Q-\langle z\rangle_W)
-  (\nabla\chi-\langle\nabla\chi\rangle_Q)\,.
-\end{equation*}
-The oscillation of $\sqrt{\shom_{ii}}\nabla_i\chi$ on the $i$-edges in~$Q$ is at most $C\sqrt{\shom_{ii}}\sum_j(rL_j/L)/(L_iL_j)\le C\sqrt{\bar s}\,r/L^2$, by summing second differences along a coordinate path. The weighted mean minimizes the squared distance from a constant field. Using~\eqref{eq:cutoff.edge.mean} for the first term and $|\langle z\rangle_Q-\langle z\rangle_W|^2\le\|z-\langle z\rangle_W\|_Q^2$ for the second, we obtain
+&\le\frac{C\bar s}{L^2}\sum_W\frac{|W|}{|D_L|}\|z-\langle z\rangle_W\|_W^2\notag\\
+&\le C\left(\nu+\frac{a^2\bar s}{L^2}\right)\|\nabla z\|_{D_L}^2\,.
+\end{align}
+
+Each $Q$ lies in a slab $W$ since $m$ divides $L$. For two $i$-edges of $Q$ with base points $x,y$, summing the second differences of $\chi$ along a shortest path in $Q$, we obtain
+$$
+\sqrt{\shom_{ii}}\,|\nabla_i\chi(x)-\nabla_i\chi(y)|
+\le C\sqrt{\shom_{ii}}\sum_{j=1}^3\frac{mL_j/L}{L_iL_j}
+\le C\sqrt{\bar s}\,\frac m{L^2}\,.
+$$
+On $Q$ we have
+\begin{align*}
+V-(\langle z\rangle_Q-\langle z\rangle_W)\langle\nabla\chi\rangle_Q
+&=(z_e-\langle z\rangle_Q)\nabla\chi\\
+&\quad+(\langle z\rangle_Q-\langle z\rangle_W)(\nabla\chi-\langle\nabla\chi\rangle_Q)\,.
+\end{align*}
+The weighted mean minimizes the squared distance to a constant field. Applying~\eqref{eq:cutoff.edge.mean} to the first term and using $|\langle z\rangle_Q-\langle z\rangle_W|^2\le\|z-\langle z\rangle_W\|_Q^2$ in the second, we obtain on $\mathcal G$
 \begin{align}
 \label{eq:cutoff.variance}
-\sum_{Q\in\mathcal P_r}\frac{|Q|}{|D_L|}
-\|\shom^{1/2}(V-\langle V\rangle_Q)\|_Q^2
-&\le\frac{C\bar s}{L^2}\sum_{Q\in\mathcal P_r}\frac{|Q|}{|D_L|}
-  \|z-\langle z\rangle_Q\|_Q^2\\
-&\quad+\frac{C\bar s r^2}{L^4}\sum_W\frac{|W|}{|D_L|}
-  \|z-\langle z\rangle_W\|_W^2\notag\\
-&\le C(r/L)^2\nu\|\nabla z\|_{D_L}^2\,.\notag
+\sum_Q\frac{|Q|}{|D_L|}\|\shom^{1/2}(V-\langle V\rangle_Q)\|_Q^2
+&\le\frac{C\bar s}{L^2}\sum_Q\frac{|Q|}{|D_L|}\|z-\langle z\rangle_Q\|_Q^2\notag\\
+&\quad+\frac{C\bar s m^2}{L^4}\sum_W\frac{|W|}{|D_L|}\|z-\langle z\rangle_W\|_W^2\notag\\
+&\le C\left(\frac{m^2\nu}{L^2}+\frac{a^2\bar s}{L^2}\right)\|\nabla z\|_{D_L}^2\,.
 \end{align}
-For the last inequality we used~\eqref{anpoin} with $\ell=r$ and $\ell=L$, respectively.
+In the last line we applied~\eqref{anpoin} on each $Q$ and each $W$.
 
-Write $\bar V_Q=\langle V\rangle_Q$ and $\bar J_Q=\langle J_z^{D_L}\rangle_Q$. For $Q\in\mathcal P_r$ with $r<L/b_0$, let $\widehat Q$ be the rectangle in~$\mathcal P_{2r}$ containing~$Q$. By additivity of the weights in~\eqref{weights}, we have $|\widehat Q|\bar J_{\widehat Q}=\sum_{Q\subset\widehat Q,\ Q\in\mathcal P_r}|Q|\bar J_Q$. Splitting at the means on~$\mathcal P_m$ and telescoping up to~$\mathcal P_{L/b_0}$, we obtain
+\emph{Step 4. The flux pairing.}
+By~\eqref{weights} and~\eqref{eq:stream.partition}, for each edge $e\subset D_L$ we have
+$$
+w_{D_L}(e)J_z^{D_L}(e)=\sum_{Q:\,e\subset Q}w_Q(e)J_z^Q(e)\,.
+$$
+Multiplying by $V(e)$ and summing over the edges, we obtain
 \begin{align}
-\label{eq:cutoff.telescoping}
+\label{eq:cutoff.pairing}
 \langle V,J_z^{D_L}\rangle_{D_L}
-&=\sum_{Q\in\mathcal P_m}\frac{|Q|}{|D_L|}
-  \langle V-\bar V_Q,J_z^{D_L}\rangle_Q\\
-&\quad+\sum_{m\le r<L/b_0}\sum_{Q\in\mathcal P_r}\frac{|Q|}{|D_L|}
-  (\bar V_Q-\bar V_{\widehat Q})\cdot\bar J_Q\notag\\
-&\quad+\sum_{Q\in\mathcal P_{L/b_0}}\frac{|Q|}{|D_L|}\bar V_Q\cdot\bar J_Q\,.\notag
+=\sum_Q\frac{|Q|}{|D_L|}\left(
+\langle V\rangle_Q\cdot\langle J_z^Q\rangle_Q
++\langle V-\langle V\rangle_Q,J_z^Q\rangle_Q\right).
 \end{align}
-All sums over~$r$ are dyadic. By~\eqref{eq:stream.local.bound} and $\shom_{ii}\ge\nu$, we have $\|\shom^{-1/2}J_z^{D_L}\|_{D_L}\le C(1+K_*/\nu)\sqrt\nu\|\nabla z\|_{D_L}$. Cauchy--Schwarz and~\eqref{eq:cutoff.variance} at $r=m$ bound the first term on the right of~\eqref{eq:cutoff.telescoping} by $C(m/L)(1+K_*/\nu)\nu\|\nabla z\|_{D_L}^2$. For the second term, by Jensen's inequality and~\eqref{eq:cutoff.variance} at scale~$2r$ we have
-\begin{equation*}
-\sum_{Q\in\mathcal P_r}\frac{|Q|}{|D_L|}
-|\shom^{1/2}(\bar V_Q-\bar V_{\widehat Q})|^2
-\le\sum_{Q'\in\mathcal P_{2r}}\frac{|Q'|}{|D_L|}
-\|\shom^{1/2}(V-\bar V_{Q'})\|_{Q'}^2
-\le C(r/L)^2\nu\|\nabla z\|_{D_L}^2\,.
-\end{equation*}
-For the last term of~\eqref{eq:cutoff.telescoping}, Jensen's inequality bounds the squared norm of the means of $\shom^{1/2}V$ by~\eqref{eq:cutoff.norm}, and $1=b_0r/L$ at $r=L/b_0$. Applying Cauchy--Schwarz to these two terms in~\eqref{eq:cutoff.telescoping}, we obtain on~$\mathcal G$
-\begin{align*}
+We estimate the two terms separately. Set
+$$
+H_0^2=\sum_Q\frac{|Q|}{|D_L|}|\shom^{-1/2}\langle J_z^Q\rangle_Q|^2\,,\quad
+H_1^2=\sum_Q\frac{|Q|}{|D_L|}\|\shom^{-1/2}J_z^Q\|_Q^2\,,
+$$
+where $H_0,H_1\ge0$. By Jensen's inequality and~\eqref{eq:stream.local.bound},
+$$
+H_0\le H_1\le C(\nu+K_*)\min\{\nu^{-1/2},\beta/\sqrt{\bar s}\}\|\nabla z\|_{D_L}\,,
+$$
+since $\|\shom^{-1/2}\|_{\rm op}\le\min\{\nu^{-1/2},\beta/\sqrt{\bar s}\}$ for both choices of $\shom$. On $\mathcal G$, applying Cauchy--Schwarz in~\eqref{eq:cutoff.pairing} and using~\eqref{eq:cutoff.norm} and~\eqref{eq:cutoff.variance}, we obtain
+$$
 |\langle V,J_z^{D_L}\rangle_{D_L}|
-&\le C\sqrt\nu\|\nabla z\|_{D_L}\sum_r\frac rL
-\left(\sum_{Q\in\mathcal P_r}\frac{|Q|}{|D_L|}
-|\shom^{-1/2}\bar J_Q|^2\right)^{1/2}\\
-&\quad+C(m/L)(1+K_*/\nu)\nu\|\nabla z\|_{D_L}^2\,.
-\end{align*}
-
-To apply~\eqref{fluxmean}, we compare $\bar J_Q$ with $\langle J_z^Q\rangle_Q$. The symmetric terms cancel, and on the edges of~$Q$ we have $J_z^{D_L}-J_z^Q=(\k_{D_L}\nabla z)|_Q-\k_Q\nabla(z|_Q)$. Let $E_Q$ be the edges of~$Q$ within distance~$2$ of~$\partial Q$ and set $Q^+=\{x\in D_L:\operatorname{dist}_\infty(x,Q)\le2\}$. By~\eqref{weights} and~\eqref{stream}, the operator difference vanishes off~$E_Q$, and $\sum_{e\in E_Q}w_Q(e)\le C(\beta/r)|Q|$. Using $w_Q(f)/w_Q(e)\le2$ on incident plaquettes and the corresponding bound on~$D_L$, we obtain
-\begin{equation*}
-|(J_z^{D_L}-J_z^Q)(e)|^2
-\le CK_*^2\sum_{\substack{f\subset D_L\\e\subset f}}\sum_{e'\subset f}|\nabla z(e')|^2
-\qquad(e\in E_Q)\,.
-\end{equation*}
-By Cauchy--Schwarz over~$E_Q$ and $\shom_{ii}\ge\nu$, we obtain
-\begin{align*}
-|\shom^{-1/2}(\bar J_Q-\langle J_z^Q\rangle_Q)|^2
-&\le \frac{\sum_{e\in E_Q}w_Q(e)}{|Q|}
-\frac1{|Q|}\sum_{e\in E_Q}w_Q(e)
-|[\shom^{-1/2}(J_z^{D_L}-J_z^Q)](e)|^2\\
-&\le C\frac{\beta}{r}\frac{K_*^2}{\nu}\|\nabla z\|_{Q^+}^2\,.
-\end{align*}
-For the last line, we used $|Q^+|\le C|Q|$, the weights in~\eqref{weights}, and bounded incidence of the edges and plaquettes. Since the rectangles~$Q^+$ at each fixed~$r$ overlap at most a bounded number of times, the error made by the replacement in the sum over~$r$ is bounded by
-\begin{equation*}
-C K_*\|\nabla z\|_{D_L}^2\sum_r(r/L)\sqrt{\beta/r}
-\le C K_*\sqrt{\beta/L}\,\|\nabla z\|_{D_L}^2\,.
-\end{equation*}
-Combining these bounds with~\eqref{loccont}, where $\beta/L\le\sqrt{\beta/L}$, we obtain on~$\mathcal G$
+\le C\|\nabla z\|_{D_L}
+\left[\left(\sqrt\nu+\frac{a\sqrt{\bar s}}L\right)H_0
++\left(\frac{m\sqrt\nu}L+\frac{a\sqrt{\bar s}}L\right)H_1\right].
+$$
+Since $a\beta\le m$, we have
+$$
+(a\sqrt{\bar s}+m\sqrt\nu)H_1
+\le Cm(\nu+K_*)\|\nabla z\|_{D_L}\,.
+$$
+Substituting in~\eqref{loccont} and using $\beta\le m$, we obtain on $\mathcal G$
 \begin{align}
 \label{localflux}
 \nu\langle\chi_e\nabla z,\nabla z\rangle_{D_L}
-&\le C\sqrt\nu\|\nabla z\|_{D_L}\sum_r\frac rL
-\left(\sum_{Q\in\mathcal P_r}\frac{|Q|}{|D_L|}
-|\shom^{-1/2}\langle J_z^Q\rangle_Q|^2\right)^{1/2}\\
-&\quad+C\left(\frac mL+\sqrt{\frac\beta L}\right)(1+K_*/\nu)
-\nu\|\nabla z\|_{D_L}^2\,.\notag
+\le C\sqrt\nu\|\nabla z\|_{D_L}H_0
++C\frac mL(1+K_*/\nu)\nu\|\nabla z\|_{D_L}^2\,.
 \end{align}
 
-\emph{Step 4. Contraction of the expected energy.}\par\nobreak
-
-Take $r=L/b_0$ and choose a deterministic value~$\chi_Q$ of the cutoff in each rectangle~$Q\in\mathcal P_r$. Using $|\nabla_i\chi|\le C/L_i$ and the side lengths~$rL_i/L$, we have $|\chi_e-\chi_Q|\le C/b_0$ on~$Q$. Since the mean of~$\chi$ on each slab is one, by~\eqref{eq:cutoff.edge.mean} and additivity of the weights in the partition we have
-\begin{equation*}
-\sum_{Q\in\mathcal P_r}\frac{|Q|}{|D_L|}\chi_Q
-\ge \frac1{|D_L|}\sum_{\substack{e\subset D_L\\e\parallel e_1}}w_{D_L}(e)\chi_e-C/b_0
-=1-C/b_0\,.
-\end{equation*}
-Using $\nu\E\|\nabla z_Q\|_Q^2=g_r$ and $\chi_e\ge\chi_Q-C/b_0$, we obtain
-\begin{equation*}
-\E\sum_{Q\in\mathcal P_r}\frac{|Q|}{|D_L|}
-\nu\langle\chi_e\nabla z_Q,\nabla z_Q\rangle_Q
-\ge (1-C/b_0)g_r\,.
-\end{equation*}
-Since $|\nabla z_Q|^2\le2|\nabla z|^2+2|\nabla z_Q-\nabla z|^2$, by~\eqref{eq:adjoint.energy.comparison} the same expectation is at most
-\begin{equation*}
-2\E[\nu\langle\chi_e\nabla z,\nabla z\rangle_{D_L}]
-+4\|\chi\|_\infty(g_r-g_L)\,.
-\end{equation*}
-Taking $b_0$ large enough and using $g_L\le g_r\le g_R$ from~\eqref{fluxmean}, we obtain
-\begin{equation}
+\emph{Step 5. Contraction.}
+Since $4m$ divides $L$, the rectangle $\prod_i[b_i+L_i/4,b_i+3L_i/4]$ in each slab is a union of cells $Q$. On these cells $\chi_e=1$, and their total volume over all slabs is $|D_L|/8$. By stationarity and~\eqref{eq:adjoint.energy.comparison},
+\begin{align}
 \label{eq:cutoff.energy}
-g_L\le C\E[\nu\langle\chi_e\nabla z,\nabla z\rangle_{D_L}]
-+C(g_R-g_L)\,.
-\end{equation}
+\tfrac18 g_{Q_0}
+&\le\E\sum_Q\frac{|Q|}{|D_L|}\nu\langle\chi_e\nabla z_Q,\nabla z_Q\rangle_Q\notag\\
+&\le2\E\big[\nu\langle\chi_e\nabla z,\nabla z\rangle_{D_L}\big]
++4(g_{Q_0}-g_{D_L})\,.
+\end{align}
 
-Taking expectations on~$\mathcal G$ in the first term of~\eqref{localflux}, by Cauchy--Schwarz and~\eqref{fluxmean} we obtain
+On $\mathcal G$ we apply~\eqref{localflux}, and on $\mathcal G^c$ we use $0\le\chi_e\le1$. By Cauchy--Schwarz,~\eqref{fluxmean} and~\eqref{eq:adjoint.second.moment}, we obtain
 \begin{align*}
-&C\sum_r\frac rL\,\sqrt{g_L}
-\left(\E\left[\one_{\mathcal G}\sum_{Q\in\mathcal P_r}\frac{|Q|}{|D_L|}
-|\shom^{-1/2}\langle J_z^Q\rangle_Q|^2\right]\right)^{1/2}\\
-&\qquad\le C\sqrt{g_L}\sum_r(r/L)\sqrt{g_r-g_L+\epsilon^2|p|^2}
-\le C\sqrt{g_L}\sqrt{g_R-g_L+\epsilon^2|p|^2}\,.
+\E\big[\nu\langle\chi_e\nabla z,\nabla z\rangle_{D_L}\big]
+&\le C\sqrt{g_{D_L}}\sqrt{g_{Q_0}-g_{D_L}+\eps^2|p|^2}\\
+&\quad+C\eps|p|^2\left[\frac mL(1+\nu^{-1}\|K_*\|_2)+\Pp(\mathcal G^c)^{1/2}\right].
 \end{align*}
-By~\eqref{Jid}, $\nu\|\nabla z\|_{D_L}^2=(p,p)\cdot(M_{D_L}-I)(p,p)$. In particular,
-\begin{equation*}
-\big\|\nu\|\nabla z\|_{D_L}^2\big\|_2
-\le 2|p|^2\big(1+\big\|\|M_{D_L}\|_{\rm op}\big\|_2\big)\,.
-\end{equation*}
-Cauchy--Schwarz with $1+K_*/\nu$ in the last term of~\eqref{localflux} and with $\one_{\mathcal G^c}$ in the cutoff energy bounds their total expected contribution by
-\begin{equation*}
-C\big\|\nu\|\nabla z\|_{D_L}^2\big\|_2
-\left[\left(\frac mL+\sqrt{\frac\beta L}\right)(1+\nu^{-1}\|K_*\|_2)
-+\Pp(\mathcal G^c)^{1/2}\right]
-\le\mathcal R|p|^2\,.
-\end{equation*}
-Substituting the two bounds into~\eqref{eq:cutoff.energy}, we obtain
-\begin{equation*}
-g_L\le C\sqrt{g_L}\sqrt{g_R-g_L+\epsilon^2|p|^2}
-+C(g_R-g_L)+\mathcal R|p|^2\,.
-\end{equation*}
-By Young's inequality, we bound the product by $\tfrac12g_L+C'(g_R-g_L+\epsilon^2|p|^2)$. Thus, for a constant~$C_1\ge1$ depending only on~$C_0$,
-\begin{equation*}
-(C_1+\tfrac12)g_L\le C_1g_R+C'\epsilon^2|p|^2+\mathcal R|p|^2\,,
-\end{equation*}
-which proves~\eqref{decay} with $\theta=C_1/(C_1+\tfrac12)$. For the use of adjoint-harmonic energies in variational scale comparisons, see~\cite{ABK,AK}.
+The second line is at most $C(\eps^2+\mathcal R)|p|^2$. Substituting in~\eqref{eq:cutoff.energy}, using $g_{D_L}\le g_{Q_0}\le g_{D_R}$ and applying Young's inequality to the first line, we obtain, for some $C_1\ge1$ depending only on $C_0$,
+$$
+\tfrac12g_{D_L}\le C_1(g_{D_R}-g_{D_L})+C(\eps^2+\mathcal R)|p|^2\,.
+$$
+Rearranging, we obtain~\eqref{decay} with $\theta=C_1/(C_1+1/2)$.
 \end{proof}
+
 \subsection{Comparison of two cutoffs}
 
 For dyadic $R\le L$, we take $\bar s=\bar s_{R,*}(D_R)$ in~\eqref{fourier} and use $\bfA_1$ from~\eqref{delta}. Write $\k_0=\k_R$, $\k_1=\k_L-\k_R$ and $\phi_i^{R,L}=(P_R-P_L)\phi_i$. The added bands are the dyadic $R<\rho\le L$, with frequencies $L^{-1}<|\theta|\le R^{-1}$. Put $h=\log(L/R)$ and set
