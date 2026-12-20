@@ -48,45 +48,52 @@
       "line_start": 96,
       "line_end": 134,
       "refs": [
-        "asym",
         "bracket",
         "brsum",
+        "canon",
         "cmom",
-        "concen",
+        "covlim",
         "cross",
         "curmax",
+        "curtail",
+        "delta",
+        "envgen",
+        "eq:annealed.approx",
+        "eq:free.bound",
+        "eq:jumps.fourth",
+        "eq:one.bracket",
+        "eq:symmetric.translations",
+        "eq:time.cutoff",
         "equation",
         "errsum",
-        "exitbound",
-        "finav",
         "jumps",
-        "limits",
+        "lem:walk.approx",
         "localid",
         "mart",
         "martbr",
         "maxadd",
         "maxmom",
+        "occup",
         "occupation",
         "onespmax",
         "onevar",
-        "quadratic",
+        "qdef",
+        "rpoint",
+        "scales",
         "signmom",
         "spmax",
         "summav",
         "v8"
       ],
-      "cites": [
-        "BGT1987",
-        "Whitt"
-      ],
+      "cites": [],
       "proof": [
         {
-          "line_start": 3195,
-          "line_end": 3243
+          "line_start": 3996,
+          "line_end": 4110
         },
         {
-          "line_start": 3246,
-          "line_end": 3304
+          "line_start": 4114,
+          "line_end": 4209
         }
       ]
     },
@@ -109,9 +116,11 @@
       "label": "ds",
       "section": "Variational formulation",
       "subsection": "Doubly stochastic random environments",
-      "line_start": 187,
-      "line_end": 187,
-      "refs": [],
+      "line_start": 189,
+      "line_end": 189,
+      "refs": [
+        "annlaw"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -122,9 +131,11 @@
       "label": "gen",
       "section": "Variational formulation",
       "subsection": "Doubly stochastic random environments",
-      "line_start": 193,
-      "line_end": 193,
-      "refs": [],
+      "line_start": 195,
+      "line_end": 195,
+      "refs": [
+        "annlaw"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -135,9 +146,11 @@
       "label": "sv",
       "section": "Variational formulation",
       "subsection": "Doubly stochastic random environments",
-      "line_start": 200,
-      "line_end": 200,
-      "refs": [],
+      "line_start": 202,
+      "line_end": 202,
+      "refs": [
+        "ds"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -148,9 +161,12 @@
       "label": "ell",
       "section": "Variational formulation",
       "subsection": "Doubly stochastic random environments",
-      "line_start": 206,
-      "line_end": 206,
-      "refs": [],
+      "line_start": 208,
+      "line_end": 208,
+      "refs": [
+        "ds",
+        "sv"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -161,9 +177,12 @@
       "label": "flow",
       "section": "Variational formulation",
       "subsection": "Doubly stochastic random environments",
-      "line_start": 211,
-      "line_end": 211,
-      "refs": [],
+      "line_start": 213,
+      "line_end": 213,
+      "refs": [
+        "ds",
+        "sv"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -174,9 +193,14 @@
       "label": "Ggen",
       "section": "Variational formulation",
       "subsection": "Doubly stochastic random environments",
-      "line_start": 223,
-      "line_end": 223,
-      "refs": [],
+      "line_start": 225,
+      "line_end": 225,
+      "refs": [
+        "dirform",
+        "ds",
+        "ell",
+        "flow"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -187,9 +211,13 @@
       "label": "dirform",
       "section": "Variational formulation",
       "subsection": "Doubly stochastic random environments",
-      "line_start": 229,
-      "line_end": 229,
-      "refs": [],
+      "line_start": 231,
+      "line_end": 231,
+      "refs": [
+        "ds",
+        "ell",
+        "flow"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -200,8 +228,8 @@
       "label": "weights",
       "section": "Variational formulation",
       "subsection": "Discrete gradients and stream matrices",
-      "line_start": 255,
-      "line_end": 255,
+      "line_start": 257,
+      "line_end": 257,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -213,8 +241,8 @@
       "label": "adjoint",
       "section": "Variational formulation",
       "subsection": "Discrete gradients and stream matrices",
-      "line_start": 281,
-      "line_end": 281,
+      "line_start": 283,
+      "line_end": 283,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -226,8 +254,8 @@
       "label": "product",
       "section": "Variational formulation",
       "subsection": "Discrete gradients and stream matrices",
-      "line_start": 288,
-      "line_end": 288,
+      "line_start": 290,
+      "line_end": 290,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -239,8 +267,8 @@
       "label": "faceavg",
       "section": "Variational formulation",
       "subsection": "Discrete gradients and stream matrices",
-      "line_start": 294,
-      "line_end": 294,
+      "line_start": 296,
+      "line_end": 296,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -252,8 +280,8 @@
       "label": "stream",
       "section": "Variational formulation",
       "subsection": "Discrete gradients and stream matrices",
-      "line_start": 300,
-      "line_end": 300,
+      "line_start": 302,
+      "line_end": 302,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -265,9 +293,11 @@
       "label": "eq:stream.neighbor",
       "section": "Variational formulation",
       "subsection": "Discrete gradients and stream matrices",
-      "line_start": 316,
-      "line_end": 316,
-      "refs": [],
+      "line_start": 318,
+      "line_end": 318,
+      "refs": [
+        "faceavg"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -278,9 +308,14 @@
       "label": "curl",
       "section": "Variational formulation",
       "subsection": "Discrete gradients and stream matrices",
-      "line_start": 332,
-      "line_end": 332,
-      "refs": [],
+      "line_start": 334,
+      "line_end": 334,
+      "refs": [
+        "ell",
+        "eq:stream.neighbor",
+        "flow",
+        "gen"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -291,9 +326,15 @@
       "label": "divform",
       "section": "Variational formulation",
       "subsection": "Discrete gradients and stream matrices",
-      "line_start": 342,
-      "line_end": 342,
-      "refs": [],
+      "line_start": 344,
+      "line_end": 344,
+      "refs": [
+        "curl",
+        "ell",
+        "eq:stream.neighbor",
+        "flow",
+        "gen"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -304,8 +345,8 @@
       "label": "energy",
       "section": "Variational formulation",
       "subsection": "Coarse-grained matrices",
-      "line_start": 367,
-      "line_end": 367,
+      "line_start": 369,
+      "line_end": 369,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -317,9 +358,12 @@
       "label": "psi",
       "section": "Variational formulation",
       "subsection": "Coarse-grained matrices",
-      "line_start": 380,
-      "line_end": 380,
-      "refs": [],
+      "line_start": 382,
+      "line_end": 382,
+      "refs": [
+        "adjoint",
+        "energy"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -330,9 +374,12 @@
       "label": "euler",
       "section": "Variational formulation",
       "subsection": "Coarse-grained matrices",
-      "line_start": 385,
-      "line_end": 385,
-      "refs": [],
+      "line_start": 387,
+      "line_end": 387,
+      "refs": [
+        "adjoint",
+        "energy"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -343,9 +390,12 @@
       "label": "eq:cell.mean.response",
       "section": "Variational formulation",
       "subsection": "Coarse-grained matrices",
-      "line_start": 396,
-      "line_end": 396,
-      "refs": [],
+      "line_start": 398,
+      "line_end": 398,
+      "refs": [
+        "adjoint",
+        "energy"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -356,9 +406,13 @@
       "label": "freevar",
       "section": "Variational formulation",
       "subsection": "Coarse-grained matrices",
-      "line_start": 413,
-      "line_end": 413,
-      "refs": [],
+      "line_start": 415,
+      "line_end": 415,
+      "refs": [
+        "adjoint",
+        "energy",
+        "eq:cell.mean.response"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -369,9 +423,14 @@
       "label": "dual",
       "section": "Variational formulation",
       "subsection": "Coarse-grained matrices",
-      "line_start": 435,
-      "line_end": 435,
-      "refs": [],
+      "line_start": 437,
+      "line_end": 437,
+      "refs": [
+        "adjoint",
+        "energy",
+        "eq:cell.mean.response",
+        "freevar"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -382,8 +441,8 @@
       "label": "matlower",
       "section": "Variational formulation",
       "subsection": "Coarse-grained matrices",
-      "line_start": 441,
-      "line_end": 441,
+      "line_start": 443,
+      "line_end": 443,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -395,9 +454,13 @@
       "label": "Jdef",
       "section": "Variational formulation",
       "subsection": "Coarse-grained matrices",
-      "line_start": 454,
-      "line_end": 454,
-      "refs": [],
+      "line_start": 456,
+      "line_end": 456,
+      "refs": [
+        "energy",
+        "euler",
+        "psi"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -408,9 +471,14 @@
       "label": "Jid",
       "section": "Variational formulation",
       "subsection": "Coarse-grained matrices",
-      "line_start": 482,
-      "line_end": 482,
-      "refs": [],
+      "line_start": 484,
+      "line_end": 484,
+      "refs": [
+        "Jdef",
+        "energy",
+        "euler",
+        "psi"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -421,9 +489,12 @@
       "label": "eq:stream.partition",
       "section": "Variational formulation",
       "subsection": "Coarse-grained matrices",
-      "line_start": 494,
-      "line_end": 494,
-      "refs": [],
+      "line_start": 496,
+      "line_end": 496,
+      "refs": [
+        "energy",
+        "stream"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -434,8 +505,8 @@
       "label": "gluing",
       "section": "Variational formulation",
       "subsection": "Coarse-grained matrices",
-      "line_start": 503,
-      "line_end": 510,
+      "line_start": 505,
+      "line_end": 512,
       "refs": [
         "energy",
         "eq:stream.partition"
@@ -443,8 +514,8 @@
       "cites": [],
       "proof": [
         {
-          "line_start": 512,
-          "line_end": 538
+          "line_start": 514,
+          "line_end": 540
         }
       ]
     },
@@ -454,8 +525,8 @@
       "label": "strict",
       "section": "Variational formulation",
       "subsection": "Coarse-grained matrices",
-      "line_start": 506,
-      "line_end": 506,
+      "line_start": 508,
+      "line_end": 508,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -467,16 +538,16 @@
       "label": "lem:flux.block.invariance",
       "section": "Variational formulation",
       "subsection": "Coarse-grained matrices",
-      "line_start": 542,
-      "line_end": 544,
+      "line_start": 544,
+      "line_end": 546,
       "refs": [
         "energy"
       ],
       "cites": [],
       "proof": [
         {
-          "line_start": 546,
-          "line_end": 557
+          "line_start": 548,
+          "line_end": 559
         }
       ]
     },
@@ -486,9 +557,14 @@
       "label": "auxrates",
       "section": "Variational formulation",
       "subsection": "Application to the line environments",
-      "line_start": 563,
-      "line_end": 563,
-      "refs": [],
+      "line_start": 565,
+      "line_end": 565,
+      "refs": [
+        "divform",
+        "ds",
+        "ell",
+        "rates"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -499,9 +575,14 @@
       "label": "linesv",
       "section": "Variational formulation",
       "subsection": "Application to the line environments",
-      "line_start": 569,
-      "line_end": 569,
-      "refs": [],
+      "line_start": 571,
+      "line_end": 571,
+      "refs": [
+        "divform",
+        "ds",
+        "ell",
+        "rates"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -512,9 +593,13 @@
       "label": "envgen",
       "section": "Variational formulation",
       "subsection": "Application to the line environments",
-      "line_start": 583,
-      "line_end": 583,
-      "refs": [],
+      "line_start": 585,
+      "line_end": 585,
+      "refs": [
+        "Ggen",
+        "linesv",
+        "sec:ds"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -525,8 +610,8 @@
       "label": "fourier",
       "section": "Variational formulation",
       "subsection": "Application to the line environments",
-      "line_start": 619,
-      "line_end": 619,
+      "line_start": 621,
+      "line_end": 621,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -538,9 +623,13 @@
       "label": "rep",
       "section": "Variational formulation",
       "subsection": "Application to the line environments",
-      "line_start": 640,
-      "line_end": 640,
-      "refs": [],
+      "line_start": 642,
+      "line_end": 642,
+      "refs": [
+        "auxrates",
+        "eq:stream.neighbor",
+        "fourier"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -551,9 +640,14 @@
       "label": "cutgen",
       "section": "Variational formulation",
       "subsection": "Application to the line environments",
-      "line_start": 647,
-      "line_end": 647,
-      "refs": [],
+      "line_start": 649,
+      "line_end": 649,
+      "refs": [
+        "auxrates",
+        "eq:stream.neighbor",
+        "fourier",
+        "rep"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -564,8 +658,8 @@
       "label": "line",
       "section": "Variational formulation",
       "subsection": "Application to the line environments",
-      "line_start": 656,
-      "line_end": 665,
+      "line_start": 658,
+      "line_end": 667,
       "refs": [
         "Jdef",
         "Jid",
@@ -580,8 +674,8 @@
       "cites": [],
       "proof": [
         {
-          "line_start": 667,
-          "line_end": 729
+          "line_start": 669,
+          "line_end": 731
         }
       ]
     },
@@ -591,8 +685,8 @@
       "label": "canon",
       "section": "Variational formulation",
       "subsection": "Application to the line environments",
-      "line_start": 661,
-      "line_end": 661,
+      "line_start": 663,
+      "line_end": 663,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -604,12 +698,12 @@
       "label": "eq:flux.variational",
       "section": "Variational formulation",
       "subsection": "Application to the line environments",
-      "line_start": 673,
-      "line_end": 673,
+      "line_start": 675,
+      "line_end": 675,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "line"
     },
     "delta": {
       "id": "delta",
@@ -617,9 +711,14 @@
       "label": "delta",
       "section": "Variational formulation",
       "subsection": "Application to the line environments",
-      "line_start": 733,
-      "line_end": 733,
-      "refs": [],
+      "line_start": 735,
+      "line_end": 735,
+      "refs": [
+        "canon",
+        "energy",
+        "fourier",
+        "line"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -630,9 +729,12 @@
       "label": "range",
       "section": "Moment and concentration estimates",
       "subsection": "Fourier estimates",
-      "line_start": 755,
-      "line_end": 755,
-      "refs": [],
+      "line_start": 757,
+      "line_end": 757,
+      "refs": [
+        "fourier",
+        "line"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -643,9 +745,11 @@
       "label": "varband",
       "section": "Moment and concentration estimates",
       "subsection": "Fourier estimates",
-      "line_start": 763,
-      "line_end": 763,
-      "refs": [],
+      "line_start": 765,
+      "line_end": 765,
+      "refs": [
+        "fourier"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -656,9 +760,12 @@
       "label": "eq:plaquette.variance",
       "section": "Moment and concentration estimates",
       "subsection": "Fourier estimates",
-      "line_start": 786,
-      "line_end": 786,
-      "refs": [],
+      "line_start": 788,
+      "line_end": 788,
+      "refs": [
+        "range",
+        "varband"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -669,8 +776,8 @@
       "label": "signmom",
       "section": "Moment and concentration estimates",
       "subsection": "Fourier estimates",
-      "line_start": 795,
-      "line_end": 795,
+      "line_start": 797,
+      "line_end": 797,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -682,9 +789,11 @@
       "label": "eq:line.max",
       "section": "Moment and concentration estimates",
       "subsection": "Fourier estimates",
-      "line_start": 806,
-      "line_end": 806,
-      "refs": [],
+      "line_start": 808,
+      "line_end": 808,
+      "refs": [
+        "signmom"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -695,9 +804,12 @@
       "label": "eq:stream.local.bound",
       "section": "Moment and concentration estimates",
       "subsection": "Fourier estimates",
-      "line_start": 820,
-      "line_end": 820,
-      "refs": [],
+      "line_start": 822,
+      "line_end": 822,
+      "refs": [
+        "stream",
+        "weights"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -708,9 +820,16 @@
       "label": "rough",
       "section": "Moment and concentration estimates",
       "subsection": "Fourier estimates",
-      "line_start": 828,
-      "line_end": 828,
-      "refs": [],
+      "line_start": 830,
+      "line_end": 830,
+      "refs": [
+        "delta",
+        "energy",
+        "eq:line.max",
+        "eq:plaquette.variance",
+        "eq:stream.local.bound",
+        "signmom"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -721,9 +840,13 @@
       "label": "Lb",
       "section": "Moment and concentration estimates",
       "subsection": "Joint moment comparison",
-      "line_start": 864,
-      "line_end": 864,
-      "refs": [],
+      "line_start": 866,
+      "line_end": 866,
+      "refs": [
+        "energy",
+        "eq:plaquette.variance",
+        "eq:stream.local.bound"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -734,8 +857,8 @@
       "label": "eq:cell.quadratic",
       "section": "Moment and concentration estimates",
       "subsection": "Joint moment comparison",
-      "line_start": 877,
-      "line_end": 877,
+      "line_start": 879,
+      "line_end": 879,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -747,8 +870,8 @@
       "label": "joint",
       "section": "Moment and concentration estimates",
       "subsection": "Joint moment comparison",
-      "line_start": 892,
-      "line_end": 908,
+      "line_start": 894,
+      "line_end": 910,
       "refs": [
         "Lb",
         "energy",
@@ -769,8 +892,8 @@
       ],
       "proof": [
         {
-          "line_start": 910,
-          "line_end": 1110
+          "line_start": 912,
+          "line_end": 1112
         }
       ]
     },
@@ -780,8 +903,8 @@
       "label": "eq:joint.forms",
       "section": "Moment and concentration estimates",
       "subsection": "Joint moment comparison",
-      "line_start": 895,
-      "line_end": 895,
+      "line_start": 897,
+      "line_end": 897,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -793,8 +916,8 @@
       "label": "replace",
       "section": "Moment and concentration estimates",
       "subsection": "Joint moment comparison",
-      "line_start": 902,
-      "line_end": 902,
+      "line_start": 904,
+      "line_end": 904,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -806,12 +929,12 @@
       "label": "perturb",
       "section": "Moment and concentration estimates",
       "subsection": "Joint moment comparison",
-      "line_start": 940,
-      "line_end": 940,
+      "line_start": 942,
+      "line_end": 942,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "joint"
     },
     "eq:energy.products": {
       "id": "eq:energy.products",
@@ -819,12 +942,12 @@
       "label": "eq:energy.products",
       "section": "Moment and concentration estimates",
       "subsection": "Joint moment comparison",
-      "line_start": 968,
-      "line_end": 968,
+      "line_start": 970,
+      "line_end": 970,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "joint"
     },
     "eq:joint.cancellation": {
       "id": "eq:joint.cancellation",
@@ -832,12 +955,12 @@
       "label": "eq:joint.cancellation",
       "section": "Moment and concentration estimates",
       "subsection": "Joint moment comparison",
-      "line_start": 987,
-      "line_end": 987,
+      "line_start": 989,
+      "line_end": 989,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "joint"
     },
     "ibp": {
       "id": "ibp",
@@ -845,12 +968,12 @@
       "label": "ibp",
       "section": "Moment and concentration estimates",
       "subsection": "Joint moment comparison",
-      "line_start": 1000,
-      "line_end": 1000,
+      "line_start": 1002,
+      "line_end": 1002,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "joint"
     },
     "eq:joint.interpolation": {
       "id": "eq:joint.interpolation",
@@ -858,12 +981,12 @@
       "label": "eq:joint.interpolation",
       "section": "Moment and concentration estimates",
       "subsection": "Joint moment comparison",
-      "line_start": 1012,
-      "line_end": 1012,
+      "line_start": 1014,
+      "line_end": 1014,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "joint"
     },
     "eq:joint.remainder": {
       "id": "eq:joint.remainder",
@@ -871,12 +994,12 @@
       "label": "eq:joint.remainder",
       "section": "Moment and concentration estimates",
       "subsection": "Joint moment comparison",
-      "line_start": 1035,
-      "line_end": 1035,
+      "line_start": 1037,
+      "line_end": 1037,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "joint"
     },
     "eq:scaled.potentials": {
       "id": "eq:scaled.potentials",
@@ -884,9 +1007,15 @@
       "label": "eq:scaled.potentials",
       "section": "Moment and concentration estimates",
       "subsection": "Joint moment comparison",
-      "line_start": 1120,
-      "line_end": 1120,
-      "refs": [],
+      "line_start": 1122,
+      "line_end": 1122,
+      "refs": [
+        "eq:cell.quadratic",
+        "joint",
+        "psi",
+        "sec:coarse",
+        "weights"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -897,8 +1026,8 @@
       "label": "gaussquad",
       "section": "Moment and concentration estimates",
       "subsection": "Joint moment comparison",
-      "line_start": 1134,
-      "line_end": 1134,
+      "line_start": 1136,
+      "line_end": 1136,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -910,8 +1039,8 @@
       "label": "eq:fourier.coefficient.tail",
       "section": "Moment and concentration estimates",
       "subsection": "Concentration on rectangles",
-      "line_start": 1157,
-      "line_end": 1157,
+      "line_start": 1159,
+      "line_end": 1159,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -923,8 +1052,8 @@
       "label": "lem:line.restriction",
       "section": "Moment and concentration estimates",
       "subsection": "Concentration on rectangles",
-      "line_start": 1171,
-      "line_end": 1181,
+      "line_start": 1173,
+      "line_end": 1183,
       "refs": [
         "eq:fourier.coefficient.tail",
         "eq:line.max",
@@ -937,8 +1066,8 @@
       "cites": [],
       "proof": [
         {
-          "line_start": 1183,
-          "line_end": 1214
+          "line_start": 1185,
+          "line_end": 1216
         }
       ]
     },
@@ -948,8 +1077,8 @@
       "label": "eq:stream.restriction",
       "section": "Moment and concentration estimates",
       "subsection": "Concentration on rectangles",
-      "line_start": 1174,
-      "line_end": 1174,
+      "line_start": 1176,
+      "line_end": 1176,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -961,8 +1090,8 @@
       "label": "stable",
       "section": "Moment and concentration estimates",
       "subsection": "Concentration on rectangles",
-      "line_start": 1177,
-      "line_end": 1177,
+      "line_start": 1179,
+      "line_end": 1179,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -974,8 +1103,8 @@
       "label": "concen",
       "section": "Moment and concentration estimates",
       "subsection": "Concentration on rectangles",
-      "line_start": 1221,
-      "line_end": 1228,
+      "line_start": 1223,
+      "line_end": 1230,
       "refs": [
         "joint",
         "range",
@@ -986,8 +1115,8 @@
       "cites": [],
       "proof": [
         {
-          "line_start": 1230,
-          "line_end": 1300
+          "line_start": 1232,
+          "line_end": 1302
         }
       ]
     },
@@ -997,8 +1126,8 @@
       "label": "eq:rectangle.concentration",
       "section": "Moment and concentration estimates",
       "subsection": "Concentration on rectangles",
-      "line_start": 1224,
-      "line_end": 1224,
+      "line_start": 1226,
+      "line_end": 1226,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -1010,8 +1139,8 @@
       "label": "eq:bdry.plaquette",
       "section": "Effective diffusivity",
       "subsection": "Boundary estimates and changes of the Fourier parameter",
-      "line_start": 1380,
-      "line_end": 1380,
+      "line_start": 1381,
+      "line_end": 1381,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -1023,9 +1152,13 @@
       "label": "eq:bdry.product",
       "section": "Effective diffusivity",
       "subsection": "Boundary estimates and changes of the Fourier parameter",
-      "line_start": 1409,
-      "line_end": 1409,
-      "refs": [],
+      "line_start": 1410,
+      "line_end": 1410,
+      "refs": [
+        "eq:bdry.plaquette",
+        "product",
+        "weights"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1036,9 +1169,14 @@
       "label": "eq:bdry.value",
       "section": "Effective diffusivity",
       "subsection": "Boundary estimates and changes of the Fourier parameter",
-      "line_start": 1416,
-      "line_end": 1416,
-      "refs": [],
+      "line_start": 1417,
+      "line_end": 1417,
+      "refs": [
+        "eq:bdry.plaquette",
+        "eq:bdry.product",
+        "product",
+        "weights"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1049,9 +1187,14 @@
       "label": "eq:bdry.diff",
       "section": "Effective diffusivity",
       "subsection": "Boundary estimates and changes of the Fourier parameter",
-      "line_start": 1423,
-      "line_end": 1423,
-      "refs": [],
+      "line_start": 1424,
+      "line_end": 1424,
+      "refs": [
+        "eq:bdry.plaquette",
+        "eq:bdry.product",
+        "product",
+        "weights"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1062,9 +1205,12 @@
       "label": "bdry",
       "section": "Effective diffusivity",
       "subsection": "Boundary estimates and changes of the Fourier parameter",
-      "line_start": 1437,
-      "line_end": 1437,
-      "refs": [],
+      "line_start": 1438,
+      "line_end": 1438,
+      "refs": [
+        "eq:bdry.value",
+        "sec:stream"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1075,9 +1221,11 @@
       "label": "eq:bdry.stream",
       "section": "Effective diffusivity",
       "subsection": "Boundary estimates and changes of the Fourier parameter",
-      "line_start": 1462,
-      "line_end": 1462,
-      "refs": [],
+      "line_start": 1463,
+      "line_end": 1463,
+      "refs": [
+        "bdry"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1088,9 +1236,14 @@
       "label": "free",
       "section": "Effective diffusivity",
       "subsection": "Boundary estimates and changes of the Fourier parameter",
-      "line_start": 1481,
-      "line_end": 1481,
-      "refs": [],
+      "line_start": 1482,
+      "line_end": 1482,
+      "refs": [
+        "energy",
+        "eq:bdry.stream",
+        "line",
+        "varband"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1101,9 +1254,11 @@
       "label": "eq:stream.change.variance",
       "section": "Effective diffusivity",
       "subsection": "Boundary estimates and changes of the Fourier parameter",
-      "line_start": 1511,
-      "line_end": 1511,
-      "refs": [],
+      "line_start": 1512,
+      "line_end": 1512,
+      "refs": [
+        "varband"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1114,9 +1269,13 @@
       "label": "gauge",
       "section": "Effective diffusivity",
       "subsection": "Boundary estimates and changes of the Fourier parameter",
-      "line_start": 1520,
-      "line_end": 1520,
-      "refs": [],
+      "line_start": 1521,
+      "line_end": 1521,
+      "refs": [
+        "eq:bdry.stream",
+        "eq:stream.change.variance",
+        "rep"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1127,9 +1286,13 @@
       "label": "eq:stream.change.root",
       "section": "Effective diffusivity",
       "subsection": "Boundary estimates and changes of the Fourier parameter",
-      "line_start": 1541,
-      "line_end": 1541,
-      "refs": [],
+      "line_start": 1542,
+      "line_end": 1542,
+      "refs": [
+        "energy",
+        "gauge",
+        "lem:flux.block.invariance"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1140,9 +1303,12 @@
       "label": "gauge2",
       "section": "Effective diffusivity",
       "subsection": "Boundary estimates and changes of the Fourier parameter",
-      "line_start": 1548,
-      "line_end": 1548,
-      "refs": [],
+      "line_start": 1549,
+      "line_end": 1549,
+      "refs": [
+        "eq:stream.change.root",
+        "lem:flux.block.invariance"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1153,8 +1319,8 @@
       "label": "contract",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1578,
-      "line_end": 1588,
+      "line_start": 1579,
+      "line_end": 1589,
       "refs": [
         "Jdef",
         "Jid",
@@ -1191,8 +1357,8 @@
       "cites": [],
       "proof": [
         {
-          "line_start": 1590,
-          "line_end": 1848
+          "line_start": 1591,
+          "line_end": 1849
         }
       ]
     },
@@ -1202,8 +1368,8 @@
       "label": "decay",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1581,
-      "line_end": 1581,
+      "line_start": 1582,
+      "line_end": 1582,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -1215,12 +1381,12 @@
       "label": "eq:adjoint.restriction",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1600,
-      "line_end": 1600,
+      "line_start": 1601,
+      "line_end": 1601,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "eq:contract.cell": {
       "id": "eq:contract.cell",
@@ -1228,12 +1394,12 @@
       "label": "eq:contract.cell",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1613,
-      "line_end": 1613,
+      "line_start": 1614,
+      "line_end": 1614,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "anpoin": {
       "id": "anpoin",
@@ -1241,12 +1407,12 @@
       "label": "anpoin",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1621,
-      "line_end": 1621,
+      "line_start": 1622,
+      "line_end": 1622,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "eq:cell.variance": {
       "id": "eq:cell.variance",
@@ -1254,12 +1420,12 @@
       "label": "eq:cell.variance",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1627,
-      "line_end": 1627,
+      "line_start": 1628,
+      "line_end": 1628,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "eq:face.means": {
       "id": "eq:face.means",
@@ -1267,12 +1433,12 @@
       "label": "eq:face.means",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1641,
-      "line_end": 1641,
+      "line_start": 1642,
+      "line_end": 1642,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "eq:adjoint.energy.comparison": {
       "id": "eq:adjoint.energy.comparison",
@@ -1280,12 +1446,12 @@
       "label": "eq:adjoint.energy.comparison",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1677,
-      "line_end": 1677,
+      "line_start": 1678,
+      "line_end": 1678,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "fluxder": {
       "id": "fluxder",
@@ -1293,12 +1459,12 @@
       "label": "fluxder",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1689,
-      "line_end": 1689,
+      "line_start": 1690,
+      "line_end": 1690,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "fluxmean": {
       "id": "fluxmean",
@@ -1306,12 +1472,12 @@
       "label": "fluxmean",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1701,
-      "line_end": 1701,
+      "line_start": 1702,
+      "line_end": 1702,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "eq:adjoint.second.moment": {
       "id": "eq:adjoint.second.moment",
@@ -1319,12 +1485,12 @@
       "label": "eq:adjoint.second.moment",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1715,
-      "line_end": 1715,
+      "line_start": 1716,
+      "line_end": 1716,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "loccont": {
       "id": "loccont",
@@ -1332,12 +1498,12 @@
       "label": "loccont",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1744,
-      "line_end": 1744,
+      "line_start": 1745,
+      "line_end": 1745,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "eq:cutoff.edge.mean": {
       "id": "eq:cutoff.edge.mean",
@@ -1345,12 +1511,12 @@
       "label": "eq:cutoff.edge.mean",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1751,
-      "line_end": 1751,
+      "line_start": 1752,
+      "line_end": 1752,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "eq:cutoff.norm": {
       "id": "eq:cutoff.norm",
@@ -1358,12 +1524,12 @@
       "label": "eq:cutoff.norm",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1757,
-      "line_end": 1757,
+      "line_start": 1758,
+      "line_end": 1758,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "eq:cutoff.variance": {
       "id": "eq:cutoff.variance",
@@ -1371,12 +1537,12 @@
       "label": "eq:cutoff.variance",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1777,
-      "line_end": 1777,
+      "line_start": 1778,
+      "line_end": 1778,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "eq:cutoff.pairing": {
       "id": "eq:cutoff.pairing",
@@ -1384,12 +1550,12 @@
       "label": "eq:cutoff.pairing",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1792,
-      "line_end": 1792,
+      "line_start": 1793,
+      "line_end": 1793,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "localflux": {
       "id": "localflux",
@@ -1397,12 +1563,12 @@
       "label": "localflux",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1821,
-      "line_end": 1821,
+      "line_start": 1822,
+      "line_end": 1822,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "eq:cutoff.energy": {
       "id": "eq:cutoff.energy",
@@ -1410,12 +1576,12 @@
       "label": "eq:cutoff.energy",
       "section": "Effective diffusivity",
       "subsection": "Contraction of the expected adjoint energy",
-      "line_start": 1830,
-      "line_end": 1830,
+      "line_start": 1831,
+      "line_end": 1831,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "contract"
     },
     "st": {
       "id": "st",
@@ -1423,22 +1589,13 @@
       "label": "st",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 1854,
-      "line_end": 1854,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "eq:cutoffs.fine.mean": {
-      "id": "eq:cutoffs.fine.mean",
-      "kind": "display",
-      "label": "eq:cutoffs.fine.mean",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 1864,
-      "line_end": 1864,
-      "refs": [],
+      "line_start": 1861,
+      "line_end": 1861,
+      "refs": [
+        "delta",
+        "fourier",
+        "sec:effective"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1449,29 +1606,42 @@
       "label": "steps",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 1870,
-      "line_end": 1888,
+      "line_start": 1871,
+      "line_end": 1891,
       "refs": [
-        "delta",
+        "Jid",
+        "contract",
+        "decay",
+        "eq:cutoffs.fine.mean",
         "eq:cutoffs.mean.dual",
+        "eq:cutoffs.trace",
+        "eq:line.max",
+        "eq:reference.band",
+        "eq:short.matrix",
+        "eq:short.normalization",
+        "eq:short.trace",
         "eq:wide.final.matrix",
-        "gauge2",
-        "line",
+        "matbounds",
         "matlower",
+        "matmom",
         "meanstep",
         "refmat",
+        "renorm",
+        "sec:contraction",
         "short",
-        "shortcomp",
         "st",
         "wide",
-        "wideiso",
-        "widemean"
+        "widecomp"
       ],
       "cites": [],
       "proof": [
         {
-          "line_start": 2490,
-          "line_end": 2515
+          "line_start": 2342,
+          "line_end": 2397
+        },
+        {
+          "line_start": 2627,
+          "line_end": 2661
         }
       ]
     },
@@ -1481,8 +1651,8 @@
       "label": "short",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 1873,
-      "line_end": 1873,
+      "line_start": 1874,
+      "line_end": 1874,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -1494,69 +1664,43 @@
       "label": "wide",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 1879,
-      "line_end": 1879,
+      "line_start": 1884,
+      "line_end": 1884,
       "refs": [],
       "cites": [],
       "proof": null,
       "inside": "steps"
     },
-    "potbounds": {
-      "id": "potbounds",
-      "kind": "lemma",
-      "label": "potbounds",
+    "eq:cutoffs.fine.mean": {
+      "id": "eq:cutoffs.fine.mean",
+      "kind": "display",
+      "label": "eq:cutoffs.fine.mean",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 1890,
-      "line_end": 1897,
+      "line_start": 1904,
+      "line_end": 1904,
       "refs": [
-        "adjoint",
         "canon",
         "delta",
-        "energy",
-        "eq:cutoffs.fine.mean",
-        "eq:pot.energy.sum",
-        "euler",
-        "freevar",
-        "pairen",
-        "pot",
-        "psi",
-        "range",
-        "relaxen",
-        "rep",
-        "rough",
-        "signmom"
+        "dual"
       ],
       "cites": [],
-      "proof": [
-        {
-          "line_start": 1899,
-          "line_end": 1964
-        }
-      ]
-    },
-    "pot": {
-      "id": "pot",
-      "kind": "display",
-      "label": "pot",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 1893,
-      "line_end": 1893,
-      "refs": [],
-      "cites": [],
       "proof": null,
-      "inside": "potbounds"
+      "inside": null
     },
-    "relaxen": {
-      "id": "relaxen",
+    "eq:cutoffs.mean.dual": {
+      "id": "eq:cutoffs.mean.dual",
       "kind": "display",
-      "label": "relaxen",
+      "label": "eq:cutoffs.mean.dual",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 1917,
-      "line_end": 1917,
-      "refs": [],
+      "line_start": 1912,
+      "line_end": 1912,
+      "refs": [
+        "canon",
+        "delta",
+        "dual"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1567,110 +1711,85 @@
       "label": "pairen",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 1923,
-      "line_end": 1923,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "eq:pot.energy.sum": {
-      "id": "eq:pot.energy.sum",
-      "kind": "display",
-      "label": "eq:pot.energy.sum",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 1930,
-      "line_end": 1930,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "potprod": {
-      "id": "potprod",
-      "kind": "display",
-      "label": "potprod",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 1968,
-      "line_end": 1968,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "meancomp": {
-      "id": "meancomp",
-      "kind": "lemma",
-      "label": "meancomp",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 1973,
-      "line_end": 1986,
+      "line_start": 1939,
+      "line_end": 1939,
       "refs": [
-        "Jid",
-        "canon",
-        "correct",
-        "energy",
-        "eq:cutoffs.projection",
-        "eq:cutoffs.replacement",
-        "eq:trial.fine.mean",
-        "gaussquad",
-        "gluing",
-        "initJ",
-        "joint",
-        "meanstep",
-        "oscerr",
+        "adjoint"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "relaxen": {
+      "id": "relaxen",
+      "kind": "display",
+      "label": "relaxen",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 1946,
+      "line_end": 1946,
+      "refs": [
+        "adjoint"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "potbounds": {
+      "id": "potbounds",
+      "kind": "lemma",
+      "label": "potbounds",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 1951,
+      "line_end": 1957,
+      "refs": [
+        "eq:cutoffs.fine.mean",
+        "eq:scaled.potentials",
+        "euler",
         "pot",
-        "potprod",
-        "profiles",
-        "proj",
-        "projerr",
-        "psi",
         "range",
+        "relaxen",
         "rep",
-        "replace",
         "rough",
-        "signmom",
-        "stream",
-        "strict",
-        "trial",
-        "varband"
+        "signmom"
       ],
       "cites": [],
       "proof": [
         {
-          "line_start": 1988,
-          "line_end": 2116
+          "line_start": 1959,
+          "line_end": 2007
         }
       ]
     },
-    "meanstep": {
-      "id": "meanstep",
+    "pot": {
+      "id": "pot",
       "kind": "display",
-      "label": "meanstep",
+      "label": "pot",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 1976,
-      "line_end": 1976,
+      "line_start": 1954,
+      "line_end": 1954,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": "meancomp"
+      "inside": "potbounds"
     },
-    "initJ": {
-      "id": "initJ",
+    "eq:local.data": {
+      "id": "eq:local.data",
       "kind": "display",
-      "label": "initJ",
+      "label": "eq:local.data",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 1982,
-      "line_end": 1982,
-      "refs": [],
+      "line_start": 2012,
+      "line_end": 2012,
+      "refs": [
+        "energy",
+        "sec:boundary"
+      ],
       "cites": [],
       "proof": null,
-      "inside": "meancomp"
+      "inside": null
     },
     "correct": {
       "id": "correct",
@@ -1678,9 +1797,12 @@
       "label": "correct",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2004,
-      "line_end": 2004,
-      "refs": [],
+      "line_start": 2035,
+      "line_end": 2035,
+      "refs": [
+        "energy",
+        "eq:stream.partition"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1691,9 +1813,12 @@
       "label": "trial",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2011,
-      "line_end": 2011,
-      "refs": [],
+      "line_start": 2047,
+      "line_end": 2047,
+      "refs": [
+        "energy",
+        "eq:stream.partition"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1704,9 +1829,11 @@
       "label": "proj",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2020,
-      "line_end": 2020,
-      "refs": [],
+      "line_start": 2053,
+      "line_end": 2053,
+      "refs": [
+        "rep"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1717,61 +1844,11 @@
       "label": "eq:cutoffs.projection",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2028,
-      "line_end": 2028,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "eq:coarse.increments": {
-      "id": "eq:coarse.increments",
-      "kind": "display",
-      "label": "eq:coarse.increments",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2041,
-      "line_end": 2041,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "oscerr": {
-      "id": "oscerr",
-      "kind": "display",
-      "label": "oscerr",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2047,
-      "line_end": 2047,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "eq:oscerr.moments": {
-      "id": "eq:oscerr.moments",
-      "kind": "display",
-      "label": "eq:oscerr.moments",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2053,
-      "line_end": 2053,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "profiles": {
-      "id": "profiles",
-      "kind": "display",
-      "label": "profiles",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2060,
-      "line_end": 2060,
-      "refs": [],
+      "line_start": 2061,
+      "line_end": 2061,
+      "refs": [
+        "rep"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1782,9 +1859,31 @@
       "label": "eq:cutoffs.replacement",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2067,
-      "line_end": 2067,
-      "refs": [],
+      "line_start": 2078,
+      "line_end": 2078,
+      "refs": [
+        "eq:cell.quadratic",
+        "eq:joint.forms",
+        "joint"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "profiles": {
+      "id": "profiles",
+      "kind": "display",
+      "label": "profiles",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2086,
+      "line_end": 2086,
+      "refs": [
+        "eq:cell.quadratic",
+        "eq:cutoffs.replacement",
+        "eq:scaled.potentials",
+        "sec:rectangles"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1795,9 +1894,12 @@
       "label": "eq:trial.fine.mean",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2077,
-      "line_end": 2077,
-      "refs": [],
+      "line_start": 2097,
+      "line_end": 2097,
+      "refs": [
+        "eq:cutoffs.fine.mean",
+        "eq:cutoffs.replacement"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -1808,12 +1910,158 @@
       "label": "projerr",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2104,
-      "line_end": 2104,
-      "refs": [],
+      "line_start": 2100,
+      "line_end": 2100,
+      "refs": [
+        "eq:cutoffs.fine.mean",
+        "eq:cutoffs.replacement",
+        "eq:trial.fine.mean"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
+    },
+    "eq:reference.band": {
+      "id": "eq:reference.band",
+      "kind": "display",
+      "label": "eq:reference.band",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2137,
+      "line_end": 2137,
+      "refs": [
+        "eq:plaquette.variance",
+        "varband"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:normalized.stream": {
+      "id": "eq:normalized.stream",
+      "kind": "display",
+      "label": "eq:normalized.stream",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2147,
+      "line_end": 2147,
+      "refs": [
+        "eq:stream.local.bound",
+        "signmom",
+        "stream"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:coarse.increments": {
+      "id": "eq:coarse.increments",
+      "kind": "display",
+      "label": "eq:coarse.increments",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2161,
+      "line_end": 2161,
+      "refs": [
+        "eq:normalized.stream",
+        "eq:reference.band"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:osc.general": {
+      "id": "eq:osc.general",
+      "kind": "display",
+      "label": "eq:osc.general",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2179,
+      "line_end": 2179,
+      "refs": [
+        "correct",
+        "eq:normalized.stream",
+        "eq:reference.band"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "oscerr": {
+      "id": "oscerr",
+      "kind": "display",
+      "label": "oscerr",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2196,
+      "line_end": 2196,
+      "refs": [
+        "eq:local.data",
+        "eq:normalized.stream",
+        "eq:osc.general",
+        "eq:reference.band",
+        "signmom"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "meancomp": {
+      "id": "meancomp",
+      "kind": "lemma",
+      "label": "meancomp",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2201,
+      "line_end": 2207,
+      "refs": [
+        "eq:cell.quadratic",
+        "eq:constant.pairings",
+        "eq:cutoffs.fine.mean",
+        "eq:cutoffs.replacement",
+        "eq:trial.fine.mean",
+        "meanstep",
+        "oscerr",
+        "profiles",
+        "proj",
+        "projerr",
+        "stream",
+        "strict",
+        "trial"
+      ],
+      "cites": [],
+      "proof": [
+        {
+          "line_start": 2209,
+          "line_end": 2258
+        }
+      ]
+    },
+    "meanstep": {
+      "id": "meanstep",
+      "kind": "display",
+      "label": "meanstep",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2204,
+      "line_end": 2204,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "meancomp"
+    },
+    "eq:constant.pairings": {
+      "id": "eq:constant.pairings",
+      "kind": "display",
+      "label": "eq:constant.pairings",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2225,
+      "line_end": 2225,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "meancomp"
     },
     "matbounds": {
       "id": "matbounds",
@@ -1821,28 +2069,29 @@
       "label": "matbounds",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2118,
-      "line_end": 2128,
+      "line_start": 2260,
+      "line_end": 2268,
       "refs": [
-        "canon",
         "concen",
-        "dual",
         "eq:cutoffs.projection",
         "eq:moment.fine",
         "eq:moment.projection",
-        "eq:oscerr.moments",
+        "eq:rectangle.concentration",
+        "eq:scaled.potentials",
         "matlower",
         "matmom",
+        "oscerr",
         "pot",
         "profiles",
+        "sec:rectangles",
         "signmom",
         "trial"
       ],
       "cites": [],
       "proof": [
         {
-          "line_start": 2130,
-          "line_end": 2159
+          "line_start": 2270,
+          "line_end": 2319
         }
       ]
     },
@@ -1852,8 +2101,8 @@
       "label": "matmom",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2121,
-      "line_end": 2121,
+      "line_start": 2263,
+      "line_end": 2263,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -1865,12 +2114,12 @@
       "label": "eq:moment.fine",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2133,
-      "line_end": 2133,
+      "line_start": 2284,
+      "line_end": 2284,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "matbounds"
     },
     "eq:moment.projection": {
       "id": "eq:moment.projection",
@@ -1878,74 +2127,12 @@
       "label": "eq:moment.projection",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2147,
-      "line_end": 2147,
+      "line_start": 2302,
+      "line_end": 2302,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
-    },
-    "shortcomp": {
-      "id": "shortcomp",
-      "kind": "lemma",
-      "label": "shortcomp",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2161,
-      "line_end": 2163,
-      "refs": [
-        "Jid",
-        "contract",
-        "decay",
-        "dual",
-        "eq:cutoffs.fine.mean",
-        "eq:short.trace",
-        "free",
-        "gauge2",
-        "initJ",
-        "line",
-        "matbounds",
-        "matlower",
-        "matmom",
-        "meanstep",
-        "renorm",
-        "rough",
-        "short",
-        "st"
-      ],
-      "cites": [],
-      "proof": [
-        {
-          "line_start": 2165,
-          "line_end": 2226
-        }
-      ]
-    },
-    "eq:short.trace": {
-      "id": "eq:short.trace",
-      "kind": "display",
-      "label": "eq:short.trace",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2188,
-      "line_end": 2188,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "eq:cutoffs.mean.dual": {
-      "id": "eq:cutoffs.mean.dual",
-      "kind": "display",
-      "label": "eq:cutoffs.mean.dual",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2198,
-      "line_end": 2198,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
+      "inside": "matbounds"
     },
     "renorm": {
       "id": "renorm",
@@ -1953,57 +2140,72 @@
       "label": "renorm",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2209,
-      "line_end": 2209,
-      "refs": [],
+      "line_start": 2328,
+      "line_end": 2328,
+      "refs": [
+        "fourier",
+        "gauge2",
+        "line"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
     },
-    "reference": {
-      "id": "reference",
-      "kind": "lemma",
-      "label": "reference",
+    "eq:cutoffs.trace": {
+      "id": "eq:cutoffs.trace",
+      "kind": "display",
+      "label": "eq:cutoffs.trace",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2228,
-      "line_end": 2250,
+      "line_start": 2335,
+      "line_end": 2335,
       "refs": [
-        "bdry",
-        "eq:bdry.product",
-        "eq:ref.gradient.cut",
-        "eq:reference.band",
-        "eq:reference.integral",
         "fourier",
-        "product",
-        "referr",
-        "refpair",
-        "refvar",
-        "rep",
-        "signmom",
-        "stream",
-        "varband"
+        "gauge2",
+        "line"
       ],
       "cites": [],
-      "proof": [
-        {
-          "line_start": 2252,
-          "line_end": 2348
-        }
-      ]
+      "proof": null,
+      "inside": null
     },
-    "refpair": {
-      "id": "refpair",
+    "eq:short.matrix": {
+      "id": "eq:short.matrix",
       "kind": "display",
-      "label": "refpair",
+      "label": "eq:short.matrix",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2231,
-      "line_end": 2231,
+      "line_start": 2345,
+      "line_end": 2345,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": "reference"
+      "inside": "steps"
+    },
+    "eq:short.normalization": {
+      "id": "eq:short.normalization",
+      "kind": "display",
+      "label": "eq:short.normalization",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2350,
+      "line_end": 2350,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "steps"
+    },
+    "eq:short.trace": {
+      "id": "eq:short.trace",
+      "kind": "display",
+      "label": "eq:short.trace",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2387,
+      "line_end": 2387,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "steps"
     },
     "refmat": {
       "id": "refmat",
@@ -2011,86 +2213,8 @@
       "label": "refmat",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2239,
-      "line_end": 2239,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": "reference"
-    },
-    "referr": {
-      "id": "referr",
-      "kind": "display",
-      "label": "referr",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2245,
-      "line_end": 2245,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": "reference"
-    },
-    "refvar": {
-      "id": "refvar",
-      "kind": "display",
-      "label": "refvar",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2269,
-      "line_end": 2269,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "eq:reference.band": {
-      "id": "eq:reference.band",
-      "kind": "display",
-      "label": "eq:reference.band",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2276,
-      "line_end": 2276,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "eq:reference.integral": {
-      "id": "eq:reference.integral",
-      "kind": "display",
-      "label": "eq:reference.integral",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2283,
-      "line_end": 2283,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "eq:ref.gradient.cut": {
-      "id": "eq:ref.gradient.cut",
-      "kind": "display",
-      "label": "eq:ref.gradient.cut",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2326,
-      "line_end": 2326,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "eq:reference.boundary": {
-      "id": "eq:reference.boundary",
-      "kind": "display",
-      "label": "eq:reference.boundary",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2332,
-      "line_end": 2332,
+      "line_start": 2402,
+      "line_end": 2402,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -2102,56 +2226,49 @@
       "label": "widecomp",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2350,
-      "line_end": 2363,
+      "line_start": 2407,
+      "line_end": 2413,
       "refs": [
-        "correct",
+        "bdry",
         "cutosc",
-        "eq:bdry.diff",
+        "energy",
         "eq:bdry.plaquette",
         "eq:bdry.product",
         "eq:coarse.increments",
         "eq:cutoffs.fine.mean",
         "eq:cutoffs.mean.dual",
-        "eq:cutoffs.projection",
-        "eq:cutoffs.replacement",
+        "eq:local.data",
+        "eq:normalized.stream",
+        "eq:osc.general",
         "eq:ref.gradient.cut",
         "eq:reference.band",
         "eq:reference.boundary",
-        "eq:stream.local.bound",
-        "eq:wide.fine.energy",
-        "eq:wide.local.action",
+        "eq:reference.integral",
+        "eq:stationary.gradient",
+        "eq:trial.fine.mean",
         "eq:wide.local.data",
         "eq:wide.oscillation",
-        "eq:wide.projection",
-        "eq:wide.stencil",
         "eq:wide.variance",
-        "gaussquad",
         "matlower",
-        "pot",
-        "prodosc",
+        "meancomp",
         "product",
-        "profiles",
-        "range",
-        "reference",
+        "projerr",
         "referr",
-        "refmat",
         "refpair",
         "refvar",
+        "rep",
+        "sec:boundary",
         "signmom",
-        "st",
         "stream",
         "trial",
-        "varband",
         "weights",
-        "wideiso",
         "widemean"
       ],
       "cites": [],
       "proof": [
         {
-          "line_start": 2365,
-          "line_end": 2488
+          "line_start": 2415,
+          "line_end": 2625
         }
       ]
     },
@@ -2161,38 +2278,103 @@
       "label": "widemean",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2353,
-      "line_end": 2353,
+      "line_start": 2410,
+      "line_end": 2410,
       "refs": [],
       "cites": [],
       "proof": null,
       "inside": "widecomp"
     },
-    "wideiso": {
-      "id": "wideiso",
+    "refpair": {
+      "id": "refpair",
       "kind": "display",
-      "label": "wideiso",
+      "label": "refpair",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2357,
-      "line_end": 2357,
+      "line_start": 2436,
+      "line_end": 2436,
       "refs": [],
       "cites": [],
       "proof": null,
       "inside": "widecomp"
     },
-    "eq:wide.local.action": {
-      "id": "eq:wide.local.action",
+    "eq:reference.integral": {
+      "id": "eq:reference.integral",
       "kind": "display",
-      "label": "eq:wide.local.action",
+      "label": "eq:reference.integral",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2376,
-      "line_end": 2376,
+      "line_start": 2451,
+      "line_end": 2451,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "widecomp"
+    },
+    "eq:stationary.gradient": {
+      "id": "eq:stationary.gradient",
+      "kind": "display",
+      "label": "eq:stationary.gradient",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2466,
+      "line_end": 2466,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "widecomp"
+    },
+    "refvar": {
+      "id": "refvar",
+      "kind": "display",
+      "label": "refvar",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2472,
+      "line_end": 2472,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "widecomp"
+    },
+    "referr": {
+      "id": "referr",
+      "kind": "display",
+      "label": "referr",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2506,
+      "line_end": 2506,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "widecomp"
+    },
+    "eq:ref.gradient.cut": {
+      "id": "eq:ref.gradient.cut",
+      "kind": "display",
+      "label": "eq:ref.gradient.cut",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2519,
+      "line_end": 2519,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "widecomp"
+    },
+    "eq:reference.boundary": {
+      "id": "eq:reference.boundary",
+      "kind": "display",
+      "label": "eq:reference.boundary",
+      "section": "Effective diffusivity",
+      "subsection": "Comparison of two cutoffs",
+      "line_start": 2529,
+      "line_end": 2529,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "widecomp"
     },
     "eq:wide.local.data": {
       "id": "eq:wide.local.data",
@@ -2200,38 +2382,12 @@
       "label": "eq:wide.local.data",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2385,
-      "line_end": 2385,
+      "line_start": 2557,
+      "line_end": 2557,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
-    },
-    "eq:wide.projection": {
-      "id": "eq:wide.projection",
-      "kind": "display",
-      "label": "eq:wide.projection",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2403,
-      "line_end": 2403,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "eq:wide.fine.energy": {
-      "id": "eq:wide.fine.energy",
-      "kind": "display",
-      "label": "eq:wide.fine.energy",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2411,
-      "line_end": 2411,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
+      "inside": "widecomp"
     },
     "eq:wide.variance": {
       "id": "eq:wide.variance",
@@ -2239,38 +2395,12 @@
       "label": "eq:wide.variance",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2420,
-      "line_end": 2420,
+      "line_start": 2567,
+      "line_end": 2567,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
-    },
-    "prodosc": {
-      "id": "prodosc",
-      "kind": "display",
-      "label": "prodosc",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2428,
-      "line_end": 2428,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "eq:wide.stencil": {
-      "id": "eq:wide.stencil",
-      "kind": "display",
-      "label": "eq:wide.stencil",
-      "section": "Effective diffusivity",
-      "subsection": "Comparison of two cutoffs",
-      "line_start": 2435,
-      "line_end": 2435,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
+      "inside": "widecomp"
     },
     "cutosc": {
       "id": "cutosc",
@@ -2278,12 +2408,12 @@
       "label": "cutosc",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2462,
-      "line_end": 2462,
+      "line_start": 2590,
+      "line_end": 2590,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "widecomp"
     },
     "eq:wide.oscillation": {
       "id": "eq:wide.oscillation",
@@ -2291,12 +2421,12 @@
       "label": "eq:wide.oscillation",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2475,
-      "line_end": 2475,
+      "line_start": 2597,
+      "line_end": 2597,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "widecomp"
     },
     "eq:wide.final.matrix": {
       "id": "eq:wide.final.matrix",
@@ -2304,12 +2434,12 @@
       "label": "eq:wide.final.matrix",
       "section": "Effective diffusivity",
       "subsection": "Comparison of two cutoffs",
-      "line_start": 2493,
-      "line_end": 2493,
+      "line_start": 2637,
+      "line_end": 2637,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "steps"
     },
     "spatial": {
       "id": "spatial",
@@ -2317,17 +2447,31 @@
       "label": "spatial",
       "section": "Effective diffusivity",
       "subsection": "Spatial iteration and the original rate",
-      "line_start": 2517,
-      "line_end": 2526,
+      "line_start": 2667,
+      "line_end": 2679,
       "refs": [
+        "asym",
+        "canon",
+        "delta",
+        "energy",
+        "eq:iteration.coercivity",
+        "eq:iteration.extension",
+        "eq:iteration.one",
+        "eq:iteration.real",
+        "eq:stream.change.root",
+        "fourier",
         "large",
-        "ratescomp"
+        "largeasym",
+        "line",
+        "ratecomp"
       ],
-      "cites": [],
+      "cites": [
+        "Ransford"
+      ],
       "proof": [
         {
-          "line_start": 2662,
-          "line_end": 2664
+          "line_start": 2891,
+          "line_end": 3046
         }
       ]
     },
@@ -2337,12 +2481,110 @@
       "label": "asym",
       "section": "Effective diffusivity",
       "subsection": "Spatial iteration and the original rate",
-      "line_start": 2519,
-      "line_end": 2519,
+      "line_start": 2670,
+      "line_end": 2670,
       "refs": [],
       "cites": [],
       "proof": null,
       "inside": "spatial"
+    },
+    "eq:iteration.parameters": {
+      "id": "eq:iteration.parameters",
+      "kind": "display",
+      "label": "eq:iteration.parameters",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2686,
+      "line_end": 2686,
+      "refs": [
+        "range",
+        "st",
+        "wide"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:iteration.f": {
+      "id": "eq:iteration.f",
+      "kind": "display",
+      "label": "eq:iteration.f",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2697,
+      "line_end": 2697,
+      "refs": [
+        "sec:effective",
+        "st"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "lem:short.iteration": {
+      "id": "lem:short.iteration",
+      "kind": "lemma",
+      "label": "lem:short.iteration",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2704,
+      "line_end": 2718,
+      "refs": [
+        "eq:iteration.f",
+        "eq:iteration.induction",
+        "eq:iteration.parameters",
+        "eq:iteration.short",
+        "eq:iteration.start",
+        "range",
+        "short",
+        "steps"
+      ],
+      "cites": [],
+      "proof": [
+        {
+          "line_start": 2720,
+          "line_end": 2755
+        }
+      ]
+    },
+    "eq:iteration.start": {
+      "id": "eq:iteration.start",
+      "kind": "display",
+      "label": "eq:iteration.start",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2707,
+      "line_end": 2707,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "lem:short.iteration"
+    },
+    "eq:iteration.short": {
+      "id": "eq:iteration.short",
+      "kind": "display",
+      "label": "eq:iteration.short",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2712,
+      "line_end": 2712,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "lem:short.iteration"
+    },
+    "eq:iteration.induction": {
+      "id": "eq:iteration.induction",
+      "kind": "display",
+      "label": "eq:iteration.induction",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2727,
+      "line_end": 2727,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "lem:short.iteration"
     },
     "large": {
       "id": "large",
@@ -2350,21 +2592,37 @@
       "label": "large",
       "section": "Effective diffusivity",
       "subsection": "Spatial iteration and the original rate",
-      "line_start": 2527,
-      "line_end": 2534,
+      "line_start": 2757,
+      "line_end": 2766,
       "refs": [
-        "gauge2",
+        "canon",
+        "delta",
+        "energy",
+        "eq:iteration.f",
+        "eq:iteration.increments",
+        "eq:iteration.initial",
+        "eq:iteration.interval",
+        "eq:iteration.next",
+        "eq:iteration.parameters",
+        "eq:iteration.power",
+        "eq:iteration.range",
+        "eq:iteration.short",
+        "eq:iteration.start",
+        "eq:iteration.wide",
+        "eq:stream.local.bound",
+        "fourier",
         "iterate",
+        "largeasym",
+        "lem:short.iteration",
         "range",
-        "short",
-        "steps",
+        "varband",
         "wide"
       ],
       "cites": [],
       "proof": [
         {
-          "line_start": 2535,
-          "line_end": 2597
+          "line_start": 2768,
+          "line_end": 2889
         }
       ]
     },
@@ -2374,8 +2632,99 @@
       "label": "largeasym",
       "section": "Effective diffusivity",
       "subsection": "Spatial iteration and the original rate",
-      "line_start": 2529,
-      "line_end": 2529,
+      "line_start": 2760,
+      "line_end": 2760,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "large"
+    },
+    "eq:iteration.initial": {
+      "id": "eq:iteration.initial",
+      "kind": "display",
+      "label": "eq:iteration.initial",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2785,
+      "line_end": 2785,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "large"
+    },
+    "eq:iteration.range": {
+      "id": "eq:iteration.range",
+      "kind": "display",
+      "label": "eq:iteration.range",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2795,
+      "line_end": 2795,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "large"
+    },
+    "eq:iteration.wide": {
+      "id": "eq:iteration.wide",
+      "kind": "display",
+      "label": "eq:iteration.wide",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2801,
+      "line_end": 2801,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "large"
+    },
+    "eq:iteration.power": {
+      "id": "eq:iteration.power",
+      "kind": "display",
+      "label": "eq:iteration.power",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2809,
+      "line_end": 2809,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "large"
+    },
+    "eq:iteration.next": {
+      "id": "eq:iteration.next",
+      "kind": "display",
+      "label": "eq:iteration.next",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2822,
+      "line_end": 2822,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "large"
+    },
+    "eq:iteration.interval": {
+      "id": "eq:iteration.interval",
+      "kind": "display",
+      "label": "eq:iteration.interval",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2835,
+      "line_end": 2835,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "large"
+    },
+    "eq:iteration.increments": {
+      "id": "eq:iteration.increments",
+      "kind": "display",
+      "label": "eq:iteration.increments",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2844,
+      "line_end": 2844,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -2387,35 +2736,12 @@
       "label": "iterate",
       "section": "Effective diffusivity",
       "subsection": "Spatial iteration and the original rate",
-      "line_start": 2569,
-      "line_end": 2569,
+      "line_start": 2877,
+      "line_end": 2877,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
-    },
-    "ratescomp": {
-      "id": "ratescomp",
-      "kind": "lemma",
-      "label": "ratescomp",
-      "section": "Effective diffusivity",
-      "subsection": "Spatial iteration and the original rate",
-      "line_start": 2599,
-      "line_end": 2601,
-      "refs": [
-        "asym",
-        "gauge2",
-        "ratecomp"
-      ],
-      "cites": [
-        "Ransford"
-      ],
-      "proof": [
-        {
-          "line_start": 2602,
-          "line_end": 2660
-        }
-      ]
+      "inside": "large"
     },
     "ratecomp": {
       "id": "ratecomp",
@@ -2423,22 +2749,94 @@
       "label": "ratecomp",
       "section": "Effective diffusivity",
       "subsection": "Spatial iteration and the original rate",
-      "line_start": 2626,
-      "line_end": 2626,
+      "line_start": 2909,
+      "line_end": 2909,
       "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "spatial"
+    },
+    "eq:iteration.real": {
+      "id": "eq:iteration.real",
+      "kind": "display",
+      "label": "eq:iteration.real",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2950,
+      "line_end": 2950,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "spatial"
+    },
+    "eq:iteration.coercivity": {
+      "id": "eq:iteration.coercivity",
+      "kind": "display",
+      "label": "eq:iteration.coercivity",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 2983,
+      "line_end": 2983,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "spatial"
+    },
+    "eq:iteration.extension": {
+      "id": "eq:iteration.extension",
+      "kind": "display",
+      "label": "eq:iteration.extension",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 3006,
+      "line_end": 3006,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "spatial"
+    },
+    "eq:iteration.one": {
+      "id": "eq:iteration.one",
+      "kind": "display",
+      "label": "eq:iteration.one",
+      "section": "Effective diffusivity",
+      "subsection": "Spatial iteration and the original rate",
+      "line_start": 3034,
+      "line_end": 3034,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "spatial"
+    },
+    "eq:corrector.data": {
+      "id": "eq:corrector.data",
+      "kind": "display",
+      "label": "eq:corrector.data",
+      "section": "Corrector estimates",
+      "subsection": "Maximum estimates",
+      "line_start": 3073,
+      "line_end": 3073,
+      "refs": [
+        "energy",
+        "psi",
+        "sec:cutoffs"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
     },
-    "joined": {
-      "id": "joined",
+    "eq:corrector.rough": {
+      "id": "eq:corrector.rough",
       "kind": "display",
-      "label": "joined",
+      "label": "eq:corrector.rough",
       "section": "Corrector estimates",
       "subsection": "Maximum estimates",
-      "line_start": 2678,
-      "line_end": 2678,
-      "refs": [],
+      "line_start": 3081,
+      "line_end": 3081,
+      "refs": [
+        "eq:corrector.data",
+        "rough"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2449,24 +2847,31 @@
       "label": "maximum",
       "section": "Corrector estimates",
       "subsection": "Maximum estimates",
-      "line_start": 2683,
-      "line_end": 2692,
+      "line_start": 3086,
+      "line_end": 3099,
       "refs": [
-        "asym",
+        "eq:corrector.max",
+        "eq:corrector.moser",
+        "eq:corrector.powers",
+        "eq:corrector.rough",
+        "eq:corrector.sobolev",
+        "eq:scaled.potentials",
+        "eq:stream.neighbor",
+        "euler",
         "grad4",
         "joined",
         "maxmom",
         "rep",
         "signmom",
-        "varband"
+        "stream"
       ],
       "cites": [
         "Moser"
       ],
       "proof": [
         {
-          "line_start": 2693,
-          "line_end": 2778
+          "line_start": 3118,
+          "line_end": 3216
         }
       ]
     },
@@ -2476,8 +2881,8 @@
       "label": "maxmom",
       "section": "Corrector estimates",
       "subsection": "Maximum estimates",
-      "line_start": 2685,
-      "line_end": 2685,
+      "line_start": 3089,
+      "line_end": 3089,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -2489,8 +2894,73 @@
       "label": "grad4",
       "section": "Corrector estimates",
       "subsection": "Maximum estimates",
-      "line_start": 2689,
-      "line_end": 2689,
+      "line_start": 3095,
+      "line_end": 3095,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "maximum"
+    },
+    "eq:corrector.sobolev": {
+      "id": "eq:corrector.sobolev",
+      "kind": "display",
+      "label": "eq:corrector.sobolev",
+      "section": "Corrector estimates",
+      "subsection": "Maximum estimates",
+      "line_start": 3103,
+      "line_end": 3103,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "joined": {
+      "id": "joined",
+      "kind": "display",
+      "label": "joined",
+      "section": "Corrector estimates",
+      "subsection": "Maximum estimates",
+      "line_start": 3127,
+      "line_end": 3127,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "maximum"
+    },
+    "eq:corrector.powers": {
+      "id": "eq:corrector.powers",
+      "kind": "display",
+      "label": "eq:corrector.powers",
+      "section": "Corrector estimates",
+      "subsection": "Maximum estimates",
+      "line_start": 3158,
+      "line_end": 3158,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "maximum"
+    },
+    "eq:corrector.moser": {
+      "id": "eq:corrector.moser",
+      "kind": "display",
+      "label": "eq:corrector.moser",
+      "section": "Corrector estimates",
+      "subsection": "Maximum estimates",
+      "line_start": 3188,
+      "line_end": 3188,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "maximum"
+    },
+    "eq:corrector.max": {
+      "id": "eq:corrector.max",
+      "kind": "display",
+      "label": "eq:corrector.max",
+      "section": "Corrector estimates",
+      "subsection": "Maximum estimates",
+      "line_start": 3196,
+      "line_end": 3196,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -2502,9 +2972,48 @@
       "label": "comm",
       "section": "Corrector estimates",
       "subsection": "Local energy identities",
-      "line_start": 2782,
-      "line_end": 2782,
-      "refs": [],
+      "line_start": 3232,
+      "line_end": 3232,
+      "refs": [
+        "sec:coarse",
+        "stream",
+        "weights"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:local.current.bound": {
+      "id": "eq:local.current.bound",
+      "kind": "display",
+      "label": "eq:local.current.bound",
+      "section": "Corrector estimates",
+      "subsection": "Local energy identities",
+      "line_start": 3239,
+      "line_end": 3239,
+      "refs": [
+        "sec:coarse",
+        "stream",
+        "weights"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "bulkdef": {
+      "id": "bulkdef",
+      "kind": "display",
+      "label": "bulkdef",
+      "section": "Corrector estimates",
+      "subsection": "Local energy identities",
+      "line_start": 3245,
+      "line_end": 3245,
+      "refs": [
+        "comm",
+        "energy",
+        "euler",
+        "product"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2515,9 +3024,78 @@
       "label": "locgen",
       "section": "Corrector estimates",
       "subsection": "Local energy identities",
-      "line_start": 2797,
-      "line_end": 2797,
-      "refs": [],
+      "line_start": 3258,
+      "line_end": 3258,
+      "refs": [
+        "comm",
+        "energy",
+        "euler",
+        "product"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:local.cross": {
+      "id": "eq:local.cross",
+      "kind": "display",
+      "label": "eq:local.cross",
+      "section": "Corrector estimates",
+      "subsection": "Local energy identities",
+      "line_start": 3270,
+      "line_end": 3270,
+      "refs": [
+        "comm",
+        "product"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:local.extension": {
+      "id": "eq:local.extension",
+      "kind": "display",
+      "label": "eq:local.extension",
+      "section": "Corrector estimates",
+      "subsection": "Local energy identities",
+      "line_start": 3288,
+      "line_end": 3288,
+      "refs": [
+        "eq:local.cross",
+        "locgen"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:local.phase": {
+      "id": "eq:local.phase",
+      "kind": "display",
+      "label": "eq:local.phase",
+      "section": "Corrector estimates",
+      "subsection": "Local energy identities",
+      "line_start": 3301,
+      "line_end": 3301,
+      "refs": [
+        "eq:local.extension",
+        "weights"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:local.moments": {
+      "id": "eq:local.moments",
+      "kind": "display",
+      "label": "eq:local.moments",
+      "section": "Corrector estimates",
+      "subsection": "Local energy identities",
+      "line_start": 3308,
+      "line_end": 3308,
+      "refs": [
+        "eq:local.extension",
+        "weights"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2528,9 +3106,70 @@
       "label": "gdens",
       "section": "Corrector estimates",
       "subsection": "Local energy identities",
-      "line_start": 2811,
-      "line_end": 2811,
-      "refs": [],
+      "line_start": 3316,
+      "line_end": 3316,
+      "refs": [
+        "delta",
+        "eq:corrector.data",
+        "pairen"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:local.trace": {
+      "id": "eq:local.trace",
+      "kind": "display",
+      "label": "eq:local.trace",
+      "section": "Corrector estimates",
+      "subsection": "Local energy identities",
+      "line_start": 3323,
+      "line_end": 3323,
+      "refs": [
+        "delta",
+        "eq:corrector.data",
+        "pairen"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:local.conditional": {
+      "id": "eq:local.conditional",
+      "kind": "display",
+      "label": "eq:local.conditional",
+      "section": "Corrector estimates",
+      "subsection": "Local energy identities",
+      "line_start": 3336,
+      "line_end": 3336,
+      "refs": [
+        "energy",
+        "eq:corrector.data",
+        "eq:stream.restriction",
+        "lem:line.restriction",
+        "psi",
+        "stable"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:local.restriction": {
+      "id": "eq:local.restriction",
+      "kind": "display",
+      "label": "eq:local.restriction",
+      "section": "Corrector estimates",
+      "subsection": "Local energy identities",
+      "line_start": 3342,
+      "line_end": 3342,
+      "refs": [
+        "energy",
+        "eq:corrector.data",
+        "eq:stream.restriction",
+        "lem:line.restriction",
+        "psi",
+        "stable"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2541,26 +3180,33 @@
       "label": "local",
       "section": "Corrector estimates",
       "subsection": "Local energy identities",
-      "line_start": 2816,
-      "line_end": 2824,
+      "line_start": 3348,
+      "line_end": 3360,
       "refs": [
         "bulkdef",
         "canon",
-        "comm",
-        "concen",
+        "energy",
+        "eq:corrector.data",
+        "eq:corrector.rough",
+        "eq:local.approx",
+        "eq:local.conditional",
+        "eq:local.cross",
+        "eq:local.current.bound",
+        "eq:local.extension",
+        "eq:local.moments",
+        "eq:local.restriction",
+        "eq:local.trace",
+        "eq:stream.local.bound",
+        "gdens",
+        "localid",
         "locgen",
-        "maximum",
-        "maxmom",
-        "pairen",
-        "product",
-        "rough",
-        "stable"
+        "maxmom"
       ],
       "cites": [],
       "proof": [
         {
-          "line_start": 2825,
-          "line_end": 2897
+          "line_start": 3362,
+          "line_end": 3409
         }
       ]
     },
@@ -2570,35 +3216,38 @@
       "label": "localid",
       "section": "Corrector estimates",
       "subsection": "Local energy identities",
-      "line_start": 2818,
-      "line_end": 2818,
+      "line_start": 3351,
+      "line_end": 3351,
       "refs": [],
       "cites": [],
       "proof": null,
       "inside": "local"
     },
-    "bulkdef": {
-      "id": "bulkdef",
+    "eq:local.approx": {
+      "id": "eq:local.approx",
       "kind": "display",
-      "label": "bulkdef",
+      "label": "eq:local.approx",
       "section": "Corrector estimates",
       "subsection": "Local energy identities",
-      "line_start": 2827,
-      "line_end": 2827,
+      "line_start": 3357,
+      "line_end": 3357,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "local"
     },
-    "dbulk": {
-      "id": "dbulk",
+    "pairpoint": {
+      "id": "pairpoint",
       "kind": "display",
-      "label": "dbulk",
+      "label": "pairpoint",
       "section": "Corrector estimates",
-      "subsection": "Local energy identities",
-      "line_start": 2832,
-      "line_end": 2832,
-      "refs": [],
+      "subsection": "The original generator and quadratic variation",
+      "line_start": 3425,
+      "line_end": 3425,
+      "refs": [
+        "eq:corrector.data",
+        "gdens"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2609,9 +3258,19 @@
       "label": "rpoint",
       "section": "Corrector estimates",
       "subsection": "The original generator and quadratic variation",
-      "line_start": 2901,
-      "line_end": 2901,
-      "refs": [],
+      "line_start": 3431,
+      "line_end": 3431,
+      "refs": [
+        "envgen",
+        "eq:local.extension",
+        "eq:local.phase",
+        "eq:stream.partition",
+        "equation",
+        "grad4",
+        "pairpoint",
+        "psi",
+        "rep"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2622,9 +3281,18 @@
       "label": "equation",
       "section": "Corrector estimates",
       "subsection": "The original generator and quadratic variation",
-      "line_start": 2905,
-      "line_end": 2905,
-      "refs": [],
+      "line_start": 3445,
+      "line_end": 3445,
+      "refs": [
+        "envgen",
+        "eq:local.extension",
+        "eq:local.phase",
+        "eq:stream.partition",
+        "grad4",
+        "pairpoint",
+        "psi",
+        "rep"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2635,9 +3303,12 @@
       "label": "qdef",
       "section": "Corrector estimates",
       "subsection": "The original generator and quadratic variation",
-      "line_start": 2915,
-      "line_end": 2915,
-      "refs": [],
+      "line_start": 3465,
+      "line_end": 3465,
+      "refs": [
+        "eq:corrector.data",
+        "rates"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2648,26 +3319,44 @@
       "label": "orig",
       "section": "Corrector estimates",
       "subsection": "The original generator and quadratic variation",
-      "line_start": 2920,
-      "line_end": 2929,
+      "line_start": 3470,
+      "line_end": 3483,
       "refs": [
+        "bracket",
         "cellpot",
         "cmom",
-        "concen",
+        "cutgen",
+        "energy",
+        "eq:corrector.data",
+        "eq:corrector.rough",
+        "eq:corrector.sobolev",
+        "eq:fourier.coefficient.tail",
+        "eq:joint.forms",
+        "eq:line.max",
+        "eq:local.approx",
+        "eq:local.conditional",
+        "eq:local.extension",
+        "eq:local.moments",
+        "eq:local.phase",
+        "eq:local.restriction",
+        "eq:local.trace",
+        "gdens",
         "grad4",
         "joint",
-        "pairen",
+        "maxmom",
         "pairpoint",
-        "potbounds",
         "profiles",
+        "psi",
         "qdef",
-        "stable"
+        "range",
+        "sec:rectangles",
+        "signmom"
       ],
       "cites": [],
       "proof": [
         {
-          "line_start": 2930,
-          "line_end": 2989
+          "line_start": 3485,
+          "line_end": 3598
         }
       ]
     },
@@ -2677,8 +3366,8 @@
       "label": "cmom",
       "section": "Corrector estimates",
       "subsection": "The original generator and quadratic variation",
-      "line_start": 2922,
-      "line_end": 2922,
+      "line_start": 3473,
+      "line_end": 3473,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -2690,8 +3379,8 @@
       "label": "bracket",
       "section": "Corrector estimates",
       "subsection": "The original generator and quadratic variation",
-      "line_start": 2926,
-      "line_end": 2926,
+      "line_start": 3479,
+      "line_end": 3479,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -2703,25 +3392,12 @@
       "label": "cellpot",
       "section": "Corrector estimates",
       "subsection": "The original generator and quadratic variation",
-      "line_start": 2940,
-      "line_end": 2940,
+      "line_start": 3511,
+      "line_end": 3511,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
-    },
-    "pairpoint": {
-      "id": "pairpoint",
-      "kind": "display",
-      "label": "pairpoint",
-      "section": "Corrector estimates",
-      "subsection": "The original generator and quadratic variation",
-      "line_start": 2980,
-      "line_end": 2980,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
+      "inside": "orig"
     },
     "curmax": {
       "id": "curmax",
@@ -2729,8 +3405,8 @@
       "label": "curmax",
       "section": "Invariance principles",
       "subsection": "Additive functionals of the environment process",
-      "line_start": 2998,
-      "line_end": 2998,
+      "line_start": 3619,
+      "line_end": 3619,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -2742,8 +3418,8 @@
       "label": "curtail",
       "section": "Invariance principles",
       "subsection": "Additive functionals of the environment process",
-      "line_start": 3002,
-      "line_end": 3002,
+      "line_start": 3625,
+      "line_end": 3625,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -2755,9 +3431,11 @@
       "label": "fb",
       "section": "Invariance principles",
       "subsection": "Additive functionals of the environment process",
-      "line_start": 3018,
-      "line_end": 3018,
-      "refs": [],
+      "line_start": 3661,
+      "line_end": 3661,
+      "refs": [
+        "curmax"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2768,9 +3446,11 @@
       "label": "maxadd",
       "section": "Invariance principles",
       "subsection": "Additive functionals of the environment process",
-      "line_start": 3037,
-      "line_end": 3037,
-      "refs": [],
+      "line_start": 3686,
+      "line_end": 3686,
+      "refs": [
+        "curmax"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2781,9 +3461,13 @@
       "label": "mart",
       "section": "Invariance principles",
       "subsection": "Additive functionals of the environment process",
-      "line_start": 3048,
-      "line_end": 3048,
-      "refs": [],
+      "line_start": 3700,
+      "line_end": 3700,
+      "refs": [
+        "Ggen",
+        "martbr",
+        "sec:ds"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2794,9 +3478,13 @@
       "label": "martbr",
       "section": "Invariance principles",
       "subsection": "Additive functionals of the environment process",
-      "line_start": 3052,
-      "line_end": 3052,
-      "refs": [],
+      "line_start": 3705,
+      "line_end": 3705,
+      "refs": [
+        "Ggen",
+        "mart",
+        "sec:ds"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2807,9 +3495,27 @@
       "label": "finav",
       "section": "Invariance principles",
       "subsection": "Additive functionals of the environment process",
-      "line_start": 3059,
-      "line_end": 3059,
-      "refs": [],
+      "line_start": 3726,
+      "line_end": 3726,
+      "refs": [
+        "rates"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:symmetric.translations": {
+      "id": "eq:symmetric.translations",
+      "kind": "display",
+      "label": "eq:symmetric.translations",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3744,
+      "line_end": 3744,
+      "refs": [
+        "finav",
+        "maxadd"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2820,9 +3526,237 @@
       "label": "v8",
       "section": "Invariance principles",
       "subsection": "Additive functionals of the environment process",
-      "line_start": 3077,
-      "line_end": 3077,
+      "line_start": 3762,
+      "line_end": 3762,
+      "refs": [
+        "eq:low.resolvent",
+        "sec:lines",
+        "signmom"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:low.resolvent": {
+      "id": "eq:low.resolvent",
+      "kind": "display",
+      "label": "eq:low.resolvent",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3768,
+      "line_end": 3768,
+      "refs": [
+        "sec:lines",
+        "signmom"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:walk.normalization": {
+      "id": "eq:walk.normalization",
+      "kind": "display",
+      "label": "eq:walk.normalization",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3818,
+      "line_end": 3818,
+      "refs": [
+        "limits",
+        "mart"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:time.cutoff": {
+      "id": "eq:time.cutoff",
+      "kind": "display",
+      "label": "eq:time.cutoff",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3825,
+      "line_end": 3825,
+      "refs": [
+        "limits",
+        "mart"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "errsum": {
+      "id": "errsum",
+      "kind": "display",
+      "label": "errsum",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3839,
+      "line_end": 3839,
       "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "spmax": {
+      "id": "spmax",
+      "kind": "display",
+      "label": "spmax",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3841,
+      "line_end": 3841,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "brsum": {
+      "id": "brsum",
+      "kind": "display",
+      "label": "brsum",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3843,
+      "line_end": 3843,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "jumps": {
+      "id": "jumps",
+      "kind": "display",
+      "label": "jumps",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3845,
+      "line_end": 3845,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:annealed.approx": {
+      "id": "eq:annealed.approx",
+      "kind": "display",
+      "label": "eq:annealed.approx",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3850,
+      "line_end": 3850,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "lem:walk.approx": {
+      "id": "lem:walk.approx",
+      "kind": "lemma",
+      "label": "lem:walk.approx",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3855,
+      "line_end": 3863,
+      "refs": [
+        "brsum",
+        "eq:annealed.approx",
+        "eq:walk.normalization",
+        "errsum",
+        "exitbound",
+        "mart",
+        "martbr",
+        "spmax"
+      ],
+      "cites": [
+        "BGT1987",
+        "Whitt"
+      ],
+      "proof": [
+        {
+          "line_start": 3865,
+          "line_end": 3919
+        }
+      ]
+    },
+    "exitbound": {
+      "id": "exitbound",
+      "kind": "display",
+      "label": "exitbound",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3889,
+      "line_end": 3889,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "lem:walk.approx"
+    },
+    "cross": {
+      "id": "cross",
+      "kind": "display",
+      "label": "cross",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3924,
+      "line_end": 3924,
+      "refs": [
+        "curmax",
+        "martbr"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:free.bound": {
+      "id": "eq:free.bound",
+      "kind": "display",
+      "label": "eq:free.bound",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3932,
+      "line_end": 3932,
+      "refs": [
+        "curmax",
+        "martbr"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "eq:jumps.fourth": {
+      "id": "eq:jumps.fourth",
+      "kind": "display",
+      "label": "eq:jumps.fourth",
+      "section": "Invariance principles",
+      "subsection": "Additive functionals of the environment process",
+      "line_start": 3938,
+      "line_end": 3938,
+      "refs": [
+        "curmax",
+        "martbr"
+      ],
+      "cites": [],
+      "proof": null,
+      "inside": null
+    },
+    "covlim": {
+      "id": "covlim",
+      "kind": "display",
+      "label": "covlim",
+      "section": "Invariance principles",
+      "subsection": "Quenched convergence for two and three oriented directions",
+      "line_start": 3957,
+      "line_end": 3957,
+      "refs": [
+        "asym",
+        "eq:local.approx",
+        "eq:time.cutoff",
+        "eq:walk.normalization",
+        "local",
+        "orig",
+        "sec:original.generator"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2833,9 +3767,17 @@
       "label": "scales",
       "section": "Invariance principles",
       "subsection": "Quenched convergence for two and three oriented directions",
-      "line_start": 3097,
-      "line_end": 3097,
-      "refs": [],
+      "line_start": 3967,
+      "line_end": 3967,
+      "refs": [
+        "asym",
+        "eq:local.approx",
+        "eq:time.cutoff",
+        "eq:walk.normalization",
+        "local",
+        "orig",
+        "sec:original.generator"
+      ],
       "cites": [],
       "proof": null,
       "inside": null
@@ -2846,27 +3788,21 @@
       "label": "occupation",
       "section": "Invariance principles",
       "subsection": "Quenched convergence for two and three oriented directions",
-      "line_start": 3102,
-      "line_end": 3111,
+      "line_start": 3974,
+      "line_end": 3981,
       "refs": [
-        "cmom",
         "curmax",
-        "curtail",
-        "equation",
-        "errsum",
+        "eq:local.approx",
         "finav",
-        "grad4",
         "localid",
-        "occup",
-        "rpoint",
-        "summav",
-        "v8"
+        "scales",
+        "summav"
       ],
       "cites": [],
       "proof": [
         {
-          "line_start": 3112,
-          "line_end": 3141
+          "line_start": 3983,
+          "line_end": 3994
         }
       ]
     },
@@ -2876,21 +3812,8 @@
       "label": "summav",
       "section": "Invariance principles",
       "subsection": "Quenched convergence for two and three oriented directions",
-      "line_start": 3104,
-      "line_end": 3104,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": "occupation"
-    },
-    "errsum": {
-      "id": "errsum",
-      "kind": "display",
-      "label": "errsum",
-      "section": "Invariance principles",
-      "subsection": "Quenched convergence for two and three oriented directions",
-      "line_start": 3108,
-      "line_end": 3108,
+      "line_start": 3977,
+      "line_end": 3977,
       "refs": [],
       "cites": [],
       "proof": null,
@@ -2902,117 +3825,12 @@
       "label": "occup",
       "section": "Invariance principles",
       "subsection": "Quenched convergence for two and three oriented directions",
-      "line_start": 3119,
-      "line_end": 3119,
+      "line_start": 4005,
+      "line_end": 4005,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
-    },
-    "quadratic": {
-      "id": "quadratic",
-      "kind": "lemma",
-      "label": "quadratic",
-      "section": "Invariance principles",
-      "subsection": "Quenched convergence for two and three oriented directions",
-      "line_start": 3143,
-      "line_end": 3160,
-      "refs": [
-        "bracket",
-        "curmax",
-        "grad4",
-        "jumps",
-        "localid",
-        "mart",
-        "occup",
-        "qdef",
-        "summav"
-      ],
-      "cites": [],
-      "proof": [
-        {
-          "line_start": 3161,
-          "line_end": 3193
-        }
-      ]
-    },
-    "brsum": {
-      "id": "brsum",
-      "kind": "display",
-      "label": "brsum",
-      "section": "Invariance principles",
-      "subsection": "Quenched convergence for two and three oriented directions",
-      "line_start": 3153,
-      "line_end": 3153,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": "quadratic"
-    },
-    "jumps": {
-      "id": "jumps",
-      "kind": "display",
-      "label": "jumps",
-      "section": "Invariance principles",
-      "subsection": "Quenched convergence for two and three oriented directions",
-      "line_start": 3157,
-      "line_end": 3157,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": "quadratic"
-    },
-    "covlim": {
-      "id": "covlim",
-      "kind": "display",
-      "label": "covlim",
-      "section": "Invariance principles",
-      "subsection": "Quenched convergence for two and three oriented directions",
-      "line_start": 3173,
-      "line_end": 3173,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "cross": {
-      "id": "cross",
-      "kind": "display",
-      "label": "cross",
-      "section": "Invariance principles",
-      "subsection": "Quenched convergence for two and three oriented directions",
-      "line_start": 3183,
-      "line_end": 3183,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "spmax": {
-      "id": "spmax",
-      "kind": "display",
-      "label": "spmax",
-      "section": "Invariance principles",
-      "subsection": "Quenched convergence for two and three oriented directions",
-      "line_start": 3211,
-      "line_end": 3211,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
-    },
-    "exitbound": {
-      "id": "exitbound",
-      "kind": "display",
-      "label": "exitbound",
-      "section": "Invariance principles",
-      "subsection": "Quenched convergence for two and three oriented directions",
-      "line_start": 3215,
-      "line_end": 3215,
-      "refs": [],
-      "cites": [],
-      "proof": null,
-      "inside": null
+      "inside": "main"
     },
     "onevar": {
       "id": "onevar",
@@ -3020,12 +3838,25 @@
       "label": "onevar",
       "section": "Invariance principles",
       "subsection": "One oriented direction",
-      "line_start": 3254,
-      "line_end": 3254,
+      "line_start": 4122,
+      "line_end": 4122,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "main"
+    },
+    "eq:one.bracket": {
+      "id": "eq:one.bracket",
+      "kind": "display",
+      "label": "eq:one.bracket",
+      "section": "Invariance principles",
+      "subsection": "One oriented direction",
+      "line_start": 4133,
+      "line_end": 4133,
+      "refs": [],
+      "cites": [],
+      "proof": null,
+      "inside": "main"
     },
     "onespmax": {
       "id": "onespmax",
@@ -3033,12 +3864,12 @@
       "label": "onespmax",
       "section": "Invariance principles",
       "subsection": "One oriented direction",
-      "line_start": 3286,
-      "line_end": 3286,
+      "line_start": 4191,
+      "line_end": 4191,
       "refs": [],
       "cites": [],
       "proof": null,
-      "inside": null
+      "inside": "main"
     }
   },
   "order": [
@@ -3141,78 +3972,105 @@
     "localflux",
     "eq:cutoff.energy",
     "st",
-    "eq:cutoffs.fine.mean",
     "steps",
     "short",
     "wide",
+    "eq:cutoffs.fine.mean",
+    "eq:cutoffs.mean.dual",
+    "pairen",
+    "relaxen",
     "potbounds",
     "pot",
-    "relaxen",
-    "pairen",
-    "eq:pot.energy.sum",
-    "potprod",
-    "meancomp",
-    "meanstep",
-    "initJ",
+    "eq:local.data",
     "correct",
     "trial",
     "proj",
     "eq:cutoffs.projection",
-    "eq:coarse.increments",
-    "oscerr",
-    "eq:oscerr.moments",
-    "profiles",
     "eq:cutoffs.replacement",
+    "profiles",
     "eq:trial.fine.mean",
     "projerr",
+    "eq:reference.band",
+    "eq:normalized.stream",
+    "eq:coarse.increments",
+    "eq:osc.general",
+    "oscerr",
+    "meancomp",
+    "meanstep",
+    "eq:constant.pairings",
     "matbounds",
     "matmom",
     "eq:moment.fine",
     "eq:moment.projection",
-    "shortcomp",
-    "eq:short.trace",
-    "eq:cutoffs.mean.dual",
     "renorm",
-    "reference",
-    "refpair",
+    "eq:cutoffs.trace",
+    "eq:short.matrix",
+    "eq:short.normalization",
+    "eq:short.trace",
     "refmat",
-    "referr",
-    "refvar",
-    "eq:reference.band",
-    "eq:reference.integral",
-    "eq:ref.gradient.cut",
-    "eq:reference.boundary",
     "widecomp",
     "widemean",
-    "wideiso",
-    "eq:wide.local.action",
+    "refpair",
+    "eq:reference.integral",
+    "eq:stationary.gradient",
+    "refvar",
+    "referr",
+    "eq:ref.gradient.cut",
+    "eq:reference.boundary",
     "eq:wide.local.data",
-    "eq:wide.projection",
-    "eq:wide.fine.energy",
     "eq:wide.variance",
-    "prodosc",
-    "eq:wide.stencil",
     "cutosc",
     "eq:wide.oscillation",
     "eq:wide.final.matrix",
     "spatial",
     "asym",
+    "eq:iteration.parameters",
+    "eq:iteration.f",
+    "lem:short.iteration",
+    "eq:iteration.start",
+    "eq:iteration.short",
+    "eq:iteration.induction",
     "large",
     "largeasym",
+    "eq:iteration.initial",
+    "eq:iteration.range",
+    "eq:iteration.wide",
+    "eq:iteration.power",
+    "eq:iteration.next",
+    "eq:iteration.interval",
+    "eq:iteration.increments",
     "iterate",
-    "ratescomp",
     "ratecomp",
-    "joined",
+    "eq:iteration.real",
+    "eq:iteration.coercivity",
+    "eq:iteration.extension",
+    "eq:iteration.one",
+    "eq:corrector.data",
+    "eq:corrector.rough",
     "maximum",
     "maxmom",
     "grad4",
+    "eq:corrector.sobolev",
+    "joined",
+    "eq:corrector.powers",
+    "eq:corrector.moser",
+    "eq:corrector.max",
     "comm",
+    "eq:local.current.bound",
+    "bulkdef",
     "locgen",
+    "eq:local.cross",
+    "eq:local.extension",
+    "eq:local.phase",
+    "eq:local.moments",
     "gdens",
+    "eq:local.trace",
+    "eq:local.conditional",
+    "eq:local.restriction",
     "local",
     "localid",
-    "bulkdef",
-    "dbulk",
+    "eq:local.approx",
+    "pairpoint",
     "rpoint",
     "equation",
     "qdef",
@@ -3220,7 +4078,6 @@
     "cmom",
     "bracket",
     "cellpot",
-    "pairpoint",
     "curmax",
     "curtail",
     "fb",
@@ -3228,47 +4085,58 @@
     "mart",
     "martbr",
     "finav",
+    "eq:symmetric.translations",
     "v8",
+    "eq:low.resolvent",
+    "eq:walk.normalization",
+    "eq:time.cutoff",
+    "errsum",
+    "spmax",
+    "brsum",
+    "jumps",
+    "eq:annealed.approx",
+    "lem:walk.approx",
+    "exitbound",
+    "cross",
+    "eq:free.bound",
+    "eq:jumps.fourth",
+    "covlim",
     "scales",
     "occupation",
     "summav",
-    "errsum",
     "occup",
-    "quadratic",
-    "brsum",
-    "jumps",
-    "covlim",
-    "cross",
-    "spmax",
-    "exitbound",
     "onevar",
+    "eq:one.bracket",
     "onespmax"
   ],
   "report": {
     "root": "main",
     "counts": {
-      "results": 23,
-      "displays": 178,
-      "labels_in_source": 213,
-      "edges": 299,
+      "results": 21,
+      "displays": 214,
+      "labels_in_source": 257,
+      "edges": 596,
       "external_inputs": 5
     },
     "unresolved_refs": [],
     "labels_never_referenced": [
-      "covlim",
-      "cutgen",
-      "dbulk",
+      "eq:bdry.diff",
+      "free",
+      "potbounds",
       "qtrans",
-      "scales",
-      "sec:effective",
+      "sec:additive",
+      "sec:correctors",
+      "sec:invariance",
+      "sec:iteration",
       "sec:joint",
+      "sec:maximum",
       "sec:moments",
-      "sec:rectangles",
-      "sec:variational",
-      "widecomp"
+      "sec:one.direction",
+      "sec:two.three",
+      "sec:variational"
     ],
     "results_outside_root_closure": [],
-    "root_closure_size": 170,
+    "root_closure_size": 230,
     "root_closure_results": [
       "concen",
       "contract",
@@ -3277,6 +4145,8 @@
       "large",
       "lem:flux.block.invariance",
       "lem:line.restriction",
+      "lem:short.iteration",
+      "lem:walk.approx",
       "line",
       "local",
       "main",
@@ -3286,32 +4156,28 @@
       "occupation",
       "orig",
       "potbounds",
-      "quadratic",
-      "ratescomp",
-      "reference",
-      "shortcomp",
       "spatial",
       "steps",
       "widecomp"
     ],
     "result_cycles": [
       [
-        "ratescomp",
-        "spatial"
+        "lem:walk.approx",
+        "main"
       ],
       [
-        "shortcomp",
-        "steps"
+        "main",
+        "occupation"
       ]
     ],
     "result_edges": {
       "main": [
-        "concen",
+        "lem:walk.approx",
+        "line",
         "local",
         "maximum",
         "occupation",
         "orig",
-        "quadratic",
         "spatial"
       ],
       "gluing": [],
@@ -3319,94 +4185,94 @@
       "line": [
         "lem:flux.block.invariance"
       ],
-      "joint": [],
-      "lem:line.restriction": [],
+      "joint": [
+        "line"
+      ],
+      "lem:line.restriction": [
+        "line"
+      ],
       "concen": [
         "joint",
-        "lem:line.restriction"
+        "lem:line.restriction",
+        "line"
       ],
       "contract": [
-        "gluing"
+        "gluing",
+        "joint"
       ],
       "steps": [
+        "contract",
+        "lem:flux.block.invariance",
         "line",
+        "matbounds",
         "meancomp",
-        "reference",
-        "shortcomp",
         "widecomp"
       ],
       "potbounds": [
+        "joint",
         "line"
       ],
       "meancomp": [
         "gluing",
         "joint",
-        "line",
-        "potbounds"
+        "line"
       ],
       "matbounds": [
         "concen",
+        "joint",
         "line",
         "potbounds"
       ],
-      "shortcomp": [
-        "contract",
-        "line",
-        "matbounds",
-        "meancomp",
-        "steps"
-      ],
-      "reference": [],
       "widecomp": [
-        "potbounds",
-        "reference"
+        "joint",
+        "line",
+        "meancomp"
       ],
       "spatial": [
         "large",
-        "ratescomp"
+        "lem:flux.block.invariance",
+        "line"
       ],
-      "large": [
+      "lem:short.iteration": [
+        "line",
         "steps"
       ],
-      "ratescomp": [
-        "spatial"
+      "large": [
+        "lem:short.iteration",
+        "line",
+        "steps"
       ],
       "maximum": [
-        "spatial"
+        "joint",
+        "line"
       ],
       "local": [
-        "concen",
         "lem:line.restriction",
         "line",
         "maximum"
       ],
       "orig": [
-        "concen",
         "joint",
         "lem:line.restriction",
-        "maximum",
-        "potbounds"
+        "line",
+        "local",
+        "maximum"
+      ],
+      "lem:walk.approx": [
+        "main"
       ],
       "occupation": [
         "local",
-        "maximum",
-        "orig"
-      ],
-      "quadratic": [
-        "local",
-        "maximum",
-        "occupation",
-        "orig"
+        "main",
+        "orig",
+        "spatial"
       ]
     },
     "leaves": [
       "gluing",
-      "joint",
-      "lem:flux.block.invariance",
-      "lem:line.restriction",
-      "reference"
+      "lem:flux.block.invariance"
     ],
-    "prose_refs": 188,
+    "prose_refs": 325,
     "prose_refs_to_results": [
       "concen",
       "contract",
@@ -3417,6 +4283,7 @@
       "line",
       "local",
       "main",
+      "maximum",
       "orig",
       "spatial",
       "steps"

@@ -3,7 +3,8 @@
 
 Nodes are the labelled results of `paper/main.tex` (the theorem, the lemmas and
 the propositions) and its labelled displays.  An edge `A -> B` records that the
-proof of `A` cites `B`.  External inputs are the works cited inside a proof.
+proof of `A` cites `B`, or the paragraph establishing display `A` cites `B`.
+External inputs are the works cited inside a proof.
 
 The graph is read off the source, not written by hand, so it can be rebuilt and
 compared after any change to the manuscript.  It is the map the formalisation
@@ -80,8 +81,8 @@ def parse() -> dict:
             elif base == "proof":
                 # `\begin{proof}[Proof of X \ref{label}]` names its own result;
                 # a bare `\begin{proof}` belongs to the result just stated.
-                named = REF.findall(line)
-                proof_of = named[0].strip() if named else current_result
+                named = re.findall(r"\\ref\{([^}]*)\}", line)
+                proof_of = named[-1].strip() if named else current_result
                 proof_start = number
                 in_proof = True
         # Displays can span several lines, and the manuscript often puts
@@ -93,7 +94,7 @@ def parse() -> dict:
                                     "section": section, "subsection": subsection,
                                     "line_start": number, "line_end": number,
                                     "refs": [], "cites": [], "proof": None,
-                                    "inside": open_result}
+                                    "inside": open_result or proof_of}
                     order.append(label)
         for env in END.findall(line):
             base = env.rstrip("*")
@@ -121,6 +122,20 @@ def parse() -> dict:
                                         for r in (x.strip() for x in group.split(","))) - {key})
         nodes[key]["cites"] = sorted(set(c.strip() for group in CITE.findall(body)
                                          for c in group.split(",")))
+    # Some results are used through equations derived in running text rather
+    # than through direct citations in proof environments. Record references
+    # in the contiguous paragraph containing each such display.
+    for key, node in nodes.items():
+        if node["kind"] != "display" or node["inside"]:
+            continue
+        start = end = node["line_start"] - 1
+        while start > 0 and lines[start - 1].strip():
+            start -= 1
+        while end + 1 < len(lines) and lines[end + 1].strip():
+            end += 1
+        body = "\n".join(lines[start:end + 1])
+        node["refs"] = sorted(set(r.strip() for group in REF.findall(body)
+                                  for r in group.split(",")) - {key})
     return {"nodes": nodes, "order": order, "prose_refs": prose_refs}
 
 
@@ -151,7 +166,13 @@ def result_edges(nodes: dict[str, dict]) -> dict[str, set[str]]:
         if node["kind"] not in RESULT_ENVS:
             continue
         out: set[str] = set()
-        for ref in node["refs"]:
+        seen: set[str] = set()
+        todo = list(node["refs"])
+        while todo:
+            ref = todo.pop()
+            if ref in seen:
+                continue
+            seen.add(ref)
             target = nodes.get(ref)
             if target is None:
                 continue
@@ -159,6 +180,8 @@ def result_edges(nodes: dict[str, dict]) -> dict[str, set[str]]:
                 out.add(ref)
             elif target.get("inside"):
                 out.add(target["inside"])
+            else:
+                todo.extend(target["refs"])
         edges[key] = out - {key}
     return edges
 
@@ -221,21 +244,20 @@ def markdown(graph: dict, report: dict) -> str:
     out = ["# The proof graph of the manuscript", "",
            "Read off `paper/main.tex` by `scripts/build_proof_graph.py`, not written by hand.",
            "Nodes are the manuscript's labelled results and displays; an edge `A -> B` means the",
-           "proof of `A` cites `B`. The root is Theorem 1.1, the frozen statement.", "",
+           "proof of `A` cites `B`, or the paragraph establishing display `A` cites `B`. The root is Theorem 1.1, the frozen statement.", "",
            "## What it says", "",
            f"* {report['counts']['results']} numbered results, "
            f"{report['counts']['displays']} labelled displays, "
            f"{report['counts']['edges']} edges, "
            f"{report['counts']['external_inputs']} distinct works cited inside proofs.",
-           f"* Everything Theorem 1.1 rests on, transitively: {report['root_closure_size']} nodes, "
+           f"* Textual dependency closure of Theorem 1.1: {report['root_closure_size']} nodes, "
            f"of which {len(report['root_closure_results'])} are numbered results.",
            f"* Unresolved references: {len(report['unresolved_refs'])}.",
-           f"* Edges come from proof environments only. "
+           f"* Edges are textual references from proofs and the paragraphs containing displays outside proofs. They are not a proof certification. "
            f"{report['prose_refs']} further references are made in running text, outside any "
-           f"proof and outside any statement; they are not edges here.",
+           f"proof and outside any statement; only those linked to a display paragraph enter the graph.",
            ("* The numbered results form a directed acyclic graph." if not report["result_cycles"]
-            else "* Cycles among the numbered results, which the manuscript proves by a joint "
-                 "induction rather than one after the other: "
+            else "* Textual cycles among numbered results (these require manual inspection): "
                  + "; ".join(" -> ".join(cycle + [cycle[0]]) for cycle in report["result_cycles"])
                  + "."),
            f"* Numbered results outside the closure of Theorem 1.1: "
@@ -265,8 +287,7 @@ def markdown(graph: dict, report: dict) -> str:
     edges = report["result_edges"]
     out += ["", "## Where a formalisation can start", "",
             "The numbered results that no other numbered result is needed for. Each still rests",
-            "on labelled displays and on the works cited in its proof, but on nothing else in",
-            "the paper, so each can be proved first and in any order.", ""]
+            "on labelled displays and on works cited in its proof. This is a textual guide, not a proof audit.", ""]
     for key in report["leaves"]:
         node = nodes[key]
         out.append(f"* `{key}` ({node['kind']}, {node['subsection'] or node['section']}, "
@@ -285,8 +306,7 @@ def markdown(graph: dict, report: dict) -> str:
         if unit not in units:
             units.append(unit)
 
-    out += ["", "Then, in dependency order. A row with more than one result is a group the",
-            "manuscript proves by a joint induction, so it cannot be split.", "",
+    out += ["", "Then, in textual dependency order. Groups of more than one result contain textual cycles.", "",
             "| result | needs |", "| --- | --- |"]
     done: set[str] = set(report["leaves"])
     todo = [unit for unit in units if not (unit <= done)]
