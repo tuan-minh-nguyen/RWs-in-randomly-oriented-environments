@@ -165,29 +165,30 @@ theorem integral_pair_potential_le (i : Fin d) (hsize : ∀ j, 0 < U.size j)
   rw [integral_const_mul] at hI
   exact hI.trans (add_le_add_right (mul_le_mul_of_nonneg_left hbnd hL) _)
 
-omit [IsProbabilityMeasure μ] in
-/-- The second minimizing-potential estimate before normalization: the
-expected squared gradient of the second potential is bounded by the
-expected energy divided by the ellipticity parameter. -/
-theorem integral_minimiser_residual_le (hU : 0 < U.volume) {ν : ℝ}
+/-- The residual of the constrained minimizer is the gradient of its
+mean-zero second potential, on every edge of the cell. -/
+theorem exists_minimiser_secondPotential (hsize : ∀ j, 0 < U.size j) (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    (κ : Site d → Fin d → Fin d → ℝ) (P : Datum d) :
+    ∃ ψ : Site d → ℝ,
+      (∀ e ∈ U.edges, grad ψ e.1 e.2 = U.residual σ κ (U.minimiser hU hσ κ P) e.1 e.2) ∧
+      U.inner ψ (fun _ => 1) = 0 :=
+  U.exists_grad_eq_residual_mean_zero hsize (U.energyBil_minimiser hU hσ κ P)
+
+/-- The gradient of the second minimizing potential is measurable in the
+environment, at every edge. -/
+theorem measurable_minimiser_residual_apply (hU : 0 < U.volume) {ν : ℝ}
     (hν : 0 < ν) {κ : Ω → Site d → Fin d → Fin d → ℝ}
     (hκ : ∀ x i j, Measurable fun ω => κ ω x i j) (P : Datum d)
-    (hE : Integrable (fun ω => U.coarseForm (fun _ _ => ν) (κ ω) P.1 P.2) μ) :
-    let hσ : ∀ (x : Site d) (j : Fin d), 0 < (fun _ _ => ν) x j := fun _ _ => hν
-    let R := fun ω => U.residual (fun _ _ => ν) (κ ω) (U.minimiser hU hσ (κ ω) P)
-    Integrable (fun ω => U.edgeInner (R ω) (R ω)) μ ∧
-      ν * (∫ ω, U.edgeInner (R ω) (R ω) ∂μ) ≤
-        ∫ ω, U.coarseForm (fun _ _ => ν) (κ ω) P.1 P.2 ∂μ := by
-  dsimp only
+    (x : Site d) (j : Fin d) :
+    Measurable fun ω => U.residual (fun _ _ => ν) (κ ω)
+      (U.minimiser hU (fun _ _ => hν) (κ ω) P) x j := by
   let σ : Site d → Fin d → ℝ := fun _ _ => ν
   let hσ : ∀ x j, 0 < σ x j := fun _ _ => hν
   let Z := fun ω => U.minimiser hU hσ (κ ω) P
   let F := fun ω => (Z ω).1
   let G := fun ω => (Z ω).2
   let R := fun ω => U.residual σ (κ ω) (Z ω)
-  let E := fun ω => U.coarseForm σ (κ ω) P.1 P.2
-  change Integrable (fun ω => U.edgeInner (R ω) (R ω)) μ ∧
-    ν * (∫ ω, U.edgeInner (R ω) (R ω) ∂μ) ≤ ∫ ω, E ω ∂μ
   have hF (x : Site d) (j : Fin d) : Measurable fun ω => F ω x j := by
     let g : EdgePair d →ₗ[ℝ] ℝ :=
       { toFun := fun z => z.1 x j
@@ -219,6 +220,33 @@ theorem integral_minimiser_residual_le (hU : 0 < U.volume) {ν : ℝ}
   have hR (x : Site d) (j : Fin d) : Measurable fun ω => R ω x j := by
     change Measurable fun ω => ν⁻¹ * (G ω x j - U.streamOp (κ ω) (F ω) x j)
     exact measurable_const.mul ((hG x j).sub (hS x j))
+  exact hR x j
+
+omit [IsProbabilityMeasure μ] in
+/-- The second minimizing-potential estimate before normalization: the
+expected squared gradient of the second potential is bounded by the
+expected energy divided by the ellipticity parameter. -/
+theorem integral_minimiser_residual_le (hU : 0 < U.volume) {ν : ℝ}
+    (hν : 0 < ν) {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκ : ∀ x i j, Measurable fun ω => κ ω x i j) (P : Datum d)
+    (hE : Integrable (fun ω => U.coarseForm (fun _ _ => ν) (κ ω) P.1 P.2) μ) :
+    let hσ : ∀ (x : Site d) (j : Fin d), 0 < (fun _ _ => ν) x j := fun _ _ => hν
+    let R := fun ω => U.residual (fun _ _ => ν) (κ ω) (U.minimiser hU hσ (κ ω) P)
+    Integrable (fun ω => U.edgeInner (R ω) (R ω)) μ ∧
+      ν * (∫ ω, U.edgeInner (R ω) (R ω) ∂μ) ≤
+        ∫ ω, U.coarseForm (fun _ _ => ν) (κ ω) P.1 P.2 ∂μ := by
+  dsimp only
+  let σ : Site d → Fin d → ℝ := fun _ _ => ν
+  let hσ : ∀ x j, 0 < σ x j := fun _ _ => hν
+  let Z := fun ω => U.minimiser hU hσ (κ ω) P
+  let F := fun ω => (Z ω).1
+  let G := fun ω => (Z ω).2
+  let R := fun ω => U.residual σ (κ ω) (Z ω)
+  let E := fun ω => U.coarseForm σ (κ ω) P.1 P.2
+  change Integrable (fun ω => U.edgeInner (R ω) (R ω)) μ ∧
+    ν * (∫ ω, U.edgeInner (R ω) (R ω) ∂μ) ≤ ∫ ω, E ω ∂μ
+  have hR (x : Site d) (j : Fin d) : Measurable fun ω => R ω x j :=
+    U.measurable_minimiser_residual_apply hU hν hκ P x j
   have hbound (ω : Ω) : ν * U.edgeInner (R ω) (R ω) ≤ E ω := by
     have h := U.coarseForm_eq_of_isMin (fun x j => (hσ x j).le)
       (U.isAdmissible_minimiser hU hσ (κ ω) P)
@@ -292,5 +320,52 @@ theorem sum_normalized_pair_defect_eq_trace (hU : 0 < U.volume)
     U.meanCoarseBil_smul_right μ hU hσ κ]
   simp only [Matrix.diag_apply,Matrix.sub_apply,Matrix.mul_diagonal,Matrix.diagonal_mul,Matrix.of_apply,Matrix.one_apply_eq]
   ring
+
+end OrientedLines.Discrete.Box
+
+namespace OrientedLines.Discrete.Box
+variable {d : ℕ} (U : Box d)
+
+/-- Cauchy–Schwarz for the volume-normalized weighted vertex inner product. -/
+theorem abs_inner_le_sqrt (u v : Site d → ℝ) :
+    |U.inner u v| ≤ Real.sqrt (U.inner u u)*Real.sqrt (U.inner v v) := by
+  let w := fun x : Site d => Real.sqrt (U.vertexWeight x/U.volume)
+  have hform (u v : Site d → ℝ) : U.inner u v = ∑ x ∈ U.vertices,(w x*u x)*(w x*v x) := by
+    unfold inner
+    rw [Finset.sum_div]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    have h := Real.sq_sqrt (div_nonneg (U.vertexWeight_pos x).le (by positivity : 0 ≤ (U.volume:ℝ)))
+    change (U.vertexWeight x*u x*v x)/U.volume = _
+    calc
+      _ = (w x)^2*u x*v x := by dsimp [w]; rw [h]; ring
+      _ = _ := by ring
+  have hc := Finset.sum_mul_sq_le_sq_mul_sq U.vertices (fun x => w x*u x) (fun x => w x*v x)
+  simp only [pow_two] at hc
+  rw [← hform u v,← hform u u,← hform v v] at hc
+  have hh := Real.sqrt_le_sqrt hc
+  rw [← pow_two,Real.sqrt_sq_eq_abs,Real.sqrt_mul (U.inner_self_nonneg u)] at hh
+  exact hh
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+
+/-- The volume-normalized product bound for any measurable pair of fields
+and a deterministic spatial contraction, even for different vertex and edge spaces. -/
+theorem abs_integral_inner_contraction_le {u v : Ω → Site d → ℝ}
+    {r : Ω → Site d → Fin d → ℝ}
+    (hu : ∀ x, Measurable fun ω => u ω x) (hv : ∀ x, Measurable fun ω => v ω x)
+    (hI : Integrable (fun ω=>U.inner (u ω) (u ω)) μ)
+    (hJ : Integrable (fun ω=>U.edgeInner (r ω) (r ω)) μ)
+    (hB : ∀ ω, U.inner (v ω) (v ω) ≤ U.edgeInner (r ω) (r ω)) :
+    Integrable (fun ω => U.inner (u ω) (v ω)) μ ∧
+    |∫ ω,U.inner (u ω) (v ω) ∂μ| ≤
+      Real.sqrt (∫ ω,U.inner (u ω) (u ω) ∂μ)*Real.sqrt (∫ ω,U.edgeInner (r ω) (r ω) ∂μ) := by
+  apply OrientedLines.abs_integral_le_sqrt_mul_of_abs_le hI hJ
+  · unfold inner
+    exact (Finset.measurable_sum _ fun x _ => (measurable_const.mul (hu x)).mul (hv x)).div_const _
+  · exact fun ω => U.inner_self_nonneg _
+  · exact fun ω => U.edgeInner_self_nonneg _
+  · intro ω
+    exact (U.abs_inner_le_sqrt (u ω) (v ω)).trans
+      (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hB ω)) (Real.sqrt_nonneg _))
 
 end OrientedLines.Discrete.Box

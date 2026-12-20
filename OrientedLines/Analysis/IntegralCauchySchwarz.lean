@@ -82,4 +82,33 @@ theorem abs_integral_mul_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} 
   have hsq := Real.sqrt_le_sqrt h
   rwa [Real.sqrt_sq_eq_abs, Real.sqrt_mul hnn] at hsq
 
+/-- Cauchy-Schwarz for a measurable product dominated by the product of
+square roots of two integrable nonnegative functions. -/
+theorem abs_integral_le_sqrt_mul_of_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {f g h : Ω → ℝ} (hf : Integrable f μ) (hg : Integrable g μ) (hm : Measurable h)
+    (hf0 : ∀ ω, 0 ≤ f ω) (hg0 : ∀ ω, 0 ≤ g ω)
+    (hbound : ∀ ω, |h ω| ≤ Real.sqrt (f ω)*Real.sqrt (g ω)) :
+    Integrable h μ ∧
+      |∫ ω,h ω ∂μ| ≤ Real.sqrt (∫ ω,f ω ∂μ)*Real.sqrt (∫ ω,g ω ∂μ) := by
+  have hfs : Integrable (fun ω => (Real.sqrt (f ω))^2) μ := by
+    simpa only [Real.sq_sqrt (hf0 _)] using hf
+  have hgs : Integrable (fun ω => (Real.sqrt (g ω))^2) μ := by
+    simpa only [Real.sq_sqrt (hg0 _)] using hg
+  have hfg : Integrable (fun ω => Real.sqrt (f ω)*Real.sqrt (g ω)) μ := by
+    refine Integrable.mono' ((hf.add hg).const_mul (1/2))
+      (hf.aemeasurable.sqrt.mul hg.aemeasurable.sqrt).aestronglyMeasurable ?_
+    filter_upwards [] with ω
+    rw [Real.norm_eq_abs,abs_of_nonneg (mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))]
+    have h := sq_nonneg (Real.sqrt (f ω)-Real.sqrt (g ω))
+    rw [sub_sq,Real.sq_sqrt (hf0 ω),Real.sq_sqrt (hg0 ω)] at h
+    change _ ≤ (1/2)*(f ω+g ω)
+    linarith
+  have hi : Integrable h μ := Integrable.mono' hfg hm.aestronglyMeasurable (Filter.Eventually.of_forall fun ω => by
+    rw [Real.norm_eq_abs]; exact hbound ω)
+  refine ⟨hi,(abs_integral_le_integral_abs).trans ?_⟩
+  refine (integral_mono hi.abs hfg hbound).trans ?_
+  have hc := abs_integral_mul_le hfs hgs hfg
+  simp only [Real.sq_sqrt (hf0 _),Real.sq_sqrt (hg0 _)] at hc
+  exact (le_abs_self _).trans hc
+
 end OrientedLines

@@ -2,6 +2,7 @@ module
 
 public import OrientedLines.Model.StreamCoefficients
 import OrientedLines.Analysis.Summability
+import OrientedLines.Analysis.PotentialProduct
 import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
@@ -9,7 +10,9 @@ import Mathlib.Analysis.Real.Pi.Bounds
 
 The complementary-event energy moment in Lemma 4.3 is absorbed using
 the lower scale condition in (range). The resulting normalized pair
-estimate retains the exact expected energy defect.
+estimate retains the exact expected energy defect. The estimates are then
+summed over the six normalized data, with the trace identity and the
+product estimate for finite spatial contractions.
 -/
 
 @[expose] public section
@@ -426,3 +429,456 @@ theorem integral_minimisingPotential_sum_le (hU : 0 < U.volume)
   exact ⟨hInt,h⟩
 
 end OrientedLines.Discrete.Box
+
+namespace OrientedLines
+variable {dfix : ℕ}
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+
+/-- Sum the normalized pure gradient and pure flux potential estimates. -/
+theorem integral_normalized_potential_le (U : Box 3) (R : ℕ) (hR : 1 ≤ R)
+    (hsize : ∀ j, U.size j = R) (hU : 0 < U.volume)
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    {c s ν : ℝ} (hc : 0 < c)
+    (hσ : ∀ i j, 1 ≤ σ i j) (hs : ∀ i j, σ i j ≤ s)
+    (hν : 3 ≤ ν) (hνs : ν ≤ s)
+    (hrange : c*s^(3/2:ℝ) ≤ 1+Real.log (R:ℝ))
+    (b : Axis ⊕ Axis → ℝ) :
+    let a := fun i : Axis => if (i : ℕ) < dfix then s else ν
+    let P : Axis ⊕ Axis → Datum 3 := Sum.elim
+      (fun i => (Pi.single i (Real.sqrt (a i))⁻¹,0))
+      (fun i => (0,Pi.single i (Real.sqrt (a i))))
+    let K := fun j => ballComplCutoff (T := 2*Real.pi)
+      (fun k => zero_lt_one.trans_le (hσ j k)) (Real.sqrt_pos.2
+        (show 0 < ((R:ℝ)^2)⁻¹ by positivity))
+    let κ := fun ω => stationaryPlaquette (streamCoeff (fun j k => multiplierField j (cutLp (K j) k))) ω
+    let hν' : ∀ (x : Site 3) (i : Axis), 0 < (fun _ _ => ν) x i := fun _ _ => by linarith
+    let D := ∑ i : Axis, ((∫ ω, U.coarseForm (fun _ _ => ν) (κ ω) (P (Sum.inl i)).1 0 +
+      U.coarseForm (fun _ _ => ν) (κ ω) 0 (P (Sum.inr i)).2 ∂environmentLaw dfix)-2)
+    let u := fun ω => U.minimisingPotential hU hν' (κ ω) (∑ i, b i • P i)
+    Integrable (fun ω => U.inner (u ω) (u ω)) (environmentLaw dfix) ∧
+    ν*(∫ ω, U.inner (u ω) (u ω) ∂environmentLaw dfix)/(R:ℝ)^2 ≤
+      (∑ i,b i^2)*(20*D+30*ν/s+
+        2688*(2/c)*(3*(2/c)+3*(2/c)^2+884736*(2/c)*(2+Real.pi^2))/s) := by
+  dsimp only
+  let a := fun i : Axis => if (i:ℕ) < dfix then s else ν
+  let P : Axis ⊕ Axis → Datum 3 := Sum.elim
+      (fun i => (Pi.single i (Real.sqrt (a i))⁻¹,0))
+      (fun i => (0,Pi.single i (Real.sqrt (a i))))
+  let K := fun j => ballComplCutoff (T := 2*Real.pi)
+      (fun k => zero_lt_one.trans_le (hσ j k)) (Real.sqrt_pos.2
+        (show 0 < ((R:ℝ)^2)⁻¹ by positivity))
+  let κ := fun ω => stationaryPlaquette (streamCoeff (fun j k => multiplierField j (cutLp (K j) k))) ω
+  let hν' : ∀ (x : Site 3) (i : Axis), 0 < (fun _ _ => ν) x i := fun _ _ => by linarith
+  let X := fun (j : Axis ⊕ Axis) ω => U.inner (U.minimisingPotential hU hν' (κ ω) (P j))
+      (U.minimisingPotential hU hν' (κ ω) (P j))
+  let E := fun (i : Axis) ω => U.coarseForm (fun _ _ => ν) (κ ω) (P (Sum.inl i)).1 0 +
+      U.coarseForm (fun _ _ => ν) (κ ω) 0 (P (Sum.inr i)).2
+  let L := 896*(2/c)*(3*(2/c)+3*(2/c)^2+884736*(2/c)*(2+Real.pi^2))/s
+  have hpair (i : Axis) : Integrable (fun ω => X (Sum.inl i) ω + X (Sum.inr i) ω) (environmentLaw dfix) ∧
+      ν*(∫ ω, X (Sum.inl i) ω + X (Sum.inr i) ω ∂environmentLaw dfix)/(R:ℝ)^2 ≤
+      20*((∫ ω, E i ω ∂environmentLaw dfix)-2)+10*ν/s+L :=
+    integral_normalized_pair_potential_le U R hR hsize hU i σ hc hσ hs hν hνs hrange
+  have hm := measurable_cutoff_plaquette σ K
+  have hX (j : Axis ⊕ Axis) : Integrable (X j) (environmentLaw dfix) := by
+    cases j with
+    | inl i =>
+      apply Integrable.mono' (hpair i).1 (U.measurable_minimisingPotential_inner hU hν' hm _).aestronglyMeasurable
+      exact Filter.Eventually.of_forall fun ω => by
+        rw [Real.norm_eq_abs,abs_of_nonneg (U.inner_self_nonneg _)]
+        exact le_add_of_nonneg_right (U.inner_self_nonneg _)
+    | inr i =>
+      apply Integrable.mono' (hpair i).1 (U.measurable_minimisingPotential_inner hU hν' hm _).aestronglyMeasurable
+      exact Filter.Eventually.of_forall fun ω => by
+        rw [Real.norm_eq_abs,abs_of_nonneg (U.inner_self_nonneg _)]
+        exact le_add_of_nonneg_left (U.inner_self_nonneg _)
+  obtain ⟨hI,hL⟩ := U.integral_minimisingPotential_sum_le hU hν' hm P b hX
+  refine ⟨hI,?_⟩
+  have hsum := Finset.sum_le_sum (s := (Finset.univ : Finset Axis)) (fun i _ => (hpair i).2)
+  simp only [integral_add (hX (Sum.inl _)) (hX (Sum.inr _))] at hsum
+  have hsum' : ν*(∑ j,∫ ω, X j ω ∂environmentLaw dfix)/(R:ℝ)^2 ≤
+      20*(∑ i, ((∫ ω, E i ω ∂environmentLaw dfix)-2))+30*ν/s+3*L := by
+    rw [Fintype.sum_sum_type]
+    rw [← Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_div]
+    apply hsum.trans_eq
+    simp only [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat]
+    ring
+  change ν*(∫ ω, U.inner (U.minimisingPotential hU hν' (κ ω) (∑ i,b i • P i))
+      (U.minimisingPotential hU hν' (κ ω) (∑ i,b i • P i)) ∂environmentLaw dfix)/(R:ℝ)^2 ≤ _
+  have hν0 : 0 ≤ ν := by linarith
+  calc
+    _ ≤ ν*((∑ i,b i^2)*(∑ j,∫ ω, X j ω ∂environmentLaw dfix))/(R:ℝ)^2 :=
+      div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hL hν0) (sq_nonneg _)
+    _ = (∑ i,b i^2)*(ν*(∑ j,∫ ω, X j ω ∂environmentLaw dfix)/(R:ℝ)^2) := by ring
+    _ ≤ (∑ i,b i^2)*(20*(∑ i, ((∫ ω, E i ω ∂environmentLaw dfix)-2))+30*ν/s+3*L) :=
+      mul_le_mul_of_nonneg_left hsum' (Finset.sum_nonneg fun i _ => sq_nonneg _)
+    _ = _ := by
+      change (∑ i,b i^2)*(20*(∑ i, ((∫ ω, E i ω ∂environmentLaw dfix)-2))+30*ν/s+3*L) =
+        (∑ i,b i^2)*(20*(∑ i, ((∫ ω, E i ω ∂environmentLaw dfix)-2))+30*ν/s+
+          2688*(2/c)*(3*(2/c)+3*(2/c)^2+884736*(2/c)*(2+Real.pi^2))/s)
+      dsimp only [L]
+      ring
+
+end OrientedLines
+
+namespace OrientedLines
+
+/-- A positive semidefinite symmetric bilinear form is bounded on a linear
+combination by the squared coefficient norm times the sum of the diagonal values. -/
+theorem bilinear_sum_self_le {ι V : Type*} [Fintype ι] [AddCommGroup V] [Module ℝ V]
+    (A : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) (hA : ∀ v, 0 ≤ A v v)
+    (hsym : ∀ u v, A u v = A v u) (P : ι → V) (b : ι → ℝ) :
+    A (∑ i,b i • P i) (∑ i,b i • P i) ≤
+      (∑ i,b i^2)*(∑ i,A (P i) (P i)) := by
+  have hh := Finset.sum_nonneg (s := (Finset.univ : Finset ι)) fun i _ =>
+    Finset.sum_nonneg (s := (Finset.univ : Finset ι)) fun j _ => hA (b i • P j - b j • P i)
+  have h (i j : ι) : A (b i • P j - b j • P i) (b i • P j - b j • P i) =
+      b i^2*A (P j) (P j)+b j^2*A (P i) (P i)-2*(b i*b j*A (P i) (P j)) := by
+    simp only [map_sub,map_smul,LinearMap.sub_apply,LinearMap.smul_apply,smul_eq_mul]
+    rw [hsym (P j) (P i)]
+    ring
+  simp only [h,Finset.sum_sub_distrib,Finset.sum_add_distrib,← Finset.mul_sum,← Finset.sum_mul] at hh
+  have he : A (∑ i,b i • P i) (∑ i,b i • P i) =
+      ∑ i,∑ j,b i*b j*A (P i) (P j) := by
+    simp only [map_sum,map_smul,LinearMap.sum_apply,LinearMap.smul_apply,smul_eq_mul]
+    simp only [Finset.mul_sum]
+    congr 1
+    funext i
+    congr 1
+    funext j
+    rw [hsym (P j) (P i)]
+    ring
+  rw [he]
+  linarith
+
+end OrientedLines
+
+namespace OrientedLines.Discrete.Box
+variable {d : ℕ} (U : Box d) {Ω ι : Type*} [MeasurableSpace Ω]
+  [Fintype ι] {μ : Measure Ω} [IsFiniteMeasure μ]
+
+/-- The expected energy of a linear combination of data is bounded by the
+sum of the expected energies of the individual data, times the squared
+Euclidean norm of the coefficients. -/
+theorem integral_coarseForm_sum_le (hU : 0 < U.volume)
+    {σ : Site d → Fin d → ℝ} (hσ : ∀ x i, 0 < σ x i)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ)
+    (P : ι → Datum d) (b : ι → ℝ) :
+    (∫ ω, U.coarseForm σ (κ ω) (∑ i,b i • P i).1 (∑ i,b i • P i).2 ∂μ) ≤
+      (∑ i,b i^2)*(∑ i,∫ ω, U.coarseForm σ (κ ω) (P i).1 (P i).2 ∂μ) := by
+  let A := U.meanCoarseBilHom μ hU hσ hκm hκ
+  have he (Q : Datum d) : A Q Q = ∫ ω, U.coarseForm σ (κ ω) Q.1 Q.2 ∂μ := by
+    change (∫ ω, U.coarseBil hU hσ (κ ω) Q Q ∂μ) = _
+    apply integral_congr_ae
+    filter_upwards [] with ω
+    exact (U.coarseForm_eq_coarseBil hU hσ (κ ω) Q).symm
+  have h := OrientedLines.bilinear_sum_self_le A (U.meanCoarseBil_nonneg μ hU hσ κ)
+    (U.meanCoarseBil_comm μ hU hσ κ) P b
+  simp only [he] at h
+  exact h
+
+end OrientedLines.Discrete.Box
+
+namespace OrientedLines.Discrete.Box
+variable {d : ℕ} (U : Box d) {Ω : Type*} [MeasurableSpace Ω]
+  {μ : Measure Ω} [IsFiniteMeasure μ]
+
+/-- The expected squared second-potential gradient for arbitrary normalized
+data is bounded by the sum of the paired energies. -/
+theorem integral_normalized_residual_le (hU : 0 < U.volume) {ν : ℝ} (hν : 0 < ν)
+    {κ : Ω → Site d → Fin d → Fin d → ℝ}
+    (hκm : ∀ x i j, Measurable fun ω => κ ω x i j)
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 2 μ)
+    (a : Fin d → ℝ) (b : Fin d ⊕ Fin d → ℝ) :
+    let σ := fun (_ : Site d) (_ : Fin d) => ν
+    let hσ := fun (_ : Site d) (_ : Fin d) => hν
+    let P : Fin d ⊕ Fin d → Datum d := Sum.elim
+      (fun i => (Pi.single i (Real.sqrt (a i))⁻¹,0))
+      (fun i => (0,Pi.single i (Real.sqrt (a i))))
+    let D := ∑ i : Fin d, ((∫ ω,U.coarseForm σ (κ ω) (P (Sum.inl i)).1 0 +
+        U.coarseForm σ (κ ω) 0 (P (Sum.inr i)).2 ∂μ)-2)
+    let r := fun ω => U.residual σ (κ ω) (U.minimiser hU hσ (κ ω) (∑ j,b j • P j))
+    Integrable (fun ω => U.edgeInner (r ω) (r ω)) μ ∧
+    ν*(∫ ω, U.edgeInner (r ω) (r ω) ∂μ) ≤ (∑ i,b i^2)*(2*d + D) := by
+  dsimp only
+  let σ := fun (_ : Site d) (_ : Fin d) => ν
+  let hσ := fun (_ : Site d) (_ : Fin d) => hν
+  let P : Fin d ⊕ Fin d → Datum d := Sum.elim
+    (fun i => (Pi.single i (Real.sqrt (a i))⁻¹,0))
+    (fun i => (0,Pi.single i (Real.sqrt (a i))))
+  have hE := U.integrable_coarseForm (fun x i => (hσ x i).le) hκm hκ
+  obtain ⟨hI,hL⟩ := U.integral_minimiser_residual_le hU hν hκm (∑ j,b j • P j) (hE _)
+  refine ⟨hI,hL.trans ?_⟩
+  apply (U.integral_coarseForm_sum_le hU hσ hκm hκ P b).trans_eq
+  congr 1
+  rw [Fintype.sum_sum_type, ← Finset.sum_add_distrib]
+  have he (i : Fin d) : (∫ ω,U.coarseForm σ (κ ω) (P (Sum.inl i)).1 0 +
+        U.coarseForm σ (κ ω) 0 (P (Sum.inr i)).2 ∂μ) =
+      (∫ ω,U.coarseForm σ (κ ω) (P (Sum.inl i)).1 (P (Sum.inl i)).2 ∂μ) +
+        (∫ ω,U.coarseForm σ (κ ω) (P (Sum.inr i)).1 (P (Sum.inr i)).2 ∂μ) := by
+    exact integral_add (hE (P (Sum.inl i))) (hE (P (Sum.inr i)))
+  change _ = 2*d + ∑ i : Fin d, ((∫ ω,U.coarseForm σ (κ ω) (P (Sum.inl i)).1 0 +
+        U.coarseForm σ (κ ω) 0 (P (Sum.inr i)).2 ∂μ)-2)
+  simp only [he,Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
+  ring
+
+end OrientedLines.Discrete.Box
+
+namespace OrientedLines
+variable {dfix : ℕ}
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+
+/-- Both estimates in (pot), with an explicit scale-dependent constant and
+the trace of the normalized expected gradient block. The hypothesis on the
+flux diagonals is the defining normalization furnished by
+`exists_cutoff_flux_normalisation`. -/
+theorem integral_cutoff_normalized_potentials_le (U : Box 3) (R : ℕ) (hR : 1 ≤ R)
+    (hsize : ∀ j, U.size j = R) (hU : 0 < U.volume)
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    {c s ν : ℝ} (hc : 0 < c)
+    (hσ : ∀ i j, 1 ≤ σ i j) (hs : ∀ i j, σ i j ≤ s)
+    (hν : 3 ≤ ν) (hνs : ν ≤ s)
+    (hrange : c*s^(3/2:ℝ) ≤ 1+Real.log (R:ℝ))
+    (b : Axis ⊕ Axis → ℝ) :
+    let a := fun i : Axis => if (i : ℕ) < dfix then s else ν
+    let P : Axis ⊕ Axis → Datum 3 := Sum.elim
+      (fun i => (Pi.single i (Real.sqrt (a i))⁻¹,0))
+      (fun i => (0,Pi.single i (Real.sqrt (a i))))
+    let K := fun j => ballComplCutoff (T := 2*Real.pi)
+      (fun k => zero_lt_one.trans_le (hσ j k)) (Real.sqrt_pos.2
+        (show 0 < ((R:ℝ)^2)⁻¹ by positivity))
+    let κ := fun ω => stationaryPlaquette (streamCoeff (fun j k => multiplierField j (cutLp (K j) k))) ω
+    let hν' : ∀ (x : Site 3) (i : Axis), 0 < (fun _ _ => ν) x i := fun _ _ => by linarith
+    let B : Matrix Axis Axis ℝ := Matrix.of fun i j =>
+      U.meanCoarseBil (environmentLaw dfix) hU hν' κ (Pi.single i 1,0) (Pi.single j 1,0)
+    let D := Matrix.diagonal fun i => (Real.sqrt (a i))⁻¹
+    let δ := (D*B*D-1).trace
+    let u := fun ω => U.minimisingPotential hU hν' (κ ω) (∑ i, b i • P i)
+    let r := fun ω => U.residual (fun _ _ => ν) (κ ω) (U.minimiser hU hν' (κ ω) (∑ i,b i • P i))
+    (∀ i, (∫ ω,U.coarseForm (fun _ _ => ν) (κ ω) 0 (Pi.single i (Real.sqrt (a i))) ∂environmentLaw dfix) = 1) →
+    0 ≤ δ ∧
+    Integrable (fun ω => U.inner (u ω) (u ω)) (environmentLaw dfix) ∧
+    Integrable (fun ω => U.edgeInner (r ω) (r ω)) (environmentLaw dfix) ∧
+    (∫ ω, U.inner (u ω) (u ω) ∂environmentLaw dfix)/(R:ℝ)^2 ≤
+      (∑ i,b i^2)*(20*δ/ν+
+        (30+2688*(2/c)*(3*(2/c)+3*(2/c)^2+884736*(2/c)*(2+Real.pi^2)))/s) ∧
+    (∫ ω, U.edgeInner (r ω) (r ω) ∂environmentLaw dfix) ≤
+      (∑ i,b i^2)*(6*(1+δ)/ν) := by
+  dsimp only
+  intro hflux
+  let a := fun i : Axis => if (i:ℕ) < dfix then s else ν
+  let P : Axis ⊕ Axis → Datum 3 := Sum.elim
+      (fun i => (Pi.single i (Real.sqrt (a i))⁻¹,0))
+      (fun i => (0,Pi.single i (Real.sqrt (a i))))
+  let K := fun j => ballComplCutoff (T := 2*Real.pi)
+      (fun k => zero_lt_one.trans_le (hσ j k)) (Real.sqrt_pos.2
+        (show 0 < ((R:ℝ)^2)⁻¹ by positivity))
+  let κ := fun ω => stationaryPlaquette (streamCoeff (fun j k => multiplierField j (cutLp (K j) k))) ω
+  let hν' : ∀ (x : Site 3) (i : Axis), 0 < (fun _ _ => ν) x i := fun _ _ => by linarith
+  let μ := environmentLaw dfix
+  let E := fun (i : Axis) ω => U.coarseForm (fun _ _ => ν) (κ ω) (P (Sum.inl i)).1 0 +
+      U.coarseForm (fun _ _ => ν) (κ ω) 0 (P (Sum.inr i)).2
+  let L := 2688*(2/c)*(3*(2/c)+3*(2/c)^2+884736*(2/c)*(2+Real.pi^2))
+  let e := ∑ i, ((∫ ω, E i ω ∂μ)-2)
+  have hν0 : 0 < ν := by linarith
+  have hs0 : 0 < s := by linarith
+  have hm := measurable_cutoff_plaquette σ K
+  have hk (x : Site 3) (i j : Axis) := (memLp_cutoff_plaquette σ K x i j).mono_exponent (show (2:ENNReal) ≤ 4 by norm_num)
+  have htrace := U.sum_normalized_pair_defect_eq_trace hU hν' hm hk a hflux
+  rw [← htrace]
+  have hEp (i : Axis) : Integrable (E i) μ :=
+    (U.integrable_coarseForm (fun _ _ => hν0.le) hm hk (P (Sum.inl i))).add
+      (U.integrable_coarseForm (fun _ _ => hν0.le) hm hk (P (Sum.inr i)))
+  have he0 : 0 ≤ e := by
+    apply Finset.sum_nonneg
+    intro i hi
+    have ha : 0 < a i := by dsimp [a]; split <;> linarith
+    have hdot : ∑ j : Axis, (P (Sum.inl i)).1 j * (P (Sum.inr i)).2 j = 1 := by
+      have hh (j : Axis) : (P (Sum.inl i)).1 j * (P (Sum.inr i)).2 j = if j=i then 1 else 0 := by
+        by_cases hj : j=i <;> simp [P,hj,(Real.sqrt_pos.2 ha).ne']
+      simp [hh]
+    have hpt (ω : Environment dfix) : 2 ≤ E i ω := by
+      have h := U.two_dot_le_coarseForm_add hU (fun j => by rw [hsize]; omega) hν' (κ ω)
+        (P (Sum.inl i)).1 (P (Sum.inr i)).2
+      rwa [hdot,mul_one] at h
+    have h := integral_mono (integrable_const (2:ℝ)) (hEp i) hpt
+    simpa [sub_nonneg] using h
+  obtain ⟨hI,h1⟩ := integral_normalized_potential_le U R hR hsize hU σ hc hσ hs hν hνs hrange b
+  obtain ⟨hJ,h2⟩ := U.integral_normalized_residual_le (μ := μ) hU hν0 hm hk a b
+  refine ⟨he0,hI,hJ,?_,?_⟩
+  · let X := ∫ ω,U.inner (U.minimisingPotential hU hν' (κ ω) (∑ i,b i • P i))
+        (U.minimisingPotential hU hν' (κ ω) (∑ i,b i • P i)) ∂μ
+    change X/(R:ℝ)^2 ≤ (∑ i,b i^2)*(20*e/ν+(30+L)/s)
+    have h1' : ν*(X/(R:ℝ)^2) ≤ (∑ i,b i^2)*(20*e+30*ν/s+L/s) := by
+      rw [← mul_div_assoc]
+      exact h1
+    have hL : 0 ≤ L/s := by dsimp [L]; positivity
+    have hL' : L/s ≤ ν*(L/s) := by nlinarith
+    apply (mul_le_mul_iff_right₀ hν0).1
+    refine h1'.trans ?_
+    have hcoeff : 0 ≤ ∑ i,b i^2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+    have hscalar : 20*e+30*ν/s+L/s ≤ ν*(20*e/ν+(30+L)/s) := by
+      calc
+        _ ≤ 20*e+30*ν/s+ν*(L/s) := by linarith
+        _ = _ := by field_simp; ring
+    calc
+      _ ≤ (∑ i,b i^2)*(ν*(20*e/ν+(30+L)/s)) := mul_le_mul_of_nonneg_left hscalar hcoeff
+      _ = _ := by ring
+  · let r := fun ω => U.residual (fun _ _ => ν) (κ ω) (U.minimiser hU hν' (κ ω) (∑ i,b i • P i))
+    let Y := ∫ ω, U.edgeInner (r ω) (r ω) ∂μ
+    change Y ≤ (∑ i,b i^2)*(6*(1+e)/ν)
+    change ν*Y ≤ (∑ i,b i^2)*(2*(3:ℝ)+e) at h2
+    have h2' : ν*Y ≤ (∑ i,b i^2)*(6+e) := by norm_num at h2 ⊢; exact h2
+    have hcoeff : 0 ≤ ∑ i,b i^2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+    have hbound : (∑ i,b i^2)*(6+e) ≤ (∑ i,b i^2)*(6*(1+e)) :=
+      mul_le_mul_of_nonneg_left (by linarith) hcoeff
+    rw [← mul_div_assoc]
+    apply (le_div_iff₀ hν0).2
+    rw [mul_comm]
+    exact h2'.trans hbound
+
+end OrientedLines
+
+namespace OrientedLines
+variable {dfix : ℕ}
+local instance : Fact (0 < 2*Real.pi) := ⟨by positivity⟩
+
+/-- Product bound in Lemma 4.3 for any deterministic spatial contraction. -/
+theorem integral_cutoff_normalized_potential_product_le (U : Box 3) (R : ℕ) (hR : 1 ≤ R)
+    (hsize : ∀ j, U.size j = R) (hU : 0 < U.volume)
+    (σ : ∀ i : OrientedAxis dfix, {j : Axis // j ≠ i.1} → ℝ)
+    {c s ν : ℝ} (hc : 0 < c)
+    (hσ : ∀ i j, 1 ≤ σ i j) (hs : ∀ i j, σ i j ≤ s)
+    (hν : 3 ≤ ν) (hνs : ν ≤ s)
+    (hrange : c*s^(3/2:ℝ) ≤ 1+Real.log (R:ℝ))
+    (b b' : Axis ⊕ Axis → ℝ)
+    (M : Site 3 → (Site 3 × Axis) → ℝ)
+    (hM : ∀ r : Site 3 → Axis → ℝ,
+      U.inner (fun x => ∑ e ∈ U.edges, M x e*r e.1 e.2)
+        (fun x => ∑ e ∈ U.edges, M x e*r e.1 e.2) ≤ U.edgeInner r r) :
+    let a := fun i : Axis => if (i : ℕ) < dfix then s else ν
+    let P : Axis ⊕ Axis → Datum 3 := Sum.elim
+      (fun i => (Pi.single i (Real.sqrt (a i))⁻¹,0))
+      (fun i => (0,Pi.single i (Real.sqrt (a i))))
+    let K := fun j => ballComplCutoff (T := 2*Real.pi)
+      (fun k => zero_lt_one.trans_le (hσ j k)) (Real.sqrt_pos.2
+        (show 0 < ((R:ℝ)^2)⁻¹ by positivity))
+    let κ := fun ω => stationaryPlaquette (streamCoeff (fun j k => multiplierField j (cutLp (K j) k))) ω
+    let hν' : ∀ (x : Site 3) (i : Axis), 0 < (fun _ _ => ν) x i := fun _ _ => by linarith
+    let B : Matrix Axis Axis ℝ := Matrix.of fun i j =>
+      U.meanCoarseBil (environmentLaw dfix) hU hν' κ (Pi.single i 1,0) (Pi.single j 1,0)
+    let D := Matrix.diagonal fun i => (Real.sqrt (a i))⁻¹
+    let δ := (D*B*D-1).trace
+    let u := fun ω x => (U.minimisingPotential hU hν' (κ ω) (∑ i, b i • P i) : Site 3 → ℝ) x/R
+    let r := fun ω => U.residual (fun _ _ => ν) (κ ω) (U.minimiser hU hν' (κ ω) (∑ i,b' i • P i))
+    let C := 30+2688*(2/c)*(3*(2/c)+3*(2/c)^2+884736*(2/c)*(2+Real.pi^2))
+    let v := fun ω x => ∑ e ∈ U.edges, M x e*r ω e.1 e.2
+    (∀ i, (∫ ω,U.coarseForm (fun _ _ => ν) (κ ω) 0 (Pi.single i (Real.sqrt (a i))) ∂environmentLaw dfix) = 1) →
+    δ ≤ 1 →
+    Integrable (fun ω => U.inner (u ω) (v ω)) (environmentLaw dfix) ∧
+    |∫ ω,U.inner (u ω) (v ω) ∂environmentLaw dfix| ≤
+      Real.sqrt (6*C)*Real.sqrt ((s⁻¹+δ/ν)*(ν⁻¹*(1+δ)))*
+        Real.sqrt (∑ i,b i^2)*Real.sqrt (∑ i,b' i^2) ∧
+    |∫ ω,U.inner (u ω) (v ω) ∂environmentLaw dfix| ≤
+      Real.sqrt (12*C)*((Real.sqrt (ν*s))⁻¹+Real.sqrt δ/ν)*
+        Real.sqrt (∑ i,b i^2)*Real.sqrt (∑ i,b' i^2) := by
+  dsimp only
+  intro hflux hδ
+  let a := fun i : Axis => if (i:ℕ) < dfix then s else ν
+  let P : Axis ⊕ Axis → Datum 3 := Sum.elim
+      (fun i => (Pi.single i (Real.sqrt (a i))⁻¹,0))
+      (fun i => (0,Pi.single i (Real.sqrt (a i))))
+  let K := fun j => ballComplCutoff (T := 2*Real.pi)
+      (fun k => zero_lt_one.trans_le (hσ j k)) (Real.sqrt_pos.2
+        (show 0 < ((R:ℝ)^2)⁻¹ by positivity))
+  let κ := fun ω => stationaryPlaquette (streamCoeff (fun j k => multiplierField j (cutLp (K j) k))) ω
+  let hν' : ∀ (x : Site 3) (i : Axis), 0 < (fun _ _ => ν) x i := fun _ _ => by linarith
+  let μ := environmentLaw dfix
+
+  let B : Matrix Axis Axis ℝ := Matrix.of fun i j =>
+    U.meanCoarseBil μ hU hν' κ (Pi.single i 1,0) (Pi.single j 1,0)
+  let D := Matrix.diagonal fun i => (Real.sqrt (a i))⁻¹
+  let δ := (D*B*D-1).trace
+  let C := 30+2688*(2/c)*(3*(2/c)+3*(2/c)^2+884736*(2/c)*(2+Real.pi^2))
+  let w := fun ω => U.minimisingPotential hU hν' (κ ω) (∑ i,b i • P i)
+  let u := fun ω x => (w ω : Site 3 → ℝ) x/R
+  let r := fun ω => U.residual (fun _ _ => ν) (κ ω) (U.minimiser hU hν' (κ ω) (∑ i,b' i • P i))
+  let v := fun ω x => ∑ e ∈ U.edges,M x e*r ω e.1 e.2
+  have hν0 : 0 < ν := by linarith
+  have hs0 : 0 < s := by linarith
+  have hC : 20 ≤ C := by
+    have h : 0 ≤ 2688*(2/c)*(3*(2/c)+3*(2/c)^2+884736*(2/c)*(2+Real.pi^2)) := by positivity
+    dsimp [C]
+    linarith
+  obtain ⟨hδ0,hI,_,h1,_⟩ := integral_cutoff_normalized_potentials_le U R hR hsize hU σ hc hσ hs hν hνs hrange b hflux
+  obtain ⟨_,_,hJ,_,h2⟩ := integral_cutoff_normalized_potentials_le U R hR hsize hU σ hc hσ hs hν hνs hrange b' hflux
+  change 0 ≤ δ at hδ0
+  change δ ≤ 1 at hδ
+  have hu (x : Site 3) : Measurable fun ω => u ω x :=
+    (U.measurable_minimisingPotential_apply hU hν' (measurable_cutoff_plaquette σ K) _ x).div_const _
+  have hr (x : Site 3) (i : Axis) : Measurable fun ω => r ω x i :=
+    U.measurable_minimiser_residual_apply hU hν0 (measurable_cutoff_plaquette σ K) _ x i
+  have hv (x : Site 3) : Measurable fun ω => v ω x :=
+    Finset.measurable_sum _ fun e _ => measurable_const.mul (hr e.1 e.2)
+  have he (ω : Environment dfix) : U.inner (u ω) (u ω) = U.inner (w ω) (w ω)/(R:ℝ)^2 := by
+    unfold Box.inner
+    calc
+      _ = (∑ x ∈ U.vertices,U.vertexWeight x * (w ω : Site 3 → ℝ) x * (w ω : Site 3 → ℝ) x / (R:ℝ)^2)/U.volume := by
+        congr 1
+        apply Finset.sum_congr rfl
+        intro x hx
+        dsimp [u]
+        ring
+      _ = _ := by rw [← Finset.sum_div]; ring
+  have hI' : Integrable (fun ω => U.inner (u ω) (u ω)) μ := by
+    simpa only [he] using hI.div_const ((R:ℝ)^2)
+  obtain ⟨hInt,hprod⟩ := U.abs_integral_inner_contraction_le hu hv hI' hJ (fun ω => hM (r ω))
+  refine ⟨hInt,?_⟩
+  have h1' : (∫ ω,U.inner (u ω) (u ω) ∂μ) ≤
+      (∑ i,b i^2)*(C*(s⁻¹+δ/ν)) := by
+    simp_rw [he]
+    rw [integral_div]
+    exact h1.trans (mul_le_mul_of_nonneg_left (by
+      change 20*δ/ν+C/s ≤ C*(s⁻¹+δ/ν)
+      have hh := mul_le_mul_of_nonneg_right hC (div_nonneg hδ0 hν0.le)
+      rw [mul_div_assoc,mul_add,← div_eq_mul_inv]
+      linarith) (Finset.sum_nonneg fun i _ => sq_nonneg _))
+  have h2' : (∫ ω,U.edgeInner (r ω) (r ω) ∂μ) ≤
+      (∑ i,b' i^2)*(6*(1+δ)/ν) := h2
+  have hmid : |∫ ω,U.inner (u ω) (v ω) ∂μ| ≤
+      Real.sqrt (6*C)*Real.sqrt ((s⁻¹+δ/ν)*(ν⁻¹*(1+δ)))*
+        Real.sqrt (∑ i,b i^2)*Real.sqrt (∑ i,b' i^2) := hprod.trans (by
+    calc
+      _ ≤ Real.sqrt ((∑ i,b i^2)*(C*(s⁻¹+δ/ν))) *
+          Real.sqrt ((∑ i,b' i^2)*(6*(1+δ)/ν)) :=
+        mul_le_mul (Real.sqrt_le_sqrt h1') (Real.sqrt_le_sqrt h2') (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+      _ = Real.sqrt (6*C)*Real.sqrt ((s⁻¹+δ/ν)*(ν⁻¹*(1+δ)))*
+          Real.sqrt (∑ i,b i^2)*Real.sqrt (∑ i,b' i^2) := by
+        have hb : 0 ≤ ∑ i,b i^2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+        have hb' : 0 ≤ ∑ i,b' i^2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+        have hC0 : 0 ≤ C := by linarith
+        have he : 6*(1+δ)/ν = 6*(ν⁻¹*(1+δ)) := by ring
+        simp only [he,Real.sqrt_mul hb, Real.sqrt_mul hb',Real.sqrt_mul hC0,
+          Real.sqrt_mul (by norm_num : 0 ≤ (6:ℝ)),Real.sqrt_mul (by positivity : 0 ≤ s⁻¹+δ/ν)]
+        ring
+  )
+  refine ⟨hmid,hmid.trans ?_⟩
+  calc
+    _ ≤ _ := by
+      have h := sqrt_potprod_le hs0 hν0 hδ0 hδ
+      have hh := mul_le_mul_of_nonneg_left h (Real.sqrt_nonneg (6*C))
+      have hC0 : 0 ≤ C := by linarith
+      have he : Real.sqrt (6*C)*Real.sqrt 2 = Real.sqrt (12*C) := by
+        rw [← Real.sqrt_mul (by positivity : 0 ≤ 6*C)]
+        congr 1
+        ring
+      have hh' : Real.sqrt (6*C)*Real.sqrt ((s⁻¹+δ/ν)*(ν⁻¹*(1+δ))) ≤
+          Real.sqrt (12*C)*((Real.sqrt (ν*s))⁻¹+Real.sqrt δ/ν) := by
+        calc
+          _ ≤ _ := hh
+          _ = _ := by rw [← mul_assoc (Real.sqrt (6*C)) (Real.sqrt 2),he]
+      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hh' (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _)
+
+end OrientedLines
