@@ -236,7 +236,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasu
 
 /-- Equation (fluxmean), with the stationarity equalities for the expected
 cell energies stated explicitly. -/
-theorem integral_meanFlux_on_good_le (hsize : ∀ i,0<U.size i) (hU : 0<U.volume)
+theorem integrable_and_integral_meanFlux_on_good_le (hsize : ∀ i,0<U.size i) (hU : 0<U.volume)
     {ν C ε g : ℝ} (hν : 0<ν) (hC : 0<C)
     {κ : Ω→Site d→Fin d→Fin d→ℝ}
     (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
@@ -255,6 +255,8 @@ theorem integral_meanFlux_on_good_le (hsize : ∀ i,0<U.size i) (hU : 0<U.volume
       let W := B.minimiser (P.cell_volume_pos k) (fun _ _=>hν) (κ ω) (datumEquiv d (Box.normalizationWeight s*Sum.elim p p))
       ∀ e∈B.edges,grad (w k ω) e.1 e.2=(B.residual (fun _ _=>ν) (κ ω) W-W.1) e.1 e.2)
     (hstationary : ∀ k : P.Index,(∫ ω,ν*(P.cell k).edgeInner (grad (w k ω)) (grad (w k ω)) ∂μ)=g) :
+    Integrable (G.indicator (fun ω=>∑ k : P.Index,P.cellFraction k*
+      (∑ i,(s i)⁻¹*((P.cell k).edgeMean ((P.cell k).adjointFlux ν (κ ω) (z ω)) i)^2))) μ ∧
     (∫ ω,G.indicator (fun ω=>∑ k : P.Index,P.cellFraction k*
       (∑ i,(s i)⁻¹*((P.cell k).edgeMean ((P.cell k).adjointFlux ν (κ ω) (z ω)) i)^2)) ω ∂μ)≤
       8*C*(g-(∫ ω,ν*U.edgeInner (grad (z ω)) (grad (z ω)) ∂μ))+
@@ -345,6 +347,31 @@ theorem integral_meanFlux_on_good_le (hsize : ∀ i,0<U.size i) (hU : 0<U.volume
         Finset.sum_le_sum fun k _=>mul_le_mul_of_nonneg_left (hε k) (hfrac k)
       _ = _ := by rw [← Finset.sum_mul,P.sum_cellFraction hsize,one_mul]
   rw [hDmean] at hI
-  exact hI.trans (add_le_add (le_refl _) (mul_le_mul_of_nonneg_left hHmean (by positivity)))
+  exact ⟨hFi,hI.trans (add_le_add (le_refl _) (mul_le_mul_of_nonneg_left hHmean (by positivity)))⟩
+
+theorem integral_meanFlux_on_good_le (hsize : ∀ i,0<U.size i) (hU : 0<U.volume)
+    {ν C ε g : ℝ} (hν : 0<ν) (hC : 0<C)
+    {κ : Ω→Site d→Fin d→Fin d→ℝ}
+    (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
+    (hκ4 : ∀ x i j,MemLp (fun ω=>κ ω x i j) 4 μ)
+    (hκ : ∀ ω x i j,κ ω x i j= -κ ω x j i)
+    (s p : Fin d→ℝ) (hs : ∀ i,0<s i)
+    (G : Set Ω) (hG : MeasurableSet G)
+    (hupper : ∀ ω∈G,∀ k (p q : Fin d→ℝ),(P.cell k).coarseForm (fun _ _=>ν) (κ ω) p q≤
+      C*(∑ i,(s i*p i^2+(s i)⁻¹*q i^2)))
+    (hε : ∀ k : P.Index,(∫ ω,‖((P.cell k).normalizedCoarseMatrix
+      (P.cell_volume_pos k) hν (κ ω) s-1).toEuclideanLin.toContinuousLinearMap‖^2 ∂μ)≤ε^2)
+    (z : Ω→Site d→ℝ) (w : P.Index→Ω→Site d→ℝ)
+    (hz : ∀ ω,let Z := U.minimiser hU (fun _ _=>hν) (κ ω) (datumEquiv d (Box.normalizationWeight s*Sum.elim p p))
+      ∀ e∈U.edges,grad (z ω) e.1 e.2=(U.residual (fun _ _=>ν) (κ ω) Z-Z.1) e.1 e.2)
+    (hw : ∀ k ω,let B := P.cell k
+      let W := B.minimiser (P.cell_volume_pos k) (fun _ _=>hν) (κ ω) (datumEquiv d (Box.normalizationWeight s*Sum.elim p p))
+      ∀ e∈B.edges,grad (w k ω) e.1 e.2=(B.residual (fun _ _=>ν) (κ ω) W-W.1) e.1 e.2)
+    (hstationary : ∀ k : P.Index,(∫ ω,ν*(P.cell k).edgeInner (grad (w k ω)) (grad (w k ω)) ∂μ)=g) :
+    (∫ ω,G.indicator (fun ω=>∑ k : P.Index,P.cellFraction k*
+      (∑ i,(s i)⁻¹*((P.cell k).edgeMean ((P.cell k).adjointFlux ν (κ ω) (z ω)) i)^2)) ω ∂μ)≤
+      8*C*(g-(∫ ω,ν*U.edgeInner (grad (z ω)) (grad (z ω)) ∂μ))+
+        4*(∑ i,p i^2)*ε^2 :=
+  (P.integrable_and_integral_meanFlux_on_good_le hsize hU hν hC hκm hκ4 hκ s p hs G hG hupper hε z w hz hw hstationary).2
 
 end OrientedLines.Discrete.Partition
