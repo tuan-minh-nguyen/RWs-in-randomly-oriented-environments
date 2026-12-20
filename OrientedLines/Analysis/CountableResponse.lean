@@ -376,3 +376,476 @@ theorem conjugated_transform_limit_eq (S U W : H →L[ℝ] H) (hUW : U*W=1) :
     1+U*S*W=U*(1+S)*W := by rw [mul_add,add_mul,mul_one,hUW]
 
 end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open MeasureTheory ProbabilityTheory Filter Finset MvPolynomial ContinuousLinearMap
+open scoped Topology ENNReal NNReal RealInnerProductSpace
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {K X : Type*} [Fintype K] [DecidableEq K]
+variable [TopologicalSpace X] [SecondCountableTopology X] [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+variable (μ : Measure X) [IsProbabilityMeasure μ]
+set_option maxHeartbeats 2000000
+theorem abs_countable_conjugated_energy_comparison_of_limits {n : ℕ} (hn : 1≤n)
+    (ξ : X → ℝ) (hξ : Continuous ξ) (hb : ∀ x, |ξ x|≤1)
+    (hmean : ∫ x, ξ x ∂μ=0) (hthird : ∫ x, ξ x^3 ∂μ=0)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → ℕ → H →L[ℝ] H) (hL : ∀ j b c z,L j b (L j c z)=0)
+    (A : K → ℕ → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support,|p.coeff d|≤1)
+    {C D Q Q' η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hQ' : 0≤Q') (hη : 0≤η)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j (S : Finset ℕ) y, ∑ b∈S,(‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2)≤D*‖y‖^2)
+    (hcancel : ∀ j k,Tendsto (fun N => ∑ b∈range N,A k b • L j b) atTop (𝓝 0))
+    (hmom : ∀ N j, ∫ e, (partialStreamEnergy (V j) (x j) (L j) ξ N e)^(2*n) ∂(Measure.infinitePi fun _ : ℕ => μ)≤Q)
+    (hmom' : ∀ N j, ∫ e, (partialStreamEnergy (V j) (x j) (L j) ξ N e)^(4*n) ∂(Measure.infinitePi fun _ : ℕ => μ)≤Q')
+    (hA : ∀ k b, |A k b|≤η) (hAs : ∀ k,Summable (fun b => (A k b)^2))
+    (hA₂ : ∀ k, ∑' b,(A k b)^2≤1)
+    (S : (ℕ → X) → Fin n → H →L[ℝ] H) (Z : (ℕ → X) → K → ℝ) (G : (ℕ → ℝ) → K → ℝ)
+    (hSt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ) (fun N e j => ∑ b∈range N,ξ (e b) • L j b) atTop S)
+    (hZt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ) (fun N e j => ∑ b∈range N,A j b*ξ (e b)) atTop Z)
+    (hGt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)
+      (fun N z j => ∑ b∈range N,(Real.sqrt (∫ x, ξ x^2 ∂μ)*A j b)*z b) atTop G)
+    (hSm : ∀ N, AEStronglyMeasurable (fun e j => ∑ b∈range N,ξ (e b) • L j b) (Measure.infinitePi fun _ : ℕ => μ))
+    (U Uinv : Fin n → H →L[ℝ] H)
+    (hUU : ∀ j,U j*Uinv j=1) (hIU : ∀ j,Uinv j*U j=1)
+    (hUn : ∀ j,‖U j‖≤2) (hIn : ∀ j,‖Uinv j‖≤2) :
+    let ν := Measure.infinitePi fun _ : ℕ => μ
+    let ρ := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1
+    let q := fun e => eval (Z e) p
+    let g := ∫ z,eval (G z) p ∂ρ
+    let J := (2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m
+      (streamProductMoment (4*C) (32*D) (4^(2*n)*Q) n)
+    let EU := fun j e => ‖transformedMinimizer ((V j).map (U j).toLinearMap) (U j (x j))
+        (U j*(1+S e j)*Uinv j)‖^2
+    (∀ j,AEStronglyMeasurable (EU j) ν) ∧
+      |jointMomentDifference ν q g (fun e => ∏ j,EU j e)|≤η*J := by
+  let ν := Measure.infinitePi fun _ : ℕ => μ
+  dsimp only
+  let LU := fun j b => U j*L j b*Uinv j
+  let VU := fun j => (V j).map (U j).toLinearMap
+  let xU := fun j => U j (x j)
+  let SU := fun e j => U j*S e j*Uinv j
+  have hSU := conjugated_countable_limit μ ξ L U Uinv S hSt hSm
+  obtain ⟨hLU,hLUb,hLUs,hLUc⟩ := conjugated_countable_coefficients L hL U Uinv hIU hUn hIn A hC hD hbound hsum hcancel
+  have hEU (N : ℕ) (j : Fin n) (e : ℕ → X) :
+      partialStreamEnergy (VU j) (xU j) (LU j) ξ N e≤4*partialStreamEnergy (V j) (x j) (L j) ξ N e := by
+    simp only [partialStreamEnergy_eq,LU,VU,xU]
+    rw [conjugate_coeff_sum,conjugated_transform_limit_eq _ _ _ (hUU j)]
+    exact conjugated_minimum_norm_sq_le (V j) (x j) _ _ _ (hIU j) (hUn j)
+  have hMom (k : ℕ) (Qk : ℝ)
+      (hqk : ∀ N j,∫ e,(partialStreamEnergy (V j) (x j) (L j) ξ N e)^k ∂ν≤Qk) (N : ℕ) (j : Fin n) :
+      ∫ e,(partialStreamEnergy (VU j) (xU j) (LU j) ξ N e)^k ∂ν≤4^k*Qk := by
+    let f := partialStreamEnergy (VU j) (xU j) (LU j) ξ N
+    let h := partialStreamEnergy (V j) (x j) (L j) ξ N
+    have hf (e : ℕ → X) : 0≤f e := by dsimp [f,partialStreamEnergy,streamEnergy]; positivity
+    have hh (e : ℕ → X) : 0≤h e := by dsimp [h,partialStreamEnergy,streamEnergy]; positivity
+    have hfI : Integrable (fun e => f e^k) ν := by
+      have hmem := (memLp_partialStreamEnergy μ (VU j) (xU j) (LU j) (hLU j) ξ hξ N (↑k : ℝ≥0∞)).integrable_norm_pow'
+      change Integrable (fun e => ‖f e‖^k) ν at hmem
+      simpa only [Real.norm_eq_abs,abs_of_nonneg (hf _)] using hmem
+    have hhI : Integrable (fun e => h e^k) ν := by
+      have hmem := (memLp_partialStreamEnergy μ (V j) (x j) (L j) (hL j) ξ hξ N (↑k : ℝ≥0∞)).integrable_norm_pow'
+      change Integrable (fun e => ‖h e‖^k) ν at hmem
+      simpa only [Real.norm_eq_abs,abs_of_nonneg (hh _)] using hmem
+    calc
+      _ ≤ ∫ e,4^k*h e^k ∂ν := integral_mono hfI (hhI.const_mul _) fun e => by
+        rw [← mul_pow]
+        exact pow_le_pow_left₀ (hf e) (hEU N j e) k
+      _ = 4^k*(∫ e,h e^k ∂ν) := integral_const_mul _ _
+      _ ≤ _ := mul_le_mul_of_nonneg_left (hqk N j) (by positivity)
+  have hcm (j : Fin n) := (aestronglyMeasurable_countable_minimizer μ ξ hξ VU xU LU hLU SU hSU j).norm.pow 2
+  have hchoice' := abs_countable_streamEnergy_comparison_of_limits μ hn ξ hξ hb hmean hthird VU xU LU hLU A p m hm hp hcoeff
+    (show 0≤4*C by positivity) (show 0≤32*D by positivity) (show 0≤4^(2*n)*Q by positivity)
+    (show 0≤4^(4*n)*Q' by positivity) hη hLUb hLUs hLUc
+    (hMom (2*n) Q hmom) (hMom (4*n) Q' hmom') hA hAs hA₂ SU Z G hSU hZt hGt
+  have he (e : ℕ → X) (j : Fin n) : 1+SU e j=U j*(1+S e j)*Uinv j :=
+    conjugated_transform_limit_eq _ _ _ (hUU j)
+  simp only [he,VU,xU] at hcm hchoice'
+  exact ⟨hcm, hchoice'⟩
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open MeasureTheory ProbabilityTheory Filter Finset MvPolynomial ContinuousLinearMap
+open scoped Topology ENNReal NNReal RealInnerProductSpace
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {K X : Type*} [Fintype K] [DecidableEq K]
+variable [TopologicalSpace X] [SecondCountableTopology X] [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+variable (μ : Measure X) [IsProbabilityMeasure μ]
+set_option maxHeartbeats 2000000
+theorem abs_countable_quadratic_response_comparison_of_limits {n : ℕ} (hn : 1≤n)
+    (ξ : X → ℝ) (hξ : Continuous ξ) (hb : ∀ x, |ξ x|≤1)
+    (hmean : ∫ x, ξ x ∂μ=0) (hthird : ∫ x, ξ x^3 ∂μ=0)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → ℕ → H →L[ℝ] H) (hL : ∀ j b c z,L j b (L j c z)=0)
+    (A : K → ℕ → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support,|p.coeff d|≤1)
+    {C D Q Q' η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hQ' : 0≤Q') (hη : 0≤η)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j (S : Finset ℕ) y, ∑ b∈S,(‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2)≤D*‖y‖^2)
+    (hcancel : ∀ j k,Tendsto (fun N => ∑ b∈range N,A k b • L j b) atTop (𝓝 0))
+    (hmom : ∀ N j, ∫ e, (partialStreamEnergy (V j) (x j) (L j) ξ N e)^(2*n) ∂(Measure.infinitePi fun _ : ℕ => μ)≤Q)
+    (hmom' : ∀ N j, ∫ e, (partialStreamEnergy (V j) (x j) (L j) ξ N e)^(4*n) ∂(Measure.infinitePi fun _ : ℕ => μ)≤Q')
+    (hA : ∀ k b, |A k b|≤η) (hAs : ∀ k,Summable (fun b => (A k b)^2))
+    (hA₂ : ∀ k, ∑' b,(A k b)^2≤1)
+    (S : (ℕ → X) → Fin n → H →L[ℝ] H) (Z : (ℕ → X) → K → ℝ) (G : (ℕ → ℝ) → K → ℝ)
+    (hSt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ) (fun N e j => ∑ b∈range N,ξ (e b) • L j b) atTop S)
+    (hZt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ) (fun N e j => ∑ b∈range N,A j b*ξ (e b)) atTop Z)
+    (hGt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)
+      (fun N z j => ∑ b∈range N,(Real.sqrt (∫ x, ξ x^2 ∂μ)*A j b)*z b) atTop G)
+    (B : Fin n → H →L[ℝ] H) (hB : ∀ j,‖B j‖≤1)
+    (hsym : ∀ j x y,⟪B j x,y⟫=⟪x,B j y⟫)
+    (t : ℝ) (ht : 0<t) (ht' : t≤1/4) :
+    let ν := Measure.infinitePi fun _ : ℕ => μ
+    let ρ := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1
+    let Y := fun e j => transformedMinimizer (V j) (x j) (1+S e j)
+    let F := fun e => ∏ j,⟪Y e j,B j (Y e j)⟫
+    let M := (n+1:ℝ)^(2*n-1)*(1+n*Q)
+    let W := (m+1:ℝ)^(2*m-1)*(1+m*(2*Real.exp (1/2)*((2*m:ℕ).factorial:ℝ)))
+    let J := (2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m
+      (streamProductMoment (4*C) (32*D) (4^(2*n)*Q) n)
+    |jointMomentDifference ν (fun e => eval (Z e) p) (∫ z,eval (G z) p ∂ρ) F|≤
+      2*t*n*2^n*(2*Real.sqrt M*Real.sqrt W)+2^n*(η*J)/t^n := by
+  classical
+  dsimp only
+  let ν := Measure.infinitePi fun _ : ℕ => μ
+  let ρ := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1
+  let v := ∫ x,ξ x^2 ∂μ
+  let Y := fun e j => transformedMinimizer (V j) (x j) (1+S e j)
+  let E := fun j e => ‖Y e j‖^2
+  let R := fun j e => ⟪Y e j,B j (Y e j)⟫
+  let q := fun e => eval (Z e) p
+  let g := ∫ z,eval (G z) p ∂ρ
+  let J := (2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m
+      (streamProductMoment (4*C) (32*D) (4^(2*n)*Q) n)
+  letI : MeasurableSpace H := borel H
+  letI : BorelSpace H := ⟨rfl⟩
+  letI : MeasurableSpace (H →L[ℝ] H) := borel _
+  letI : BorelSpace (H →L[ℝ] H) := ⟨rfl⟩
+  have hv : 0≤v := integral_nonneg fun _ => sq_nonneg _
+  have hv₁ : v≤1 := by
+    refine le_trans (integral_mono ((hξ.pow 2).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
+      (integrable_const 1) fun y => ?_) (by simp)
+    nlinarith [sq_abs (ξ y),hb y,abs_nonneg (ξ y)]
+  have hSm (N : ℕ) : AEStronglyMeasurable (fun e : ℕ → X => fun j => ∑ b∈range N,ξ (e b) • L j b) ν := by
+    apply (aemeasurable_pi_lambda _ (fun j => ?_)).aestronglyMeasurable
+    exact (Finset.aestronglyMeasurable_fun_sum _ (fun b _ =>
+      (hξ.measurable.comp (measurable_pi_apply b)).aestronglyMeasurable.smul aestronglyMeasurable_const)).aemeasurable
+  have hY (j : Fin n) : AEStronglyMeasurable (fun e => Y e j) ν :=
+    aestronglyMeasurable_countable_minimizer μ ξ hξ V x L hL S hSt j
+  have hE (j : Fin n) : AEStronglyMeasurable (E j) ν := (hY j).norm.pow 2
+  have hR (j : Fin n) : AEStronglyMeasurable (R j) ν :=
+    continuous_inner.comp_aestronglyMeasurable ((hY j).prodMk ((B j).continuous.comp_aestronglyMeasurable (hY j)))
+  have hE₀ (j : Fin n) (e : ℕ → X) : 0≤E j e := sq_nonneg _
+  have hRle (j : Fin n) (e : ℕ → X) : |R j e|≤E j e := by
+    calc
+      _ ≤ ‖Y e j‖*‖B j (Y e j)‖ := abs_real_inner_le_norm _ _
+      _ ≤ ‖Y e j‖*(‖B j‖*‖Y e j‖) := mul_le_mul_of_nonneg_left ((B j).le_opNorm _) (norm_nonneg _)
+      _ ≤ ‖Y e j‖*(1*‖Y e j‖) := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (hB j) (norm_nonneg _)) (norm_nonneg _)
+      _ = _ := by dsimp [E]; ring
+  have hEmom (j : Fin n) : Integrable (fun e => E j e^(2*n)) ν ∧ (∫ e,E j e^(2*n) ∂ν)≤Q :=
+    countable_minimum_energy_moments μ ξ hξ V x L hL S hSt (2*n) Q Q' hmom
+      (by simpa only [show 2*(2*n)=4*n by omega] using hmom') j
+  let M := (n+1:ℝ)^(2*n-1)*(1+n*Q)
+  let W := (m+1:ℝ)^(2*m-1)*(1+m*(2*Real.exp (1/2)*((2*m:ℕ).factorial:ℝ)))
+  have hPm : AEStronglyMeasurable (fun e => ∏ j,E j e) ν :=
+    Finset.aestronglyMeasurable_fun_prod _ fun j _ => hE j
+  have hPmom := integral_sq_energy_product_le E hE hE₀ (by simpa using hn) Q
+    (fun j => by simpa using (hEmom j).1) (fun j => by simpa using (hEmom j).2)
+  simp only [Fintype.card_fin] at hPmom
+  let Xf := fun b (e : ℕ → X) => ξ (e b)
+  let Xg := fun b (z : ℕ → ℝ) => z b
+  let Aγ := fun j b => Real.sqrt v*A j b
+  have ha (j : K) (N : ℕ) : ∑ b∈range N,(A j b)^2≤1 :=
+    ((hAs j).sum_le_tsum _ (fun _ _ => sq_nonneg _)).trans (hA₂ j)
+  have hγa (j : K) (N : ℕ) : ∑ b∈range N,(Aγ j b)^2≤1 := by
+    simp only [Aγ,mul_pow,Real.sq_sqrt hv,← Finset.mul_sum]
+    exact (mul_le_mul_of_nonneg_left (ha j N) hv).trans (by simpa using hv₁)
+  have hif : iIndepFun Xf ν := iIndepFun_infinitePi (X:=fun _ => ξ) fun _ => hξ.measurable
+  have hig : iIndepFun Xg ρ := iIndepFun_infinitePi (X:=fun _ => id) fun _ => measurable_id
+  have hGf (b : ℕ) : HasSubgaussianMGF (Xf b) 1 ν :=
+    hasSubgaussianMGF_infinite_iid_coord μ ξ hξ.measurable
+      (hasSubgaussianMGF_bounded_centered μ ξ hξ.measurable hb hmean) b
+  have hGg (b : ℕ) : HasSubgaussianMGF (Xg b) 1 ρ :=
+    hasSubgaussianMGF_infinite_iid_coord (gaussianReal 0 1) id measurable_id hasSubgaussianMGF_standard_gaussian b
+  have hZm := hZt.aestronglyMeasurable (fun N =>
+    (aemeasurable_pi_lambda _ fun j => (hasSubgaussianMGF_weighted_partial Xf hif hGf (A j) N).aemeasurable).aestronglyMeasurable)
+  have hGm := hGt.aestronglyMeasurable (fun N =>
+    (aemeasurable_pi_lambda _ fun j => (hasSubgaussianMGF_weighted_partial Xg hig hGg (Aγ j) N).aemeasurable).aestronglyMeasurable)
+  have hqm := (MvPolynomial.continuous_eval p).comp_aestronglyMeasurable hZm
+  have hgm := (MvPolynomial.continuous_eval p).comp_aestronglyMeasurable hGm
+  have hZmoms (j : K) := countable_coarse_abs_moment Xf hif hGf A ha Z hZt j (2*m)
+  have hGmoms (j : K) := countable_coarse_abs_moment Xg hig hGg Aγ hγa G hGt j (2*m)
+  have hqmom := integral_sq_polynomial_le Z hZm p m hm hp hcoeff _ (by positivity)
+    (fun j => (hZmoms j).1) (fun j => (hZmoms j).2)
+  have hgmom := integral_sq_polynomial_le G hGm p m hm hp hcoeff _ (by positivity)
+    (fun j => (hGmoms j).1) (fun j => (hGmoms j).2)
+  have hPenv := integral_joint_response_envelope (fun e => ∏ j,E j e) q (fun z => eval (G z) p)
+    hPm hqm hgm (fun e => prod_nonneg fun j _ => hE₀ j e) M W (by dsimp [M]; positivity)
+    (by dsimp [W]; positivity) hPmom.1 hqmom.1 hgmom.1 hPmom.2 hqmom.2 hgmom.2
+  let hConj := abs_countable_conjugated_energy_comparison_of_limits μ hn ξ hξ hb hmean hthird
+    V x L hL A p m hm hp hcoeff hC hD hQ hQ' hη hbound hsum hcancel hmom hmom' hA hAs hA₂ S Z G hSt hZt hGt hSm
+  have hTabs : |t|≤1/4 := by rwa [abs_of_pos ht]
+  choose U Uinv hUU hIU hUn hIn hmetric using fun j =>
+    exists_quadratic_response_conjugation (B j) (hB j) (hsym j) t hTabs
+  let Et := fun j e => ‖transformedMinimizer ((V j).map (U j).toLinearMap) (U j (x j))
+      (U j*(1+S e j)*Uinv j)‖^2
+  have hPert (j : Fin n) (e : ℕ → X) :
+      Et j e≤4*E j e ∧ |Et j e-E j e-t*R j e|≤2*t^2*E j e :=
+    transformedMinimizer_conjugate_response (V j) (x j) (1+S e j) (B j) (U j) (Uinv j)
+      (hB j) (hsym j) t hTabs (hUU j) (hIU j) (hUn j) (hmetric j)
+  have hEtm := (hConj U Uinv hUU hIU hUn hIn).1
+  have hchoice (s : Finset (Fin n)) : |jointMomentDifference ν q g (fun e => ∏ j, if j∈s then E j e else Et j e)|≤η*J := by
+    let U' := fun j => if j∈s then 1 else U j
+    let D' := fun j => if j∈s then 1 else Uinv j
+    have hUD (j : Fin n) : U' j*D' j=1 := by by_cases h : j∈s <;> simp [U',D',h,hUU]
+    have hDU (j : Fin n) : D' j*U' j=1 := by by_cases h : j∈s <;> simp [U',D',h,hIU]
+    have hU' (j : Fin n) : ‖U' j‖≤2 := by
+      by_cases h : j∈s
+      · simp only [U',if_pos h]
+        apply ContinuousLinearMap.opNorm_le_bound _ (by norm_num)
+        intro z
+        change ‖z‖ ≤ 2*‖z‖
+        linarith [norm_nonneg z]
+      · simpa [U',h] using hUn j
+    have hD' (j : Fin n) : ‖D' j‖≤2 := by
+      by_cases h : j∈s
+      · simp only [D',if_pos h]
+        apply ContinuousLinearMap.opNorm_le_bound _ (by norm_num)
+        intro z
+        change ‖z‖ ≤ 2*‖z‖
+        linarith [norm_nonneg z]
+      · simpa [D',h] using hIn j
+    have h := (hConj U' D' hUD hDU hU' hD').2
+    have he (j : Fin n) (e : ℕ → X) :
+        ‖transformedMinimizer ((V j).map (U' j).toLinearMap) (U' j (x j))
+          (U' j*(1+S e j)*D' j)‖^2 = if j∈s then E j e else Et j e := by
+      by_cases hj : j∈s
+      · simp only [U',D',if_pos hj,one_mul,mul_one,E,Y]
+        simp
+        rw [show (1 : H →ₗ[ℝ] H)=LinearMap.id from rfl,Submodule.map_id]
+      · simp [U',D',hj,Et]
+    simpa only [he] using h
+  have hJ : 0≤J := by
+    have h := affineComparisonMoment_nonneg (M:=streamProductMoment (4*C) (32*D) (4^(2*n)*Q) n) (by positivity : 0≤(m:ℝ)) (by norm_num : (0:ℝ)≤1) m
+    dsimp [J]; positivity
+  have hres := abs_jointMomentDifference_response E Et R q g t (η*J) ht ht'
+    (mul_nonneg hη hJ) hE₀ hRle (fun j e => (hPert j e).2) hE hEtm hR hqm
+    (fun j e => ⟨sq_nonneg _,(hPert j e).1⟩) hPenv.1 hPenv.2.1 hchoice
+  simp only [Fintype.card_fin] at hres
+  have hcoef : 0≤2*t*(n:ℝ)*2^n := by positivity
+  exact hres.trans (add_le_add (mul_le_mul_of_nonneg_left hPenv.2.2 hcoef) le_rfl)
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open MeasureTheory ProbabilityTheory Filter Finset MvPolynomial ContinuousLinearMap
+open scoped Topology ENNReal NNReal RealInnerProductSpace
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {K X : Type*} [Fintype K] [DecidableEq K]
+variable [TopologicalSpace X] [SecondCountableTopology X] [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+variable (μ : Measure X) [IsProbabilityMeasure μ]
+set_option maxHeartbeats 2000000
+theorem abs_countable_quadratic_response_rate_of_limits {n : ℕ} (hn : 1≤n)
+    (ξ : X → ℝ) (hξ : Continuous ξ) (hb : ∀ x, |ξ x|≤1)
+    (hmean : ∫ x, ξ x ∂μ=0) (hthird : ∫ x, ξ x^3 ∂μ=0)
+    (V : Fin n → Submodule ℝ H) (x : Fin n → H)
+    (L : Fin n → ℕ → H →L[ℝ] H) (hL : ∀ j b c z,L j b (L j c z)=0)
+    (A : K → ℕ → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support,|p.coeff d|≤1)
+    {C D Q Q' η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hQ' : 0≤Q') (hη : 0≤η)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j (S : Finset ℕ) y, ∑ b∈S,(‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2)≤D*‖y‖^2)
+    (hcancel : ∀ j k,Tendsto (fun N => ∑ b∈range N,A k b • L j b) atTop (𝓝 0))
+    (hmom : ∀ N j, ∫ e, (partialStreamEnergy (V j) (x j) (L j) ξ N e)^(2*n) ∂(Measure.infinitePi fun _ : ℕ => μ)≤Q)
+    (hmom' : ∀ N j, ∫ e, (partialStreamEnergy (V j) (x j) (L j) ξ N e)^(4*n) ∂(Measure.infinitePi fun _ : ℕ => μ)≤Q')
+    (hA : ∀ k b, |A k b|≤η) (hAs : ∀ k,Summable (fun b => (A k b)^2))
+    (hA₂ : ∀ k, ∑' b,(A k b)^2≤1)
+    (S : (ℕ → X) → Fin n → H →L[ℝ] H) (Z : (ℕ → X) → K → ℝ) (G : (ℕ → ℝ) → K → ℝ)
+    (hSt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ) (fun N e j => ∑ b∈range N,ξ (e b) • L j b) atTop S)
+    (hZt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ) (fun N e j => ∑ b∈range N,A j b*ξ (e b)) atTop Z)
+    (hGt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)
+      (fun N z j => ∑ b∈range N,(Real.sqrt (∫ x, ξ x^2 ∂μ)*A j b)*z b) atTop G)
+    (B : Fin n → H →L[ℝ] H) (hB : ∀ j,‖B j‖≤1)
+    (hsym : ∀ j x y,⟪B j x,y⟫=⟪x,B j y⟫)
+    (R₀ A₀ : ℝ) (hR₀ : 1≤R₀) (hA₀ : 0≤A₀) (hηR : η≤A₀/R₀) :
+    let ν := Measure.infinitePi fun _ : ℕ => μ
+    let ρ := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1
+    let Y := fun e j => transformedMinimizer (V j) (x j) (1+S e j)
+    let F := fun e => ∏ j,⟪Y e j,B j (Y e j)⟫
+    let M := (n+1:ℝ)^(2*n-1)*(1+n*Q)
+    let W := (m+1:ℝ)^(2*m-1)*(1+m*(2*Real.exp (1/2)*((2*m:ℕ).factorial:ℝ)))
+    let J := (2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m
+      (streamProductMoment (4*C) (32*D) (4^(2*n)*Q) n)
+    |jointMomentDifference ν (fun e => eval (Z e) p) (∫ z,eval (G z) p ∂ρ) F|≤
+      (n*2^n*Real.sqrt M*Real.sqrt W+2^n*J*A₀*4^n)*R₀^(-(1:ℝ)/(n+1)) := by
+  dsimp only
+  let M := (n+1:ℝ)^(2*n-1)*(1+n*Q)
+  let W := (m+1:ℝ)^(2*m-1)*(1+m*(2*Real.exp (1/2)*((2*m:ℕ).factorial:ℝ)))
+  let J := (2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m
+      (streamProductMoment (4*C) (32*D) (4^(2*n)*Q) n)
+  have hJ : 0≤J := by
+    have h := affineComparisonMoment_nonneg (M:=streamProductMoment (4*C) (32*D) (4^(2*n)*Q) n)
+      (by positivity : 0≤(m:ℝ)) (by norm_num : (0:ℝ)≤1) m
+    dsimp [J]; positivity
+  let a := 2*(n:ℝ)*2^n*(2*Real.sqrt M*Real.sqrt W)
+  let b := 2^n*J
+  have hB₀ : 0≤b := by dsimp [b]; positivity
+  have hA₁ : 0≤a := by dsimp [a]; positivity
+  have h := response_rate_of_all_small_t n hR₀ hA₁ hB₀ hA₀
+    (F:=jointMomentDifference (Measure.infinitePi fun _ : ℕ => μ) (fun e => eval (Z e) p)
+      (∫ z,eval (G z) p ∂(Measure.infinitePi fun _ : ℕ => gaussianReal 0 1))
+      (fun e => ∏ j,⟪transformedMinimizer (V j) (x j) (1+S e j),B j (transformedMinimizer (V j) (x j) (1+S e j))⟫))
+    (fun t ht ht' => by
+      refine (abs_countable_quadratic_response_comparison_of_limits μ hn ξ hξ hb hmean hthird V x L hL
+        A p m hm hp hcoeff hC hD hQ hQ' hη hbound hsum hcancel hmom hmom' hA hAs hA₂ S Z G hSt hZt hGt B hB hsym t ht ht').trans ?_
+      change 2*t*n*2^n*(2*Real.sqrt M*Real.sqrt W)+2^n*(η*J)/t^n≤a*t+b*(A₀/R₀)/t^n
+      have he : 2*t*(n:ℝ)*2^n*(2*Real.sqrt M*Real.sqrt W)=a*t := by dsimp [a]; ring
+      rw [he]
+      apply add_le_add_right
+      apply div_le_div_of_nonneg_right _ (pow_nonneg ht.le _)
+      rw [show 2^n*(η*J)=b*η by dsimp [b]; ring]
+      exact mul_le_mul_of_nonneg_left hηR hB₀)
+  refine h.trans_eq ?_
+  dsimp [a,b]
+  ring
+
+end OrientedLines.Analysis
+
+namespace OrientedLines.Analysis
+open MeasureTheory ProbabilityTheory Filter Finset MvPolynomial ContinuousLinearMap
+open scoped Topology ENNReal NNReal RealInnerProductSpace
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [FiniteDimensional ℝ H]
+variable {K X : Type*} [Fintype K] [DecidableEq K]
+variable [TopologicalSpace X] [SecondCountableTopology X] [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+variable (μ : Measure X) [IsProbabilityMeasure μ]
+set_option maxHeartbeats 2000000
+theorem transformedMinimizer_add (V : Submodule ℝ H) (x y : H) (T : H →L[ℝ] H) :
+    transformedMinimizer V (x+y) T=transformedMinimizer V x T+transformedMinimizer V y T := by
+  simp only [transformedMinimizer,map_add]
+  abel
+
+theorem transformedMinimizer_smul (V : Submodule ℝ H) (a : ℝ) (x : H) (T : H →L[ℝ] H) :
+    transformedMinimizer V (a • x) T=a • transformedMinimizer V x T := by
+  simp only [transformedMinimizer,map_smul,smul_sub]
+
+theorem transformedMinimizer_sub (V : Submodule ℝ H) (x y : H) (T : H →L[ℝ] H) :
+    transformedMinimizer V (x-y) T=transformedMinimizer V x T-transformedMinimizer V y T := by
+  simp only [transformedMinimizer,map_sub]
+  abel
+
+theorem transformedMinimizer_polarisation (V : Submodule ℝ H) (x y : H) (T : H →L[ℝ] H) :
+    ⟪transformedMinimizer V x T,transformedMinimizer V y T⟫ =
+      ‖transformedMinimizer V ((1/2:ℝ) • (x+y)) T‖^2-
+        ‖transformedMinimizer V ((1/2:ℝ) • (x-y)) T‖^2 := by
+  rw [transformedMinimizer_smul,transformedMinimizer_smul,transformedMinimizer_add,transformedMinimizer_sub,
+    norm_smul,norm_smul,Real.norm_eq_abs,abs_of_nonneg (by norm_num : (0:ℝ)≤1/2),mul_pow,mul_pow,
+    norm_add_sq_real,norm_sub_sq_real]
+  ring
+
+theorem norm_half_add_sub_le_one (x y : H) (hx : ‖x‖≤1) (hy : ‖y‖≤1) :
+    ‖(1/2:ℝ) • (x+y)‖≤1 ∧ ‖(1/2:ℝ) • (x-y)‖≤1 := by
+  constructor
+  · rw [norm_smul,Real.norm_eq_abs,abs_of_nonneg (by norm_num : (0:ℝ)≤1/2)]
+    linarith [norm_add_le x y]
+  · rw [norm_smul,Real.norm_eq_abs,abs_of_nonneg (by norm_num : (0:ℝ)≤1/2)]
+    linarith [norm_sub_le x y]
+
+
+theorem abs_countable_polarised_energy_comparison_of_limits {n : ℕ} (hn : 1≤n)
+    (ξ : X → ℝ) (hξ : Continuous ξ) (hb : ∀ x, |ξ x|≤1)
+    (hmean : ∫ x, ξ x ∂μ=0) (hthird : ∫ x, ξ x^3 ∂μ=0)
+    (V : Fin n → Submodule ℝ H) (x y : Fin n → H)
+    (L : Fin n → ℕ → H →L[ℝ] H) (hL : ∀ j b c z,L j b (L j c z)=0)
+    (A : K → ℕ → ℝ) (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
+    (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support,|p.coeff d|≤1)
+    {C D Q Q' η : ℝ} (hC : 0≤C) (hD : 0≤D) (hQ : 0≤Q) (hQ' : 0≤Q') (hη : 0≤η)
+    (hbound : ∀ j b, ‖L j b‖≤C)
+    (hsum : ∀ j (S : Finset ℕ) y, ∑ b∈S,(‖L j b y‖^2+‖ContinuousLinearMap.adjoint (L j b) y‖^2)≤D*‖y‖^2)
+    (hcancel : ∀ j k,Tendsto (fun N => ∑ b∈range N,A k b • L j b) atTop (𝓝 0))
+    (hmom : ∀ N j (b : Bool), ∫ e, (partialStreamEnergy (V j) ((1/2:ℝ) • (if b then x j+y j else x j-y j)) (L j) ξ N e)^(2*n) ∂(Measure.infinitePi fun _ : ℕ => μ)≤Q)
+    (hmom' : ∀ N j (b : Bool), ∫ e, (partialStreamEnergy (V j) ((1/2:ℝ) • (if b then x j+y j else x j-y j)) (L j) ξ N e)^(4*n) ∂(Measure.infinitePi fun _ : ℕ => μ)≤Q')
+    (hA : ∀ k b, |A k b|≤η) (hAs : ∀ k,Summable (fun b => (A k b)^2))
+    (hA₂ : ∀ k, ∑' b,(A k b)^2≤1)
+    (S : (ℕ → X) → Fin n → H →L[ℝ] H) (Z : (ℕ → X) → K → ℝ) (G : (ℕ → ℝ) → K → ℝ)
+    (hSt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ) (fun N e j => ∑ b∈range N,ξ (e b) • L j b) atTop S)
+    (hZt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => μ) (fun N e j => ∑ b∈range N,A j b*ξ (e b)) atTop Z)
+    (hGt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)
+      (fun N z j => ∑ b∈range N,(Real.sqrt (∫ x, ξ x^2 ∂μ)*A j b)*z b) atTop G)
+    : let ν := Measure.infinitePi fun _ : ℕ => μ
+      let ρ := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1
+      let F := fun e => ∏ j,⟪transformedMinimizer (V j) (x j) (1+S e j),
+          transformedMinimizer (V j) (y j) (1+S e j)⟫
+      |jointMomentDifference ν (fun e => eval (Z e) p) (∫ z,eval (G z) p ∂ρ) F|≤
+        2^n*(η*((2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n))) := by
+  classical
+  dsimp only
+  let ν := Measure.infinitePi fun _ : ℕ => μ
+  let ρ := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1
+  let E := fun j e => ‖transformedMinimizer (V j) ((1/2:ℝ) • (x j-y j)) (1+S e j)‖^2
+  let Et := fun j e => ‖transformedMinimizer (V j) ((1/2:ℝ) • (x j+y j)) (1+S e j)‖^2
+  let q := fun e => eval (Z e) p
+  let g := ∫ z,eval (G z) p ∂ρ
+  let J := (2/3)*((m:ℝ)+3*m^2+3*m^3+m^4)*affineComparisonMoment m 1 m (streamProductMoment C D Q n)
+  have hJ : 0≤J := by
+    have h := affineComparisonMoment_nonneg (M:=streamProductMoment C D Q n)
+      (by positivity : 0≤(m:ℝ)) (by norm_num : (0:ℝ)≤1) m
+    dsimp [J]; positivity
+  let xc := fun (s : Finset (Fin n)) j => (1/2:ℝ) • (if j∈s then x j-y j else x j+y j)
+  let F := fun (s : Finset (Fin n)) j e => ‖transformedMinimizer (V j) (xc s j) (1+S e j)‖^2
+  have hxc (s : Finset (Fin n)) (N : ℕ) (j : Fin n) :
+    (∫ e, (partialStreamEnergy (V j) (xc s j) (L j) ξ N e)^(2*n) ∂ν)≤Q := by
+      by_cases hj : j∈s
+      · simpa [xc,hj] using hmom N j false
+      · simpa [xc,hj] using hmom N j true
+  have hxc' (s : Finset (Fin n)) (N : ℕ) (j : Fin n) :
+    (∫ e, (partialStreamEnergy (V j) (xc s j) (L j) ξ N e)^(4*n) ∂ν)≤Q' := by
+      by_cases hj : j∈s
+      · simpa [xc,hj] using hmom' N j false
+      · simpa [xc,hj] using hmom' N j true
+  have hsel (s : Finset (Fin n)) (j : Fin n) (e : ℕ → X) :
+      F s j e = if j∈s then E j e else Et j e := by
+    by_cases hj : j∈s <;> simp [F,xc,E,Et,hj]
+  have hcomp (s : Finset (Fin n)) : |jointMomentDifference ν q g
+      (fun e => ∏ j, if j∈s then E j e else Et j e)|≤η*J := by
+    have h := abs_countable_streamEnergy_comparison_of_limits μ hn ξ hξ hb hmean hthird V (xc s) L hL
+      A p m hm hp hcoeff hC hD hQ hQ' hη hbound hsum hcancel (hxc s) (hxc' s) hA hAs hA₂ S Z G hSt hZt hGt
+    change |jointMomentDifference ν q g (fun e => ∏ j,F s j e)|≤η*J at h
+    simpa only [hsel] using h
+  letI : MeasurableSpace H := borel H
+  letI : BorelSpace H := ⟨rfl⟩
+  have hFm (s : Finset (Fin n)) (j : Fin n) : AEStronglyMeasurable (F s j) ν :=
+    (aestronglyMeasurable_countable_minimizer μ ξ hξ V (xc s) L hL S hSt j).norm.pow 2
+  have hFmom (s : Finset (Fin n)) (j : Fin n) :
+      Integrable (fun e => F s j e^(2*n)) ν ∧ (∫ e,F s j e^(2*n) ∂ν)≤Q :=
+    countable_minimum_energy_moments μ ξ hξ V (xc s) L hL S hSt (2*n) Q Q' (hxc s)
+      (by simpa only [show 2*(2*n)=4*n by omega] using hxc' s) j
+  have hPmom (s : Finset (Fin n)) : Integrable (fun e => (∏ j,F s j e)^2) ν := by
+    exact (integral_sq_energy_product_le (F s) (hFm s) (fun j e => sq_nonneg _) (by simpa using hn) Q
+      (fun j => by simpa using (hFmom s j).1) (fun j => by simpa using (hFmom s j).2)).1
+  have hP (s : Finset (Fin n)) : MemLp (fun e => ∏ j,if j∈s then E j e else Et j e) 2 ν := by
+    simp_rw [← hsel]
+    exact (memLp_two_iff_integrable_sq (Finset.aestronglyMeasurable_fun_prod _ fun j _ => hFm s j)).mpr (hPmom s)
+  let Xf := fun b (e : ℕ → X) => ξ (e b)
+  have ha (j : K) (N : ℕ) : ∑ b∈range N,(A j b)^2≤1 :=
+    ((hAs j).sum_le_tsum _ (fun _ _ => sq_nonneg _)).trans (hA₂ j)
+  have hif : iIndepFun Xf ν := iIndepFun_infinitePi (X:=fun _ => ξ) fun _ => hξ.measurable
+  have hGf (b : ℕ) : HasSubgaussianMGF (Xf b) 1 ν :=
+    hasSubgaussianMGF_infinite_iid_coord μ ξ hξ.measurable
+      (hasSubgaussianMGF_bounded_centered μ ξ hξ.measurable hb hmean) b
+  have hZm := hZt.aestronglyMeasurable (fun N =>
+    (aemeasurable_pi_lambda _ fun j => (hasSubgaussianMGF_weighted_partial Xf hif hGf (A j) N).aemeasurable).aestronglyMeasurable)
+  have hqm := (MvPolynomial.continuous_eval p).comp_aestronglyMeasurable hZm
+  have hZmoms (j : K) := countable_coarse_abs_moment Xf hif hGf A ha Z hZt j (2*m)
+  have hqmom := integral_sq_polynomial_le Z hZm p m hm hp hcoeff _ (by positivity)
+    (fun j => (hZmoms j).1) (fun j => (hZmoms j).2)
+  have hq : MemLp q 2 ν := (memLp_two_iff_integrable_sq hqm).mpr hqmom.1
+  let : ENNReal.HolderTriple 2 2 1 := ⟨by
+    rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos (by norm_num : (0:ℝ)<2), ← ENNReal.ofReal_add (by norm_num) (by norm_num)]
+    norm_num⟩
+  have h := abs_jointMomentDifference_finite_difference E Et q g 1 (η*J) (by norm_num)
+    (mul_nonneg hη hJ) (fun s => (hP s).integrable (by norm_num))
+    (fun s => (hP s).integrable_mul hq) hcomp
+  simp only [one_pow,div_one,Fintype.card_fin] at h
+  simp_rw [transformedMinimizer_polarisation]
+  exact h
+end OrientedLines.Analysis
