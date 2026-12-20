@@ -246,11 +246,10 @@ public import OrientedLines.Model.CoarseIncrement
 public import OrientedLines.Model.MeanLower
 public import OrientedLines.Model.SingleCellReplacement
 public import OrientedLines.Model.ConstantTrialOscillation
-public import OrientedLines.Model.FourierProjection
+public import OrientedLines.Model.BandProjection
 public import OrientedLines.Model.LineCenteredComparison
 public import OrientedLines.Model.AnchoredStream
 public import OrientedLines.Model.CutoffSymmetry
-public import OrientedLines.Model.CutoffPotentialBounds
 public import OrientedLines.Model.SubGaussian
 public import OrientedLines.Model.SymmetricPart
 public import OrientedLines.Model.Translation
