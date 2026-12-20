@@ -27,6 +27,18 @@ theorem lpNorm_pow_eq_integral_even {Ω : Type*} [MeasurableSpace Ω] {μ : Meas
   rw [← Real.rpow_mul_natCast (integral_nonneg fun ω => he.pow_nonneg _)]
   simp [inv_mul_cancel₀ (by exact_mod_cast hn : (n : ℝ) ≠ 0)]
 
+/-- At a positive integer exponent, the Lp norm of a nonnegative function has
+the same power as its integral moment. -/
+theorem lpNorm_pow_eq_integral_nonneg {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {f : Ω → ℝ} {n : ℕ} (hn : n ≠ 0) (hf : AEStronglyMeasurable f μ)
+    (h0 : ∀ ω, 0 ≤ f ω) :
+    (lpNorm f (n : ℝ≥0∞) μ)^n = ∫ ω, f ω^n ∂μ := by
+  rw [lpNorm_eq_integral_norm_rpow_toReal (by exact_mod_cast hn) (by finiteness) hf]
+  simp only [ENNReal.toReal_natCast,Real.rpow_natCast,Real.norm_eq_abs,abs_of_nonneg (h0 _)]
+  rw [← Real.rpow_mul_natCast (integral_nonneg fun ω => pow_nonneg (h0 ω) _)]
+  simp [inv_mul_cancel₀ (by exact_mod_cast hn : (n:ℝ) ≠ 0)]
+
+
 
 namespace Discrete.Box
 variable (U : Box 3)
@@ -58,18 +70,18 @@ private theorem plaquetteWeight_le_one (x : Site 3) (i j : Fin 3) :
   split <;> norm_num
 
 omit [IsProbabilityMeasure μ] in
-/-- Uniform L4 estimate for constant-field stream responses. The bound does not grow
+/-- Uniform Lp estimate for constant-field stream responses. The bound does not grow
 with the number of vertices or edges. -/
-theorem lpNorm_streamOp_constField_four_le {κ : Ω → Site 3 → Fin 3 → Fin 3 → ℝ}
-    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 4 μ)
-    {M : ℝ} (hM : 0 ≤ M) (hK : ∀ x i j, lpNorm (fun ω => κ ω x i j) 4 μ ≤ M)
+theorem lpNorm_streamOp_constField_le {r : ℝ≥0∞} (hr : 1 ≤ r) {κ : Ω → Site 3 → Fin 3 → Fin 3 → ℝ}
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) r μ)
+    {M : ℝ} (hM : 0 ≤ M) (hK : ∀ x i j, lpNorm (fun ω => κ ω x i j) r μ ≤ M)
     (p : Fin 3 → ℝ) (x : Site 3) (i : Fin 3) :
-    lpNorm (fun ω => U.streamOp (κ ω) (constField p) x i) 4 μ ≤ 8 * (∑ j, |p j|) * M := by
+    lpNorm (fun ω => U.streamOp (κ ω) (constField p) x i) r μ ≤ 8 * (∑ j, |p j|) * M := by
   let A := ∑ j, |p j|
   have hA : 0 ≤ A := Finset.sum_nonneg fun _ _ => abs_nonneg _
   have term (y : Site 3) (k l j : Fin 3) :
-      MemLp (fun ω => U.plaquetteWeight y k l * κ ω y k l * p j / 2) 4 μ ∧
-      lpNorm (fun ω => U.plaquetteWeight y k l * κ ω y k l * p j / 2) 4 μ ≤ |p j| * M / 2 := by
+      MemLp (fun ω => U.plaquetteWeight y k l * κ ω y k l * p j / 2) r μ ∧
+      lpNorm (fun ω => U.plaquetteWeight y k l * κ ω y k l * p j / 2) r μ ≤ |p j| * M / 2 := by
     have he : (fun ω => U.plaquetteWeight y k l * κ ω y k l * p j / 2) =
         fun ω => (U.plaquetteWeight y k l * p j / 2) * κ ω y k l := by
       funext ω; ring
@@ -89,15 +101,15 @@ theorem lpNorm_streamOp_constField_four_le {κ : Ω → Site 3 → Fin 3 → Fin
         _ = _ := by ring)
   have sm (s : Finset (Fin 3)) (y : Fin 3 → Site 3) (k l : Fin 3 → Fin 3) :
       MemLp (fun ω => ∑ j ∈ s, U.plaquetteWeight (y j) (k j) (l j) *
-        κ ω (y j) (k j) (l j) * p j / 2) 4 μ ∧
+        κ ω (y j) (k j) (l j) * p j / 2) r μ ∧
       lpNorm (fun ω => ∑ j ∈ s, U.plaquetteWeight (y j) (k j) (l j) *
-        κ ω (y j) (k j) (l j) * p j / 2) 4 μ ≤ A * M / 2 := by
+        κ ω (y j) (k j) (l j) * p j / 2) r μ ≤ A * M / 2 := by
     let f := fun j ω => U.plaquetteWeight (y j) (k j) (l j) * κ ω (y j) (k j) (l j) * p j / 2
     have hf (j : Fin 3) := term (y j) (k j) (l j) j
     refine ⟨memLp_finsetSum s (fun j _ => (hf j).1),?_⟩
-    change lpNorm (fun ω => ∑ j ∈ s, f j ω) 4 μ ≤ A * M / 2
+    change lpNorm (fun ω => ∑ j ∈ s, f j ω) r μ ≤ A * M / 2
     rw [show (fun ω => ∑ j ∈ s, f j ω) = ∑ j ∈ s, f j by funext ω; simp]
-    refine (lpNorm_sum_le (fun j _ => (hf j).1) (by norm_num : (1:ℝ≥0∞) ≤ 4)).trans ?_
+    refine (lpNorm_sum_le (fun j _ => (hf j).1) hr).trans ?_
     calc
       _ ≤ ∑ j ∈ s, |p j| * M / 2 := Finset.sum_le_sum fun j _ => (hf j).2
       _ ≤ ∑ j : Fin 3, |p j| * M / 2 :=
@@ -111,10 +123,10 @@ theorem lpNorm_streamOp_constField_four_le {κ : Ω → Site 3 → Fin 3 → Fin
     U.plaquetteWeight x k i * κ ω x k i * p k / 2
   let f₄ := fun ω => ∑ k ∈ Finset.univ.filter (fun k => (x-unit k,k,i) ∈ U.plaquettes),
     U.plaquetteWeight (x-unit k) k i * κ ω (x-unit k) k i * p k / 2
-  have h₁ : MemLp f₁ 4 μ ∧ lpNorm f₁ 4 μ ≤ A*M/2 := sm _ (fun _ => x) (fun _ => i) id
-  have h₂ : MemLp f₂ 4 μ ∧ lpNorm f₂ 4 μ ≤ A*M/2 := sm _ (fun l => x-unit l) (fun _ => i) id
-  have h₃ : MemLp f₃ 4 μ ∧ lpNorm f₃ 4 μ ≤ A*M/2 := sm _ (fun _ => x) id (fun _ => i)
-  have h₄ : MemLp f₄ 4 μ ∧ lpNorm f₄ 4 μ ≤ A*M/2 := sm _ (fun l => x-unit l) id (fun _ => i)
+  have h₁ : MemLp f₁ r μ ∧ lpNorm f₁ r μ ≤ A*M/2 := sm _ (fun _ => x) (fun _ => i) id
+  have h₂ : MemLp f₂ r μ ∧ lpNorm f₂ r μ ≤ A*M/2 := sm _ (fun l => x-unit l) (fun _ => i) id
+  have h₃ : MemLp f₃ r μ ∧ lpNorm f₃ r μ ≤ A*M/2 := sm _ (fun _ => x) id (fun _ => i)
+  have h₄ : MemLp f₄ r μ ∧ lpNorm f₄ r μ ≤ A*M/2 := sm _ (fun l => x-unit l) id (fun _ => i)
   have he : (fun ω => U.streamOp (κ ω) (constField p) x i) =
       fun ω => (U.edgeWeight x i)⁻¹ * (f₁+f₂-f₃-f₄) ω := by
     funext ω
@@ -122,10 +134,10 @@ theorem lpNorm_streamOp_constField_four_le {κ : Ω → Site 3 → Fin 3 → Fin
     dsimp only [f₁,f₂,f₃,f₄,Pi.add_apply,Pi.sub_apply]
     ring
   rw [he,lpNorm_mul_const_left,abs_of_nonneg (inv_nonneg.mpr (U.edgeWeight_pos x i).le)]
-  have ha := lpNorm_add_le h₁.1 (g := f₂) (by norm_num : (1:ℝ≥0∞) ≤ 4)
-  have hb := lpNorm_sub_le (h₁.1.add h₂.1) (g := f₃) (by norm_num : (1:ℝ≥0∞) ≤ 4)
-  have hc := lpNorm_sub_le ((h₁.1.add h₂.1).sub h₃.1) (g := f₄) (by norm_num : (1:ℝ≥0∞) ≤ 4)
-  have hsum : lpNorm (f₁+f₂-f₃-f₄) 4 μ ≤ 2*A*M := by linarith only [ha,hb,hc,h₁.2,h₂.2,h₃.2,h₄.2]
+  have ha := lpNorm_add_le h₁.1 (g := f₂) hr
+  have hb := lpNorm_sub_le (h₁.1.add h₂.1) (g := f₃) hr
+  have hc := lpNorm_sub_le ((h₁.1.add h₂.1).sub h₃.1) (g := f₄) hr
+  have hsum : lpNorm (f₁+f₂-f₃-f₄) r μ ≤ 2*A*M := by linarith only [ha,hb,hc,h₁.2,h₂.2,h₃.2,h₄.2]
   have hw : (U.edgeWeight x i)⁻¹ ≤ 4 := by
     rw [inv_eq_one_div,div_le_iff₀ (U.edgeWeight_pos x i)]
     linarith only [U.edgeWeight_ge_quarter x i]
@@ -135,41 +147,57 @@ theorem lpNorm_streamOp_constField_four_le {κ : Ω → Site 3 → Fin 3 → Fin
 
 
 omit [IsProbabilityMeasure μ] in
-/-- L2 norm of the squared weighted stream norm, uniform in the cell size. -/
-theorem lpNorm_streamEnergy_two_le (hsize : ∀ j, 0 < U.size j)
-    {κ : Ω → Site 3 → Fin 3 → Fin 3 → ℝ}
+/-- Uniform L4 estimate for constant-field stream responses. The bound does not grow
+with the number of vertices or edges. -/
+theorem lpNorm_streamOp_constField_four_le {κ : Ω → Site 3 → Fin 3 → Fin 3 → ℝ}
     (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 4 μ)
     {M : ℝ} (hM : 0 ≤ M) (hK : ∀ x i j, lpNorm (fun ω => κ ω x i j) 4 μ ≤ M)
+    (p : Fin 3 → ℝ) (x : Site 3) (i : Fin 3) :
+    lpNorm (fun ω => U.streamOp (κ ω) (constField p) x i) 4 μ ≤ 8 * (∑ j, |p j|) * M :=
+  U.lpNorm_streamOp_constField_le (r := 4) (by norm_num) hκ hM hK p x i
+
+
+omit [IsProbabilityMeasure μ] in
+/-- Lk norm of the squared weighted stream norm, uniform in the cell size. -/
+theorem lpNorm_streamEnergy_le (k : ℕ) (hk : 1 ≤ k) (hsize : ∀ j, 0 < U.size j)
+    {κ : Ω → Site 3 → Fin 3 → Fin 3 → ℝ}
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) ((2*k:ℕ):ℝ≥0∞) μ)
+    {M : ℝ} (hM : 0 ≤ M) (hK : ∀ x i j, lpNorm (fun ω => κ ω x i j) ((2*k:ℕ):ℝ≥0∞) μ ≤ M)
     (p : Fin 3 → ℝ) :
+    MemLp (fun ω => U.edgeInner (U.streamOp (κ ω) (constField p))
+      (U.streamOp (κ ω) (constField p))) (k:ℝ≥0∞) μ ∧
     lpNorm (fun ω => U.edgeInner (U.streamOp (κ ω) (constField p))
-      (U.streamOp (κ ω) (constField p))) 2 μ ≤ 3 * (8*(∑ j, |p j|)*M)^2 := by
+      (U.streamOp (κ ω) (constField p))) (k:ℝ≥0∞) μ ≤ 3 * (8*(∑ j, |p j|)*M)^2 := by
   let F := fun ω => U.streamOp (κ ω) (constField p)
   let B := 8*(∑ j, |p j|)*M
   have hB : 0 ≤ B := by dsimp [B]; positivity
-  have hF (e : Site 3 × Fin 3) : MemLp (fun ω => F ω e.1 e.2) 4 μ :=
+  have hF (e : Site 3 × Fin 3) : MemLp (fun ω => F ω e.1 e.2) ((2*k:ℕ):ℝ≥0∞) μ :=
     U.memLp_streamOp hκ (constField p) e.1 e.2
-  have hF2 (e : Site 3 × Fin 3) : MemLp (fun ω => (F ω e.1 e.2)^2) 2 μ := by
-    let : ENNReal.HolderTriple 4 4 2 := ⟨by
-      rw [← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_ofNat 2,
-        ← ENNReal.ofReal_inv_of_pos (by norm_num : (0 : ℝ) < 4),
-        ← ENNReal.ofReal_inv_of_pos (by norm_num : (0 : ℝ) < 2),
-        ← ENNReal.ofReal_add (by norm_num) (by norm_num)]
-      norm_num⟩
-    simpa only [pow_two] using (hF e).mul' (hF e)
+
+  have hk0 : k ≠ 0 := by omega
+  have h2k0 : 2*k ≠ 0 := by omega
+  have hkR : (1:ℝ≥0∞) ≤ (k:ℝ≥0∞) := by exact_mod_cast hk
+  have h2kR : (1:ℝ≥0∞) ≤ ((2*k:ℕ):ℝ≥0∞) := by exact_mod_cast (show 1 ≤ 2*k by omega)
+  have heven : Even (2*k) := even_two.mul_right k
+  have hF2 (e : Site 3 × Fin 3) : MemLp (fun ω => (F ω e.1 e.2)^2) (k:ℝ≥0∞) μ := by
+    have h := (hF e).norm_rpow_div (2:ℝ≥0∞)
+    have he : ((2*k:ℕ):ℝ≥0∞)/2 = (k:ℝ≥0∞) := by
+      rw [Nat.cast_mul, Nat.cast_ofNat, mul_comm,ENNReal.mul_div_cancel_right (by norm_num) (by norm_num)]
+    rw [he] at h
+    simpa [Real.norm_eq_abs,sq_abs,Real.rpow_two] using h
   have hsq (e : Site 3 × Fin 3) :
-      lpNorm (fun ω => (F ω e.1 e.2)^2) 2 μ ≤ B^2 := by
-    have h1 := lpNorm_pow_eq_integral_even (n := 4) (by decide) (by decide) (hF e).aestronglyMeasurable
-    have h2 := lpNorm_pow_eq_integral_even (n := 2) (by decide) (by decide) (hF2 e).aestronglyMeasurable
-    norm_num at h1 h2
-    have he : (lpNorm (fun ω => (F ω e.1 e.2)^2) 2 μ)^2 =
-        (lpNorm (fun ω => F ω e.1 e.2) 4 μ)^4 := by
-      rw [h1,h2]
-      congr 1; funext ω; ring
-    have h4 := U.lpNorm_streamOp_constField_four_le hκ hM hK p e.1 e.2
-    have h4' := pow_le_pow_left₀ (lpNorm_nonneg (f := fun ω => F ω e.1 e.2) (p := 4) (μ := μ)) h4 4
-    change (lpNorm (fun ω => F ω e.1 e.2) 4 μ)^4 ≤ B^4 at h4'
-    rw [← he] at h4'
-    exact le_of_sq_le_sq (by simpa only [← pow_mul] using h4') (sq_nonneg B)
+      lpNorm (fun ω => (F ω e.1 e.2)^2) (k:ℝ≥0∞) μ ≤ B^2 := by
+    have h1 := lpNorm_pow_eq_integral_even (n := 2*k) h2k0 heven (hF e).aestronglyMeasurable
+    have h2 := lpNorm_pow_eq_integral_nonneg (n := k) hk0 (hF2 e).aestronglyMeasurable (fun _ => sq_nonneg _)
+    have he : (lpNorm (fun ω => (F ω e.1 e.2)^2) (k:ℝ≥0∞) μ)^k =
+        ((lpNorm (fun ω => F ω e.1 e.2) ((2*k:ℕ):ℝ≥0∞) μ)^2)^k := by
+      rw [h2,← pow_mul,h1]
+      congr 1
+      funext ω
+      rw [pow_mul]
+    have he' := (pow_left_inj₀ lpNorm_nonneg (sq_nonneg _) hk0).mp he
+    rw [he']
+    exact pow_le_pow_left₀ lpNorm_nonneg (U.lpNorm_streamOp_constField_le h2kR hκ hM hK p e.1 e.2) 2
   let w := fun e : Site 3 × Fin 3 => U.edgeWeight e.1 e.2 / (U.volume : ℝ)
   let f := fun e ω => w e * (F ω e.1 e.2)^2
   have he : (fun ω => U.edgeInner (F ω) (F ω)) = ∑ e ∈ U.edges, f e := by
@@ -182,9 +210,14 @@ theorem lpNorm_streamEnergy_two_le (hsize : ∀ j, 0 < U.size j)
     ring
   have hw (e : Site 3 × Fin 3) : 0 ≤ w e :=
     div_nonneg (U.edgeWeight_pos e.1 e.2).le (Nat.cast_nonneg _)
-  change lpNorm (fun ω => U.edgeInner (F ω) (F ω)) 2 μ ≤ 3*B^2
   rw [he]
-  refine (lpNorm_sum_le (fun e _ => (hF2 e).const_mul (w e)) (by norm_num : (1:ℝ≥0∞) ≤ 2)).trans ?_
+  constructor
+  · have hSum := memLp_finsetSum U.edges (fun e _ => (hF2 e).const_mul (w e))
+    convert hSum using 1
+    funext ω
+    simp [f]
+
+  refine (lpNorm_sum_le (fun e _ => (hF2 e).const_mul (w e)) hkR).trans ?_
   have hsum : ∑ e ∈ U.edges, w e = 3 := by
     dsimp [w]
     rw [← Finset.sum_div,U.sum_edges]
@@ -194,10 +227,61 @@ theorem lpNorm_streamEnergy_two_le (hsize : ∀ j, 0 < U.size j)
     _ ≤ ∑ e ∈ U.edges, w e * B^2 := by
       apply Finset.sum_le_sum
       intro e _
-      change lpNorm (fun ω => w e * (F ω e.1 e.2)^2) 2 μ ≤ _
+      change lpNorm (fun ω => w e * (F ω e.1 e.2)^2) (k:ℝ≥0∞) μ ≤ _
       rw [lpNorm_mul_const_left,abs_of_nonneg (hw e)]
       exact mul_le_mul_of_nonneg_left (hsq e) (hw e)
     _ = _ := by rw [← Finset.sum_mul,hsum]
+
+
+omit [IsProbabilityMeasure μ] in
+/-- L2 norm of the squared weighted stream norm, uniform in the cell size. -/
+theorem lpNorm_streamEnergy_two_le (hsize : ∀ j, 0 < U.size j)
+    {κ : Ω → Site 3 → Fin 3 → Fin 3 → ℝ}
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) 4 μ)
+    {M : ℝ} (hM : 0 ≤ M) (hK : ∀ x i j, lpNorm (fun ω => κ ω x i j) 4 μ ≤ M)
+    (p : Fin 3 → ℝ) :
+    lpNorm (fun ω => U.edgeInner (U.streamOp (κ ω) (constField p))
+      (U.streamOp (κ ω) (constField p))) 2 μ ≤ 3 * (8*(∑ j, |p j|)*M)^2 := by
+  simpa using (U.lpNorm_streamEnergy_le 2 (by decide) hsize hκ hM hK p).2
+
+
+/-- Uniform higher moments of the actual minimizing energy for any constant pair
+of gradient and flux data. The bound is independent of the cell size. -/
+theorem lpNorm_coarseForm_le (k : ℕ) (hk : 1 ≤ k) (hsize : ∀ j, 0 < U.size j)
+    {ν : ℝ} (hν : 0 < ν)
+    {κ : Ω → Site 3 → Fin 3 → Fin 3 → ℝ}
+    (hκm : ∀ x i j, Measurable (fun ω => κ ω x i j))
+    (hκ : ∀ x i j, MemLp (fun ω => κ ω x i j) ((2*k:ℕ):ℝ≥0∞) μ)
+    {M : ℝ} (hM : 0 ≤ M) (hK : ∀ x i j, lpNorm (fun ω => κ ω x i j) ((2*k:ℕ):ℝ≥0∞) μ ≤ M)
+    (p q : Fin 3 → ℝ) :
+    MemLp (fun ω => U.coarseForm (fun _ _ => ν) (κ ω) p q) (k:ℝ≥0∞) μ ∧
+    lpNorm (fun ω => U.coarseForm (fun _ _ => ν) (κ ω) p q) (k:ℝ≥0∞) μ ≤
+      ν*(∑ j, p j^2)+2*ν⁻¹*(∑ j, q j^2)+6*ν⁻¹*(8*(∑ j, |p j|)*M)^2 := by
+  let F := fun ω => U.streamOp (κ ω) (constField p)
+  let G := fun ω => U.edgeInner (F ω) (F ω)
+  let C := ν*(∑ j, p j^2)+2*ν⁻¹*(∑ j, q j^2)
+  let E := fun ω => U.coarseForm (fun _ _ => ν) (κ ω) p q
+  have hC : 0 ≤ C := by dsimp [C]; positivity
+  have hG := U.lpNorm_streamEnergy_le k hk hsize hκ hM hK p
+  have hle (ω : Ω) : ‖E ω‖ ≤ C+2*ν⁻¹*G ω := by
+    rw [Real.norm_eq_abs,abs_of_nonneg (U.coarseForm_nonneg (fun _ _ => hν.le) _ _ _)]
+    exact U.coarseForm_const_le hsize hν (κ ω) p q
+  have hMem : MemLp (fun ω => C+2*ν⁻¹*G ω) (k:ℝ≥0∞) μ :=
+    (memLp_const C).add (hG.1.const_mul (2*ν⁻¹))
+  refine ⟨hMem.mono' (U.measurable_coarseForm (fun _ _ => hν.le) hκm (p,q)).aestronglyMeasurable
+    (Filter.Eventually.of_forall hle),?_⟩
+  refine (lpNorm_mono_real hMem hle).trans ?_
+  have hkR : (1:ℝ≥0∞) ≤ (k:ℝ≥0∞) := by exact_mod_cast hk
+  have hk0 : (k:ℝ≥0∞) ≠ 0 := by positivity
+  have hsum := lpNorm_add_le (f := fun _ : Ω => C)
+    (g := fun ω => 2*ν⁻¹*G ω) (μ := μ) (memLp_const C) hkR
+  change lpNorm (fun ω => C+2*ν⁻¹*G ω) (k:ℝ≥0∞) μ ≤ _ at hsum
+  rw [lpNorm_const' hk0 (by finiteness),Real.norm_eq_abs,abs_of_nonneg hC,
+    probReal_univ,Real.one_rpow,mul_one,lpNorm_mul_const_left,abs_of_nonneg (by positivity)] at hsum
+  exact hsum.trans (by
+    have h := mul_le_mul_of_nonneg_left hG.2 (show 0 ≤ 2*ν⁻¹ by positivity)
+    dsimp only [C,G,F] at *
+    linarith only [h])
 
 /-- The complete constant-trial L2 energy estimate for pure-gradient and pure-flux data. -/
 theorem lpNorm_pairEnergy_two_le (hsize : ∀ j, 0 < U.size j)

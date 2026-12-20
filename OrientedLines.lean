@@ -21,6 +21,7 @@ public import OrientedLines.Analysis.MoserIteration
 public import OrientedLines.Analysis.NeumannCosine
 public import OrientedLines.Analysis.Oscillation
 public import OrientedLines.Analysis.PerturbationCalculus
+public import OrientedLines.Analysis.OperatorTruncation
 public import OrientedLines.Analysis.ProductDerivatives
 public import OrientedLines.Analysis.PoissonPairPolynomial
 public import OrientedLines.Analysis.Polarisation

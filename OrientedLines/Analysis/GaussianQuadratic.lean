@@ -715,3 +715,77 @@ theorem gaussquad (S : Matrix ι ι ℝ) (_hS : S.PosSemidef)
   simpa only [multivariateGaussian,zero_add,ContinuousLinearMap.coe_coe] using
     gaussian_linear_image_quad_moments_le (Matrix.toEuclideanCLM (𝕜:=ℝ) (CFC.sqrt S)).toLinearMap z a b T hT
 end OrientedLines
+namespace OrientedLines
+open MeasureTheory ProbabilityTheory RealInnerProductSpace
+open scoped MatrixOrder
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+
+/-- The covariance inequality for a Gaussian linear form and an affine vector,
+tested against every deterministic vector. This is the matrix inequality used
+for the squared projection error in Lemma 4.4. -/
+theorem gaussquad_affine_vector (S : Matrix ι ι ℝ) (hS : S.PosSemidef)
+    (z : EuclideanSpace ℝ ι →ₗ[ℝ] ℝ) (c₀ : G)
+    (C : EuclideanSpace ℝ ι →ₗ[ℝ] G) (v : G) :
+    let μ := multivariateGaussian 0 S
+    (∫ y, (z y)^2*⟪v,c₀+C y⟫^2 ∂μ) ≤
+      405*(∫ y, (z y)^2 ∂μ)*(∫ y, ⟪v,c₀+C y⟫^2 ∂μ) := by
+  let b := (innerSL ℝ v).toLinearMap.comp C
+  have h := gaussquad S hS z ⟪v,c₀⟫ b 0 (by intro x y; simp)
+  dsimp only at h ⊢
+  simpa only [b, LinearMap.comp_apply, ContinuousLinearMap.coe_coe, innerSL_apply_apply,
+    LinearMap.zero_apply, inner_zero_right, add_zero, inner_add_right] using h.2
+
+end OrientedLines
+namespace OrientedLines
+open MeasureTheory ProbabilityTheory RealInnerProductSpace
+open scoped MatrixOrder
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+
+/-- The Gaussian projection covariance bound in the scalar-product order,
+with a scalar bound on the mean square of the affine datum. -/
+theorem gaussquad_affine_vector_le_norm (S : Matrix ι ι ℝ) (hS : S.PosSemidef)
+    (z : EuclideanSpace ℝ ι →ₗ[ℝ] ℝ) (c₀ : G)
+    (C : EuclideanSpace ℝ ι →ₗ[ℝ] G) (v : G)
+    (hc : Integrable (fun y => ‖c₀+C y‖^2) (multivariateGaussian 0 S)) :
+    let μ := multivariateGaussian 0 S
+    (∫ y, (z y)^2*⟪v,c₀+C y⟫^2 ∂μ) ≤
+      405*(∫ y, (z y)^2 ∂μ)*(∫ y, ‖c₀+C y‖^2 ∂μ)*‖v‖^2 := by
+  dsimp only
+  have h := gaussquad_affine_vector S hS z c₀ C v
+  dsimp only at h
+  refine h.trans ?_
+  have hbound :
+      (∫ y, ⟪v,c₀+C y⟫^2 ∂multivariateGaussian 0 S) ≤
+        ‖v‖^2*(∫ y, ‖c₀+C y‖^2 ∂multivariateGaussian 0 S) := by
+    rw [← integral_const_mul]
+    refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => sq_nonneg _)
+      (hc.const_mul _) (Filter.Eventually.of_forall fun y => ?_)
+    have h := pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm v (c₀+C y)) 2
+    simpa only [sq_abs,mul_pow] using h
+  have hprod := mul_le_mul_of_nonneg_left hbound
+    (show 0 ≤ 405*(∫ y, (z y)^2 ∂multivariateGaussian 0 S) by
+      exact mul_nonneg (by norm_num) (integral_nonneg fun _ => sq_nonneg _))
+  exact hprod.trans_eq (by ring)
+
+/-- Integrating the pointwise Gaussian covariance inequality against a separate
+fine-field law gives the independent Gaussian projection estimate. The moment
+of the fine potential enters only through its mean squared norm. -/
+theorem gaussquad_affine_vector_integral_le {Ω : Type*} [MeasurableSpace Ω]
+    (μ₀ : Measure Ω) (S : Matrix ι ι ℝ) (hS : S.PosSemidef)
+    (z : EuclideanSpace ℝ ι →ₗ[ℝ] ℝ) (c₀ : G)
+    (C : EuclideanSpace ℝ ι →ₗ[ℝ] G) (v : Ω → G)
+    (hc : Integrable (fun y => ‖c₀+C y‖^2) (multivariateGaussian 0 S))
+    (hv : Integrable (fun ω => ‖v ω‖^2) μ₀) :
+    let μ := multivariateGaussian 0 S
+    (∫ ω, (∫ y, (z y)^2*⟪v ω,c₀+C y⟫^2 ∂μ) ∂μ₀) ≤
+      405*(∫ y, (z y)^2 ∂μ)*(∫ y, ‖c₀+C y‖^2 ∂μ)*(∫ ω, ‖v ω‖^2 ∂μ₀) := by
+  dsimp only
+  rw [← integral_const_mul]
+  refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω =>
+    integral_nonneg fun y => mul_nonneg (sq_nonneg _) (sq_nonneg _))
+    (hv.const_mul _) (Filter.Eventually.of_forall fun ω => ?_)
+  exact gaussquad_affine_vector_le_norm S hS z c₀ C (v ω) hc
+
+end OrientedLines

@@ -3,6 +3,8 @@ module
 public import OrientedLines.Discrete.FreeDirection
 public import OrientedLines.Discrete.GluingIdentity
 public import OrientedLines.Discrete.MeanSplit
+public import OrientedLines.Discrete.TrialBound
+public import OrientedLines.Discrete.Corrector
 
 /-!
 # Deterministic trial estimates for the comparison of mean energies
@@ -358,3 +360,194 @@ theorem exists_meanComp_trial (hU : 0 < U.volume) (ν : ℝ) (hν : 0 < ν)
   rw [hy]
 
 end OrientedLines.Discrete.Partition
+
+namespace OrientedLines.Discrete.Box
+variable {d : ℕ} (U : Box d)
+
+/-- Young's inequality in the weighted edge pairing. -/
+theorem edgeInner_add_self_young (η : ℝ) (hη : 0 < η)
+    (F G : Site d → Fin d → ℝ) :
+    U.edgeInner (F+G) (F+G) ≤
+      (1+η)*U.edgeInner F F+(1+η⁻¹)*U.edgeInner G G := by
+  have h := U.edgeInner_self_nonneg (η • F-G)
+  rw [U.edgeInner_sub_left,U.edgeInner_sub_right,U.edgeInner_sub_right,
+    U.edgeInner_smul_left,U.edgeInner_smul_right,U.edgeInner_smul_left,
+    U.edgeInner_smul_right,U.edgeInner_comm G F] at h
+  have ht := mul_nonneg (inv_nonneg.mpr hη.le) h
+  rw [mul_sub,mul_sub,mul_sub] at ht
+  have hne : η ≠ 0 := ne_of_gt hη
+  have h' : 0 ≤ η*U.edgeInner F F - 2*U.edgeInner F G+η⁻¹*U.edgeInner G G := by
+    have he : η⁻¹*(η*(η*U.edgeInner F F))-η⁻¹*(η*U.edgeInner F G)-
+        (η⁻¹*(η*U.edgeInner F G)-η⁻¹*U.edgeInner G G) =
+        η*U.edgeInner F F-2*U.edgeInner F G+η⁻¹*U.edgeInner G G := by
+      field_simp
+      ring
+    rw [he] at ht
+    exact ht
+  rw [U.edgeInner_add_left,U.edgeInner_add_right,U.edgeInner_add_right,U.edgeInner_comm G F]
+  linarith
+
+/-- Square of the difference of the two scaled components, for constant
+symmetric part ν. -/
+noncomputable def pairGap (ν : ℝ) (Y : EdgePair d) : ℝ :=
+  U.edgeInner (Real.sqrt ν • Y.1-(Real.sqrt ν)⁻¹ • Y.2)
+    (Real.sqrt ν • Y.1-(Real.sqrt ν)⁻¹ • Y.2)
+
+theorem pairGap_eq (ν : ℝ) (hν : 0 < ν) (Y : EdgePair d) :
+    U.pairGap ν Y = U.pairForm (fun _ _ => ν) Y Y-2*U.edgeInner Y.1 Y.2 := by
+  have hs : Real.sqrt ν ≠ 0 := ne_of_gt (Real.sqrt_pos.2 hν)
+  have hs2 := Real.sq_sqrt hν.le
+  rw [pairGap,U.edgeInner_sub_left,U.edgeInner_sub_right,U.edgeInner_sub_right,
+    U.edgeInner_smul_left,U.edgeInner_smul_left,U.edgeInner_smul_left,U.edgeInner_smul_left,
+    U.edgeInner_smul_right,U.edgeInner_smul_right,U.edgeInner_smul_right,U.edgeInner_smul_right,
+    U.edgeInner_comm Y.2 Y.1,pairForm,U.edgeInner_mulHom_const,U.edgeInner_mulHom_const]
+  conv_rhs => rw [← hs2]
+  field_simp
+  ring
+
+/-- For an admissible trial, the duality gap is bounded by its squared
+difference of scaled components. -/
+theorem coarseForm_sub_dot_le_pairGap (hsize : ∀ i, 0 < U.size i)
+    (ν : ℝ) (hν : 0 < ν) (κ : Site d → Fin d → Fin d → ℝ)
+    {p q : Fin d → ℝ} {z : EdgePair d} (hz : U.IsAdmissible p q z) :
+    U.coarseForm (fun _ _ => ν) κ p q-2*(∑ i,p i*q i) ≤ U.pairGap ν (U.Ypair κ z) := by
+  rw [U.pairGap_eq ν hν,← U.energy_eq_pairForm]
+  have hc : U.edgeInner (U.Ypair κ z).1 (U.Ypair κ z).2 = ∑ i,p i*q i :=
+    U.edgeInner_fst_residual hsize κ hz
+  rw [hc]
+  exact sub_le_sub_right (U.minEnergy_le (fun _ _ => hν.le) κ hz) _
+
+/-- For the constrained minimizer, the duality gap is exactly the squared
+difference of scaled components. -/
+theorem coarseForm_sub_dot_eq_pairGap (hsize : ∀ i, 0 < U.size i) (hU : 0 < U.volume)
+    (ν : ℝ) (hν : 0 < ν) (κ : Site d → Fin d → Fin d → ℝ) (p q : Fin d → ℝ) :
+    U.coarseForm (fun _ _ => ν) κ p q-2*(∑ i,p i*q i) =
+      U.pairGap ν (U.Ypair κ (U.minimiser hU (fun _ _ => hν) κ (p,q))) := by
+  rw [U.pairGap_eq ν hν,← U.energy_eq_pairForm]
+  have hz := U.isAdmissible_minimiser hU (fun _ _ => hν) κ (p,q)
+  rw [show U.edgeInner (U.Ypair κ (U.minimiser hU (fun _ _ => hν) κ (p,q))).1
+      (U.Ypair κ (U.minimiser hU (fun _ _ => hν) κ (p,q))).2 = ∑ i,p i*q i from
+    U.edgeInner_fst_residual hsize κ hz]
+  congr 1
+  exact U.coarseForm_eq_of_isMin (fun _ _ => hν.le) hz
+    (fun _ hz => U.energy_minimiser_le hU (fun _ _ => hν) κ (p,q) hz)
+
+/-- The pointwise Young bound at the end of Lemma 4.4, with the cell weights
+and the two error pairs. -/
+theorem pairGap_correct_le (ν : ℝ) (hν : 0 < ν) (η : ℝ) (hη : 0 < η)
+    (Y E D : EdgePair d) :
+    U.pairGap ν (Y+E-D) ≤ (1+η)*U.pairGap ν Y+
+      4*(1+η⁻¹)*(U.pairForm (fun _ _ => ν) E E+U.pairForm (fun _ _ => ν) D D) := by
+  let F := fun Z : EdgePair d => Real.sqrt ν • Z.1-(Real.sqrt ν)⁻¹ • Z.2
+  have hF : F (Y+E-D) = F Y+(F E-F D) := by
+    dsimp [F]
+    simp only [smul_add,smul_sub]
+    abel
+  have hQ (Z : EdgePair d) : U.edgeInner (F Z) (F Z) ≤
+      2*U.pairForm (fun _ _ => ν) Z Z := by
+    refine (U.edgeInner_sub_self_le _ _).trans_eq ?_
+    rw [U.edgeInner_smul_left,U.edgeInner_smul_right,U.edgeInner_smul_left,U.edgeInner_smul_right,
+      pairForm,U.edgeInner_mulHom_const,U.edgeInner_mulHom_const]
+    have hs : Real.sqrt ν ≠ 0 := ne_of_gt (Real.sqrt_pos.2 hν)
+    conv_rhs => rw [← Real.sq_sqrt hν.le]
+    field_simp
+  change U.edgeInner (F (Y+E-D)) (F (Y+E-D)) ≤ _
+  rw [hF]
+  refine (U.edgeInner_add_self_young η hη _ _).trans ?_
+  have hErr := (U.edgeInner_sub_self_le (F E) (F D)).trans
+    (add_le_add (mul_le_mul_of_nonneg_left (hQ E) (by norm_num))
+      (mul_le_mul_of_nonneg_left (hQ D) (by norm_num)))
+  change U.edgeInner (F E-F D) (F E-F D) ≤ 2*(2*U.pairForm _ E E)+2*(2*U.pairForm _ D D) at hErr
+  have h := mul_le_mul_of_nonneg_left hErr (show 0 ≤ 1+η⁻¹ by positivity)
+  change _ ≤ (1+η)*U.edgeInner (F Y) (F Y)+_ 
+  linarith only [h]
+
+/-- The single-cell corrected trial for (initJ), before averaging over the
+coarse and fine random fields. The fine datum is shifted by the mean of
+the added stream on the constant gradient. -/
+theorem exists_initialGap_trial (hsize : ∀ i, 0 < U.size i) (hU : 0 < U.volume)
+    (ν η : ℝ) (hν : 0 < ν) (hη : 0 < η)
+    (κ₀ κ₁ : Site d → Fin d → Fin d → ℝ)
+    (hκ : ∀ x i j, κ₁ x i j = -κ₁ x j i) (v : Site d → Fin d → ℝ)
+    (hv : ∀ x i, v (x + unit i) i = v x i)
+    (hc : ∀ x i, (∑ j, (κ₁ x i j-κ₁ (x-unit j) i j)) = -4*v x i)
+    (p q : Fin d → ℝ) :
+    let σ := fun (_ : Site d) (_ : Fin d) => ν
+    let q₀ := U.edgeMean (constField q-U.streamOp κ₁ (constField p))
+    let Z := U.minimiser hU (fun _ _ => hν) κ₀ (p,q₀)
+    let E : EdgePair d := (0,constField q-U.streamOp κ₁ (constField p)-constField q₀)
+    ∃ u f : Site d → ℝ,
+      u ∈ U.zeroBoundary ∧ Z.1 = constField p+grad u ∧
+      U.edgeInner (grad f) (grad f) ≤
+        16*(∑ x ∈ U.interior, ∑ i, (u x*v x i)^2)/U.volume ∧
+      (let D : EdgePair d := (0,U.restrictEdge (grad f))
+       U.coarseForm σ (κ₀+κ₁) p q-2*(∑ i,p i*q i) ≤
+        (1+η)*(U.coarseForm σ κ₀ p q₀-2*(∑ i,p i*q₀ i))+
+          4*(1+η⁻¹)*(U.pairForm σ E E+U.pairForm σ D D)) := by
+  dsimp only
+  let σ := fun (_ : Site d) (_ : Fin d) => ν
+  let q₀ := U.edgeMean (constField q-U.streamOp κ₁ (constField p))
+  let Z := U.minimiser hU (fun _ _ => hν) κ₀ (p,q₀)
+  let E : EdgePair d := (0,constField q-U.streamOp κ₁ (constField p)-constField q₀)
+  have hz := U.isAdmissible_minimiser hU (fun _ _ => hν) κ₀ (p,q₀)
+  obtain ⟨u,hu,hgu⟩ := U.mem_potZero.1 hz.1
+  have hZfst : Z.1 = constField p+grad u := by rw [hgu]; abel
+  obtain ⟨f,hf,hbound⟩ := U.exists_stream_projection_bound hU κ₁ hκ v hv hc u hu
+  refine ⟨u,f,hu,hZfst,hbound,?_⟩
+  let D : EdgePair d := (0,U.restrictEdge (grad f))
+  let j := Z.2-constField q₀
+  let j' := j+(U.streamOp κ₁ (grad u)-U.restrictEdge (grad f))
+  have hj : j ∈ U.solZero := hz.2
+  have hj' : j' ∈ U.solZero := U.solZero.add_mem hj hf
+  let w : EdgePair d := (constField p+grad u,constField q+j')
+  have hw : U.IsAdmissible p q w := by
+    constructor
+    · change constField p+grad u-constField p ∈ U.potZero
+      rw [add_sub_cancel_left]
+      exact U.grad_mem_potZero hu
+    · change constField q+j'-constField q ∈ U.solZero
+      rwa [add_sub_cancel_left]
+  have hZeq : Z = (constField p+grad u,constField q₀+j) :=
+    Prod.ext hZfst (by dsimp [j]; abel)
+  have hY : U.Ypair (κ₀+κ₁) w = U.Ypair κ₀ Z+E-D := by
+    have h := U.Ypair_correct κ₀ κ₁ (constField p) (constField q) j
+      (U.restrictEdge (grad f)) u p q₀
+    rw [← hZeq] at h
+    have hz0 : U.streamOp κ₀ 0 = 0 := by rw [← U.streamHom_apply κ₀,map_zero]
+    simp only [sub_self,hz0,sub_zero] at h
+    convert h using 1
+    · congr 1
+      exact Prod.ext rfl (by dsimp [w,j']; abel)
+  change U.coarseForm σ (κ₀+κ₁) p q-2*(∑ i,p i*q i) ≤
+    (1+η)*(U.coarseForm σ κ₀ p q₀-2*(∑ i,p i*q₀ i))+
+      4*(1+η⁻¹)*(U.pairForm σ E E+U.pairForm σ D D)
+  calc
+    _ ≤ U.pairGap ν (U.Ypair (κ₀+κ₁) w) := U.coarseForm_sub_dot_le_pairGap hsize ν hν _ hw
+    _ ≤ _ := by
+      rw [hY,U.coarseForm_sub_dot_eq_pairGap hsize hU ν hν κ₀ p q₀]
+      exact U.pairGap_correct_le ν hν η hη _ _ _
+
+end OrientedLines.Discrete.Box
+namespace OrientedLines.Discrete.Box
+variable {d : ℕ} (U : Box d)
+
+/-- The shift of the fine flux datum by a constant gradient does not change
+the mixed gradient-flux scalar product. -/
+theorem dot_edgeMean_sub_stream (hsize : ∀ i, 0 < U.size i)
+    (κ : Site d → Fin d → Fin d → ℝ) (p q : Fin d → ℝ) :
+    (∑ i,p i*U.edgeMean (constField q-U.streamOp κ (constField p)) i) =
+      ∑ i,p i*q i := by
+  have h := U.edgeInner_streamOp_self κ (constField p)
+  rw [U.edgeInner_comm,U.edgeInner_constField] at h
+  have he : (∑ i,p i*U.edgeMean (constField q-U.streamOp κ (constField p)) i) =
+      (∑ i,p i*q i)-(∑ i,p i*U.edgeMean (U.streamOp κ (constField p)) i) := by
+    rw [← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [U.edgeMean_sub,U.edgeMean_of_const (F := constField q) (c := q i) hsize i (fun _ => rfl)]
+    ring
+  rw [he]
+  have hh : ∑ i, p i*U.edgeMean (U.streamOp κ (constField p)) i = 0 := by
+    simpa only [mul_comm] using h
+  rw [hh,sub_zero]
+end OrientedLines.Discrete.Box
