@@ -111,3 +111,170 @@ theorem lpNorm_rectangle_retained_average_even {U : Box 3}
   simpa only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] using h
 
 end OrientedLines
+
+namespace OrientedLines
+open MeasureTheory Finset
+open scoped ENNReal RealInnerProductSpace
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+
+/-- Centering a random variable costs at most twice its probability norm. -/
+theorem lpNorm_center_le_two {X : Ω → ℝ} {n : ℕ} (hn : 0<n)
+    (hX : MemLp X (↑n : ℝ≥0∞) μ) :
+    MemLp (fun ω => X ω-(∫ x,X x ∂μ)) (↑n : ℝ≥0∞) μ ∧
+      lpNorm (fun ω => X ω-(∫ x,X x ∂μ)) (↑n : ℝ≥0∞) μ≤2*lpNorm X (↑n : ℝ≥0∞) μ := by
+  have hbound : |∫ x,X x ∂μ|≤lpNorm X (↑n : ℝ≥0∞) μ := by
+    calc
+      _ ≤ ∫ x, ‖X x‖ ∂μ := by exact norm_integral_le_integral_norm X
+      _ = lpNorm X (↑1 : ℝ≥0∞) μ := by simpa using (lpNorm_one_eq_integral_norm hX.1).symm
+      _ ≤ _ := by simpa using lpNorm_nat_mono (k:=1) (p:=n) (by omega) hX
+  refine ⟨hX.sub (memLp_const _),?_⟩
+  have h := lpNorm_sub_le (g:=fun _ => ∫ x, X x ∂μ) hX (by exact_mod_cast (show 1≤n by omega))
+  rw [lpNorm_const' (by exact_mod_cast hn.ne') (by simp), probReal_univ,
+    Real.one_rpow, mul_one, Real.norm_eq_abs] at h
+  exact h.trans (by linarith)
+
+theorem abs_quadratic_sub_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    (B : H →L[ℝ] H) (hB : ‖B‖≤1) (x y : H) :
+    |⟪x,B x⟫-⟪y,B y⟫| ≤ ‖x-y‖*(‖x‖+‖y‖) := by
+  rw [show ⟪x,B x⟫-⟪y,B y⟫ = ⟪x-y,B x⟫+⟪y,B (x-y)⟫ by
+    simp [inner_sub_left, inner_sub_right, map_sub]]
+  calc
+    _ ≤ |⟪x-y,B x⟫|+|⟪y,B (x-y)⟫| := abs_add_le _ _
+    _ ≤ ‖x-y‖*‖B x‖+‖y‖*‖B (x-y)‖ := add_le_add
+      (abs_real_inner_le_norm _ _) (abs_real_inner_le_norm _ _)
+    _ ≤ ‖x-y‖*‖x‖+‖y‖*‖x-y‖ := by
+      have h (z : H) : ‖B z‖≤‖z‖ := (B.le_opNorm z).trans (by nlinarith [norm_nonneg z])
+      gcongr <;> apply h
+    _ = _ := by ring
+
+/-- The perturbation of a quadratic form is bounded in L^k by the two
+L^(2k) cell response estimates. -/
+theorem lpNorm_quadratic_sub_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    {X Y : Ω → H} (B : H →L[ℝ] H) (hB : ‖B‖≤1)
+    {k : ℕ} (hk : 0<k) (hX : AEStronglyMeasurable X μ) (hY : AEStronglyMeasurable Y μ)
+    (hDiff : MemLp (fun ω => ‖X ω-Y ω‖) (↑(2*k) : ℝ≥0∞) μ)
+    (hNX : MemLp (fun ω => ‖X ω‖) (↑(2*k) : ℝ≥0∞) μ)
+    (hNY : MemLp (fun ω => ‖Y ω‖) (↑(2*k) : ℝ≥0∞) μ) :
+    MemLp (fun ω => ⟪X ω,B (X ω)⟫-⟪Y ω,B (Y ω)⟫) (↑k : ℝ≥0∞) μ ∧
+      lpNorm (fun ω => ⟪X ω,B (X ω)⟫-⟪Y ω,B (Y ω)⟫) (↑k : ℝ≥0∞) μ ≤
+        lpNorm (fun ω => ‖X ω-Y ω‖) (↑(2*k) : ℝ≥0∞) μ *
+        (lpNorm (fun ω => ‖X ω‖) (↑(2*k) : ℝ≥0∞) μ + lpNorm (fun ω => ‖Y ω‖) (↑(2*k) : ℝ≥0∞) μ) := by
+  have hm : AEStronglyMeasurable (fun ω => ⟪X ω,B (X ω)⟫-⟪Y ω,B (Y ω)⟫) μ :=
+    (hX.inner (B.continuous.comp_aestronglyMeasurable hX)).sub (hY.inner (B.continuous.comp_aestronglyMeasurable hY))
+  have hS : MemLp (fun ω => ‖X ω‖+‖Y ω‖) (↑(2*k) : ℝ≥0∞) μ := hNX.add hNY
+  have hp := lpNorm_product_le_of_double hk hDiff hS
+  have hpoint (ω : Ω) : ‖⟪X ω,B (X ω)⟫-⟪Y ω,B (Y ω)⟫‖≤‖X ω-Y ω‖*(‖X ω‖+‖Y ω‖) := by
+    rw [Real.norm_eq_abs]
+    exact abs_quadratic_sub_le B hB _ _
+  refine ⟨hp.1.mono' hm (Filter.Eventually.of_forall hpoint), (lpNorm_mono_real hp.1 hpoint).trans (hp.2.trans ?_)⟩
+  exact mul_le_mul_of_nonneg_left (lpNorm_add_le (g:=fun ω=>‖Y ω‖) hNX (by exact_mod_cast (show 1≤2*k by omega))) lpNorm_nonneg
+
+
+variable {J Ξ : Type*} [Fintype J] [MeasurableSpace Ξ] {ν : Measure Ξ}
+  [IsProbabilityMeasure ν]
+
+/-- The average of centered cell observables multiplied by independent weights. -/
+noncomputable def centeredWeightedAverage (X : J → Ω → ℝ) (Y : J → Ξ → ℝ)
+    (μ : Measure Ω) (z : Ω×Ξ) : ℝ :=
+  (Fintype.card J : ℝ)⁻¹ * ∑ j, (X j z.1 - ∫ ω, X j ω ∂μ)*Y j z.2
+
+/-- Restricting each observable changes the centered weighted average by at
+most twice the uniform L^n error times the L^n weight bound. -/
+theorem lpNorm_centeredWeightedAverage_sub_le {X X' : J → Ω → ℝ} {Y : J → Ξ → ℝ}
+    {n : ℕ} (hn : 0<n) {δ C : ℝ} (hδ : 0≤δ) (hC : 0≤C)
+    (hX : ∀ j, MemLp (X j) (↑n : ℝ≥0∞) μ)
+    (hX' : ∀ j, MemLp (X' j) (↑n : ℝ≥0∞) μ)
+    (hY : ∀ j, MemLp (Y j) (↑n : ℝ≥0∞) ν)
+    (hD : ∀ j, lpNorm (fun ω=>X j ω-X' j ω) (↑n : ℝ≥0∞) μ≤δ)
+    (hW : ∀ j, lpNorm (Y j) (↑n : ℝ≥0∞) ν≤C) :
+    lpNorm (fun z => centeredWeightedAverage X Y μ z-centeredWeightedAverage X' Y μ z)
+      (↑n : ℝ≥0∞) (μ.prod ν)≤2*δ*C := by
+  classical
+  let D := fun j ω => X j ω-X' j ω
+  let E := fun j ω => D j ω-∫ x,D j x ∂μ
+  have hE (j : J) := lpNorm_center_le_two hn ((hX j).sub (hX' j))
+  have hme (j : J) : MemLp (E j) (↑n : ℝ≥0∞) μ := (hE j).1
+  have hbe (j : J) : lpNorm (E j) (↑n : ℝ≥0∞) μ≤2*δ :=
+    (hE j).2.trans (mul_le_mul_of_nonneg_left (hD j) (by positivity))
+  let V := fun j (z : Ω×Ξ) => E j z.1*Y j z.2
+  have hV (j : J) : MemLp (V j) (↑n : ℝ≥0∞) (μ.prod ν) :=
+    (memLp_lpNorm_mul_prod hn (hme j) (hY j)).1
+  have hBV (j : J) : lpNorm (V j) (↑n : ℝ≥0∞) (μ.prod ν)≤2*δ*C := by
+    rw [show V j = fun z => E j z.1*Y j z.2 from rfl, (memLp_lpNorm_mul_prod hn (hme j) (hY j)).2]
+    exact mul_le_mul (hbe j) (hW j) lpNorm_nonneg (by positivity)
+  have he : (fun z => centeredWeightedAverage X Y μ z-centeredWeightedAverage X' Y μ z) =
+      (Fintype.card J:ℝ)⁻¹ • (∑ j, V j) := by
+    funext z
+    simp only [centeredWeightedAverage, Pi.smul_apply, smul_eq_mul, Finset.sum_apply,
+      ← mul_sub, ← Finset.sum_sub_distrib]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro j _
+    have hi := integral_sub ((hX j).integrable (by exact_mod_cast (show 1≤n by omega)))
+      ((hX' j).integrable (by exact_mod_cast (show 1≤n by omega)))
+    dsimp [V,E,D]
+    rw [hi]
+    ring
+  rw [he, lpNorm_const_smul, coe_nnnorm, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  calc
+    _ ≤ (Fintype.card J:ℝ)⁻¹ * ∑ j, lpNorm (V j) (↑n : ℝ≥0∞) (μ.prod ν) :=
+      mul_le_mul_of_nonneg_left (lpNorm_sum_le (fun j _ => hV j)
+        (by exact_mod_cast (show 1≤n by omega))) (by positivity)
+    _ ≤ (Fintype.card J:ℝ)⁻¹ * ∑ _ : J, 2*δ*C :=
+      mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ => hBV j) (by positivity)
+    _ ≤ _ := by
+      simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      by_cases h : (Fintype.card J : ℝ)=0
+      · simp [h]
+        positivity
+      · rw [← mul_assoc, inv_mul_cancel₀ h, one_mul]
+
+
+/-- Combining the retained independent-class bound with the restriction error
+gives the first concentration estimate before the choice of the distance D. -/
+theorem lpNorm_rectangle_average_le_of_restriction {dfix : ℕ} {U : Discrete.Box 3}
+    (P : Discrete.Partition U) {R M L : ℕ} (hR : 0<R) (hL : 0<L)
+    (hsize : ∀ k j,(P.cell k).size j=R)
+    (hcorner : ∀ k j,(P.cell k).corner j=U.corner j+(R:ℤ)*(k j).val)
+    (hM : ∀ j,(P.grid j).m≤M) {D : ℝ} (hD : 2*D/R+1<L)
+    (F : (k : P.Index) → ((finite_retainedLines (dfix:=dfix) (P.cell k) D).toFinset → ℝ) → ℝ)
+    (hF : ∀ k, Measurable (F k)) (W : P.Index → Ξ → ℝ)
+    (X : P.Index → Environment dfix → ℝ)
+    (m : ℕ) (hm : 0<m) {B C δ : ℝ} (hB : 0≤B) (hC : 0≤C) (hδ : 0≤δ)
+    (hP : 0<Fintype.card P.Index) :
+    let X' := fun k (ω : Environment dfix) => F k (fun b => lineVar b.val ω)
+    (∀ k, MemLp (X k) (↑(2*m) : ℝ≥0∞) (environmentLaw dfix)) →
+    (∀ k, MemLp (X' k) (↑(2*m) : ℝ≥0∞) (environmentLaw dfix)) →
+    (∀ k, MemLp (W k) (↑(2*m) : ℝ≥0∞) ν) →
+    (∀ k, lpNorm (X' k) (↑(2*m) : ℝ≥0∞) (environmentLaw dfix)≤B) →
+    (∀ k, lpNorm (W k) (↑(2*m) : ℝ≥0∞) ν≤C) →
+    (∀ k, lpNorm (fun ω=>X k ω-X' k ω) (↑(2*m) : ℝ≥0∞) (environmentLaw dfix)≤δ) →
+    lpNorm (centeredWeightedAverage X W (environmentLaw dfix))
+      (↑(2*m) : ℝ≥0∞) ((environmentLaw dfix).prod ν) ≤
+      (m:ℝ)*Real.sqrt ((3*M*L^2:ℝ)/(Fintype.card P.Index:ℝ))*(2*B*C)+2*δ*C := by
+  classical
+  intro X' hX hX' hW hBX hWC hDiff
+  let μ := environmentLaw dfix
+  let F' := fun k a => F k a-∫ ω,X' k ω ∂μ
+  let Z := fun k ω => X' k ω-∫ x,X' k x ∂μ
+  have hn : 0<2*m := by omega
+  have hF' (k : P.Index) : Measurable (F' k) := (hF k).sub measurable_const
+  have h0 (k : P.Index) : ∫ ω, Z k ω ∂μ=0 := by
+    dsimp [Z]
+    rw [integral_sub ((hX' k).integrable (by exact_mod_cast (show 1≤2*m by omega))) (integrable_const _)]
+    simp [μ]
+  have hZ (k : P.Index) : MemLp (Z k) (↑(2*m) : ℝ≥0∞) μ := (lpNorm_center_le_two hn (hX' k)).1
+  have hBZ (k : P.Index) : lpNorm (Z k) (↑(2*m) : ℝ≥0∞) μ≤2*B :=
+    (lpNorm_center_le_two hn (hX' k)).2.trans (by gcongr; exact hBX k)
+  have hcore := lpNorm_rectangle_retained_average_even P hR hL hsize hcorner hM hD F' hF'
+    W m hm (by positivity : 0≤2*B) hC hP h0 hZ hW hBZ hWC
+  have hcore' : lpNorm (centeredWeightedAverage X' W μ) (↑(2*m) : ℝ≥0∞) (μ.prod ν) ≤
+      (m:ℝ)*Real.sqrt ((3*M*L^2:ℝ)/(Fintype.card P.Index:ℝ))*(2*B*C) := hcore
+  have hmcore : MemLp (centeredWeightedAverage X' W μ) (↑(2*m) : ℝ≥0∞) (μ.prod ν) := by
+    exact (memLp_finsetSum _ (fun j _ =>
+      (memLp_lpNorm_mul_prod hn (hZ j) (hW j)).1)).const_mul _
+  have herror := lpNorm_centeredWeightedAverage_sub_le hn hδ hC hX hX' hW hDiff hWC
+  exact (lpNorm_le_lpNorm_add_lpNorm_sub' hmcore (by exact_mod_cast (show 1≤2*m by omega))).trans
+    (add_le_add hcore' herror)
+
+end OrientedLines
