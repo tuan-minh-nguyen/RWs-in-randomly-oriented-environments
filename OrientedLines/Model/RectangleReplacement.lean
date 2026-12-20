@@ -720,7 +720,7 @@ theorem abs_augmented_line_tuple_replacement
     (hc : ∀ j,∑ l,((∑ i,p₀ j l i^2)+(∑ i,q₀ j l i^2))≤1)
     (a : K → lp (fun _ : LineIndex dfix => ℝ) 2)
     (hA₂ : ∀ k,‖a k‖^2≤1) {η : ℝ} (hη : 0≤η)
-    (hA : ∀ k b,|a k b|≤η) (hcancel : ∀ k x i j,⟪a k,streamLineCoeffs m₀ x i j⟫=0)
+    (hA : ∀ k b,|a k b|≤η) (hcancel : ∀ j k (p : ↥(U j).plaquettes),⟪a k,streamLineCoeffs m₀ p.val.1 p.val.2.1 p.val.2.2⟫=0)
     (p : J→MvPolynomial K ℝ) (d b₀ b₁ : ℕ) (hd : 1≤d) (hp : ∀ j,(p j).totalDegree≤d)
     (B : (j : J) → ConstantResponseSpace (ResponseDirectSum (fun _ : I j => (U j).ResponseSpace)) →L[ℝ]
       ConstantResponseSpace (ResponseDirectSum (fun _ : I j => (U j).ResponseSpace)))
@@ -789,7 +789,7 @@ theorem abs_augmented_line_tuple_replacement
     rw [transformedMinimizer_responseBlock]
   have h := abs_joint_line_block_normalized_augmented_response_rate_power hn e m₀ (fun i (_ : I (f i)) => U (f i))
     (fun i _ => hU (f i)) hν hV hm₀ a₀ (fun i => p₀ (f i)) (fun i => q₀ (f i)) (fun i => hc (f i))
-    a hA₂ hη hA hcancel pnorm (d*n) (Nat.one_le_iff_ne_zero.mpr (by positivity)) hnormdeg hpn
+    a hA₂ hη hA (fun i _ k p => hcancel (f i) k p) pnorm (d*n) (Nat.one_le_iff_ne_zero.mpr (by positivity)) hnormdeg hpn
     (fun i => B (f i)) (fun i => hB (f i)) (fun i => hsym (f i))
     R₀ A₀ S hR₀ hA₀ hηR (by linarith) hνS hVS hAS ha₀ (c ∘ f) G hGt
   dsimp only at h
@@ -918,7 +918,7 @@ theorem exists_cutoff_rectangle_augmented_dependent_inverse_power
         (σ:=fun j : {j : Axis // j≠i.1} => a j.val)
         (fun j => by change 0 < (if j.val.val<dfix then S else ν); split <;> linarith) hr
       let K₀ : StreamMultipliers dfix (2*Real.pi) := fun i j => cutLp (K i) j
-      (∀ k x i j,⟪ζ k,streamLineCoeffs K₀ x i j⟫=0) →
+      (∀ l k (p : ↥(P.cell l).plaquettes),⟪ζ k,streamLineCoeffs K₀ p.val.1 p.val.2.1 p.val.2.2⟫=0) →
       let κ := stationaryPlaquette (streamCoeff (fun i j => multiplierField i (K₀ i j)))
       let data : (k : P.Index) → J k → Datum 3 := fun k j =>
         (fun i => p k j i/Real.sqrt (a i),fun i => Real.sqrt (a i)*q k j i)

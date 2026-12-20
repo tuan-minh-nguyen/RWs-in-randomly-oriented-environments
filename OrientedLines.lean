@@ -191,6 +191,7 @@ public import OrientedLines.Model.StationaryField
 public import OrientedLines.Model.StreamCoefficients
 public import OrientedLines.Model.MultiplierCoefficients
 public import OrientedLines.Model.LineStreamResponse
+public import OrientedLines.Model.LineProfiles
 public import OrientedLines.Model.LineRestriction
 public import OrientedLines.Model.CutoffMoments
 public import OrientedLines.Model.DyadicStream

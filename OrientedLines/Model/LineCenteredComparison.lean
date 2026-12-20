@@ -248,6 +248,19 @@ open Analysis Discrete
 variable {dfix : ℕ} {T : ℝ} [Fact (0 < T)]
 variable {K : Type*} [Fintype K] [DecidableEq K]
 set_option maxHeartbeats 2000000
+theorem hasSum_line_response_cancel_on_plaquettes (e : ℕ ≃ LineIndex dfix) (U : Box 3)
+    (hU : 0 < U.volume) (ν : ℝ) (m : StreamMultipliers dfix T)
+    (a : lp (fun _ : LineIndex dfix => ℝ) 2)
+    (ha : ∀ p : ↥U.plaquettes, ⟪a,streamLineCoeffs m p.val.1 p.val.2.1 p.val.2.2⟫=0) :
+    HasSum (fun b => a (e b) • U.responseCoefficient ν (fun x k l => streamLineCoeffs m x k l (e b))) 0 := by
+  apply U.hasSum_responseCoefficient_of_covariance hU
+  intro p
+  have h := lp.hasSum_inner (𝕜 := ℝ) a (streamLineCoeffs m p.val.1 p.val.2.1 p.val.2.2)
+  rw [ha p] at h
+  have hs : HasSum (fun b : LineIndex dfix => a b * streamLineCoeffs m p.val.1 p.val.2.1 p.val.2.2 b) 0 :=
+    h.congr_fun fun b => by simp [mul_comm]
+  exact (Equiv.hasSum_iff e).2 hs
+
 theorem abs_joint_line_block_normalized_augmented_response_rate_power {n : ℕ} (hn : 1≤n) {J : Fin n → Type} [∀ j, Fintype (J j)] [∀ j, DecidableEq (J j)]
     (e : ℕ ≃ LineIndex dfix) (m₀ : StreamMultipliers dfix T)
     (U : (j : Fin n) → J j → Box 3) (hU : ∀ j l, 0 < (U j l).volume) {ν : ℝ} (hν : 1≤ν)
@@ -256,7 +269,7 @@ theorem abs_joint_line_block_normalized_augmented_response_rate_power {n : ℕ} 
     (hc : ∀ j, ∑ l, ((∑ i,p₀ j l i^2)+(∑ i,q₀ j l i^2))≤1)
     (a : K → lp (fun _ : LineIndex dfix => ℝ) 2)
     (hA₂ : ∀ k, ‖a k‖^2≤1) {η : ℝ} (hη : 0≤η)
-    (hA : ∀ k b, |a k b|≤η) (hcancel : ∀ k x i j, ⟪a k,streamLineCoeffs m₀ x i j⟫=0)
+    (hA : ∀ k b, |a k b|≤η) (hcancel : ∀ j l k (p : ↥(U j l).plaquettes), ⟪a k,streamLineCoeffs m₀ p.val.1 p.val.2.1 p.val.2.2⟫=0)
     (p : MvPolynomial K ℝ) (m : ℕ) (hm : 1≤m)
     (hp : p.totalDegree≤m) (hcoeff : ∑ d∈p.support,|p.coeff d|≤1)
     (B : (j : Fin n) → ConstantResponseSpace (ResponseDirectSum (fun l => (U j l).ResponseSpace)) →L[ℝ] ConstantResponseSpace (ResponseDirectSum (fun l => (U j l).ResponseSpace)))
@@ -307,7 +320,7 @@ theorem abs_joint_line_block_normalized_augmented_response_rate_power {n : ℕ} 
   have hsum : ∀ j (s : Finset ℕ) (z : H j), ∑ b∈s,(‖L j b z‖^2+‖ContinuousLinearMap.adjoint (L j b) z‖^2)≤D*‖z‖^2 :=
     fun j s z => sum_sq_responseBlockOp_le (H₀ j) s (L₀ j) (fun l => (line_response_opNorm_and_sum e m₀ (U j l) (hU j l) hν hV hm₀).2 s) z
   have hc₀ : ∀ j k,Tendsto (fun N => ∑ b∈range N,A k b • L j b) atTop (𝓝 0) :=
-    fun j k => tendsto_responseBlockOp_sum_zero (H₀ j) (L₀ j) (A k) (fun l => (hasSum_line_response_cancel e (U j l) (hU j l) ν m₀ (a k) (hcancel k)).tendsto_sum_nat)
+    fun j k => tendsto_responseBlockOp_sum_zero (H₀ j) (L₀ j) (A k) (fun l => (hasSum_line_response_cancel_on_plaquettes e (U j l) (hU j l) ν m₀ (a k) (hcancel j l k)).tendsto_sum_nat)
   have hAs (k : K) : Summable (fun b => (A k b)^2) := (hasSum_sq_lineCoeffs_nat e (a k)).summable
   have hA₂' (k : K) : ∑' b,(A k b)^2≤1 := (hasSum_sq_lineCoeffs_nat e (a k)).tsum_eq.le.trans (hA₂ k)
   have hZt : TendstoInMeasure (Measure.infinitePi fun _ : ℕ => fairOrientation)
