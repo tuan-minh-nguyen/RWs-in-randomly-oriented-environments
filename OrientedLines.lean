@@ -198,6 +198,7 @@ public import OrientedLines.Model.JumpChainStep
 public import OrientedLines.Model.LaplacianL2
 public import OrientedLines.Model.LineCenteredComparison
 public import OrientedLines.Model.LineEnumeration
+public import OrientedLines.Model.LineFormSymmetry
 public import OrientedLines.Model.LineJointComparison
 public import OrientedLines.Model.LineProfiles
 public import OrientedLines.Model.LineReferenceIntegral
@@ -267,6 +268,9 @@ public import OrientedLines.Model.ReferenceCancellation
 public import OrientedLines.Model.ReferenceCellSum
 public import OrientedLines.Model.ReferenceCorrector
 public import OrientedLines.Model.ReferenceDecomposition
+public import OrientedLines.Model.ReferenceEnergy
+public import OrientedLines.Model.ReferenceEnergyError
+public import OrientedLines.Model.ReferenceExpansion
 public import OrientedLines.Model.ReferenceFlux
 public import OrientedLines.Model.ReferenceFluxVariance
 public import OrientedLines.Model.ReferenceGradientBoundary
@@ -292,6 +296,8 @@ public import OrientedLines.Model.StandingHypotheses
 public import OrientedLines.Model.StationaryBoundary
 public import OrientedLines.Model.StationaryFace
 public import OrientedLines.Model.StationaryField
+public import OrientedLines.Model.StationaryStreamPairing
+public import OrientedLines.Model.StationaryStreamVariance
 public import OrientedLines.Model.StreamBand
 public import OrientedLines.Model.StreamBandDivergence
 public import OrientedLines.Model.StreamBandVariance
