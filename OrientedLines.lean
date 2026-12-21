@@ -188,6 +188,10 @@ public import OrientedLines.Model.FreeCovariation
 public import OrientedLines.Model.FreeEnergy
 public import OrientedLines.Model.GaugeEnergy
 public import OrientedLines.Model.GaugeVariance
+public import OrientedLines.Model.IterationInduction
+public import OrientedLines.Model.IterationScale
+public import OrientedLines.Model.IterationStep
+public import OrientedLines.Model.IterationThreshold
 public import OrientedLines.Model.JumpChainStep
 public import OrientedLines.Model.LaplacianL2
 public import OrientedLines.Model.LineCenteredComparison
@@ -259,6 +263,7 @@ public import OrientedLines.Model.Reversal
 public import OrientedLines.Model.ShortComparison
 public import OrientedLines.Model.ShortContraction
 public import OrientedLines.Model.ShortEstimates
+public import OrientedLines.Model.ShortIteration
 public import OrientedLines.Model.ShortMean
 public import OrientedLines.Model.ShortNormalization
 public import OrientedLines.Model.ShortScales
