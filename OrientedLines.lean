@@ -187,6 +187,7 @@ public import OrientedLines.Model.ClockRewardCompensator
 public import OrientedLines.Model.ClockScaling
 public import OrientedLines.Model.ClockUniformEvents
 public import OrientedLines.Model.CoarseIncrement
+public import OrientedLines.Model.CompletedPathLaw
 public import OrientedLines.Model.ConditionalApproximation
 public import OrientedLines.Model.ConstantTrialOscillation
 public import OrientedLines.Model.ContinuousMartingale
