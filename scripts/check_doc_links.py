@@ -31,7 +31,7 @@ def main() -> int:
             if target.startswith(("http://", "https://", "mailto:", "#")):
                 continue
             checked += 1
-            if not (root / target.split("#", 1)[0]).exists():
+            if not ((root / name).parent / target.split("#", 1)[0]).exists():
                 broken.append(f"{name}: {target}")
     if broken:
         print("DOC LINK GUARD FAILED")
