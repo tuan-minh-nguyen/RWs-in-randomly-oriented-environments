@@ -127,6 +127,7 @@ public import OrientedLines.Discrete.JoinedMoser
 public import OrientedLines.Discrete.LocalCurrent
 public import OrientedLines.Discrete.LocalIdentity
 public import OrientedLines.Discrete.LocalPairDensity
+public import OrientedLines.Discrete.LocalRestriction
 public import OrientedLines.Discrete.MaxPlaquette
 public import OrientedLines.Discrete.MaximumPrinciple
 public import OrientedLines.Discrete.MeanComparison
@@ -217,6 +218,7 @@ public import OrientedLines.Model.ExponentialClock
 public import OrientedLines.Model.FacePotential
 public import OrientedLines.Model.FineEnergyConcentration
 public import OrientedLines.Model.FineEnergyMoments
+public import OrientedLines.Model.FiniteLineConditioning
 public import OrientedLines.Model.ForwardBackward
 public import OrientedLines.Model.FreeCovariation
 public import OrientedLines.Model.FreeEnergy
@@ -362,6 +364,8 @@ public import OrientedLines.Model.StandingHypotheses
 public import OrientedLines.Model.StationaryBoundary
 public import OrientedLines.Model.StationaryFace
 public import OrientedLines.Model.StationaryField
+public import OrientedLines.Model.StationaryLocalBounds
+public import OrientedLines.Model.StationaryLocalEnergy
 public import OrientedLines.Model.StationaryStreamPairing
 public import OrientedLines.Model.StationaryStreamVariance
 public import OrientedLines.Model.StreamBand
