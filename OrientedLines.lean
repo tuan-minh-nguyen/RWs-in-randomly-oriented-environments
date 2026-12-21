@@ -200,6 +200,7 @@ public import OrientedLines.Model.GaugeEnergy
 public import OrientedLines.Model.GaugeVariance
 public import OrientedLines.Model.GeneralOscillation
 public import OrientedLines.Model.IterationInduction
+public import OrientedLines.Model.IterationInitial
 public import OrientedLines.Model.IterationScale
 public import OrientedLines.Model.IterationStep
 public import OrientedLines.Model.IterationThreshold

@@ -56,7 +56,7 @@ theorem iteration_small_defect (hs : 1 ≤ S) (ht : 0 < T) (h : T ≤ 2*S) :
   rw [Real.mul_rpow (by norm_num) hs₀.le,div_eq_mul_inv,mul_comm]
   exact mul_le_mul_of_nonneg_right hh (by positivity)
 
-private theorem eventually_log_sq_le_rpow {B p : ℝ} (hB : 0 < B) (hp : 0 < p) :
+theorem eventually_log_sq_le_rpow {B p : ℝ} (hB : 0 < B) (hp : 0 < p) :
     ∀ᶠ S : ℝ in atTop, B*(Real.log S)^2 ≤ S^p := by
   have h := (isLittleO_log_rpow_rpow_atTop 2 hp).bound (inv_pos.mpr hB)
   filter_upwards [h,eventually_gt_atTop 0] with S hS hs
