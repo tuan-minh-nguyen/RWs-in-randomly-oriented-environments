@@ -234,8 +234,12 @@ public import OrientedLines.Model.PathMean
 public import OrientedLines.Model.PathMeasurability
 public import OrientedLines.Model.PathMoments
 public import OrientedLines.Model.PathSpaceMeasurability
+public import OrientedLines.Model.PotentialConcentration
+public import OrientedLines.Model.ProfileSquare
+public import OrientedLines.Model.ProjectionWeights
 public import OrientedLines.Model.RectangleColors
 public import OrientedLines.Model.RectangleConcentration
+public import OrientedLines.Model.RectangleProjection
 public import OrientedLines.Model.RectangleReplacement
 public import OrientedLines.Model.Reflection
 public import OrientedLines.Model.RestrictionStability
@@ -264,6 +268,7 @@ public import OrientedLines.Model.TransverseSceneryAverages
 public import OrientedLines.Model.TrialOscillationMoments
 public import OrientedLines.Model.WalkLaw
 public import OrientedLines.Model.WalkMean
+public import OrientedLines.Model.WeightedPotential
 public import OrientedLines.Path.ClockPathContinuity
 public import OrientedLines.Path.ClockTimeChange
 public import OrientedLines.Path.HalfLineCompact

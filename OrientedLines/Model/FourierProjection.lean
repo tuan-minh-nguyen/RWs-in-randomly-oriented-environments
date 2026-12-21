@@ -24,10 +24,23 @@ variable {dfix : ℕ}
 local instance : Fact (0<2*Real.pi) := ⟨by positivity⟩
 variable {K I : Type} [Fintype K] [DecidableEq K] [Fintype I] [DecidableEq I]
 
-set_option maxHeartbeats 2000000 in
+/-- The coefficients in the Taylor expansion are common to all translated boxes. -/
+noncomputable def lineProfileWeight (e : ℕ ≃ ℕ × ℕ × ℕ) (j : ℕ) : ℝ :=
+  1 / (e j).1.factorial / (e j).2.1.factorial / (e j).2.2.factorial
+
+theorem lineProfileWeight_pos (e : ℕ ≃ ℕ × ℕ × ℕ) (j : ℕ) :
+    0 < lineProfileWeight e j := by
+  unfold lineProfileWeight
+  positivity
+
+theorem hasSum_lineProfileWeight (e : ℕ ≃ ℕ × ℕ × ℕ) :
+    HasSum (lineProfileWeight e) (Real.exp 3) :=
+  (e.hasSum_iff).2 hasSum_profile_factorial
+
 /-- Normalized Fourier profiles on a translated cell, with summable weights
 and exact orthogonality to the fine plaquette coefficients. -/
-theorem exists_normalized_line_profile_expansion_on_box
+theorem exists_global_line_profile_expansion_on_box
+    (e₀ : ℕ ≃ ℕ × ℕ × ℕ)
     (m₀ : StreamMultipliers dfix (2*Real.pi)) (U : Box 3)
     (R : ℝ) (hR : 1≤R) (hsize : ∀ j,(U.size j:ℝ)≤R)
     (i : OrientedAxis dfix) (e' : Fin 2≃{j : Axis // j≠i.1})
@@ -36,10 +49,10 @@ theorem exists_normalized_line_profile_expansion_on_box
     (hreal : ∀ j k,(torusCoeff (m₀ i j) k).im=0)
     (hhigh : ∀ j,∀ᵐ θ ∂torusMeasure {j : Axis // j≠i.1} (2*Real.pi),
       ∑ j,‖θ j‖^2<(R⁻¹)^2 → m₀ i j θ=0) :
-    ∃ (a : ℕ→lp (fun _ : LineIndex dfix=>ℝ) 2) (t : ℕ→ℝ) (w : ℕ→↥U.vertices→ℝ),
+    let t := lineProfileWeight e₀
+    ∃ (a : ℕ→lp (fun _ : LineIndex dfix=>ℝ) 2) (w : ℕ→↥U.vertices→ℝ),
       (∀ j,‖a j‖^2≤1) ∧ (∀ j b,|a j b|≤1/R) ∧
-      (∀ j (q : ↥U.plaquettes),⟪a j,streamLineCoeffs m₀ q.val.1 q.val.2.1 q.val.2.2⟫=0) ∧
-      Summable (fun j=>|t j|) ∧ (∑' j,|t j|)=Real.exp 3 ∧
+      (∀ j x l r,⟪a j,streamLineCoeffs m₀ x l r⟫=0) ∧
       (∀ j x,|w j x|≤1) ∧
       (∀ x : ↥U.vertices, HasSum (fun j=>(t j*w j x) • lineField dfix (a j))
         (realPartLp (translateLpC x.val (multiplierField i m)))) := by
@@ -52,14 +65,11 @@ theorem exists_normalized_line_profile_expansion_on_box
     filter_upwards [coeFn_charMul (transversePart i.1 U.corner) m,hms] with θ h₁ h₂ hθ
     rw [show m' θ = _ from h₁,h₂ hθ,mul_zero]
   obtain ⟨g,hgs,hg,hgn,hga,hSum⟩ := exists_line_profile_expansion i e' m' hR hms'
-  let e₀ : ℕ≃ℕ×ℕ×ℕ := nonempty_equiv_of_countable.some
   let t : ℕ→ℝ := fun j=>1/(e₀ j).1.factorial/(e₀ j).2.1.factorial/(e₀ j).2.2.factorial
   have ht₀ (j : ℕ) : 0<t j := by dsimp [t]; positivity
-  have ht_sum : HasSum t (Real.exp 3) := (e₀.hasSum_iff).2 hasSum_profile_factorial
-  have ht : Summable (fun j=>|t j|) := by simp_rw [abs_of_pos (ht₀ _)]; exact ht_sum.summable
   let a' := fun j=>(t j)⁻¹ • multiplierLineCoeffs i (g (e₀ j))
   have hnorm (j : ℕ) : ‖g (e₀ j)‖≤t j := by
-    exact (hg (e₀ j)).trans (by dsimp [t]; nlinarith [mul_le_mul_of_nonneg_left hm' (ht₀ j).le])
+    exact (hg (e₀ j)).trans (by dsimp [t,lineProfileWeight]; nlinarith [mul_le_mul_of_nonneg_left hm' (ht₀ j).le])
   have hA₂' (j : ℕ) : ‖a' j‖^2≤1 := by
     have h : ‖a' j‖≤1 := by
       dsimp only [a']
@@ -73,12 +83,12 @@ theorem exists_normalized_line_profile_expansion_on_box
       _ ≤ (t j)⁻¹*(‖g (e₀ j)‖/R) := mul_le_mul_of_nonneg_left (hga (e₀ j) b) (by positivity)
       _ ≤ (t j)⁻¹*(t j/R) := by gcongr; exact hnorm j
       _ = 1/R := by rw [←mul_div_assoc,inv_mul_cancel₀ (ht₀ j).ne']
-  have hcan' (j : ℕ) (q : ↥U.plaquettes) : ⟪a' j,streamLineCoeffs m₀ q.val.1 q.val.2.1 q.val.2.2⟫=0 := by
+  have hcan' (j : ℕ) (x : Site 3) (l r : Axis) : ⟪a' j,streamLineCoeffs m₀ x l r⟫=0 := by
     have hss : ∀ᵐ θ ∂torusMeasure {j : Axis // j≠i.1} (2*Real.pi),
         (R⁻¹)^2≤∑ j,‖θ j‖^2 → (g (e₀ j)) θ=0 := by
       filter_upwards [hgs (e₀ j),hms'] with θ h₁ h₂ h₃
       exact h₁ (h₂ h₃)
-    change ⟪(t j)⁻¹ • multiplierLineCoeffs i (g (e₀ j)),streamLineCoeffs m₀ q.val.1 q.val.2.1 q.val.2.2⟫=0
+    change ⟪(t j)⁻¹ • multiplierLineCoeffs i (g (e₀ j)),streamLineCoeffs m₀ x l r⟫=0
     rw [real_inner_smul_left,inner_lineProfile_stream_eq_zero i m₀ _ R hss hreal hhigh,mul_zero]
   let w := fun j (x : ↥U.vertices)=>(((x.val-U.corner) (e' 0).val:ℝ)/R)^(e₀ j).1*
     (((x.val-U.corner) (e' 1).val:ℝ)/R)^(e₀ j).2.1*(0:ℝ)^(e₀ j).2.2
@@ -111,10 +121,35 @@ theorem exists_normalized_line_profile_expansion_on_box
     change (t j*w j x) • lineField dfix ((t j)⁻¹ • multiplierLineCoeffs i (g (e₀ j)))=
       w j x • lineField dfix (multiplierLineCoeffs i (g (e₀ j)))
     rw [map_smul,smul_smul,show (t j*w j x)*(t j)⁻¹=w j x by field_simp [(ht₀ j).ne']]
-  have ht' : (∑' j,|t j|)=Real.exp 3 := by simp_rw [abs_of_pos (ht₀ _)]; exact ht_sum.tsum_eq
-  exact ⟨a',t,w,hA₂',hA',hcan',ht,ht',hw,hf⟩
+  exact ⟨a',w,hA₂',hA',hcan',hw,hf⟩
 
-set_option maxHeartbeats 2000000 in
+/-- Normalized Fourier profiles on a translated cell, with summable weights
+and exact orthogonality to the fine plaquette coefficients. -/
+theorem exists_normalized_line_profile_expansion_on_box
+    (m₀ : StreamMultipliers dfix (2*Real.pi)) (U : Box 3)
+    (R : ℝ) (hR : 1≤R) (hsize : ∀ j,(U.size j:ℝ)≤R)
+    (i : OrientedAxis dfix) (e' : Fin 2≃{j : Axis // j≠i.1})
+    (m : Lp ℂ 2 (torusMeasure {j : Axis // j≠i.1} (2*Real.pi))) (hm : ‖m‖≤1)
+    (hms : ∀ᵐ θ ∂torusMeasure {j : Axis // j≠i.1} (2*Real.pi), (R⁻¹)^2≤∑ j,‖θ j‖^2 → m θ=0)
+    (hreal : ∀ j k,(torusCoeff (m₀ i j) k).im=0)
+    (hhigh : ∀ j,∀ᵐ θ ∂torusMeasure {j : Axis // j≠i.1} (2*Real.pi),
+      ∑ j,‖θ j‖^2<(R⁻¹)^2 → m₀ i j θ=0) :
+    ∃ (a : ℕ→lp (fun _ : LineIndex dfix=>ℝ) 2) (t : ℕ→ℝ) (w : ℕ→↥U.vertices→ℝ),
+      (∀ j,‖a j‖^2≤1) ∧ (∀ j b,|a j b|≤1/R) ∧
+      (∀ j (q : ↥U.plaquettes),⟪a j,streamLineCoeffs m₀ q.val.1 q.val.2.1 q.val.2.2⟫=0) ∧
+      Summable (fun j=>|t j|) ∧ (∑' j,|t j|)=Real.exp 3 ∧
+      (∀ j x,|w j x|≤1) ∧
+      (∀ x : ↥U.vertices, HasSum (fun j=>(t j*w j x) • lineField dfix (a j))
+        (realPartLp (translateLpC x.val (multiplierField i m)))) := by
+  let e₀ : ℕ ≃ ℕ × ℕ × ℕ := nonempty_equiv_of_countable.some
+  obtain ⟨a,w,ha,ha',hc,hw,hf⟩ := exists_global_line_profile_expansion_on_box e₀
+    m₀ U R hR hsize i e' m hm hms hreal hhigh
+  have ht : HasSum (fun j => |lineProfileWeight e₀ j|) (Real.exp 3) := by
+    simp_rw [abs_of_pos (lineProfileWeight_pos e₀ _)]
+    exact hasSum_lineProfileWeight e₀
+  exact ⟨a,lineProfileWeight e₀,w,ha,ha',fun j q => hc j q.val.1 q.val.2.1 q.val.2.2,
+    ht.summable,ht.tsum_eq,hw,hf⟩
+
 /-- The projection product estimate for an actual low-frequency Fourier
 multiplier on an arbitrary translated cell. -/
 theorem integral_lowFreq_multiplier_potential_sq_le (e : ℕ≃LineIndex dfix)

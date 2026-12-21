@@ -12,6 +12,30 @@ open Analysis Discrete
 variable {dfix : ℕ}
 local instance : Fact (0<2*Real.pi) := ⟨by positivity⟩
 
+/-- The six normalized inputs satisfy the direct sum constraint of Proposition 3.3. -/
+theorem normalizedBasis_sum_sq_le :
+    let p₀ : Axis⊕Axis→Axis→ℝ := fun l i=>if l=Sum.inl i then 1/3 else 0
+    let q₀ : Axis⊕Axis→Axis→ℝ := fun l i=>if l=Sum.inr i then 1/3 else 0
+    ∑ l,((∑ i,p₀ l i^2)+(∑ i,q₀ l i^2))≤1 := by
+  let p₀ : Axis⊕Axis→Axis→ℝ := fun l i=>if l=Sum.inl i then 1/3 else 0
+  let q₀ : Axis⊕Axis→Axis→ℝ := fun l i=>if l=Sum.inr i then 1/3 else 0
+  have hp₀ (i : Axis) : ∑ l,p₀ l i^2=(1/3:ℝ)^2 := by
+    rw [sum_eq_single (Sum.inl i)]
+    · simp [p₀]
+    · intro l _ hl
+      simp [p₀,hl]
+    · simp
+  have hq₀ (i : Axis) : ∑ l,q₀ l i^2=(1/3:ℝ)^2 := by
+    rw [sum_eq_single (Sum.inr i)]
+    · simp [q₀]
+    · intro l _ hl
+      simp [q₀,hl]
+    · simp
+  change ∑ l,((∑ i,p₀ l i^2)+(∑ i,q₀ l i^2))≤1
+  rw [sum_add_distrib,sum_comm (f:=fun l i=>p₀ l i^2),sum_comm (f:=fun l i=>q₀ l i^2)]
+  simp only [hp₀,hq₀,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul]
+  norm_num
+
 /-- Rectangle concentration instantiated at entries of the actual normalized
 fine-cell matrix, with dependent polynomial weights. -/
 theorem exists_cutoff_rectangle_matrix_entry_concentration
@@ -59,22 +83,7 @@ theorem exists_cutoff_rectangle_matrix_entry_concentration
       (fun j => by change 0 < (if j.val.val<dfix then S else ν); split <;> linarith) hr) j
   let p₀ : Axis⊕Axis→Axis→ℝ := fun l i=>if l=Sum.inl i then 1/3 else 0
   let q₀ : Axis⊕Axis→Axis→ℝ := fun l i=>if l=Sum.inr i then 1/3 else 0
-  have hc : ∑ l,((∑ i,p₀ l i^2)+(∑ i,q₀ l i^2))≤1 := by
-    have hp₀ (i : Axis) : ∑ l,p₀ l i^2=(1/3:ℝ)^2 := by
-      rw [sum_eq_single (Sum.inl i)]
-      · simp [p₀]
-      · intro l _ hl
-        simp [p₀,hl]
-      · simp
-    have hq₀ (i : Axis) : ∑ l,q₀ l i^2=(1/3:ℝ)^2 := by
-      rw [sum_eq_single (Sum.inr i)]
-      · simp [q₀]
-      · intro l _ hl
-        simp [q₀,hl]
-      · simp
-    rw [sum_add_distrib,sum_comm (f:=fun l i=>p₀ l i^2),sum_comm (f:=fun l i=>q₀ l i^2)]
-    simp only [hp₀,hq₀,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul]
-    norm_num
+  have hc := normalizedBasis_sum_sq_le
   let B₀ (k : P.Index) : ResponseDirectSum (fun _ : Axis⊕Axis=>(P.cell k).ResponseSpace) →L[ℝ] ResponseDirectSum (fun _ : Axis⊕Axis=>(P.cell k).ResponseSpace) := responsePairOp i j
   have hB₀ (k : P.Index) : ‖B₀ k‖≤1 := norm_responsePairOp_le i j
   have hsym (k : P.Index) (x y : ResponseDirectSum (fun _ : Axis⊕Axis=>(P.cell k).ResponseSpace)) : ⟪B₀ k x,y⟫=⟪x,B₀ k y⟫ := responsePairOp_symm i j x y
