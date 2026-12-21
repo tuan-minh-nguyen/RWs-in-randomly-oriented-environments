@@ -182,6 +182,7 @@ public import OrientedLines.Model.CellTransportRestriction
 public import OrientedLines.Model.CenteredGradientAverage
 public import OrientedLines.Model.ClockCompensator
 public import OrientedLines.Model.ClockGood
+public import OrientedLines.Model.ClockReversal
 public import OrientedLines.Model.ClockRewardCompensator
 public import OrientedLines.Model.ClockScaling
 public import OrientedLines.Model.ClockUniformEvents
