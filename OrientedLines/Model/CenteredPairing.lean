@@ -179,7 +179,7 @@ theorem abs_integral_lowFreq_response_pair_le (e : ℕ≃LineIndex dfix)
       (U.responseVariations ν) (U.responseBase ν (P l)) (1+U.responseCoefficient ν (multiplierPlaquette m₀ ω)))
     let f := fun q=>realPartLp (translateLpC (x q).val (multiplierField i m))
     let X := fun ω=>∑ q,(f q ω)*(L (constantResponseDatum (Y ω))) q*(M (constantResponseDatum (Y ω))) q
-    |(∫ ω,X ω ∂μ)|≤Real.exp 3*S^9900*R^(-(1:ℝ)/2) := by
+    Integrable X μ ∧ |(∫ ω,X ω ∂μ)|≤Real.exp 3*S^9900*R^(-(1:ℝ)/2) := by
   dsimp only
   let μ := environmentLaw dfix
   let P : I→Datum 3 := fun l=>(fun i=>p₀ l i/Real.sqrt (s i),fun i=>Real.sqrt (s i)*q₀ l i)
@@ -188,7 +188,7 @@ theorem abs_integral_lowFreq_response_pair_le (e : ℕ≃LineIndex dfix)
   let Y' := fun ω=>constantResponseDatum (Y ω)
   let f := fun q=>realPartLp (translateLpC (x q).val (multiplierField i m))
   let X := fun ω=>∑ q,(f q ω)*(L (Y' ω)) q*(M (Y' ω)) q
-  change |∫ ω,X ω ∂μ|≤_
+  change Integrable X μ ∧ |∫ ω,X ω ∂μ|≤_
   obtain ⟨a,t,w,hA₂,hA,hcancel,ht,ht',hw,hf⟩ :=
     exists_normalized_line_profile_expansion_on_box m₀ U R hR hsize i e' m hm hms hreal hhigh
   let L' := fun j=>(responseMultiplier (fun q=>w j (x q))).comp L
@@ -232,6 +232,20 @@ theorem abs_integral_lowFreq_response_pair_le (e : ℕ≃LineIndex dfix)
       intro q _
       ring
     exact hsum.tsum_eq.symm
+  have hI : Integrable (fun ω=>∑' j,F j ω) μ := by
+    refine ⟨(AEMeasurable.tsum (fun j=>(h.1 j).aemeasurable)).aestronglyMeasurable,?_⟩
+    rw [hasFiniteIntegral_iff_enorm]
+    calc
+      _ ≤ ∫⁻ ω,∑' j,‖F j ω‖ₑ ∂μ := lintegral_mono fun _=>enorm_tsum_le_tsum_enorm
+      _ = ∑' j,∫⁻ ω,‖F j ω‖ₑ ∂μ := lintegral_tsum fun j=>(h.1 j).aemeasurable.enorm
+      _ < ∞ := by
+        have he (j : ℕ) : ∫⁻ ω,‖F j ω‖ₑ ∂μ=‖∫ ω,‖F j ω‖ ∂μ‖ₑ := by
+          simp only [←ofReal_norm]
+          rw [←ofReal_integral_eq_lintegral_ofReal (h.1 j).norm (Eventually.of_forall fun ω=>norm_nonneg (F j ω)),
+            Real.norm_of_nonneg (integral_nonneg (fun ω=>norm_nonneg (F j ω)))]
+        simp_rw [he]
+        exact lt_top_iff_ne_top.mpr (ENNReal.tsum_coe_ne_top_iff_summable.2 (NNReal.summable_coe.1 h.2.1.abs))
+  refine ⟨hI.congr hX.symm,?_⟩
   rw [integral_congr_ae hX]
   exact hb
 end OrientedLines
