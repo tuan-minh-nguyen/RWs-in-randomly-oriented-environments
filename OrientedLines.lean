@@ -382,7 +382,9 @@ public import OrientedLines.Model.ScaledBandProjection
 public import OrientedLines.Model.ScaledFineEnergy
 public import OrientedLines.Model.ShiftedBracket
 public import OrientedLines.Model.ShiftedBracketMoments
+public import OrientedLines.Model.ShiftedCompletedPath
 public import OrientedLines.Model.ShiftedCorrector
+public import OrientedLines.Model.ShiftedCurrentMaximum
 public import OrientedLines.Model.ShiftedDensityInequalities
 public import OrientedLines.Model.ShiftedDrift
 public import OrientedLines.Model.ShiftedEnvironment
