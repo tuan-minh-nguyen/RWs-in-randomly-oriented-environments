@@ -396,6 +396,7 @@ public import OrientedLines.Model.ShiftedLocalIdentity
 public import OrientedLines.Model.ShiftedLocalMoments
 public import OrientedLines.Model.ShiftedRewardL2
 public import OrientedLines.Model.ShiftedStream
+public import OrientedLines.Model.ShiftedSymmetricTransition
 public import OrientedLines.Model.ShiftedTransport
 public import OrientedLines.Model.ShiftedVertexMoments
 public import OrientedLines.Model.ShortComparison
