@@ -104,6 +104,9 @@ public import OrientedLines.Discrete.ContractionGeometry
 public import OrientedLines.Discrete.ContractionGood
 public import OrientedLines.Discrete.Corrector
 public import OrientedLines.Discrete.CorrectorIteration
+public import OrientedLines.Discrete.CorrectorLocalBounds
+public import OrientedLines.Discrete.CorrectorLocalIdentity
+public import OrientedLines.Discrete.CorrectorMaximum
 public import OrientedLines.Discrete.CorrectorMoser
 public import OrientedLines.Discrete.CubeSobolev
 public import OrientedLines.Discrete.CutoffNorm
@@ -120,6 +123,7 @@ public import OrientedLines.Discrete.InteriorRelaxedMinimiser
 public import OrientedLines.Discrete.JStar
 public import OrientedLines.Discrete.JoinedGenerator
 public import OrientedLines.Discrete.JoinedMoser
+public import OrientedLines.Discrete.LocalCurrent
 public import OrientedLines.Discrete.LocalIdentity
 public import OrientedLines.Discrete.MaxPlaquette
 public import OrientedLines.Discrete.MaximumPrinciple
@@ -139,6 +143,7 @@ public import OrientedLines.Discrete.PotentialMoments
 public import OrientedLines.Discrete.PotentialResponse
 public import OrientedLines.Discrete.Proposition41
 public import OrientedLines.Discrete.RelaxedEnergy
+public import OrientedLines.Discrete.SecondPotential
 public import OrientedLines.Discrete.SlabGeometry
 public import OrientedLines.Discrete.SlabNorm
 public import OrientedLines.Discrete.SlabQuantitative
@@ -175,6 +180,10 @@ public import OrientedLines.Model.ConstantTrialOscillation
 public import OrientedLines.Model.ContinuousMartingale
 public import OrientedLines.Model.ContractionMoments
 public import OrientedLines.Model.ContractionScale
+public import OrientedLines.Model.CorrectorData
+public import OrientedLines.Model.CorrectorGoodEvent
+public import OrientedLines.Model.CorrectorMoments
+public import OrientedLines.Model.CorrectorScale
 public import OrientedLines.Model.CutGradientBand
 public import OrientedLines.Model.CutGradientDifference
 public import OrientedLines.Model.CutGradientStep
@@ -200,6 +209,7 @@ public import OrientedLines.Model.EnvironmentChain
 public import OrientedLines.Model.EnvironmentLawBasic
 public import OrientedLines.Model.EnvironmentProcess
 public import OrientedLines.Model.Ergodicity
+public import OrientedLines.Model.ExceptionalMoments
 public import OrientedLines.Model.ExponentialClock
 public import OrientedLines.Model.FacePotential
 public import OrientedLines.Model.FineEnergyConcentration

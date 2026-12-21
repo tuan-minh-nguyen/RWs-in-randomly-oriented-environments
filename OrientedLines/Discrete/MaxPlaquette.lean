@@ -45,13 +45,13 @@ theorem measurable_maxPlaquetteAbs {Ω : Type*} [MeasurableSpace Ω]
     (fun p ω=>U.plaquetteAbsOption (κ ω) p) ω).symm
 
 open scoped ENNReal
-theorem memLp_maxPlaquetteAbs_two {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {κ : Ω→Site d→Fin d→Fin d→ℝ}
+theorem memLp_maxPlaquetteAbs {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    (r : ℝ≥0∞) {κ : Ω→Site d→Fin d→Fin d→ℝ}
     (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
-    (hκ : ∀ x i j,MemLp (fun ω=>κ ω x i j) 2 μ) :
-    MemLp (fun ω=>U.maxPlaquetteAbs (κ ω)) 2 μ := by
+    (hκ : ∀ x i j,MemLp (fun ω=>κ ω x i j) r μ) :
+    MemLp (fun ω=>U.maxPlaquetteAbs (κ ω)) r μ := by
   let F := fun (p : Option ↥U.plaquettes) ω=>U.plaquetteAbsOption (κ ω) p
-  have hF (p : Option ↥U.plaquettes) : MemLp (F p) 2 μ := by
+  have hF (p : Option ↥U.plaquettes) : MemLp (F p) r μ := by
     cases p with
     | none => exact MemLp.zero
     | some p => simpa only [F,plaquetteAbsOption,Real.norm_eq_abs] using
@@ -65,5 +65,12 @@ theorem memLp_maxPlaquetteAbs_two {Ω : Type*} [MeasurableSpace Ω] {μ : Measur
   apply Finset.sup'_le
   intro p hp
   exact Finset.single_le_sum (fun q _=>by cases q <;> simp [F,plaquetteAbsOption]) hp
+
+theorem memLp_maxPlaquetteAbs_two {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {κ : Ω→Site d→Fin d→Fin d→ℝ}
+    (hκm : ∀ x i j,Measurable fun ω=>κ ω x i j)
+    (hκ : ∀ x i j,MemLp (fun ω=>κ ω x i j) 2 μ) :
+    MemLp (fun ω=>U.maxPlaquetteAbs (κ ω)) 2 μ :=
+  U.memLp_maxPlaquetteAbs 2 hκm hκ
 
 end OrientedLines.Discrete.Box
