@@ -37,20 +37,28 @@ theorem referenceTrialPair_admissible (hU : 0 < U.volume) (ω : Environment d) :
       (referenceTrialPair d U l N hs hν p q ω) :=
   referenceBoundaryPair_admissible U hU _ _ _ _ _ _
 
-theorem ae_reference_gradient_error_sum (hl : l ≤ N) :
+theorem ae_reference_gradient_field_sum (hl : l ≤ N) :
     ∀ᵐ ω ∂environmentLaw d,
-      U.weightedEdgeRestrict (Box.mulHom (fun _ j => Real.sqrt (lineWeights d S ν j))
-        ((referenceTrialPair d U l N hs hν p q ω).1 - (dyadicReferencePair d l N hs hν p q ω).1)) =
-        ∑ k ∈ Finset.Ioc l N, bandGradientError U hs hν q k ω := by
+      Box.mulHom (fun _ j => Real.sqrt (lineWeights d S ν j))
+        ((referenceTrialPair d U l N hs hν p q ω).1 - (dyadicReferencePair d l N hs hν p q ω).1) =
+        ∑ k ∈ Finset.Ioc l N, referenceGradientError U (2^k) (lineWeights d S ν)
+          (bandCorrector d hs hν q k) ω := by
   filter_upwards [ae_stationaryField_sum (Finset.Ioc l N) (bandCorrector d hs hν q)] with ω hω
-  simp only [bandGradientError,← map_sum]
-  congr 1
   funext x j
   simp only [referenceTrialPair,referenceBoundaryPair,dyadicReferencePair,referencePair,
     referenceCorrector_sum d hs hν q hl,hω,Box.mulHom_apply,Pi.sub_apply,Pi.add_apply,
     constField,Finset.sum_apply,referenceGradientError,grad,← Finset.mul_sum,
     Finset.sum_sub_distrib]
   ring
+
+theorem ae_reference_gradient_error_sum (hl : l ≤ N) :
+    ∀ᵐ ω ∂environmentLaw d,
+      U.weightedEdgeRestrict (Box.mulHom (fun _ j => Real.sqrt (lineWeights d S ν j))
+        ((referenceTrialPair d U l N hs hν p q ω).1 - (dyadicReferencePair d l N hs hν p q ω).1)) =
+        ∑ k ∈ Finset.Ioc l N, bandGradientError U hs hν q k ω := by
+  filter_upwards [ae_reference_gradient_field_sum d U l N hs hν p q hl] with ω hω
+  rw [hω,map_sum]
+  rfl
 
 theorem ae_reference_flux_sum (hl : l ≤ N) :
     ∀ᵐ ω ∂environmentLaw d,

@@ -164,6 +164,12 @@ public import OrientedLines.Model.ConstantTrialOscillation
 public import OrientedLines.Model.ContinuousMartingale
 public import OrientedLines.Model.ContractionMoments
 public import OrientedLines.Model.ContractionScale
+public import OrientedLines.Model.CutGradientBand
+public import OrientedLines.Model.CutGradientDifference
+public import OrientedLines.Model.CutGradientStep
+public import OrientedLines.Model.CutGradientStrip
+public import OrientedLines.Model.CutOscillation
+public import OrientedLines.Model.CutOscillationSum
 public import OrientedLines.Model.CutoffMaximum
 public import OrientedLines.Model.CutoffMoments
 public import OrientedLines.Model.CutoffSymmetry

@@ -20,17 +20,18 @@ theorem memLp_cellFluctuation (F : Environment dfix → Box.EdgeField 3)
     MemLp (fun ω => cellFluctuation F Q ω x i) 2 (environmentLaw dfix) :=
   (hF x i).sub (Q.memLp_edgeMean_of_memLp F hF i)
 
+theorem cellFluctuation_add (F G : Environment dfix → Box.EdgeField 3) :
+    cellFluctuation (F+G) = fun Q ω => cellFluctuation F Q ω + cellFluctuation G Q ω := by
+  funext Q ω x i
+  simp only [cellFluctuation,Pi.add_apply,Pi.sub_apply,constField,Q.edgeMean_add]
+  ring
+
 theorem cellFluctuation_add_le (P : Partition U) (F G : Environment dfix → Box.EdgeField 3)
     (hF : ∀ x i, MemLp (fun ω => F ω x i) 2 (environmentLaw dfix))
     (hG : ∀ x i, MemLp (fun ω => G ω x i) 2 (environmentLaw dfix)) :
     cellSecondMoment P (cellFluctuation (F+G)) ≤
       2 * cellSecondMoment P (cellFluctuation F) + 2 * cellSecondMoment P (cellFluctuation G) := by
-  have he : cellFluctuation (F+G) = fun Q ω =>
-      cellFluctuation F Q ω + cellFluctuation G Q ω := by
-    funext Q ω x i
-    simp only [cellFluctuation,Pi.add_apply,Pi.sub_apply,constField,Q.edgeMean_add]
-    ring
-  rw [he]
+  rw [cellFluctuation_add]
   simpa only [inv_one,one_add_one_eq_two] using cellSecondMoment_young P _ _
     (memLp_cellFluctuation F hF) (memLp_cellFluctuation G hG) (by norm_num : (0:ℝ) < 1)
 
