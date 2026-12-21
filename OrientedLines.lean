@@ -300,6 +300,7 @@ public import OrientedLines.Model.MatrixMomentScale
 public import OrientedLines.Model.MatrixMoments
 public import OrientedLines.Model.MeanLower
 public import OrientedLines.Model.MeanSquareDisplacement
+public import OrientedLines.Model.MixedCutoffSchedule
 public import OrientedLines.Model.MultiplierCoefficients
 public import OrientedLines.Model.MultiplierField
 public import OrientedLines.Model.MultiplierSquareMixing
