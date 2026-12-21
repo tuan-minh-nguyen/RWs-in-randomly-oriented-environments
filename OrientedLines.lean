@@ -264,11 +264,14 @@ public import OrientedLines.Model.ReferenceBand
 public import OrientedLines.Model.ReferenceBoundary
 public import OrientedLines.Model.ReferenceBoundarySum
 public import OrientedLines.Model.ReferenceCancellation
+public import OrientedLines.Model.ReferenceCellSum
 public import OrientedLines.Model.ReferenceCorrector
 public import OrientedLines.Model.ReferenceDecomposition
 public import OrientedLines.Model.ReferenceFlux
 public import OrientedLines.Model.ReferenceFluxVariance
 public import OrientedLines.Model.ReferenceGradientBoundary
+public import OrientedLines.Model.ReferenceLineForms
+public import OrientedLines.Model.ReferenceLocalStream
 public import OrientedLines.Model.ReferenceMean
 public import OrientedLines.Model.ReferencePair
 public import OrientedLines.Model.ReferenceTrialPair
