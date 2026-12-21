@@ -180,6 +180,7 @@ public import OrientedLines.Model.ClockGood
 public import OrientedLines.Model.ClockScaling
 public import OrientedLines.Model.ClockUniformEvents
 public import OrientedLines.Model.CoarseIncrement
+public import OrientedLines.Model.ConditionalApproximation
 public import OrientedLines.Model.ConstantTrialOscillation
 public import OrientedLines.Model.ContinuousMartingale
 public import OrientedLines.Model.ContractionMoments
@@ -250,6 +251,7 @@ public import OrientedLines.Model.LineVariables
 public import OrientedLines.Model.LocalMomentBounds
 public import OrientedLines.Model.LocalOddPart
 public import OrientedLines.Model.LocalQuadratic
+public import OrientedLines.Model.LocalRestrictionMoments
 public import OrientedLines.Model.LocalTrialAssembly
 public import OrientedLines.Model.LowCellForms
 public import OrientedLines.Model.LowFrequencySmoothing
@@ -366,6 +368,7 @@ public import OrientedLines.Model.StationaryFace
 public import OrientedLines.Model.StationaryField
 public import OrientedLines.Model.StationaryLocalBounds
 public import OrientedLines.Model.StationaryLocalEnergy
+public import OrientedLines.Model.StationaryRestriction
 public import OrientedLines.Model.StationaryStreamPairing
 public import OrientedLines.Model.StationaryStreamVariance
 public import OrientedLines.Model.StreamBand
