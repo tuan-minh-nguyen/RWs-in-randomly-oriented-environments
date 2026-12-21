@@ -301,6 +301,7 @@ public import OrientedLines.Model.MatrixMoments
 public import OrientedLines.Model.MeanLower
 public import OrientedLines.Model.MeanSquareDisplacement
 public import OrientedLines.Model.MixedCutoffSchedule
+public import OrientedLines.Model.MixedTimeScales
 public import OrientedLines.Model.MultiplierCoefficients
 public import OrientedLines.Model.MultiplierField
 public import OrientedLines.Model.MultiplierSquareMixing
@@ -409,6 +410,7 @@ public import OrientedLines.Model.ShiftedEnvironment
 public import OrientedLines.Model.ShiftedLaplacianL2
 public import OrientedLines.Model.ShiftedLocalIdentity
 public import OrientedLines.Model.ShiftedLocalMoments
+public import OrientedLines.Model.ShiftedRewardCompensation
 public import OrientedLines.Model.ShiftedRewardL2
 public import OrientedLines.Model.ShiftedStream
 public import OrientedLines.Model.ShiftedSymmetricTransition
