@@ -301,6 +301,7 @@ public import OrientedLines.Model.MatrixMoments
 public import OrientedLines.Model.MeanLower
 public import OrientedLines.Model.MeanSquareDisplacement
 public import OrientedLines.Model.MixedAnnealedApproximation
+public import OrientedLines.Model.MixedAnnealedBracket
 public import OrientedLines.Model.MixedAnnealedCurrent
 public import OrientedLines.Model.MixedBracketCurrent
 public import OrientedLines.Model.MixedBracketEstimates
