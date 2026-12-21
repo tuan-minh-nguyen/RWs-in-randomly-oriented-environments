@@ -390,6 +390,7 @@ public import OrientedLines.Model.ShiftedDrift
 public import OrientedLines.Model.ShiftedEnvironment
 public import OrientedLines.Model.ShiftedLocalIdentity
 public import OrientedLines.Model.ShiftedLocalMoments
+public import OrientedLines.Model.ShiftedRewardL2
 public import OrientedLines.Model.ShiftedStream
 public import OrientedLines.Model.ShiftedTransport
 public import OrientedLines.Model.ShiftedVertexMoments
