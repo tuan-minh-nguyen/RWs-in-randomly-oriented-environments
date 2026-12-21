@@ -300,8 +300,14 @@ public import OrientedLines.Model.MatrixMomentScale
 public import OrientedLines.Model.MatrixMoments
 public import OrientedLines.Model.MeanLower
 public import OrientedLines.Model.MeanSquareDisplacement
+public import OrientedLines.Model.MixedBracketEstimates
 public import OrientedLines.Model.MixedCutoffSchedule
+public import OrientedLines.Model.MixedDefectDecay
+public import OrientedLines.Model.MixedDriftCurrent
+public import OrientedLines.Model.MixedDriftMoments
 public import OrientedLines.Model.MixedJumps
+public import OrientedLines.Model.MixedMeanEnergy
+public import OrientedLines.Model.MixedOccupationBounds
 public import OrientedLines.Model.MixedSummability
 public import OrientedLines.Model.MixedTimeScales
 public import OrientedLines.Model.MultiplierCoefficients
@@ -407,6 +413,7 @@ public import OrientedLines.Model.ShiftedCompletedPath
 public import OrientedLines.Model.ShiftedCorrectedWalk
 public import OrientedLines.Model.ShiftedCorrector
 public import OrientedLines.Model.ShiftedCurrentMaximum
+public import OrientedLines.Model.ShiftedCurrentTruncation
 public import OrientedLines.Model.ShiftedDensityInequalities
 public import OrientedLines.Model.ShiftedDrift
 public import OrientedLines.Model.ShiftedEnvironment
