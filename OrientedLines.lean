@@ -300,6 +300,7 @@ public import OrientedLines.Model.MatrixMomentScale
 public import OrientedLines.Model.MatrixMoments
 public import OrientedLines.Model.MeanLower
 public import OrientedLines.Model.MeanSquareDisplacement
+public import OrientedLines.Model.MixedAnnealedCurrent
 public import OrientedLines.Model.MixedBracketCurrent
 public import OrientedLines.Model.MixedBracketEstimates
 public import OrientedLines.Model.MixedBracketPolarization
@@ -319,6 +320,7 @@ public import OrientedLines.Model.MixedLogScale
 public import OrientedLines.Model.MixedLowFrequencyTail
 public import OrientedLines.Model.MixedMeanEnergy
 public import OrientedLines.Model.MixedOccupationBounds
+public import OrientedLines.Model.MixedSpatialMaximum
 public import OrientedLines.Model.MixedSummability
 public import OrientedLines.Model.MixedTailAlgebra
 public import OrientedLines.Model.MixedTimeScales
@@ -432,11 +434,13 @@ public import OrientedLines.Model.ShiftedEnvironment
 public import OrientedLines.Model.ShiftedLaplacianL2
 public import OrientedLines.Model.ShiftedLocalIdentity
 public import OrientedLines.Model.ShiftedLocalMoments
+public import OrientedLines.Model.ShiftedLowFrequencyL2
 public import OrientedLines.Model.ShiftedLowFrequencyTail
 public import OrientedLines.Model.ShiftedRewardCompensation
 public import OrientedLines.Model.ShiftedRewardL2
 public import OrientedLines.Model.ShiftedStream
 public import OrientedLines.Model.ShiftedSymmetricTransition
+public import OrientedLines.Model.ShiftedTimeStationarity
 public import OrientedLines.Model.ShiftedTransport
 public import OrientedLines.Model.ShiftedVertexMoments
 public import OrientedLines.Model.ShortComparison
