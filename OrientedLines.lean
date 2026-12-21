@@ -326,6 +326,7 @@ public import OrientedLines.Model.MixedSpatialMaximum
 public import OrientedLines.Model.MixedSummability
 public import OrientedLines.Model.MixedTailAlgebra
 public import OrientedLines.Model.MixedTimeScales
+public import OrientedLines.Model.MixedVectorJumps
 public import OrientedLines.Model.MultiplierCoefficients
 public import OrientedLines.Model.MultiplierField
 public import OrientedLines.Model.MultiplierSquareMixing
@@ -438,6 +439,7 @@ public import OrientedLines.Model.ShiftedLocalIdentity
 public import OrientedLines.Model.ShiftedLocalMoments
 public import OrientedLines.Model.ShiftedLowFrequencyL2
 public import OrientedLines.Model.ShiftedLowFrequencyTail
+public import OrientedLines.Model.ShiftedMartingaleIsometry
 public import OrientedLines.Model.ShiftedRewardCompensation
 public import OrientedLines.Model.ShiftedRewardL2
 public import OrientedLines.Model.ShiftedStream
