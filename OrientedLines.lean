@@ -197,6 +197,7 @@ public import OrientedLines.Model.FreeCovariation
 public import OrientedLines.Model.FreeEnergy
 public import OrientedLines.Model.GaugeEnergy
 public import OrientedLines.Model.GaugeVariance
+public import OrientedLines.Model.GeneralOscillation
 public import OrientedLines.Model.IterationInduction
 public import OrientedLines.Model.IterationScale
 public import OrientedLines.Model.IterationStep
@@ -339,11 +340,16 @@ public import OrientedLines.Model.WalkMean
 public import OrientedLines.Model.WeightedPotential
 public import OrientedLines.Model.WideBoundaryOscillation
 public import OrientedLines.Model.WideComparison
+public import OrientedLines.Model.WideErrorIntegral
 public import OrientedLines.Model.WideLocalData
 public import OrientedLines.Model.WideLocalSquare
 public import OrientedLines.Model.WideNormalization
+public import OrientedLines.Model.WideOscillation
 public import OrientedLines.Model.WideScale
 public import OrientedLines.Model.WideStationaryOscillation
+public import OrientedLines.Model.WideStreamBounds
+public import OrientedLines.Model.WideStreamMoments
+public import OrientedLines.Model.WideTrialError
 public import OrientedLines.Model.WideTrialFlux
 public import OrientedLines.Model.WideVariance
 public import OrientedLines.Path.ClockPathContinuity
