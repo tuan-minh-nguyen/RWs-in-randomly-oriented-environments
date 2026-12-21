@@ -55,6 +55,7 @@ public import OrientedLines.Analysis.QuadraticMin
 public import OrientedLines.Analysis.QuadraticPerturbation
 public import OrientedLines.Analysis.RadialIntegral
 public import OrientedLines.Analysis.RateComparison
+public import OrientedLines.Analysis.ReferenceIntegral
 public import OrientedLines.Analysis.ReferenceMatrix
 public import OrientedLines.Analysis.Renormalisation
 public import OrientedLines.Analysis.ReplacementStep
@@ -199,6 +200,7 @@ public import OrientedLines.Model.LineCenteredComparison
 public import OrientedLines.Model.LineEnumeration
 public import OrientedLines.Model.LineJointComparison
 public import OrientedLines.Model.LineProfiles
+public import OrientedLines.Model.LineReferenceIntegral
 public import OrientedLines.Model.LineRestriction
 public import OrientedLines.Model.LineSquareCovariance
 public import OrientedLines.Model.LineStreamMoments
@@ -258,7 +260,14 @@ public import OrientedLines.Model.RectangleConcentration
 public import OrientedLines.Model.RectangleProjection
 public import OrientedLines.Model.RectangleReplacement
 public import OrientedLines.Model.RectangularTrial
+public import OrientedLines.Model.ReferenceBand
+public import OrientedLines.Model.ReferenceCancellation
+public import OrientedLines.Model.ReferenceCorrector
+public import OrientedLines.Model.ReferenceFlux
+public import OrientedLines.Model.ReferenceFluxVariance
 public import OrientedLines.Model.ReferenceMean
+public import OrientedLines.Model.ReferencePair
+public import OrientedLines.Model.ReferenceVariance
 public import OrientedLines.Model.Reflection
 public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.Reversal
