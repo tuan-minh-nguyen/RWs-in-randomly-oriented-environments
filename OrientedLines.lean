@@ -301,6 +301,8 @@ public import OrientedLines.Model.MatrixMoments
 public import OrientedLines.Model.MeanLower
 public import OrientedLines.Model.MeanSquareDisplacement
 public import OrientedLines.Model.MixedCutoffSchedule
+public import OrientedLines.Model.MixedJumps
+public import OrientedLines.Model.MixedSummability
 public import OrientedLines.Model.MixedTimeScales
 public import OrientedLines.Model.MultiplierCoefficients
 public import OrientedLines.Model.MultiplierField
@@ -392,6 +394,7 @@ public import OrientedLines.Model.Reflection
 public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.Reversal
 public import OrientedLines.Model.RewardEighthMoment
+public import OrientedLines.Model.RewardJumps
 public import OrientedLines.Model.RewardMaximal
 public import OrientedLines.Model.RewardQuadraticVariation
 public import OrientedLines.Model.ScaledBandProjection
