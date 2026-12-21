@@ -1,18 +1,44 @@
 \documentclass[12pt]{amsart}
-\usepackage[english]{babel}
+\usepackage[margin=45pt]{geometry}
 \usepackage{amsmath,amssymb,amsthm,times,mathrsfs}
 \usepackage{xcolor,needspace,microtype}
-\usepackage[margin=45pt]{geometry}
-\renewcommand{\baselinestretch}{1.2}
-\allowdisplaybreaks[1]
-\emergencystretch=1em
-\definecolor{paperlink}{RGB}{0,0,114}
-\usepackage[colorlinks=true,linkcolor=paperlink,citecolor=paperlink,urlcolor=paperlink,linktoc=all]{hyperref}
-\hypersetup{pdftitle={Superdiffusive invariance principles for the three-dimensional Manhattan walk and Matheron--de Marsily model},pdfauthor={Tuan-Minh Nguyen}}
-\raggedbottom
+\usepackage{enumitem}
+\usepackage[foot]{amsaddr}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=purple,
+  citecolor=purple,
+  urlcolor=blue,
+  pdftitle={Superdiffusive invariance principles for the three-dimensional Manhattan walk and Matheron--de Marsily model},
+  pdfauthor={Tuan-Minh Nguyen}
+}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.markings}
+\newcommand{\orcidauthorA}{0000-0003-3250-0408}
+\definecolor{lime}{HTML}{A6CE39}
+\DeclareRobustCommand{\orcidicon}{%
+	\begin{tikzpicture}
+	\draw[lime, fill=lime] (0,0) 
+	circle [radius=0.16] 
+	node[white] {{\fontfamily{cmss}\selectfont \tiny ID}};
+	\draw[white, fill=white] (-0.0625,0.095) 
+	circle [radius=0.007];
+	\end{tikzpicture}
+	\hspace{-2mm}
+}
+\foreach \x in {A, ..., Z}{%
+	\expandafter\xdef\csname orcid\x\endcsname{\noexpand\href{https://orcid.org/\csname orcidauthor\x\endcsname}{\noexpand\orcidicon}}
+}
+
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
+
+\makeatletter
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}{\z@}{-\fontdimen2\font}{\normalfont\bfseries}}
+\makeatother
+
 \newcommand{\E}{\mathbb E}
 \newcommand{\Pp}{\mathbb P}
 \newcommand{\Z}{\mathbb Z}
@@ -33,14 +59,15 @@
 \newcommand{\one}{\mathbf 1}
 \newcommand{\eps}{\varepsilon}
 \title[Quenched limits for line environments]{Superdiffusive invariance principles for the three-dimensional Manhattan walk and Matheron--de Marsily model}
-\author{Tuan-Minh Nguyen}
+\author{Tuan-Minh Nguyen\orcidA{}}
 \address{School of Mathematics, Monash University, 9 Rainforest Walk, Clayton 3800, Victoria, Australia}
 \email{tuanminh.nguyen@monash.edu}
 \date{October 21, 2026}
 \begin{document}
 \begin{abstract}
-We study continuous-time nearest-neighbor random walks on $\Z^3$ with independently oriented coordinate lines. We orient the lines parallel to one, two or three fixed axes; along each remaining axis the motion is symmetric. For almost every environment, we prove joint functional convergence to Brownian motion with explicit covariance matrices. With one, two and three oriented directions, respectively, the normalizations along the oriented axes are $\sqrt{t\log t}$, $\sqrt{t(\log t)^{2/3}}$ and $\sqrt{t(\log t)^{1/2}}$, while the free coordinates have diffusive normalization. We also prove convergence of the annealed covariance matrices.
-%For two and three oriented directions, we combine quantitative stochastic homogenization with a joint moment comparison that controls the dependence between disjoint Fourier ranges of the Rademacher environment. Finite-volume correctors and local energy identities then provide a quenched martingale approximation. For one oriented direction, we give a direct Fourier proof consistent with the planar random-scenery limit.
+We study continuous-time nearest-neighbor random walks in randomly oriented environments on $\Z^3$. Let $e_1,e_2,e_3$ be the standard basis vectors of $\R^3$ and fix $d_{\rm fix}\in\{1,2,3\}$. For $1\le i\le d_{\rm fix}$, we assign to each lattice line parallel to $e_i$ the orientation $e_i$ or $-e_i$ with equal probability, independently of all other lines. The lines parallel to the remaining axes are unoriented. The walker jumps at rate one in the prescribed direction along each oriented line and at rate $1/2$ in each direction along each unoriented line.
+The case $d_{\rm fix}=1$ corresponds to a lattice version of the model proposed by Matheron and de Marsily (1980) to describe anomalous transport in porous media. For $d_{\rm fix}=3$, the model is known as the random walk on the randomly oriented Manhattan lattice introduced by Redner (1989).
+We prove a joint quenched invariance principle for the three components of the walk and identify the covariance matrix of the limiting Brownian motion. Along the oriented axes, the walk is superdiffusive with normalizations  $\sqrt{t\log t}$, $\sqrt{t(\log t)^{2/3}}$ and $\sqrt{t(\log t)^{1/2}}$ for $d_{\rm fix}=1,2,3$, respectively. Along the remaining axes, the walk is diffusive with normalization $\sqrt t$. As a consequence, we obtain the exact asymptotics of the annealed mean square displacement, thereby confirming the growth rates conjectured by Ledger, T\'oth and Valk\'o (2018) for $d_{\rm fix}=2$ and $3$.
 \end{abstract}
 \keywords{random walks in random environment, stochastic homogenization, superdiffusivity, quenched invariance principle}
 \subjclass{60K37, 60F17, 35B27}
@@ -49,138 +76,167 @@ We study continuous-time nearest-neighbor random walks on $\Z^3$ with independen
 \tableofcontents
 \section{Introduction}
 
-We study random walks in three-dimensional line environments, ranging from the lattice Matheron--de Marsily model to the fully oriented Manhattan walk. The correlations along entire coordinate lines prevent the use of diffusive invariance principles based on the $\mathcal H_{-1}$ condition. We determine the logarithmic normalizations and the limiting Brownian covariance matrices, including the joint behavior of oriented and free coordinates.
+Matheron and de Marsily~\cite{MdM1980} asked whether transport in porous media is necessarily diffusive at large times. They showed that the dispersion of a solute can be superdiffusive in the direction of the flow even when its transverse motion is diffusive. In their model, the flow is parallel to the layers of a stratified medium, with a velocity that varies randomly from one layer to another. As a solute particle diffuses across the layers, it encounters the same velocity on each return to a given layer.
 
+We study how the order of superdiffusion changes when the transverse motion is itself affected by a random velocity field. Consider first a continuous-time lattice version of the Matheron--de Marsily model on $\Z^3$~\cite{LTV}. We independently orient the lines parallel to the first axis, choosing either direction with equal probability. Along the first axis, the walker jumps at rate one in the prescribed direction. Its transverse motion is a planar simple random walk independent of the orientations. Thus the annealed covariance of the longitudinal drift at times $0$ and $t$ equals the probability that the transverse walk is at its starting point at time $t$. This probability is of order $t^{-1}$, accounting for the logarithmic factor in the $t\log t$ growth of the annealed mean square displacement~\cite{LTV}. Suppose now that we also orient the lines parallel to the second axis. Each jump along one of the first two axes changes the line that determines the drift along the other. The transverse motion is therefore no longer independent of the longitudinal drift field. When all three families of lines are oriented, we recover the randomly oriented Manhattan walk of Redner~\cite{Redner}. Ledger, T\'oth and Valk\'o~\cite{LTV} predicted that the annealed mean square displacement grows more slowly as the number of oriented directions increases, with growth rates $t(\log t)^{2/3}$ for two oriented directions and $t\sqrt{\log t}$ for three. We confirm both predictions and determine the leading constants. We also determine the fluctuations of the walk for almost every realization of the orientations. Rescaling by the square root of the corresponding growth rate along each oriented axis and by $\sqrt t$ along the remaining axes, we prove a joint quenched invariance principle and derive the exact asymptotics of the annealed mean square displacement.
+
+%For two and three oriented directions, we combine quantitative stochastic homogenization with a joint moment comparison that controls the dependence between disjoint Fourier ranges of the Rademacher environment. Finite-volume correctors and local energy identities then provide a quenched martingale approximation. For one oriented direction, we give a direct Fourier proof consistent with the planar random-scenery limit.
 \subsection{The model and the main result}
 
-Let $e_1,e_2,e_3$ be the standard basis of $\R^3$ and fix $d_{\rm fix}\in\{1,2,3\}$. For $i\in \{1,2,3\}$, let $\mathcal{U}_i=\{x=(x_1,x_2,x_3)\in \Z^3 : x_i=0\}$. We consider the product probability space
-$$
-\Omega=\prod_{i=1}^{d_{\rm fix}}\{-1,1\}^{\mathcal{U}_i},\quad \Pp=\bigotimes_{i=1}^{d_{\rm fix}}\ \bigotimes_{x\in\mathcal{U}_i}\tfrac12(\delta_{-1}+\delta_1),
-$$
-equipped with its product sigma-algebra, where $\delta_a$ denotes the unit point mass at $a$. The random variables $\big(\omega(x,i)\big)_{x\in\mathcal{U}_i, 1\le i\le d_{\rm fix}}$, are independent Rademacher variables:
-$$
-\Pp(\omega(x,i)=1)=\Pp(\omega(x,i)=-1)=\frac12.
-$$
-We extend them to all $x\in\Z^3$ by setting $\omega(x,i)=\omega(x-x_ie_i,i)$ for $i\le d_{\rm fix}$ and $\omega(x,i)=0$ for $i>d_{\rm fix}$. Thus each orientation is constant along its line:
-$$
-\omega(x+ne_i,i)=\omega(x,i), \quad x\in\Z^3,\quad n\in\Z.
-$$
-For $x\in\Z^3$, define the measure-preserving translation $\tau_x$ and the drift at the origin by
-$$(\tau_x\omega)(y,i)=\omega(x+y,i), \quad \phi_i(\omega)=\omega(0,i).
-$$
-In particular,
-$\omega(x,i)=\phi_i(\tau_x\omega)$. We write $\phi=(\phi_1,\phi_2,\phi_3)$ and denote expectation with respect to $\Pp$ by $\E$.
+Let $e_1,e_2,e_3$ be the standard basis of $\R^3$ and fix $d_{\rm fix}\in\{1,2,3\}$. We call the first $d_{\rm fix}$ directions \textbf{oriented} and the remaining directions \textbf{free}. For $1\le i\le d_{\rm fix}$, we orient each lattice line parallel to $e_i$ in one of the two directions $\pm e_i$. We write $\omega(x,i)e_i$ for the orientation of the line $x+\Z e_i$, where $\omega(x,i)\in\{-1,1\}$. For $d_{\rm fix}<i\le3$, we leave the lines parallel to $e_i$ unoriented and set $\omega(x,i)=0$.
 
-For a fixed environment $\omega$, let $P_\omega$ be the law of the continuous-time nearest-neighbor Markov chain $X$ on $\Z^3$, starting at the origin, with generator
-\begin{equation}\label{rates}
-(L_\omega f)(x) =\frac12\sum_{i=1}^3 \big[ (1+\omega(x,i))(f(x+e_i)-f(x)) +(1-\omega(x,i))(f(x-e_i)-f(x))
-\big].
-\end{equation}
-The total jump rate is three. At each jump, the walker chooses one of the three axes uniformly. For $i\le d_{\rm fix}$, it moves in the prescribed orientation along the corresponding line, whereas for $i>d_{\rm fix}$, it chooses either neighboring vertex with equal probability. The local quenched drift is $(\omega(x,1),\omega(x,2),\omega(x,3))$.
+For a fixed environment $\omega$, let $P_\omega$ be the law of the continuous-time nearest-neighbor random walk $X=(X_1,X_2,X_3)$ on $\Z^3$ starting at the origin. The walk jumps at rate three. At each jump, the walker chooses one of the three axes uniformly. Along an oriented axis it follows the prescribed orientation of the line through its current position, while along a free axis it chooses either neighbor with equal probability.
 
-Let $\mathcal F_t^X=\sigma(X(s):0\le s\le t)$. On the event $\{X(t)=x\}$, for every $i\in\{1,2,3\}$ and $\sigma\in\{-1,1\}$,
-\begin{equation}\label{qtrans}
-P_\omega(X(t+h)=x+\sigma e_i\mid\mathcal F_t^X)
-=\frac12(1+\sigma\omega(x,i))h+O(h^2),
-\quad h\downarrow0,
-\end{equation}
-where the error is uniform in $\omega,x,t,i$ and $\sigma$. We write $E_\omega$ for expectation under $P_\omega$ and define the joint annealed law and expectation by
-\begin{equation}\label{annlaw}
-\mathbf P(d\omega,dX)=\Pp(d\omega)P_\omega(dX),
-\quad
-\mathbf E F
-=\int_\Omega E_\omega[F(\omega,X)]\,\Pp(d\omega).
-\end{equation}
+For $i\in\{1,2,3\}$ and $\sigma\in\{-1,1\}$, the probability of moving to $x+\sigma e_i$ at a jump from $x$ is $(1+\sigma\omega(x,i))/6$. Let $\mathcal F_t^X$ be the sigma-field generated by $X(s)$ for $0\le s\le t$. On the event $\{X(t)=x\}$, we have
+\begin{align}\label{qtrans}
+P_\omega\big(X(t+h)=x+\sigma e_i\mid\mathcal F_t^X\big)
+&=\frac{1+\sigma\omega(x,i)}{2}\,h+O(h^2)\quad\text{as } h\downarrow0.
+\end{align}
+%The error is uniform in $\omega,x,t,i$ and $\sigma$ since the number of jumps in $(t,t+h]$ has the Poisson distribution with mean $3h$.
 
+We now choose the orientations of distinct lines independently, with both orientations equally likely. For $i\in\{1,2,3\}$, let $\mathcal U_i:=\{x\in\Z^3:x_i=0\}$. Since the line $x+\Z e_i$ meets $\mathcal U_i$ at $x-x_ie_i$, we have $\omega(x,i)=\omega(x-x_ie_i,i)$. We define the space of environments and the law of the orientations by
+$$
+\Omega=\prod_{i=1}^{d_{\rm fix}}\{-1,1\}^{\mathcal U_i},\quad
+\Pp=\bigotimes_{i=1}^{d_{\rm fix}}\ \bigotimes_{x\in\mathcal U_i}\tfrac12(\delta_{-1}+\delta_1),
+$$
+where $\delta_a$ denotes the unit point mass at $a$. We equip $\Omega$ with the product $\sigma$-algebra and denote expectation under $\Pp$ by $\E$.
+
+We write $E_\omega$ for expectation under the \textbf{quenched law} $P_\omega$ and define the \textbf{annealed law} $\mathbf P$ and expectation $\mathbf E$ by
+\begin{align}\label{annlaw}
+\mathbf P(d\omega,dX)&=\Pp(d\omega)P_\omega(dX),\quad
+\mathbf E F=\int_\Omega E_\omega[F(\omega,X)]\,\Pp(d\omega)
+\end{align}
+for every nonnegative measurable function $F$ of $\omega$ and $X$.
+
+Using~\eqref{qtrans}, we can write the \textbf{generator} of the walk on bounded functions $f:\Z^3\to\R$ as
+\begin{align}\label{rates}
+(L_\omega f)(x)
+&=\frac12\sum_{i=1}^3\sum_{\sigma\in\{-1,1\}}
+(1+\sigma\omega(x,i))\big(f(x+\sigma e_i)-f(x)\big).
+\end{align}
+For $x\in\Z^3$, let $\tau_x$ be the translation defined by $(\tau_x\omega)(y,i)=\omega(x+y,i)$. Each $\tau_x$ preserves $\Pp$. We write $\phi=(\phi_1,\phi_2,\phi_3)$ for the \textbf{drift} at the origin, where $\phi_i(\omega)=\omega(0,i)$. The drift at $x\in \Z^3$ is then defined by $\phi(\tau_x\omega)$.
+
+We denote by $D([0,\infty),\R^3)$ the space of right-continuous functions from $[0,\infty)$ to $\R^3$ with left limits at every $t>0$, equipped with the Skorokhod $J_1$ topology.
 
 \begin{theorem}\label{main}
-Let $B=(B_1,B_2,B_3)$ be standard Brownian motion in $\R^3$. For each $d_{\rm fix}\in\{1,2,3\}$, for $\Pp$-almost every $\omega$, the following convergences hold under $P_\omega$ as $T\to\infty$, in the space $D([0,\infty),\R^3)$ equipped with the Skorokhod $J_1$ topology:
+Let $(B(t))_{t\ge0}:=\big((B_1(t),B_2(t),B_3(t))\big)_{t\ge0}$ be standard Brownian motion in $\R^3$. For each $d_{\rm fix}\in\{1,2,3\}$ and $\Pp$-almost every $\omega$, the following convergences in distribution hold under $P_\omega$ as $T\to\infty$ in $D([0,\infty),\R^3)$. When $d_{\rm fix}=1$, we have
 \begin{align}\label{limits}
-d_{\rm fix}=1:\quad&
-\left(
+&\left(
 \frac{X_1(Tt)}{\sqrt{T\log T}},
 \frac{X_2(Tt)}{\sqrt T},
 \frac{X_3(Tt)}{\sqrt T}
 \right)_{t\ge0}
-\Rightarrow
+\stackrel{d}{\longrightarrow}
 \left(
-\pi^{-1/2}B_1(t),B_2(t),B_3(t)
-\right)_{t\ge0},
-\\
-d_{\rm fix}=2:\quad&
-\left(
+\frac{B_1(t)}{\sqrt\pi},B_2(t),B_3(t)
+\right)_{t\ge0}.
+\notag\\
+\intertext{When $d_{\rm fix}=2$, we have}
+&\left(
 \frac{X_1(Tt)}{\sqrt{T(\log T)^{2/3}}},
 \frac{X_2(Tt)}{\sqrt{T(\log T)^{2/3}}},
 \frac{X_3(Tt)}{\sqrt T}
-\right)_{t\ge0}
-\Rightarrow
+\right)_{t\ge0} \stackrel{d}{\longrightarrow}
 \left(
-\left(\frac{3}{2\pi}\right)^{\frac13}B_1(t),
-\left(\frac{3}{2\pi}\right)^{\frac13}B_2(t),
+\left(\frac{3}{2\pi}\right)^{1/3}B_1(t),
+\left(\frac{3}{2\pi}\right)^{1/3}B_2(t),
 B_3(t)
-\right)_{t\ge0},
-\notag\\
-d_{\rm fix}=3:\quad&
-\left(
+\right)_{t\ge0}.
+\\
+\intertext{When $d_{\rm fix}=3$, we have}
+&\left(
 \frac{X(Tt)}{\sqrt{T(\log T)^{1/2}}}
 \right)_{t\ge0}
-\Rightarrow
+\stackrel{d}{\longrightarrow}
 \left(
 \left(\frac{2}{\pi}\right)^{1/4}B(t)
 \right)_{t\ge0}.
 \notag
 \end{align}
-The same convergences hold under the annealed law $\mathbf P$. Moreover, in each case, the annealed covariance matrix of the rescaled position at time one converges to the covariance matrix of the corresponding Brownian limit.
+The same convergences hold under the annealed law $\mathbf P$. Moreover, for the annealed mean square displacement, we have
+$$
+\mathbf E|X(t)|^2=\sum_{i=1}^3\mathbf E[X_i(t)^2]\sim
+\begin{cases}
+\displaystyle \frac{1}{\pi}\,t\log t, & \text{when } d_{\rm fix}=1,\\[5pt]
+\displaystyle 2\left(\frac{3}{2\pi}\right)^{2/3}t(\log t)^{2/3}, & \text{when } d_{\rm fix}=2,\\[5pt]
+\displaystyle 3\sqrt{\frac{2}{\pi}}\,t\sqrt{\log t}, & \text{when } d_{\rm fix}=3,
+\end{cases}
+\quad \text{as }t\to\infty.
+$$
 \end{theorem}
 
-With one oriented direction, the model is the three-dimensional lattice Matheron--de Marsily walk; the model with two oriented directions is also related to this setting, as discussed in \cite{LTV}; with three oriented directions we obtain the randomly oriented Manhattan walk. We call the directions indexed by $j>d_{\rm fix}$ free directions. For $d_{\rm fix}=2$, Theorem \ref{main} establishes joint convergence of the two superdiffusive components and the diffusive component in the free direction. 
+When $d_{\rm fix}=1$, Theorem~\ref{main} extends the quenched convergence of the first component, which follows from the result of Guillotin-Plantard, Poisat and Soares dos Santos~\cite[Theorem~2.1]{GPS2014}, to the joint convergence of all three components. When $d_{\rm fix}=3$, Theorem~\ref{main} strengthens our previous bounds on the Laplace transform of the annealed mean square displacement in~\cite[Theorem~1.1]{Nguyen}. For $d_{\rm fix}\in\{2,3\}$, our result confirms the growth rates of the annealed mean square displacement conjectured by Ledger, T\'oth and Valk\'o~\cite{LTV} and determines the exact leading constants in both cases. See also T\'oth~\cite[Example~1.4]{Toth2024} for the case $d_{\rm fix}=3$.
 
-\subsection{Related results}
+\subsection{Literature review}
 
-Random walks in stationary doubly stochastic random environments provide a natural class of generally nonreversible Markov processes exhibiting both diffusive and superdiffusive behavior. In the divergence-free setting, counting measure is invariant for the walk. For doubly stochastic rates and a translation-invariant environment law, we also have invariance of that law under the environment seen from the particle. The study of such environments goes back to Kozlov \cite{Kozlov}; for the general framework of martingale approximation, see \cite[Section 3.2]{KLO}. Under uniform ellipticity of the symmetric part and the $\mathcal H_{-1}$ condition on the drift, Kozma and T\'oth \cite{KT} established a central limit theorem with convergence in probability with respect to the environment. T\'oth \cite{TothQ} subsequently obtained a quenched central limit theorem under an additional $L^{2+\varepsilon}$ integrability assumption on a stationary stream tensor, for some $\varepsilon>0$. More recently, T\'oth \cite{Toth2024} gave an alternative functional-analytic proof of the central limit theorem that avoids the on-diagonal transition probability estimate used in \cite{KT}, and further relaxed the ellipticity assumptions in \cite{Toth2026}. For a broader overview of diffusive and superdiffusive limits for random walks and diffusions with long-range correlations, see \cite{Toth2018}.
+Random walks in stationary doubly stochastic random environments provide a natural class of generally nonreversible Markov processes exhibiting both diffusive and superdiffusive behavior. For a random walk in a stationary doubly stochastic random environment, counting measure is invariant for the walk, and the environment seen from the particle is stationary under the annealed law. The study of such random walks goes back to Kozlov \cite{Kozlov}. For a discussion of martingale approximation in this setting, see Komorowski, Landim and Olla~\cite[Section~3.2]{KLO}. Under uniform ellipticity of the symmetric part and the $\mathcal H_{-1}$ condition on the drift, Kozma and T\'oth \cite{KT} established a central limit theorem with convergence in probability with respect to the environment. T\'oth \cite{TothQ} subsequently obtained a quenched central limit theorem under an additional $L^{2+\varepsilon}$ integrability assumption on a stationary stream tensor, for some $\varepsilon>0$. More recently, T\'oth \cite{Toth2024} gave a purely functional-analytic proof of the central limit theorem in~\cite{KT} without using the estimate on return probabilities, and further relaxed the ellipticity assumptions \cite{Toth2026}. For a broader overview of diffusive and superdiffusive limits for random walks and diffusions with long-range correlations, see \cite{Toth2018}.
 
 The randomly oriented Manhattan lattice is a typical example of a divergence-free random environment with long-range correlations along lattice lines. Redner~\cite{Redner} introduced the model to describe transport in an isotropic random velocity field. Each lattice line parallel to one of the axes is independently assigned one of its two possible orientations, with equal probabilities. At each step, the walker chooses uniformly among the outgoing directed edges and moves in the prescribed direction. For the two-dimensional model, Redner predicted that the root mean square displacement grows on the scale $n^{2/3}$. The model was subsequently investigated by Ledger, T\'oth and Valk\'o \cite{LTV}. Since the orientation is constant along each line and depends only on its transverse position, the environment exhibits correlations extending along entire lattice lines, in contrast to models with independently assigned drifts at different vertices. Recent results concerning the two- and three-dimensional models include \cite{BP,Nguyen}.
 
 
-A closely related model was introduced by Matheron and de Marsily \cite{MdM1980} in their study of anomalous transport in porous media. In this model, the random velocity acts along a single fixed direction and depends only on the transverse position, while the particle undergoes independent diffusion in the transverse directions. The connection between this model and the randomly oriented Manhattan lattice was also discussed in \cite{LTV}. Lattice versions and related oriented-lattice models have been studied in \cite{CP2003,GPLN2007,GPLN2008,P2020}. In the continuous-time lattice models considered here, the walker jumps at rate one in the prescribed direction along each oriented line, whereas along an unoriented line it jumps to either neighboring vertex at rate $1/2$. All these models have the same symmetric part, corresponding to simple random walk, and differ only in their antisymmetric drifts. In three dimensions, the correlations along entire lattice lines violate the $\mathcal H_{-1}$ condition required by the diffusive central limit theorems of Kozma and T\'oth \cite{KT} and T\'oth \cite{TothQ,Toth2024,Toth2026}. In this paper, we study the three-dimensional models with one, two, or three oriented directions.
+A closely related model was introduced by Matheron and de Marsily~\cite{MdM1980} in their study of anomalous transport in porous media. In this model, the random velocity acts along a single fixed direction and depends only on the transverse position, while the particle undergoes independent diffusion in the transverse directions. The connection between this model and the randomly oriented Manhattan lattice was also discussed in~\cite{LTV}. For lattice versions of this model, see~\cite{CP2003,GPLN2007,GPLN2008,P2020}. In the continuous-time lattice models considered here, the walker jumps at rate one in the prescribed direction along each oriented line, whereas along an unoriented line it jumps to each neighboring vertex at rate $1/2$. The generators of these walks have the same symmetric part, corresponding to simple random walk, and differ only in their antisymmetric parts. In three dimensions, the correlations along entire lattice lines violate the $\mathcal H_{-1}$ condition on the drift required by the diffusive central limit theorems of Kozma and T\'oth~\cite{KT} and T\'oth~\cite{TothQ,Toth2024,Toth2026}.
+%In this paper, we study the three-dimensional models with one, two, or three oriented directions.
 
-For the fully oriented Manhattan model, the $\mathcal H_{-1}$ condition holds in dimensions four and higher and fails in dimensions two and three. In dimension three, the square of the regularized $\mathcal H_{-1}$ norm diverges logarithmically as the regularization parameter tends to zero. Ledger, T\'oth and Valk\'o~\cite{LTV} established superdiffusive upper and lower bounds for the Laplace transform of the mean-square displacement in dimensions two and three. They also predicted that the mean-square displacement grows on the scale $t^{4/3}$ in dimension two and $t\sqrt{\log t}$ in dimension three. In \cite[Theorem 1.1]{Nguyen}, we established the predicted logarithmic exponent in dimension three, up to powers of $\log\log t$, in the Tauberian sense. More precisely, for every $\eps>0$, there exist constants $c_\eps,C_\eps>0$ such that the fully oriented walk satisfies
-\[
-\frac{c_\eps\lambda^{-2}\sqrt{\log(1/\lambda)}}
-     {(\log\log(1/\lambda))^{2+\eps}}
-\le
-\int_0^\infty e^{-\lambda t}\mathbf E|X(t)|^2\,dt
-\le
-C_\eps\lambda^{-2}\sqrt{\log(1/\lambda)}
-(\log\log(1/\lambda))^{2+\eps}
-\]
-for all sufficiently small $\lambda>0$.  Bou-Rabee and Peres \cite{BP} recently proved that the fully oriented Manhattan walk in dimension two is almost surely transient. 
+For the randomly oriented Manhattan model, the $\mathcal H_{-1}$ condition holds in dimensions four and higher and fails in dimensions two and three. In dimension three, the square of the regularized $\mathcal H_{-1}$ norm diverges logarithmically as the regularization parameter tends to zero. Ledger, T\'oth and Valk\'o~\cite{LTV} established superdiffusive upper and lower bounds for the Laplace transform of the mean-square displacement in dimensions two and three. They also predicted that the mean-square displacement grows on the scale $t^{4/3}$ in dimension two and $t\sqrt{\log t}$ in dimension three. In~\cite[Theorem~1.1]{Nguyen}, we proved that in dimension three the annealed mean square displacement grows at the rate $t\sqrt{\log t}$ in the Tauberian sense as $t\to\infty$, up to multiplicative corrections of the form $(\log\log t)^{\pm(2+\eps)}$ for every $\eps>0$.   Bou-Rabee and Peres \cite{BP} recently proved that the fully oriented Manhattan walk in dimension two is almost surely transient. 
 
-For the two-dimensional partially oriented walk, Campanino and Petritis \cite{CP2003} proved almost-sure transience when the horizontal lines have independent symmetric orientations and the vertical motion is symmetric. Guillotin-Plantard and Le Ny \cite{GPLN2007} extended the study of transience to more general orientation fields. In \cite{GPLN2008}, they established a joint functional limit theorem with scaling $n^{3/4}$ in the oriented direction and $n^{1/2}$ in the transverse direction, with dependent limiting processes. These results are closely connected to random walks in random scenery; see \cite{P2020} for a survey. Ledger, T\'oth and Valk\'o \cite{LTV} also considered the three-dimensional model with two oriented directions and one unoriented direction, which they related to the Matheron--de Marsily setting. More recently, Guillotin-Plantard, P\`ene and Watbled \cite{GPW2026} established a limit theorem for a different three-dimensional oriented model described by iterated random walks in random scenery. The dependence between the motions along different axes in that model differs from the line-orientation dependence considered here. Collevecchio, Hamza and Tournier \cite{CHT2019} investigated a deterministic walk that follows all the line orientations simultaneously. They showed that its trajectory is almost surely eventually periodic and that, in dimension two, it eventually alternates between two vertices.
+For the two-dimensional Matheron--de Marsily model, Campanino and Petritis~\cite{CP2003} proved almost-sure transience when the horizontal lines have independent symmetric orientations and the vertical motion is symmetric. Guillotin-Plantard and Le Ny~\cite{GPLN2007} extended this result to more general distributions of the orientations. For independent symmetric orientations, they proved in~\cite{GPLN2008} that the horizontal and vertical components, rescaled by $n^{3/4}$ and $n^{1/2}$, respectively, converge jointly to two dependent processes. For the connection with random walks in random scenery, see the survey by P\`ene~\cite{P2020}. Guillotin-Plantard, Poisat and Soares dos Santos~\cite[Theorem~2.1]{GPS2014} proved a quenched functional central limit theorem for planar random walks in random scenery with normalization $\sqrt{n\log n}$, from which we can deduce the convergence of the first component in~\eqref{limits} when $d_{\rm fix}=1$. Ledger, T\'oth and Valk\'o~\cite{LTV} also considered the three-dimensional model with two oriented directions and one unoriented direction, which they related to the Matheron--de Marsily setting. More recently, Guillotin-Plantard, P\`ene and Watbled~\cite{GPW2026} established a limit theorem for a different three-dimensional walk, which they described in terms of iterated random walks in random scenery. Collevecchio, Hamza and Tournier~\cite{CHT2019} investigated a deterministic walk on the randomly oriented Manhattan lattice which follows the orientations along all axes simultaneously. They showed that its trajectory is almost surely eventually periodic and that, in dimension two, it eventually alternates between two vertices.
 
-For one oriented direction in dimension three, we recover the scalar quenched random-scenery limit of Guillotin-Plantard, Poisat and Soares dos Santos~\cite[Theorem~2.1]{GPS2014}. Indeed, sampling the transverse walk at the independent rate-one clock in the oriented direction produces a centered aperiodic planar walk with covariance matrix $I_2$, independent of the bounded Rademacher scenery. Applying their theorem and then the clock time change, we obtain the oriented-coordinate limit with variance $1/\pi$. We retain a direct proof in Section~6.3 to obtain the joint formulation with the transverse coordinates and convergence of the annealed covariances in the present rate convention.
+%For $d_{\rm fix}=1$, we can also deduce the convergence of the first component in~\eqref{limits} from the quenched functional central limit theorem of Guillotin-Plantard, Poisat and Soares dos Santos~\cite[Theorem~2.1]{GPS2014}. The jumps of $X_1$ occur at the times of a Poisson process of rate one, independent of the transverse walk $(X_2,X_3)$ and of the orientations. Observing $(X_2,X_3)$ at these times, we obtain a centered aperiodic random walk on $\Z^2$ whose increments have the identity as their covariance matrix. The signs of the orientations form a random scenery independent of this planar walk, and their successive values along the walk are the increments of $X_1$. Applying their theorem and using the law of large numbers for the Poisson process, we obtain the Brownian limit for $X_1$ with variance $1/\pi$ at time one. In Section~6.3 we give a direct proof of the joint convergence of all three components and of the asymptotics of the annealed mean square displacement.
 
-Long-time correlations and anomalous transport also arise in fluid dynamics and interacting particle systems. Alder and Wainwright \cite{AW1967,AW1970} identified slowly decaying velocity autocorrelations in fluids, while Forster, Nelson and Stephen \cite{FNS1977} developed a renormalization-group analysis of their large-scale behavior. For asymmetric exclusion processes, Landim, Quastel, Salmhofer and Yau \cite{LQSY2004} established superdiffusive bounds in dimensions one and two. Yau~\cite{Y2004} proved the $(\log t)^{2/3}$ growth law for the two-dimensional asymmetric exclusion process at density $1/2$ in the Tauberian sense, up to multiplicative corrections of the form $\exp(\pm C(\log\log\log t)^2)$. For one-dimensional asymmetric exclusion processes with more general finite-range jump distributions, see \cite{QV2007,QV2008}.
+
+Long-time correlations and anomalous transport also arise in fluid dynamics and interacting particle systems. Alder and Wainwright \cite{AW1967,AW1970} identified slowly decaying velocity autocorrelations in fluids, while Forster, Nelson and Stephen \cite{FNS1977} developed a renormalization group analysis of their large-scale behavior.
+
+For the asymmetric simple exclusion process, Landim, Quastel, Salmhofer and Yau~\cite{LQSY2004} proved superdiffusive bounds in dimensions one and two. In dimension two at density $1/2$, Yau~\cite{Y2004} proved that the diffusion coefficient grows as $(\log t)^{2/3}$ in the Tauberian sense, up to factors of the form $\exp(\pm C(\log\log\log t)^2)$. For jumps of finite range with nonzero drift and asymmetry along one axis, Moulard~\cite{Moulard} determined the leading constant and proved an invariance principle for the fluctuations of the density. For one-dimensional asymmetric exclusion processes with jumps of finite range, see Quastel and Valk\'o~\cite{QV2007,QV2008}. For the two-dimensional stochastic Burgers equation, De Gaspari and Haunschmid-Sibitz~\cite{DH2024} obtained bounds on the diffusion coefficient with logarithmic exponent $2/3$ in the Tauberian sense. Cannizzaro, Moulard and Toninelli~\cite{CMT2024} subsequently determined the leading constant and proved convergence of the finite-dimensional distributions to those of a Gaussian process under superdiffusive scaling. We obtain the same logarithmic exponent $2/3$ for the annealed mean square displacement in Theorem~\ref{main} when $d_{\rm fix}=2$.
 
 Another closely related example is diffusion in the curl of the two-dimensional Gaussian free field. T\'oth and Valk\'o \cite{TV2012} investigated superdiffusive bounds and the predicted diffusion coefficient of order $\sqrt{\log t}$. Cannizzaro, Haunschmid-Sibitz and Toninelli \cite{CHT2022} established this logarithmic exponent in the Tauberian sense, up to powers of $\log\log t$. Chatzigeorgiou, Morfe, Otto and Wang \cite{CMOW2025} studied the corresponding effective diffusivity with an infrared cutoff and established its asymptotic behavior. Armstrong, Bou-Rabee and Kuusi \cite{ABK} proved a quenched superdiffusive invariance principle for Brownian motion in a critically correlated incompressible random drift. Further related developments include logarithmic superdiffusivity for the stationary anisotropic KPZ equation and its weak coupling limit \cite{CET23,CET2023}, as well as an annealed invariance principle in the weak coupling regime for the two-dimensional self-repelling Brownian polymer \cite{CG2025}.
 
-For the two-dimensional stochastic Burgers equation, De Gaspari and Haunschmid-Sibitz \cite{DH2024} established Tauberian superdiffusive bounds with logarithmic exponent $2/3$. Cannizzaro, Moulard and Toninelli \cite{CMT2024} subsequently identified the sharp coefficient and proved convergence of the finite-dimensional distributions to a Gaussian limit under superdiffusive scaling. More recently, Moulard~\cite{Moulard} established the sharp $(\log t)^{2/3}$ growth of the longitudinal bulk diffusivity for finite-range two-dimensional asymmetric simple exclusion processes with nonzero drift and with the antisymmetric part of the jump distribution supported on one coordinate axis, including its exact prefactor, and proved an invariance principle for the stationary density fluctuation field. After centering by the characteristic drift, the spatial scaling is $\sqrt{t}(\log t)^{1/3}$ in the longitudinal direction and $\sqrt{t}$ in the transverse direction. The same work also establishes a central limit theorem for the second-class particle. The logarithmic exponent $2/3$ also appears in our three-dimensional model with two oriented directions, although the underlying dynamics and the calculation of the limiting covariance are different.
+ %More recently, Moulard~\cite{Moulard} established the sharp $(\log t)^{2/3}$ growth of the longitudinal bulk diffusivity for finite-range two-dimensional asymmetric simple exclusion processes with nonzero drift and with the antisymmetric part of the jump distribution supported on one coordinate axis, including its exact prefactor, and proved an invariance principle for the stationary density fluctuation field. After centering by the characteristic drift, the spatial scaling is $\sqrt{t}(\log t)^{1/3}$ in the longitudinal direction and $\sqrt{t}$ in the transverse direction. The same work also establishes a central limit theorem for the second-class particle. The logarithmic exponent $2/3$ also appears in our three-dimensional model with two oriented directions, although the underlying dynamics and the calculation of the limiting covariance are different.
 
 
 \subsection{Outline of the proof}
-We follow the gradient and solenoidal variational formulation of Armstrong, Bou-Rabee and Kuusi~\cite{ABK}. We use their notation $\a=\s+\k$, $\bfA(U)$, $\bfA_*(U)$, $\bmat(U)$, $\s_*(U)$, $J^*$ and $v^*$, defined in Section~2. The coefficients in our application are discrete linear functions of independent Rademacher orientations, each constant along a coordinate line. Their disjoint Fourier ranges are orthogonal, but they are not independent.
 
-We first express the generator through an antisymmetric stream on edge fields. The factor $-1/2$ in $L_\omega=-\frac12\nabla^*\a\nabla$ fixes the effective diffusivity as the Brownian covariance coefficient. For two and three oriented directions, we compare variational energies at two Fourier cutoffs. We retain the cross terms with the old corrector: estimating the full correction by Cauchy--Schwarz would leave an error of the same order as the coefficient increment. A joint moment comparison allows us to replace polynomial factors from the added frequencies by an independent Gaussian family, with a controlled error, while retaining the original law of the old variables. We use concentration and energy contraction to control the discrepancy from a deterministic medium, and alternate this contraction with a larger cutoff comparison to identify the growth of the effective coefficient.
+We prove Theorem~\ref{main} by a martingale approximation. Let $\eta_t=\tau_{X(t)}\omega$ be the environment seen from the walk and $G$ its generator. For each length $R$ and each square-integrable $\R^3$-valued function $u_R$ of the environment, the process
+$$
+M_R(t)=X(t)+u_R(\eta_t)-u_R(\eta_0)
+-\int_0^t(\phi+Gu_R)(\eta_s)\,\mathrm ds
+$$
+is a martingale. For a given time $T$, we choose $R$ and the corrector $u_R$ so that the difference $u_R(\eta_t)-u_R(\eta_0)$ and the time integral are negligible under the rescaling in~\eqref{limits}. We must then determine the growth of the predictable quadratic variation in each oriented direction.
 
-For the quenched theorem, we require summable probability estimates along a sequence of times. We construct finite-volume correctors at the original jump rate and decompose their local energy densities into functions approximable by finitely many line variables and divergences of square-integrable currents. We control their time integrals by spatial concentration and a stationary forward and backward martingale decomposition. These estimates identify the predictable quadratic variation and control the error in the corrected equation. We then apply the martingale functional central limit theorem and remove the corrector by its spatial maximum estimate. For one oriented direction, the transverse motion is independent of the line variables and we construct the corrector directly by Fourier inversion.
+For each oriented direction $e_i$, we denote by $P_R\phi_i$ the part of $\phi_i$ with frequencies $|\xi|\le R^{-1}$ in the plane perpendicular to $e_i$. When $d_{\rm fix}=1$, the transverse walk $(X_2,X_3)$ is symmetric and independent of the orientations. In Section~\ref{sec:one.direction} we solve $-Gu_{R,1}=\phi_1-P_R\phi_1$ by Fourier inversion and estimate the fluctuations of the predictable quadratic variation from the covariances of the squared differences of $u_{R,1}$.
 
-In Sections~2.1--2.3 we formulate the variational quantities for general doubly stochastic environments and prove duality and subadditivity; in Section~2.4 we specialize to the line environments. In Section~3 we prove the joint moment comparison and concentration estimates. Proposition~\ref{joint} applies to linear streams under its operator bounds, while the concentration estimates concern the line environments. In Section~4 we combine the stationary-stream contraction of Proposition~\ref{contract} with the line-environment cutoff comparisons and return to the original rate. In Section~5 we prove the corrector estimates, including deterministic local energy identities for general coefficients in Section~5.2. In Section~6.1 we establish general maximal inequalities and the corrected-coordinate martingale formula; in Sections~6.2 and~6.3 we prove the quenched limits and convergence of the annealed covariances.
+\textbf{Two and three oriented directions.}
+The transverse motion now depends on the orientations of other lines. To determine the effective diffusivity, we first allow jumps from $x$ to $x\pm e_i$ at rates $(\nu\pm\omega(x,i))/2$ for $\nu\ge1$. In Section~\ref{sec:variational} we write the operator with drift $\phi-P_R\phi$ in divergence form and treat $P_R\phi$ separately. Following Armstrong, Bou-Rabee and Kuusi~\cite[Section~2]{ABK}, we minimize a quadratic energy on a cube of side $R$ for a prescribed mean gradient and mean flux. We add to the prescribed gradient the gradient of a function vanishing on the boundary, and to the prescribed flux a field orthogonal to all gradients.
+For zero mean gradient and mean flux $e_i$ in an oriented direction, we write the expected minimum as $1/(2\bar s_{R,*})$. By Proposition~\ref{line}, the effective diffusivity $\bar s_{R,*}$ is the same for all oriented directions. For mean gradient $e_i$ and zero mean flux, the expected minimum is at least $\bar s_{R,*}/2$ in an oriented direction and $\nu/2$ in a free direction. We estimate the relative error in each of these lower bounds.
 
+To compare the energies at lengths $R<L$, we add the Fourier modes with $L^{-1}<|\xi|\le R^{-1}$. Linear forms in the Rademacher variables with disjoint Fourier supports are orthogonal but need not be independent. In joint moments with the minimizing fields at cutoff $R$, we replace the linear forms supported on this band by an independent centered Gaussian vector with the same covariance. The cross terms linear in this vector have zero mean. In Proposition~\ref{joint} we estimate the error in this replacement.
+For large $\nu$, we first obtain small relative errors by testing with constant fields. Combining the concentration estimate for averages over rectangles (Proposition~\ref{concen}) with the contraction estimate of Proposition~\ref{contract}, we reduce the sum of the relative errors over the three axes by a fixed factor up to an additive error. Once this sum is sufficiently small, we compare the diffusivities over a larger range of cutoffs. Writing $\bar s=\bar s_{R,*}$, we compare $\bar s_{L,*}-\bar s$ in Proposition~\ref{steps} with
+$$
+\frac{2\log(L/R)}{\pi\sqrt{\nu\bar s}}\quad(d_{\rm fix}=2)\,,\quad
+\frac{2\log(L/R)}{\pi\bar s}\quad(d_{\rm fix}=3)\,.
+$$
+The two transverse diffusivities are $\nu$ and $\bar s$ in the first case and both equal $\bar s$ in the second.
+We repeat the contraction after each such comparison and sum the increments of $\bar s_{R,*}^{3/2}$ and $\bar s_{R,*}^2$, respectively. In Section~\ref{sec:iteration} we extend the expected energies holomorphically in $\nu$, keeping the antisymmetric part of the coefficient matrix fixed at its value for $\nu=1$. Applying the two-constants principle~\cite{Ransford}, we obtain at $\nu=1$, as $R\to\infty$ through dyadic lengths,
+$$
+\bar s_{R,*}^{3/2}\sim\frac3\pi\log R\quad(d_{\rm fix}=2)\,,\quad
+\bar s_{R,*}^2\sim\frac4\pi\log R\quad(d_{\rm fix}=3)\,.
+$$
 
+\textbf{The quenched superdiffusive invariance principle.}
+For two and three oriented directions, we partition the lattice into cubes of side $R$ and shift the partition by a vector chosen uniformly from $\{0,\ldots,R-1\}^3$, independently of the orientations and the walk. We include the shift in $\eta_t$ and average over it under $P_\omega$. In Section~\ref{sec:correctors} we prescribe the mean gradient $e_i$ and mean flux $\bar s_{R,*}e_i$ for $i\le d_{\rm fix}$. On each cube we write the minimizing gradient as $e_i+\nabla u_{R,i}$ with $u_{R,i}=0$ on the boundary. We write $\phi_i+Gu_{R,i}$ as $P_R\phi_i$ plus the divergence of a stationary current. We estimate the time integrals of the divergences in the drift and local energy densities by forward and backward martingales. We approximate the remaining parts of the energy densities by functions of the shift and the orientations of finitely many lines and apply a resolvent estimate to their centered time integrals.
 
+For $T=2^n$ we choose a dyadic length $R$ of order $\sqrt T(\log T)^{-A}$, with $A=1$ for $d_{\rm fix}=1$ and $A$ sufficiently large otherwise. In Section~\ref{sec:invariance} we prove that for $\Pp$-almost every $\omega$, as $n\to\infty$,
+\begin{align*}
+\frac{\langle M_{R,1}\rangle_{Tt}}{T\log R}\longrightarrow\frac{2t}{\pi}
+&\quad\text{if }d_{\rm fix}=1\,,\\
+\frac{\langle M_{R,i}\rangle_{Tt}}{T\bar s_{R,*}}\longrightarrow t
+&\quad\text{if }d_{\rm fix}\in\{2,3\},\quad i\le d_{\rm fix}\,,
+\end{align*}
+in $P_\omega$-probability, uniformly on compact time intervals. In each free direction we set $u_{R,j}=0$, so $M_{R,j}=X_j$ and $\langle M_{R,j}\rangle_t=t$. The rescaled covariations between distinct components converge to zero. Since $\log R/\log T\to1/2$, we recover the covariance matrices in~\eqref{limits}.
+
+In Lemma~\ref{lem:walk.approx} we condition on $\omega$ and use the summability of the annealed error probabilities along $T=2^n$. After estimating the martingale jumps, we apply the martingale functional central limit theorem~\cite[Theorem~2.1(ii)]{Whitt}. We remove the corrector by a spatial maximum estimate and a stopping argument and pass to arbitrary times by Brownian scaling. To determine the asymptotics of the annealed mean square displacement, we also prove the martingale approximation in $L^2(\mathbf P)$ at time $T$.
 \section{Variational formulation}\label{sec:variational}
 
-We first write the generator in divergence form for a class of doubly stochastic random environments. Following Armstrong, Bou-Rabee and Kuusi~\cite[Sections~2.1 and~2.2]{ABK}, we then define the coarse-grained matrices on rectangular subsets of $\Z^d$. For the line environments in~\eqref{rates}, we construct a stationary stream matrix by introducing a Fourier cutoff and determine the form of the mean coarse-grained matrix.
+We first write the generator in divergence form for a class of doubly stochastic random environments. Following Armstrong, Bou-Rabee and Kuusi~\cite[Sections~2.1 and~2.2]{ABK}, we then define the coarse-grained matrices on rectangular subsets of $\Z^d$. For the walk in~\eqref{rates}, we construct a stationary stream matrix by introducing a Fourier cutoff and determine the form of the mean coarse-grained matrix.
 
 \subsection{Doubly stochastic random environments}\label{sec:ds}
 
@@ -241,16 +297,16 @@ Letting $t\to\infty$ and applying martingale convergence, we obtain $\one_A=\mat
 
 \subsection{Discrete gradients and stream matrices}\label{sec:stream}
 
-We write $|x|$ for the Euclidean norm, $|x|_\infty=\max_i|x_i|$, $\|\cdot\|_{\rm op}$ for the operator norm and $\|Z\|_k=(\E|Z|^k)^{1/k}$ for $1\le k<\infty$. For symmetric matrices, $B\le C$ means that $C-B$ is positive semidefinite. The positive constants $c,C$ may vary from line to line. We indicate their dependence on parameters when needed. A dyadic length is $2^n$ with $n\in\mathbb N_0=\{0,1,\ldots\}$.
+We write $|x|$ for the Euclidean norm, $|x|_\infty=\max_i|x_i|$, $\|\cdot\|_{\rm op}$ for the operator norm and $\|Z\|_k=(\E|Z|^k)^{1/k}$ for $1\le k<\infty$. For symmetric matrices, $B\le C$ means that $C-B$ is positive semidefinite. The positive constants $c,C$ may vary from line to line. For nonnegative quantities $a$ and $b$, we write $a\asymp b$ if $cb\le a\le Cb$ for some constants $c,C>0$. A dyadic length is $2^n$ with $n\in\mathbb N_0=\{0,1,\ldots\}$.
 
-An edge $e=(x,i)$ joins $x$ to $x+e_i$. We write $F(e)=F_i(x)$ for the value of an edge field $F$ at $e$. For a vertex function $h$ and an edge field $F$ on $\Z^d$, we set
+An $i$-edge $e=(x,i)$ joins its base point $x$ to $x+e_i$. We write $F(e)=F_i(x)$ for the value of an edge field $F$ at $e$. We regard $F_i(x)$ as the current from $x$ to $x+e_i$, with current $-F_i(x)$ in the reverse direction. For a vertex function $h$ and an edge field $F$ on $\Z^d$, we set
 $$
 \nabla_i h(x)=h(x+e_i)-h(x)\,,\quad
 \nabla^*F(x)=\sum_{i=1}^d[F_i(x-e_i)-F_i(x)]\,.
 $$
 On $L^2(\Pp)$, we write $\nabla_i=\tau_{e_i}-I$, $\nabla_i^*=\tau_{-e_i}-I$ and $\nabla^*F=\sum_i\nabla_i^*F_i$. In both settings we put $H=\tfrac12\nabla^*\nabla$. In particular, $\langle h,Hh\rangle=\tfrac12\sum_i\|\nabla_i h\|_2^2$ on $L^2(\Pp)$.
 
-Let $U=\prod_{i=1}^d\{a_i,\ldots,a_i+R_i\}$, where $a_i\in\Z$ and the side lengths $R_i$ are positive integers. We write $|U|=\prod_iR_i$ for the number of unit cubes in $U$, $\partial U$ for the set of vertices $x$ with $x_i\in\{a_i,a_i+R_i\}$ for some $i$, and $U^\circ=U\setminus\partial U$. A plaquette $f=(x,i,j)$, $i<j$, has vertices $x,x+e_i,x+e_i+e_j,x+e_j$. An edge or a plaquette is contained in $U$ if all its vertices belong to $U$.
+We call $U=\prod_{i=1}^d\{a_i,\ldots,a_i+R_i\}$ a \textbf{rectangular cell}, where $a_i\in\Z$ and the side lengths $R_i$ are positive integers. We write $|U|=\prod_iR_i$ for the number of unit cubes in $U$, $\partial U$ for the set of vertices $x$ with $x_i\in\{a_i,a_i+R_i\}$ for some $i$, and $U^\circ=U\setminus\partial U$. A \textbf{plaquette} $f=(x,i,j)$, $i<j$, has base point $x$ and vertices $x,x+e_i,x+e_i+e_j,x+e_j$. An edge or a plaquette is contained in $U$ if all its vertices belong to $U$.
 
 For a vertex, edge or plaquette $\zeta$ of dimension $m=0,1,2$, respectively, we define
 \begin{align}
@@ -297,7 +353,7 @@ For a plaquette $f=(x,i,j)$, let
 a_f(F)=\tfrac12[F_i(x)+F_i(x+e_j)]\,,\quad
 b_f(F)=\tfrac12[F_j(x)+F_j(x+e_i)]\,.
 \end{align}
-Given a real coefficient $\k_{ij}(x)$ on each plaquette $f=(x,i,j)$, we write $\k(f)=\k_{ij}(x)$ and put $\k_{ji}(x)=-\k_{ij}(x)$ and $\k_{ii}(x)=0$. We define the stream matrix $\k_U$ on edge fields by
+Given a real coefficient $\k_{ij}(x)$ on each plaquette $f=(x,i,j)$, we write $\k(f)=\k_{ij}(x)$ and put $\k_{ji}(x)=-\k_{ij}(x)$ and $\k_{ii}(x)=0$. We define the \textbf{stream matrix} $\k_U$ on edge fields by
 \begin{align}
 \label{stream}
 \langle F,\k_U F'\rangle_U
@@ -320,7 +376,7 @@ Only nearest-neighbor pairs occur. For $j\ne i$, the two plaquettes parallel to 
 \end{align}
 At $x\in U^\circ$, all edges and plaquettes containing $x$ lie in $U$ and have weight one. Thus $(\nabla_U^*\k_U\nabla h)(x)=(\nabla^*\k\nabla h)(x)$.
 
-By boundedness of the rates,~\eqref{ell} and~\eqref{flow}, the field $(v_k)_{k\in\mathscr E}$ is centered, square-integrable and divergence-free. By~\cite[Proposition~4(i)]{KT} (see also~\cite[Proposition~1(i)]{Toth2018}), there exists an antisymmetric tensor $K$ with stationary increments such that
+By boundedness of the rates,~\eqref{ell} and~\eqref{flow}, the field $(v_k)_{k\in\mathscr E}$ is centered, square-integrable and divergence-free. By~\cite[Proposition~4(i)]{KT} (see also~\cite[Proposition~1(i)]{Toth2018}), there exists an antisymmetric stream tensor $K$ with stationary increments such that
 $$
 v_k(\tau_x\omega)=\sum_{\ell\in\mathscr E}K_{k,\ell}(\omega,x)\,,\quad
 K_{k,-\ell}(\omega,x)=-K_{k,\ell}(\omega,x-\ell)\,.
@@ -364,13 +420,13 @@ For a pair $(F,\g)$ of edge fields, we set
 $$
 T(F,\g)=\big(\s^{1/2}F,\s^{-1/2}(\g-\k_U F)\big)\,,\quad \bfA=T^tT\,.
 $$
-Following~\cite[Section~2.1]{ABK}, for $P=(p,q)\in\R^{2d}$ we define the coarse-grained matrix $\bfA(U)$ by
+Following~\cite[Section~2.1]{ABK}, for $P=(p,q)\in\R^{2d}$ we define the \textbf{coarse-grained matrix} $\bfA(U)$ by
 \begin{align}
 \label{energy}
 \tfrac12P\cdot\bfA(U)P
 =\min_{\substack{F-p\in\Lpoto(U)\\ \g-q\in\Lsolo(U)}}\tfrac12\|T(F,\g)\|_U^2\,.
 \end{align}
-We also use~\eqref{energy} for any antisymmetric operator $\k_U$ on edge fields. Since $T$ is invertible, the minimizer $Z_P=(F,\g)$ is unique. We write $F=p+\nabla u$ with $u|_{\partial U}=0$ and $\g=q+j$ with $j\in\Lsolo(U)$. By the first variation,
+We call $(F,\g)$ \textbf{admissible} for $P=(p,q)$ if $F-p\in\Lpoto(U)$ and $\g-q\in\Lsolo(U)$. In particular, $p$ and $q$ are the mean gradient and the mean flux, respectively. We also use~\eqref{energy} for any antisymmetric operator $\k_U$ on edge fields. Since $T$ is invertible, the minimizer $Z_P=(F,\g)$ is unique. We write $F=p+\nabla u$ with $u|_{\partial U}=0$ and $\g=q+j$ with $j\in\Lsolo(U)$. By the first variation,
 $$
 \langle\bfA Z_P,(\nabla h,j')\rangle_U=0
 \quad\text{for every }(\nabla h,j')\in\Lpoto(U)\times\Lsolo(U)\,.
@@ -401,7 +457,7 @@ Consequently,
 \end{align}
 We denote the upper left $d\times d$ block of $\bfA(U)$ by $\bmat(U)$ and the inverse of the lower right block by $\s_*(U)$. We call $\bmat(U)$ the gradient block and $\s_*^{-1}(U)$ the flux block.
 
-\paragraph{Duality.}
+\subsubsection{Duality}
 Let $S(p,q)=(q,p)$, with the same action on pairs of edge fields. By antisymmetry of $\k_U$, for $Z=(F,\g)$ and $Z'=(F',\g')$ we have
 $$
 \langle TZ,STZ'\rangle_U
@@ -450,8 +506,8 @@ $$
 $$
 In particular, for $B=I$ we have $\|M-I\|_{\rm op}\le\eps$.
 
-\paragraph{The adjoint equation.}
-We call $h:U\to\R$ adjoint-harmonic if $\nabla_U^*\a_U^t\nabla h=0$ in $U^\circ$. Denoting the space of these functions by $\Acal^*(U)$, we define, as in~\cite[Section~2.1]{ABK},
+\subsubsection{The adjoint equation}
+We call $h:U\to\R$ adjoint-harmonic if $\nabla_U^*\a_U^t\nabla h=0$ in $U^\circ$. We denote the space of these functions by $\Acal^*(U)$. Following~\cite[Section~2.1]{ABK}, we define the adjoint energy by
 \begin{align}
 \label{Jdef}
 J^*(U,p,q)=\sup_{h\in\Acal^*(U)}
@@ -486,7 +542,7 @@ J^*(U,p,q)=\tfrac12\langle\nabla v^*,\s\nabla v^*\rangle_U
 =\tfrac12P\cdot\bfA(U)P-p\cdot q\,.
 \end{align}
 
-\paragraph{Subadditivity.}
+\subsubsection{Subadditivity}
 Let $\{Q\}$ be a rectangular partition of $U$. On each $Q$ we restrict the edge and plaquette coefficients to $Q$ and define $\k_Q$ by~\eqref{stream} with the weights of $Q$. By additivity of the plaquette weights, for arbitrary edge fields $F,F'$ on $U$,
 $$
 |U|\langle F',\k_U F\rangle_U=\sum_Q|Q|\langle F'|_Q,\k_Q(F|_Q)\rangle_Q\,.
@@ -558,7 +614,7 @@ $$
 the minima in~\eqref{energy} coincide for every $q$.
 \end{proof}
 
-\subsection{Application to the line environments}\label{sec:lines}
+\subsection{Application to randomly oriented lattices}\label{sec:lines}
 
 We return to the model in~\eqref{rates}. For $\nu\ge1$ we consider the generator
 \begin{align}
@@ -566,7 +622,7 @@ We return to the model in~\eqref{rates}. For $\nu\ge1$ we consider the generator
 (L_\omega^\nu h)(x)=\tfrac12\sum_{i=1}^3\sum_{\sigma=\pm1}
 (\nu+\sigma\omega(x,i))[h(x+\sigma e_i)-h(x)]\,.
 \end{align}
-We recover~\eqref{rates} at $\nu=1$. Since $\tau_{e_i}\phi_i=\phi_i$ and $\E\phi_i=0$, we have
+The sum of the two jump rates along each axis is $\nu$, so the total jump rate is $3\nu$. When $\nu=1$, we recover~\eqref{rates}. Since $\tau_{e_i}\phi_i=\phi_i$ and $\E\phi_i=0$, we have
 \begin{align}
 \label{linesv}
 p_{\pm e_i}^\nu=\tfrac12(\nu\pm\phi_i)\,,\quad
@@ -575,7 +631,7 @@ v_{\pm e_i}^\nu=\pm\tfrac12\phi_i\,,\quad \varphi_i=\phi_i\,.
 \end{align}
 In particular,~\eqref{ds} and~\eqref{ell} hold with $s_*=\nu/2$, and $\s=\nu I$ in~\eqref{divform}.
 
-To check ergodicity of the translations, let $x_m=m(e_1+e_2+e_3)$. If $f,g$ depend on finitely many line variables, then $f$ and $\tau_{x_m}g$ depend on disjoint sets of line variables for all sufficiently large $m$. By independence and then by density in $L^2(\Pp)$, we obtain
+To check ergodicity of the translations, let $x_m=m(e_1+e_2+e_3)$. If $f,g$ depend only on the orientations of finitely many lines, then for all sufficiently large $m$, the functions $f$ and $\tau_{x_m}g$ depend on the orientations of disjoint sets of lines. By independence and then by density in $L^2(\Pp)$, we obtain
 $$
 \lim_{m\to\infty}\E[f\,\tau_{x_m}g]=\E f\,\E g
 \quad\text{for all }f,g\in L^2(\Pp)\,.
@@ -595,7 +651,7 @@ $$
 =t\one_{\{j=\ell\}}\,.
 $$
 
-\paragraph{Fourier cutoff.}
+\subsubsection{Fourier cutoff}
 For $i\le d_{\rm fix}$, we represent the transverse torus $\mathbb T^2$ by $\{\theta\in[-\pi,\pi]^3:\theta_i=0\}$ with opposite sides identified. We equip it with the normalized measure $\mathrm d\theta/(2\pi)^2$ in the two remaining variables and write $|\theta|$ for the distance to the origin. For $Z$ in the closed linear span of $\{\omega(z,i):z\in\mathcal U_i\}$ in $L^2(\Pp)$, we define $\widehat Z\in L^2(\mathbb T^2)$ by
 $$
 Z=\sum_{z\in\mathcal U_i}
@@ -610,7 +666,8 @@ $$
 $$
 For the translation identity we reindex the sum using $(\tau_x\omega)(z,i)=\omega(z+x-x_ie_i,i)$ and $\theta_i=0$.
 
-For $R\ge1$, let $P_R$ be the orthogonal projection with multiplier $\one_{\{|\theta|\le R^{-1}\}}$ on each of these mutually orthogonal subspaces. We write $v_i=P_R\phi_i$ for the low-frequency part of the drift, with $v_i=0$ for $i>d_{\rm fix}$.
+For $R\ge1$, let $P_R$ be the orthogonal projection with multiplier $\one_{\{|\theta|\le R^{-1}\}}$ on each of these mutually orthogonal subspaces. We call $R$ the \textbf{cutoff length} and $R^{-1}$ the \textbf{cutoff frequency}.
+ We write $v_i=P_R\phi_i$ for the low-frequency part of the drift, with $v_i=0$ for $i>d_{\rm fix}$.
 
 Let $\shom$ be a deterministic positive diagonal $3\times3$ matrix. For $H_{\shom}=\tfrac12\nabla^*\shom\nabla$, we have
 $$
@@ -652,7 +709,7 @@ These identities hold with $\nabla_U^*,\k_{R,U}$ at every $x\in U^\circ$. For a 
 +\tfrac12\sum_{i=1}^3v_i(\tau_x\omega)[h(x+e_i)-h(x-e_i)]\,.
 \end{align}
 
-\paragraph{The mean coarse-grained matrix.}
+\subsubsection{The mean coarse-grained matrix}
 For $\a_{R,U}=\nu I+\k_{R,U}$, we denote the matrix in~\eqref{energy} by $\bfA_R(U)$ and its gradient and flux blocks by $\bmat_R(U)$ and $\s_{R,*}^{-1}(U)$, respectively. We omit $R$ when the cutoff is fixed. We distinguish the parameter $\shom$ in~\eqref{fourier} from the matrix $\shom_R$ determined below by the mean flux block. For an integer $R\ge1$, let $D_R=\{0,\ldots,R\}^3$ and $\bar{\bmat}_R=\E\bmat_R(D_R)$.
 
 \begin{proposition}\label{line}
@@ -730,7 +787,7 @@ $$
 Since $p\in\R^3$ is arbitrary, we conclude that $\bar{\bmat}_R\ge\shom_R$.
 \end{proof}
 
-For a positive diagonal $d\times d$ matrix $\shom$, we write $\bfA_1$ for the reference matrix and $c=(p,q)\in\R^{2d}$ for the normalized data corresponding to $P$ in~\eqref{energy}. For the line environments at cutoff $R$, we take $\shom=\shom_R$ in~\eqref{fourier} unless otherwise specified. With this choice we also define the trace difference $\delta_R$. More precisely,
+For a positive diagonal $d\times d$ matrix $\shom$, we write $\bfA_1$ for the reference matrix and $c=(p,q)\in\R^{2d}$ for the normalized data corresponding to $P$ in~\eqref{energy}. For the model in~\eqref{auxrates} at cutoff length $R$, we take $\shom=\shom_R$ in~\eqref{fourier} unless otherwise specified. With this choice we also define the trace difference $\delta_R$. More precisely,
 \begin{align}
 \label{delta}
 \bfA_1&=\diag(\shom,\shom^{-1})\,,\quad
@@ -743,11 +800,11 @@ When comparing cutoffs $R\le L$, we may keep $\shom=\shom_R$ in both Fourier mul
 
 \section{Moment and concentration estimates}\label{sec:moments}
 
-The plaquette coefficients in~\eqref{fourier} have zero covariance with linear forms in the line variables whose Fourier transforms are supported on $|\theta|\le R^{-1}$. For Rademacher variables, zero covariance alone does not ensure independence. In Proposition~\ref{joint} we estimate the error in joint moments when we replace these linear forms by an independent Gaussian vector with the same covariance. In Proposition~\ref{concen} we combine this comparison with Lemma~\ref{lem:line.restriction} to prove concentration of spatial averages.
+Consider a linear form in the random variables $\omega(z,i)$ with Fourier support in $|\theta|\le R^{-1}$. Its covariance with each plaquette coefficient in~\eqref{fourier} is zero. For random Rademacher variables, zero covariance alone does not ensure independence. In Proposition~\ref{joint} we estimate the error in joint moments when we replace these linear forms by an independent Gaussian vector with the same covariance. In Proposition~\ref{concen} we combine this comparison with Lemma~\ref{lem:line.restriction} to prove concentration of spatial averages.
 
 \subsection{Fourier estimates}\label{sec:fourier.estimates}
 
-For the line environments in this section we take $d_{\rm fix}\in\{2,3\}$ and
+In this section we take $d_{\rm fix}\in\{2,3\}$ and
 $$
 \shom=\diag(\bar s I_{d_{\rm fix}},\nu I_{3-d_{\rm fix}})\,,\quad
 \bar s\ge\nu\ge1\,.
@@ -760,7 +817,8 @@ c_0\bar s^{3/2}\le 1+\log R&\le C_0\bar s^2\quad(d_{\rm fix}=3)\,.\notag
 \end{align}
 The constants in the estimates may depend on $c_0,C_0$.
 
-For dyadic $\rho\ge2$, we define $U_{i,j}^{(\rho)}$ and $\k_{ij}^{(\rho)}$ by replacing the indicator in~\eqref{fourier} by $\one_{\{\rho^{-1}<|\theta|\le2\rho^{-1}\}}$. For $\rho=1$ we take $\one_{\{|\theta|>1\}}$. Thus $\k_{R,ij}=\sum_{\rho\le R}\k_{ij}^{(\rho)}$, where the sum is over dyadic lengths. We claim that
+For dyadic $\rho\ge2$, we define $U_{i,j}^{(\rho)}$ and $\k_{ij}^{(\rho)}$ by replacing the indicator in~\eqref{fourier} by $\one_{\{\rho^{-1}<|\theta|\le2\rho^{-1}\}}$. For $\rho=1$ we take $\one_{\{|\theta|>1\}}$. We call the corresponding set of frequencies the \textbf{Fourier band} indexed by $\rho$.
+ Thus $\k_{R,ij}=\sum_{\rho\le R}\k_{ij}^{(\rho)}$, where the sum is over dyadic lengths. We claim that
 \begin{align}
 \label{varband}
 \E|\k_{12}^{(\rho)}|^2&\le C\sqrt{\bar s/\nu}\,,\quad
@@ -783,7 +841,7 @@ $$
 $$
 with respect to $a_j$ and multiply by $-a_j^2$. Substituting $\k_{ij}^{(\rho)}=2(U_{j,i}^{(\rho)}-U_{i,j}^{(\rho)})$ and recalling that $U_{i,j}^{(\rho)}=0$ for $i>d_{\rm fix}$, we obtain~\eqref{varband}.
 
-Since distinct Fourier bands are disjoint and the line families are independent, for $i<j$ we have
+Since distinct Fourier bands are disjoint and the orientations of lines parallel to different axes are independent, for $i<j$ we have
 \begin{align}
 \label{eq:plaquette.variance}
 \E|\k_{R,ij}|^2=\sum_{\rho\le R}\E|\k_{ij}^{(\rho)}|^2
@@ -791,8 +849,8 @@ Since distinct Fourier bands are disjoint and the line families are independent,
 \end{align}
 Indeed, for $d_{\rm fix}=2$, multiplying the two bounds in~\eqref{varband} by $C(1+\log R)$ and using~\eqref{range}, we obtain $C\bar s^2$ and $C\nu\bar s$, respectively. For $d_{\rm fix}=3$ all three bounds are $C\bar s^2$.
 
-\paragraph{Linear forms.}
-We enumerate the line variables $\omega(z,i)$, $z\in\mathcal U_i$, $i\le d_{\rm fix}$, by $(\xi_b)_{b\ge1}$. For the following estimates we only require independent centered variables with $|\xi_b|\le1$. For real square-summable sequences $(a_b)_b,(c_b)_b$, set $Z=\sum_ba_b\xi_b$ and $W=\sum_bc_b\xi_b$. For $t\in\R$ and $k\ge2$ we have
+\subsubsection{Linear forms}
+We enumerate the random variables $\omega(z,i)$, $z\in\mathcal U_i$, $i\le d_{\rm fix}$, by $(\xi_b)_{b\ge1}$. For the following estimates we only require independent centered variables with $|\xi_b|\le1$. For real square-summable sequences $(a_b)_b,(c_b)_b$, set $Z=\sum_ba_b\xi_b$ and $W=\sum_bc_b\xi_b$. For $t\in\R$ and $k\ge2$ we have
 \begin{align}
 \label{signmom}
 \E e^{tZ}&\le\exp\left(\tfrac12t^2\sum_ba_b^2\right)\,,\quad
@@ -803,7 +861,7 @@ By convexity, $\E e^{t\xi_b}\le\cosh t\le e^{t^2/2}$. Multiplying over finite se
 $$
 \Pp(|Z|\ge u)\le2e^{-u^2/(2v^2)}\quad(u>0)\,.
 $$
-Integrating the tail and applying Cauchy--Schwarz at $k=4$, we obtain the remaining bounds in~\eqref{signmom}. For Rademacher variables, $\E Z^2=v^2$. If $Z_1,\ldots,Z_J$ are linear forms with squared coefficient sums at most $v^2$, taking $r=k+\log J$ we have
+Integrating the tail and applying Cauchy--Schwarz at $k=4$, we obtain the remaining bounds in~\eqref{signmom}. For Rademacher variables, $\E Z^2=v^2$. Let $Z_1,\ldots,Z_J$ be linear forms such that for each form the sum of the squared coefficients is at most $v^2$. Taking $r=k+\log J$, we have
 \begin{align}
 \label{eq:line.max}
 \left\|\max_{1\le j\le J}|Z_j|\right\|_k
@@ -811,7 +869,7 @@ Integrating the tail and applying Cauchy--Schwarz at $k=4$, we obtain the remain
 \le Cv\sqrt{k+\log J}\,.
 \end{align}
 
-\paragraph{The stream matrix and the cell energy.}
+\subsubsection{Bounds on the plaquette coefficients and the minimum energy}
 For any rectangular cell $U\subset\Z^d$, testing~\eqref{stream} against the indicator of an edge $e$, we obtain
 $$
 w_U(e)|(\k_U F)(e)|
@@ -825,7 +883,7 @@ where the sum is over plaquettes in $U$. By~\eqref{weights}, $\sum_{f\supset e}w
 \|\k_U\|_{\rm op}\le C\max_{f\subset U}|\k(f)|\,.
 \end{align}
 
-For the line environments, we fix the cutoff $R$ and omit it from $\k_U$ and $\bfA(U)$. For deterministic normalized data $c=(p,q)$ and $P=\bfA_1^{-1/2}c$ as in~\eqref{delta}, we have
+For the model in~\eqref{auxrates}, we fix the cutoff $R$ and omit it from $\k_U$ and $\bfA(U)$. For deterministic normalized data $c=(p,q)$ and $P=\bfA_1^{-1/2}c$ as in~\eqref{delta}, we have
 \begin{align}
 \label{rough}
 \|P\cdot\bfA(U)P\|_k&\le Ck\bar s|c|^2\,,\quad
@@ -846,9 +904,9 @@ Using Minkowski's inequality in~\eqref{eq:stream.local.bound} and summing the we
 $$
 \big\|\|\k_U\shom^{-1/2}p\|_U^2\big\|_k\le Ck\bar s|p|^2\,.
 $$
-Since $I\le\nu I\le\shom\le\bar s I$, we obtain the first bound in~\eqref{rough}. For the second we apply~\eqref{eq:line.max} to the at most $C|U|$ plaquettes. Both bounds hold if we set any deterministic subset of the coefficients of the line variables equal to zero, since the squared coefficient sums can only decrease.
+Since $I\le\nu I\le\shom\le\bar s I$, we obtain the first bound in~\eqref{rough}. For the second we apply~\eqref{eq:line.max} to the at most $C|U|$ plaquettes. Both estimates remain valid if we set any deterministic subset of the coefficients of the random variables $\omega(z,i)$ equal to zero, since this can only decrease the sum of the squared coefficients.
 
-\subsection{Joint moment comparison}\label{sec:joint}
+\subsection{Comparison of joint moments}\label{sec:joint}
 
 We consider rectangular cells in $\Z^d$ with $\s=\nu I$ and a deterministic diagonal matrix $\nu I\le\shom\le\bar s I$, where $\nu\ge1$. In this subsection the variables $(\xi_b)_{b\ge1}$ are independent with a common symmetric law on $[-1,1]$ of variance $\varsigma^2>0$. We assume that
 $$
@@ -866,7 +924,7 @@ We have $L_bL_{b'}=0$ for all $b,b'$. We assume that for every pair $z$ of edge 
 \label{Lb}
 \sum_b\big(\|L_bz\|_U^2+\|L_b^tz\|_U^2\big)\le C\bar s^C\|z\|_U^2\,.
 \end{align}
-For the line environments, $\sum_b|\partial_b\k(f)|^2=\E|\k(f)|^2\le C\bar s^2$ by~\eqref{eq:plaquette.variance}. Applying~\eqref{eq:stream.local.bound} to $\partial_b\k_U$, summing in $b$ and using $(\partial_b\k_U)^t=-\partial_b\k_U$, we obtain~\eqref{Lb}.
+For the model in~\eqref{auxrates}, $\sum_b|\partial_b\k(f)|^2=\E|\k(f)|^2\le C\bar s^2$ by~\eqref{eq:plaquette.variance}. Applying~\eqref{eq:stream.local.bound} to $\partial_b\k_U$, summing in $b$ and using $(\partial_b\k_U)^t=-\partial_b\k_U$, we obtain~\eqref{Lb}.
 
 We write $Y_U(c)$ for the field $Y_U$ defined before Proposition~\ref{gluing} with $P=\bfA_1^{-1/2}c$. For deterministic cells $U_j$ and data $c_j$, we consider a finite direct sum
 $$
@@ -891,7 +949,7 @@ $$
 \E[\gamma_\ell\gamma_j]=\E[\zeta_\ell\zeta_j]=\varsigma^2\sum_b a_{\ell b}a_{jb}\,.
 $$
 
-\begin{proposition}[Joint moment comparison]\label{joint}
+\begin{proposition}[Comparison of joint moments]\label{joint}
 Let $O_1,\ldots,O_n$ satisfy~\eqref{eq:cell.quadratic}, $n\ge1$. Assume~\eqref{Lb} and, for $R\ge1$,
 \begin{align}
 \label{eq:joint.forms}
@@ -899,18 +957,18 @@ Let $O_1,\ldots,O_n$ satisfy~\eqref{eq:cell.quadratic}, $n\ge1$. Assume~\eqref{L
 \sup_{\ell,b}|a_{\ell b}|\le C\bar s^C/R\,,\quad
 \E[\zeta_\ell\k(f)]=0
 \end{align}
-for each $\ell$ and plaquette $f$ in these cells. For polynomials $Q$ of degree at most $m$ with sum of absolute coefficients at most one,
+for each $\ell$ and plaquette $f$ in these cells. For every polynomial $Q$ of degree at most $m$ with the sum of the absolute values of its coefficients at most one,
 \begin{align}
 \label{replace}
 \left|\E\left[\prod_{j=1}^nO_j\,Q(\zeta)\right]
 -\E\left[\prod_{j=1}^nO_j\right]\E Q(\gamma)\right|
 \le (C(n+m+1)\bar s)^{C(n+m+1)}R^{-1/(n+1)}\,.
 \end{align}
-For normalized matrix entries, we may replace $R^{-1/(n+1)}$ by $R^{-1}$.
+If each $O_j$ is an entry of a normalized matrix $\bfA_1^{-1/2}\bfA(U)\bfA_1^{-1/2}$, we may replace $R^{-1/(n+1)}$ by $R^{-1}$.
 \end{proposition}
 
 \begin{proof}
-We first compare products of energies $\mathcal E=\|Y\|^2$. We then approximate each quadratic form in~\eqref{eq:cell.quadratic} by a difference quotient of two energies. All constants below depend only on the dimension and the constants in~\eqref{Lb} and~\eqref{eq:joint.forms}.
+We first compare products of minimum energies, writing $\mathcal E=\|Y\|^2$ without the factor $1/2$ in~\eqref{energy}. We then approximate each quadratic form in~\eqref{eq:cell.quadratic} by a difference quotient of two energies. All constants below depend only on the dimension and the constants in~\eqref{Lb} and~\eqref{eq:joint.forms}.
 
 \emph{Step 1. Derivatives of the minimum energy.}
 We first record a moment bound valid under~\eqref{Lb}. For any deterministic $z$, expanding in an orthonormal basis $(e_j)_j$ of the direct sum and applying~\eqref{signmom}, we obtain
@@ -965,7 +1023,7 @@ For $F=\prod_{i=1}^n\mathcal E_i$, write $\xi^b(s)$ for the array obtained by re
 $$
 F_b^{(j)}=\sup_{|s|\le1}|\partial_b^j F(\xi^b(s))|\quad(0\le j\le3)\,.
 $$
-The change in $\xi_b$ has absolute value at most two. By the preceding bounds and~\eqref{Lb}, for a single energy the sequences of suprema of orders $0,1,2,3$ have respective $\ell^\infty,\ell^2,\ell^1,\ell^1$ norms at most $C\bar s^C\mathcal E$. In each term of the second or third derivative of a product, we sum a derivative of order at least two in $\ell^1$, or two first derivatives by Cauchy--Schwarz. We bound the remaining factors in $\ell^\infty$. By the product rule and H\"older's inequality in probability,
+The change in $\xi_b$ has absolute value at most two. By the preceding bounds and~\eqref{Lb}, for a single energy the four sequences $(F_b^{(j)})_b$, $j=0,1,2,3$, have respective $\ell^\infty,\ell^2,\ell^1,\ell^1$ norms at most $C\bar s^C\mathcal E$. In each term of the second or third derivative of a product, we sum a derivative of order at least two in $\ell^1$, or two first derivatives by Cauchy--Schwarz. We bound the remaining factors in $\ell^\infty$. By the product rule and H\"older's inequality,
 \begin{align}
 \label{eq:energy.products}
 \sup_b F_b^{(0)}+\left(\sum_b(F_b^{(1)})^2\right)^{1/2}
@@ -1111,7 +1169,7 @@ $$
 where we used~\eqref{eq:energy.products} and the moment bounds for $Q(\zeta)$ and $Q(\gamma)$. Taking $h=\tfrac14R^{-1/(n+1)}$, we obtain~\eqref{replace}.
 \end{proof}
 
-\paragraph{The potentials and Gaussian moments.}
+\subsubsection{The potentials and Gaussian moments}
 We explain how to apply Proposition~\ref{joint} to the potentials $u,\psi$ in Section~\ref{sec:coarse}. Let $r$ be the largest side length of $U$ and write $Y_U(c)=(Y_1,Y_2)$. By~\eqref{psi} and the zero mean of fields in $\Lpoto(U)$,
 $$
 \nabla u=\nu^{-1/2}\operatorname{proj}_{\Lpoto(U)}Y_1\,,\quad
@@ -1145,7 +1203,7 @@ $$
 $$
 Applying Minkowski's inequality and then Cauchy--Schwarz with $\E Z^4=3(\E Z^2)^2$, we obtain~\eqref{gaussquad}. For a vector $c$ of such polynomials, taking $Q_2=v\cdot c$ for every deterministic $v$, we obtain $\E[Z^2cc^t]\le C\E Z^2\,\E[cc^t]$.
 
-\subsection{Concentration on rectangles}\label{sec:rectangles}
+\subsection{Concentration of averages over rectangles}\label{sec:rectangles}
 
 We first estimate the sum of the squares of the Fourier coefficients outside a disk. For $m\in L^2(\mathbb T^2)$ with Fourier coefficients $(a_z)_{z\in\Z^2}$ and $D\ge1$, applying Parseval's identity and integrating in $t$, we obtain
 \begin{align*}
@@ -1163,14 +1221,14 @@ where the quotient at zero is one. If $|z|>D$, some $|z_j|/D>1/\sqrt2$. Since $\
 \end{align}
 In particular, for $m=\one_{\{|\theta|\le R^{-1}\}}$ and $|t|\le(4R)^{-1}$, the integrand is bounded by $C|t|/R$, since the symmetric difference of the two disks lies in $\{\,||\theta|-R^{-1}|\le|t|\,\}$. Thus $\sum_{|z|>D}|a_z|^2\le C/(RD)$ for $D\ge CR$.
 
-We return to the Rademacher line environments of Section~\ref{sec:fourier.estimates}. For a cube $Q$ of side $R$ and direction $i\le d_{\rm fix}$, let $\pi_i x=x-x_ie_i$. In the plaquette coefficients of $Q$ we retain only the variables
+We return to the model of Section~\ref{sec:fourier.estimates} with independent random Rademacher variables. For a cube $Q$ of side $R$ and direction $i\le d_{\rm fix}$, let $\pi_i x=x-x_ie_i$. In the plaquette coefficients of $Q$ we retain only the variables
 $$
 \omega(z,i)\quad\text{with }z\in\mathcal U_i\,,\quad
 \min_{x\in Q}|z-\pi_i x|_\infty\le D\,.
 $$
 We denote the resulting stream matrix and transformed minimizer by $\k_Q^{[D]}$ and $Y_Q^{[D]}(c)$.
 
-\begin{lemma}[Restriction of the line variables]\label{lem:line.restriction}
+\begin{lemma}[Approximation using finitely many orientations]\label{lem:line.restriction}
 Assume~\eqref{range}. For a cube $Q$ of side $R$, $D\ge CR$, $|c|\le1$ and $k\ge2$, we have
 \begin{align}
 \label{eq:stream.restriction}
@@ -1201,7 +1259,7 @@ For fixed $c$, write $Y=Y_Q(c)$, $Y^{[D]}=Y_Q^{[D]}(c)$ and set
 $$
 \Delta=\begin{pmatrix}0&0\\-\nu^{-1}(\k_Q^{[D]}-\k_Q)&0\end{pmatrix}\,.
 $$
-By the definition of $T_Q$, we have $Y^{[D]}=(I+\Delta)(Y+z)$ for some $z$ in the original transformed variation space. Since $\langle Y,z\rangle_Q=0$ and $\langle Y^{[D]},(I+\Delta)z\rangle_Q=0$, we obtain
+By the definition of $T_Q$, we have $Y^{[D]}=(I+\Delta)(Y+z)$ for some $z\in T_Q(\Lpoto(Q)\times\Lsolo(Q))$. Since $\langle Y,z\rangle_Q=0$ and $\langle Y^{[D]},(I+\Delta)z\rangle_Q=0$, we obtain
 $$
 \|(I+\Delta)z\|_Q^2
 =-\langle(\Delta+\Delta^t+\Delta^t\Delta)Y,z\rangle_Q\,.
@@ -1220,18 +1278,18 @@ $$
 S_U(w)=\sum_Q\frac{|Q|}{|U|}(O_Q-\E O_Q)\mathcal P_Q(w)\,.
 $$
 
-\begin{proposition}[Concentration on rectangles]\label{concen}
+\begin{proposition}[Concentration of averages over rectangles]\label{concen}
 Assume~\eqref{range} with $U,S_U$ as above. Let $\gamma$ be a centered Gaussian vector independent of $(O_Q)_Q$ with $\sup_Q\|\mathcal P_Q(\gamma)\|_k\le(Ck\bar s)^C$ for $k\ge2$. For fixed $N,K>0$ there exists $B<\infty$ such that, for sufficiently large $\bar s$ and $\ell/R\ge\bar s^B$,
 \begin{align}
 \label{eq:rectangle.concentration}
 \|S_U(\gamma)\|_k\le\bar s^{-N}\quad(2\le k\le K\log\bar s)\,.
 \end{align}
-The same bound holds for $S_U(\zeta)$ if $\zeta$ satisfies~\eqref{eq:joint.forms} on all the cubes, $\gamma$ has its covariance, and the polynomials have uniformly bounded degree and sum of absolute coefficients at most $C\bar s^C$.
+Suppose that $\zeta$ satisfies~\eqref{eq:joint.forms} on all the cubes and has the same covariance matrix as $\gamma$. The same bound holds for $S_U(\zeta)$ if the degrees of the polynomials $\mathcal P_Q$ are uniformly bounded and the sum of the absolute values of the coefficients of each $\mathcal P_Q$ is at most $C\bar s^C$.
 \end{proposition}
 
 \begin{proof}
 \emph{Step 1. Independent Gaussian vector.}
-Since $(O_Q)_Q$ and $\gamma$ are independent, we may realize $\gamma$ independently of all the line variables. Write $O_Q^{[D]}$ for the quadratic form in the restricted fields. For $O_Q=\langle Y,B_QY\rangle$, we have
+Since $(O_Q)_Q$ and $\gamma$ are independent, we may realize $\gamma$ independently of the orientations. Write $O_Q^{[D]}$ for the quadratic form in the restricted fields. For $O_Q=\langle Y,B_QY\rangle$, we have
 $$
 |O_Q-O_Q^{[D]}|\le\|Y-Y^{[D]}\|(\|Y\|+\|Y^{[D]}\|)\,.
 $$
@@ -1252,7 +1310,7 @@ $$
 \le(Ck\bar s)^C(R/D)^{1/2}\,.
 $$
 
-Join two cubes if their sets of retained line variables intersect. For each line family there are at most $C\ell/R$ possible positions of a neighboring cube along the lines and $C(D/R)^2$ possible transverse positions. Assigning successively to each cube a color distinct from those of its previously colored neighbors, we obtain classes $\mathcal C_1,\ldots,\mathcal C_J$ with
+Join two cubes if we retain the orientation of the same line in both cubes. For each oriented direction there are at most $C\ell/R$ possible positions of a neighboring cube along the lines and $C(D/R)^2$ possible transverse positions. Assigning successively to each cube a color distinct from those of its previously colored neighbors, we obtain classes $\mathcal C_1,\ldots,\mathcal C_J$ with
 $$
 J\le1+C(\ell/R)(D/R)^2\,,\quad
 J/M\le C\beta D^2/\ell^2\,.
@@ -1278,8 +1336,8 @@ $$
 $$
 Choosing first $b$ and then $B$ sufficiently large in terms of $N,K$ and the constants in the moment bounds, we obtain $\|S_U(\gamma)\|_k\le\tfrac12\bar s^{-N}$ for $2\le k\le2K\log\bar s$ and all sufficiently large $\bar s$.
 
-\emph{Step 2. The original line variables.}
-For even $k$, we expand $S_U(w)^k$ with the original fields, before restricting the line variables. For each tuple $Q_1,\ldots,Q_k$, the polynomial $\prod_{j=1}^k\mathcal P_{Q_j}$ has degree at most $Ck$ and sum of absolute coefficients at most $(C\bar s^C)^k$. By~\eqref{rough}, $1+|\E O_Q|\le C\bar s^C$. Including the constant component $1$ in $Y$, let $\Pi_0$ be the projection onto this component. We have
+\emph{Step 2. Linear forms in the random Rademacher variables.}
+For even $k$, we expand $S_U(w)^k$ before restricting the set of orientations retained for each cube. For each tuple $Q_1,\ldots,Q_k$, the polynomial $\prod_{j=1}^k\mathcal P_{Q_j}$ has degree at most $Ck$, and the sum of the absolute values of its coefficients is at most $(C\bar s^C)^k$. By~\eqref{rough}, $1+|\E O_Q|\le C\bar s^C$. Including the constant component $1$ in $Y$, let $\Pi_0$ be the projection onto this component. We have
 $$
 \frac{O_Q-\E O_Q}{1+|\E O_Q|}
 =\left\langle Y,\frac{B_Q-(\E O_Q)\Pi_0}{1+|\E O_Q|}Y\right\rangle\,,\quad
@@ -1298,10 +1356,10 @@ Taking $k$th roots and using~\eqref{range}, we have
 \exp\left(-\frac{c_0\bar s^{3/2}-1}{k(k+1)}\right)
 \le\bar s^{-N}
 \end{align*}
-for even $2\le k\le2K\log\bar s$ and sufficiently large $\bar s$. For arbitrary $2\le k\le K\log\bar s$, we take the next even integer and use monotonicity of the probability norms.
+for even $2\le k\le2K\log\bar s$ and sufficiently large $\bar s$. For $2\le k\le K\log\bar s$, we take the least even integer $k'\ge k$ and apply $\|S_U(\zeta)\|_k\le\|S_U(\zeta)\|_{k'}$.
 \end{proof}
 
-\paragraph{Linear forms supported on $|\theta|\le R^{-1}$.}
+\subsubsection{Linear forms with Fourier support in $|\theta|\le R^{-1}$}
 We explain how to apply Propositions~\ref{joint} and~\ref{concen} when the linear forms depend on $x\in Q$. Let $Z$ belong to the $i$th subspace of Section~\ref{sec:lines}, with $\widehat Z=m$ supported on $|\theta|\le R^{-1}$. For a corner $x_Q$ of $Q$ and $\alpha\in\mathbb N_0^3$, let $Z_{Q,\alpha}$ have Fourier transform
 $$
 \widehat Z_{Q,\alpha}(\theta)
@@ -1314,7 +1372,7 @@ $$
 \left(\frac{x-x_Q}{R}\right)^\alpha Z_{Q,\alpha}\,,\quad
 \|Z_{Q,\alpha}\|_2\le\frac{\|m\|_{L^2(\mathbb T^2)}}{\alpha!}\,.
 $$
-By Cauchy--Schwarz on the disk of normalized measure $1/(4\pi R^2)$, each coefficient of $Z_{Q,\alpha}$ in the line variables has absolute value at most $(2\sqrt\pi R)^{-1}\|Z_{Q,\alpha}\|_2$. By disjointness of the Fourier supports, $\E[Z_{Q,\alpha}\k(f)]=0$ for every plaquette $f$ at cutoff $R$. Thus, omitting zero terms and dividing each remaining form by its $L^2$ norm, we obtain~\eqref{eq:joint.forms}.
+By Cauchy--Schwarz on the disk of normalized measure $1/(4\pi R^2)$, each coefficient in the expansion of $Z_{Q,\alpha}$ in the variables $\omega(z,i)$ has absolute value at most $(2\sqrt\pi R)^{-1}\|Z_{Q,\alpha}\|_2$. By disjointness of the Fourier supports, $\E[Z_{Q,\alpha}\k(f)]=0$ for every plaquette $f$ at cutoff $R$. Thus, omitting zero terms and dividing each remaining form by its $L^2$ norm, we obtain~\eqref{eq:joint.forms}.
 
 The spatial factors have absolute value at most one on $Q$. Hence multiplication by these factors has operator norm at most one in the weighted spatial norms. In particular, by~\eqref{eq:scaled.potentials} we may include such multiplications in quadratic forms in $u/R$ and $\psi/R$. By~\eqref{signmom}, for $k\ge2$ and $|\alpha|_1=\sum_j\alpha_j$,
 $$
@@ -1335,7 +1393,7 @@ By H\"older's inequality, the $L^k$ norm of the product of the normalized Gaussi
 
 \section{Effective diffusivity}\label{sec:effective}
 
-For $d_{\rm fix}\in\{2,3\}$, we study how the effective coefficient $\bar s_{R,*}(D_R)$ and the trace difference $\delta_R$ change when we increase the Fourier cutoff from $R$ to $L$. We write $\bar s=\bar s_{R,*}(D_R)$. By~\eqref{canon} and~\eqref{delta}, with $\shom=\shom_R$ in~\eqref{fourier}, we have
+For $d_{\rm fix}\in\{2,3\}$, we study how the effective diffusivity $\bar s_{R,*}(D_R)$ and the trace difference $\delta_R$ change as the cutoff length increases from $R$ to $L$. We write $\bar s=\bar s_{R,*}(D_R)$. By~\eqref{canon} and~\eqref{delta}, with $\shom=\shom_R$ in~\eqref{fourier}, we have
 $$
 \bar s^{-1}=e_i\cdot\E[\s_{R,*}^{-1}(D_R)]e_i\quad(i\le d_{\rm fix})\,,\quad
 \delta_R=\sum_{i=1}^3\left(\frac{(\bar{\bmat}_R)_{ii}}{(\shom_R)_{ii}}-1\right)\,.
@@ -1358,12 +1416,13 @@ If $\delta_R\le C_*f(\bar s,\nu)$ for fixed $C_*>0$, we consider a larger range 
 
 In Section~\ref{sec:boundary} we estimate the effect of changing $\shom$ in~\eqref{fourier} at fixed $R$. In Section~\ref{sec:contraction} we compare the expected adjoint energies on $D_R$ and $D_L$ for fixed plaquette coefficients. Finally, we compare the two cutoffs, iterate the estimates for large $\nu$ and pass to $\nu=1$.
 
-\subsection{Boundary estimates and changes of the Fourier parameter}\label{sec:boundary}
+\subsection{Boundary estimates and dependence on \texorpdfstring{$\bar s$}{s\unichar{772}}}\label{sec:boundary}
+
 
 In this subsection we allow the parameter $\shom$ in~\eqref{fourier} to differ from $\shom_R$. We first estimate the error in approximating a stationary divergence-free field by a field in $\Lsolo(U)$ on a cube $U$.
 
-\paragraph{Approximation by solenoidal fields.}
-Let $\rho\ge1$ be dyadic. We consider a stationary edge field $V_\rho$ on $\Z^3$ with $\nabla^*V_\rho=0$ and $\|V_\rho\|_2\le\sigma_\rho$. We assume that each component at the origin belongs to the closed linear span of the line variables in Section~\ref{sec:lines}. On each transverse torus we assume that its Fourier transform is supported on $\{\rho^{-1}<|\theta|\le2\rho^{-1}\}$ for $\rho\ge2$ and $\{|\theta|>1\}$ for $\rho=1$. We write $V_\rho(x,\omega)=V_\rho(0,\tau_x\omega)$ and omit $x$ at the origin.
+\subsubsection{Approximation by solenoidal fields}
+Let $\rho\ge1$ be dyadic. We consider a stationary edge field $V_\rho$ on $\Z^3$ with $\nabla^*V_\rho=0$ and $\|V_\rho\|_2\le\sigma_\rho$. We assume that each component at the origin belongs to the closed linear span of the random variables $\omega(z,i)$, $z\in\mathcal U_i$, $1\le i\le d_{\rm fix}$, in Section~\ref{sec:lines}. On each transverse torus we assume that its Fourier transform is supported on $\{\rho^{-1}<|\theta|\le2\rho^{-1}\}$ for $\rho\ge2$ and $\{|\theta|>1\}$ for $\rho=1$. We write $V_\rho(x,\omega)=V_\rho(0,\tau_x\omega)$ and omit $x$ at the origin.
 
 On this band the multiplier $\sum_i|1-e^{\mathrm i\theta_i}|^2$ of $\nabla^*\nabla$ lies between $c\rho^{-2}$ and $C\rho^{-2}$. Restricting the inverse to this band, we set
 $$
@@ -1382,7 +1441,7 @@ Since $|1-e^{\mathrm i\theta_i}|\le C/\rho$ on the band, by Parseval's identity 
 \rho^{-2}\|B\|_2^2+\|\nabla B\|_2^2+\rho^2\|\nabla V_\rho\|_2^2
 \le C\sigma_\rho^2\,,
 \end{align}
-where we sum the squared norms over all entries and difference directions.
+where we sum the squared norms over all entries and all directions of the discrete differences.
 
 Let $U=b+D_n$ be a cube of side $n\ge\rho$. We fix a smooth function $\eta:\R\to[0,1]$ equal to zero on $(-\infty,2]$ and to one on $[3,\infty)$. For $x\in\Z^3$, we set
 $$
@@ -1441,7 +1500,7 @@ We denote by $\Pi_U$ the orthogonal projection in the edge inner product of Sect
 \le C\frac{\rho}{n}\sigma_\rho^2\,.
 \end{align}
 
-\paragraph{The stream matrix on a cube.}
+\subsubsection{The stream matrix on a cube}
 Let $\k^{(\rho)}$ and $\k_U^{(\rho)}$ be the stream matrices on $\Z^3$ and $U$ with plaquette coefficients $\k_{ij}^{(\rho)}$ from Section~\ref{sec:fourier.estimates}. For a constant field $p_0$, by~\eqref{faceavg} and~\eqref{stream},
 $$
 (\k^{(\rho)}p_0)_i(x)
@@ -1470,7 +1529,7 @@ Fix a dyadic $R\le n$ and suppose that $\nabla^*(\k^{(\rho)}p_0)=0$ for each dya
 \end{align}
 Indeed, the second squared norm in the first line has expectation at most $Cn^{-1}\sum_{i,j}|(p_0)_j|^2\E|\k_{ij}^{(\rho)}|^2$. The proof also applies to a difference of stream matrices with the same Fourier supports, provided the difference applied to $p_0$ is divergence-free on each band.
 
-\paragraph{The free direction.}
+\subsubsection{The free direction}
 Suppose $d_{\rm fix}=2$, $\bar s\ge\nu\ge1$ and $\shom=\diag(\bar s,\bar s,\nu)$. The estimates below hold for every dyadic $R$, since the proof of~\eqref{varband} does not require~\eqref{range}. Set $p_0=\nu^{-1/2}e_3$. By~\eqref{rep} and $\phi_3=v_3=0$, we have $\nabla^*\k_Rp_0=0$ at every cutoff. Subtracting the identities at $\rho$ and $\rho/2$ for $\rho\ge2$, and taking $R=1$ for the first band, we obtain $\nabla^*\k^{(\rho)}p_0=0$.
 
 For $P=(p_0,0)$, every admissible pair in~\eqref{energy} satisfies $\nu\|F\|_{D_R}^2\ge\nu|\langle F\rangle_{D_R}|^2=1$. For the upper bound we take the admissible pair
@@ -1486,10 +1545,10 @@ By~\eqref{varband}, $\nu^{-1}\sum_i\E|\k_{i3}^{(\rho)}|^2\le C(\nu\bar s)^{-1/2}
 \end{align}
 For the flux block, by Proposition~\ref{line} we have $\s_{R,*}^{-1}(U)e_3=\nu^{-1}e_3$ on every rectangular cell $U$.
 
-\paragraph{Changing the Fourier parameter.}
-We fix $\bar s\ge\nu\ge1$ and a dyadic cutoff $R$. We replace $\bar s$ by $\bar s'$ in~\eqref{fourier}, with $\bar s'/\bar s\in[1/2,2]$. We write $\eps=|\log(\bar s'/\bar s)|$ and denote the changed stream and cell matrices by $\k'_{R,U}$ and $\bfA'_R(U)$. For $d_{\rm fix}=3$ the factor $\bar s$ cancels in~\eqref{fourier}. We therefore consider $d_{\rm fix}=2$.
+\subsubsection{Changing $\bar s$ at fixed $R$}
+We fix $\bar s\ge\nu\ge1$ and a dyadic length $R$. We replace $\bar s$ by $\bar s'$ in~\eqref{fourier}, with $\bar s'/\bar s\in[1/2,2]$. We write $\eps=|\log(\bar s'/\bar s)|$ and denote the corresponding stream matrix and coarse-grained matrix by $\k'_{R,U}$ and $\bfA'_R(U)$. For $d_{\rm fix}=3$ the factor $\bar s$ cancels in~\eqref{fourier}. We therefore consider $d_{\rm fix}=2$.
 
-For $i\le2$ let $j$ be the other oriented direction. Set $a=|1-e^{\mathrm i\theta_j}|^2$ and $b=|1-e^{\mathrm i\theta_3}|^2$. On the Fourier support of the $i$th line family the two multipliers at parameter $s>0$ are
+For $i\le2$ let $j$ be the other oriented direction. Set $a=|1-e^{\mathrm i\theta_j}|^2$ and $b=|1-e^{\mathrm i\theta_3}|^2$. On the transverse torus $\{\theta_i=0\}$ the two multipliers at parameter $s>0$ are
 $$
 m_j(s)=\frac{s(1-e^{\mathrm i\theta_j})}{sa+\nu b}\,,\quad
 m_3(s)=\frac{\nu(1-e^{\mathrm i\theta_3})}{sa+\nu b}\,.
@@ -1503,7 +1562,7 @@ m_3(\bar s')-m_3(\bar s)
 \end{align*}
 Since $|\bar s'-\bar s|\le2\eps\min\{\bar s,\bar s'\}$, we have $|m_k(\bar s')-m_k(\bar s)|\le2\eps|m_k(\bar s)|$ for $k=j,3$.
 
-We write $\ell_U=\k'_{R,U}-\k_{R,U}$ and denote the difference on band $\rho$ by $\ell^{(\rho)}$. By Parseval's identity and the independence and centering of the line variables in $\k_{ij}^{(\rho)}=2(U_{j,i}^{(\rho)}-U_{i,j}^{(\rho)})$, we have
+We write $\ell_U=\k'_{R,U}-\k_{R,U}$ and denote the difference on band $\rho$ by $\ell^{(\rho)}$. By Parseval's identity and the independence and centering of the random variables $\omega(z,i)$ in $\k_{ij}^{(\rho)}=2(U_{j,i}^{(\rho)}-U_{i,j}^{(\rho)})$, we have
 $$
 \E|\ell_{ij}^{(\rho)}|^2\le C\eps^2\E|\k_{ij}^{(\rho)}|^2\,.
 $$
@@ -1516,7 +1575,7 @@ For $p_0=\shom^{-1/2}p$, with $\shom=\diag(\bar s,\bar s,\nu)$, by~\eqref{varban
 &\le C\eps^2(\nu\bar s)^{-1/2}|p|^2\,.
 \end{align}
 
-The functions $v_i=P_R\phi_i$ in~\eqref{rep} are independent of the choice of $\bar s$. Subtracting~\eqref{rep} for the two parameters, we obtain $\nabla_U^*\ell_U\nabla h=0$ in $U^\circ$ for every $h:U\to\R$. On $\Z^3$, taking $h(x)=p_0\cdot x$ and subtracting at successive dyadic cutoffs (using cutoff one for the first band), we obtain $\nabla^*(\ell^{(\rho)}p_0)=0$. Applying~\eqref{eq:bdry.stream} and~\eqref{eq:stream.change.variance} on a cube $U$ of side $n\ge R$, we have
+The functions $v_i=P_R\phi_i$ in~\eqref{rep} are independent of the choice of $\bar s$. Subtracting~\eqref{rep} for the two parameters, we obtain $\nabla_U^*\ell_U\nabla h=0$ in $U^\circ$ for every $h:U\to\R$. On $\Z^3$, taking $h(x)=p_0\cdot x$ and subtracting at successive dyadic cutoffs (taking $R=1$ for the first band), we obtain $\nabla^*(\ell^{(\rho)}p_0)=0$. Applying~\eqref{eq:bdry.stream} and~\eqref{eq:stream.change.variance} on a cube $U$ of side $n\ge R$, we have
 \begin{align}
 \label{gauge}
 \nu^{-1}\E\|\Pi_U\ell_Up_0\|_U^2
@@ -1537,7 +1596,7 @@ $$
 \le\sqrt{P\cdot\E\bfA_R(U)P}
 +\nu^{-1/2}\left(\E\|\Pi_U\ell_Up_0\|_U^2\right)^{1/2}\,.
 $$
-Interchanging the streams at the same $P$ and applying~\eqref{gauge}, we conclude that
+Interchanging $\k_{R,U}$ and $\k'_{R,U}$ at fixed $P$ and applying~\eqref{gauge}, we conclude that
 \begin{align}
 \label{eq:stream.change.root}
 \left|\sqrt{P\cdot\E\bfA'_R(U)P}-\sqrt{P\cdot\E\bfA_R(U)P}\right|
@@ -1609,7 +1668,7 @@ $$
 \bfA_*(B)=S\bfA(B)^{-1}S
 \ge C_0^{-1}S\bfA_1^{-1}S=C_0^{-1}\bfA_1\,.
 $$
-By~\eqref{eq:adjoint.restriction}, the pair $(\nabla h,J_h^B)$ is admissible in~\eqref{freevar} at its means. Since $J_h^B-\k_B\nabla h=-\nu\nabla h$, we obtain
+By~\eqref{eq:adjoint.restriction}, the pair $(\nabla h,J_h^B)$ is admissible in~\eqref{freevar} for $p=\langle\nabla h\rangle_B$ and $q=\langle J_h^B\rangle_B$. Since $J_h^B-\k_B\nabla h=-\nu\nabla h$, we obtain
 \begin{align}
 \label{eq:contract.cell}
 |\shom^{1/2}\langle\nabla h\rangle_B|^2
@@ -1848,7 +1907,7 @@ $$
 Rearranging, we obtain~\eqref{decay} with $\theta=C_1/(C_1+1/2)$.
 \end{proof}
 
-\subsection{Comparison of two cutoffs}\label{sec:cutoffs}
+\subsection{Comparison of the effective diffusivities at two cutoffs}\label{sec:cutoffs}
 
 Let $R\le L$ be dyadic and set $\bar s=\bar s_{R,*}(D_R)$. At both cutoffs we take $\shom=\shom_R$ in~\eqref{fourier} and in the reference matrix $\bfA_1$ of~\eqref{delta}. We write
 $$
@@ -1892,7 +1951,7 @@ C\bar s^{-1/2}&\text{if }d_{\rm fix}=3\,,\ h\le\bar s^{7/4}+\log 2\,.
 
 In~\eqref{short} we may replace $\log 2$ by any fixed positive constant by increasing $\nu_0$. Only in~\eqref{wide} may the lower bound on $\nu$ and the constant $C$ depend on $C_*$. By~\eqref{st}, we compare $\bar s_{L,*}(D_L)-\bar s$ with $\bar s b$, which equals $2h/(\pi\sqrt{\nu\bar s})$ for $d_{\rm fix}=2$ and $2h/(\pi\bar s)$ for $d_{\rm fix}=3$.
 
-We compare the mean matrices by constructing admissible fields on cubes of side $R$. For the corresponding comparison of diffusivities in the continuum, see~\cite[Sections~4 and~5]{ABK}. Since the line variables are Rademacher variables, the fields on disjoint Fourier bands need not be independent. We estimate their joint moments by Propositions~\ref{joint} and~\ref{concen}.
+We compare the mean matrices by constructing admissible fields on cubes of side $R$. For the corresponding comparison of diffusivities in the continuum, see~\cite[Sections~4 and~5]{ABK}. For Rademacher random variables, fields with disjoint Fourier supports need not be independent. We estimate their joint moments by Propositions~\ref{joint} and~\ref{concen}.
 
 For each rectangular cell $U$, let
 $$
@@ -1913,10 +1972,10 @@ $x\cdot M_U^{-1}x=\sup_y(2x\cdot y-y\cdot M_Uy)$, we obtain
 N_L\ge S\E[M_{D_L}^{-1}]S\ge SN_L^{-1}S\,.
 \end{align}
 
-\paragraph{The minimizing potentials at cutoff $R$.}
-On a cube $Q$ of side $R$, we denote by $u_Q(c)$, $\psi_Q(c)$ and $Y_Q(c)$ the potentials in~\eqref{energy} and~\eqref{psi} and the transformed minimizing field at datum $\bfA_1^{-1/2}c$, computed with $\k_{R,Q}$. We first record two identities valid for every $\nu>0$ and every positive diagonal $\shom$.
+\subsubsection{The minimizing potentials at cutoff $R$}
+On a cube $Q$ of side $R$, we denote by $u_Q(c)$, $\psi_Q(c)$ and $Y_Q(c)$ the potentials in~\eqref{energy} and~\eqref{psi} and the transformed minimizer for $P=\bfA_1^{-1/2}c$, computed with $\k_{R,Q}$. We first record two identities valid for every $\nu>0$ and every positive diagonal $\shom$.
 
-For $Z=(F_Z,\g_Z)$ we set $\mathcal E(Z)=\|TZ\|_Q^2$, with $\s=\nu I$ and stream matrix $\k_{R,Q}$. Let $Z_i$ and $W_i$ minimize~\eqref{energy} at normalized data $(e_i,0)$ and $(0,e_i)$, respectively. For either minimizer with gradient datum $p_0$, we write $F_Z=p_0+\nabla u_Z$, $u_Z|_{\partial Q}=0$, and denote by $\psi_Z$ the potential in~\eqref{psi}.
+For $Z=(F_Z,\g_Z)$ we set $\mathcal E(Z)=\|TZ\|_Q^2$, with $\s=\nu I$ and stream matrix $\k_{R,Q}$. Let $Z_i$ and $W_i$ minimize~\eqref{energy} at normalized data $(e_i,0)$ and $(0,e_i)$, respectively. For either minimizer with prescribed mean gradient $p_0$, we write $F_Z=p_0+\nabla u_Z$, $u_Z|_{\partial Q}=0$, and denote by $\psi_Z$ the potential in~\eqref{psi}.
 
 Let $\bar Z_i$ minimize $\mathcal E$ subject to
 $$
@@ -2003,10 +2062,10 @@ $$
 \le C\nu^{-1}\|\mathcal E(Z_i)\|_2\,\Pp(\mathcal A^c)^{1/2}
 \le C\bar s^{-1}\,.
 $$
-Combining the bounds for the six basis data and using linearity in $c$, we obtain~\eqref{pot}.
+Combining the bounds for the six standard basis vectors of $\R^6$ and using linearity in $c$, we obtain~\eqref{pot}.
 \end{proof}
 
-\paragraph{Admissible fields at cutoff $L$.}
+\subsubsection{Admissible fields at cutoff $L$}
 Let $U$ be partitioned into cubes $Q$ of side $R$. Fix $c=(p,q)$, $|c|\le1$, and let $(F,\g)$ be admissible in~\eqref{energy} on $U$ at datum $\bfA_1^{-1/2}c$. On each $Q$ we set
 \begin{align}
 \label{eq:local.data}
@@ -2014,7 +2073,7 @@ p_Q=\langle F\rangle_Q\,,\quad
 q_Q=\langle\g-\k_Q^{R,L}F\rangle_Q\,,\quad
 c_Q=(\shom^{1/2}p_Q,\shom^{-1/2}q_Q)\,.
 \end{align}
-Let $j_Q(c_Q)$ be the solenoidal variation in the minimizing pair at cutoff $R$ with datum $(p_Q,q_Q)$. With $\Pi_Q$ the projection onto gradients from Section~\ref{sec:boundary}, we take on $Q$
+For the minimizer at cutoff $R$ with mean gradient $p_Q$ and mean flux $q_Q$, we write the flux as $q_Q+j_Q(c_Q)$, where $j_Q(c_Q)\in\Lsolo(Q)$. With $\Pi_Q$ the projection onto gradients from Section~\ref{sec:boundary}, we take on $Q$
 $$
 \widetilde F_Q=F+\nabla u_Q(c_Q)\,,\quad
 \widetilde\g_Q=\g+j_Q(c_Q)+(I-\Pi_Q)\k_Q^{R,L}\nabla u_Q(c_Q)\,.
@@ -2063,7 +2122,7 @@ The difference in brackets is $\nabla_jv(x)+\nabla_jv(x-e_j)$. Both edges have w
 \le\frac C\nu\sum_{j=1}^3\left\|R\phi_j^{R,L}\,\frac{u_Q(c')}R\right\|_Q^2\,.
 \end{align}
 
-\paragraph{Joint moments.}
+\subsubsection{Joint moments}
 In the rest of the subsection we assume~\eqref{range}, $\nu\ge3$, $\delta_R\le1$ and $b\le1$. We will verify the last two conditions in the applications. By~\eqref{st},
 $$
 \bar s^{-2}\le(\nu\bar s)^{-1}\le t\le\nu^{-2}\,,\quad
@@ -2071,7 +2130,7 @@ h\le C\bar s^2\,.
 $$
 By~\eqref{range}, for any fixed $A,N>0$ we have $\bar s^A R^{-1/2}\le\bar s^{-N}$ for all sufficiently large $\bar s$.
 
-We write $\E_{\rm G}$ for expectation over a centered Gaussian vector, independent of the line variables, with the joint covariance of the linear forms supported on $L^{-1}<|\theta|\le R^{-1}$ under consideration. Under $\E_{\rm G}$ we replace only these forms by their Gaussian counterparts. The fields at cutoff $R$ remain fixed.
+Consider a vector of linear forms with Fourier support in $L^{-1}<|\theta|\le R^{-1}$. We write $\E_{\rm G}$ for expectation with respect to a centered Gaussian vector with the same covariance matrix, independent of the orientations. Under $\E_{\rm G}$ we replace only these forms by their Gaussian counterparts. The fields at cutoff $R$ remain fixed.
 
 For $O_Q$ as in~\eqref{eq:cell.quadratic} at cutoff $R$, and a polynomial $\mathcal P$ of fixed degree in such forms, by Proposition~\ref{joint} with $n=1$,
 \begin{align}
@@ -2079,7 +2138,7 @@ For $O_Q$ as in~\eqref{eq:cell.quadratic} at cutoff $R$, and a polynomial $\math
 \left|\E[O_Q\mathcal P]-\E[O_Q]\,\E_{\rm G}\mathcal P\right|
 \le C\bar s^C R^{-1/2}\,,
 \end{align}
-provided that after normalizing the forms in $L^2(\Pp)$ the sum of the absolute coefficients is at most $C\bar s^C$. Indeed, by disjointness of the supports the covariance of each form with $\k_R(f)$ vanishes. By Cauchy--Schwarz on the transverse disks of radius $R^{-1}$, every coefficient of a normalized form in the line variables is at most $C/R$ in absolute value. Thus~\eqref{eq:joint.forms} holds.
+provided that, after normalizing the linear forms in $L^2(\Pp)$, the sum of the absolute values of the coefficients of $\mathcal P$ is at most $C\bar s^C$. Indeed, by disjointness of the supports the covariance of each form with $\k_R(f)$ vanishes. By Cauchy--Schwarz on the transverse disks of radius $R^{-1}$, every coefficient of a normalized linear form in the random variables $\omega(z,i)$ is at most $C/R$ in absolute value. Thus~\eqref{eq:joint.forms} holds.
 
 For spatially varying factors we recall the expansion at the end of Section~\ref{sec:rectangles}. For a corner $x_Q$ of $Q$ and a linear form $Z$ with the indicated Fourier support, we have on each transverse torus
 \begin{align}
@@ -2131,7 +2190,7 @@ $$
 $$
 We now average over the vertices and the minimizing fields. Using~\eqref{pot} and~\eqref{eq:cutoffs.replacement} with $O_Q=1$ to replace $\E_{\rm G}|c'|^2$ by $\E|c'|^2$, we obtain~\eqref{projerr}.
 
-\paragraph{Bounds for the stream matrices.}
+\subsubsection{Bounds for the stream matrices}
 For each added band and each $i\ne j$, by~\eqref{varband},
 \begin{align}
 \label{eq:reference.band}
@@ -2142,7 +2201,7 @@ For each added band and each $i\ne j$, by~\eqref{varband},
 \end{align}
 For the second bound we sum over the $h/\log 2$ mutually orthogonal bands. For the third we apply~\eqref{eq:plaquette.variance}, since $\max\{\shom_{ii},\shom_{jj}\}=\bar s$.
 
-We record a consequence of~\eqref{eq:stream.local.bound}. Let $K_Q$ have centered linear plaquette coefficients $K_{ij}(x)$ in the line variables, and suppose that each value of $G$ is a constant plus a linear form in the same variables. Then
+We record a consequence of~\eqref{eq:stream.local.bound}. Let $K_Q$ have plaquette coefficients $K_{ij}(x)$ that are centered linear forms in the random variables $\omega(z,i)$, and suppose that each value of $G$ is a constant plus a linear form in the same random variables. Then
 \begin{align}
 \label{eq:normalized.stream}
 \E\|\shom^{-1/2}K_QG\|_Q^2
@@ -2163,7 +2222,7 @@ For a stationary linear form $Z_\rho$ on band $\rho$, by Parseval's identity and
 \end{align}
 Let $K_Q$ have coefficients $\k_{ij}^{R,L}(x)-\k_{ij}^{R,L}(x_Q)$. By~\eqref{eq:reference.band},~\eqref{eq:coarse.increments} and $\sum_\rho(R/\rho)^2\le C$, the maximum in~\eqref{eq:normalized.stream} for this choice is at most $C\nu t/\bar s$.
 
-We now estimate $E_Q$ in~\eqref{correct} when $F$ is a constant plus a linear field. Since the stream with constant coefficients $\k_{ij}^{R,L}(x_Q)$ acts on a constant field by matrix multiplication, on $Q$ we have
+We now estimate $E_Q$ in~\eqref{correct} when $F$ is a constant plus a linear field. Since the stream matrix with constant coefficients $\k_{ij}^{R,L}(x_Q)$ acts on a constant field by matrix multiplication, on $Q$ we have
 $$
 \k_Q^{R,L}F-\big(\k_{ij}^{R,L}(x_Q)\big)_{ij}p_Q
 =\k_Q^{R,L}(F-p_Q)+K_Qp_Q\,.
@@ -2185,7 +2244,7 @@ Applying~\eqref{eq:normalized.stream} to the last two terms and to $\k_{R,Q}(F-p
 Here we used $\|\shom^{1/2}p_Q\|_Q\le\|\shom^{1/2}F\|_Q$ and
 $\nu^{-1}\|G\|_Q^2\le(\bar s/\nu)\|\shom^{-1/2}G\|_Q^2$ for the fluxes.
 
-\paragraph{Constant fields.}
+\subsubsection{Constant fields}
 Take $F=\shom^{-1/2}p$ and $\g=\shom^{1/2}q$. In~\eqref{eq:local.data} we then have
 $$
 c_Q=c+d_Q\,,\quad d_Q=(0,-H_Qp)\,,\quad
@@ -2274,7 +2333,7 @@ $$
 =\sum_{a,a'=1}^6(c_Q)_a(c_Q)_{a'}
 \big(\langle Y_Q(\mathbf e_a),Y_Q(\mathbf e_{a'})\rangle_Q-(N_R)_{aa'}\big)\,.
 $$
-The polynomials $(c_Q)_a(c_Q)_{a'}$ have bounded sums of absolute coefficients after normalization of the entries of $H_Q$, by~\eqref{oscerr} and $b\le1$. By Proposition~\ref{concen}, taking $B$ large enough, the $L^k(\Pp)$ norm of the weighted average of the right-hand side is at most $\bar s^{-6}$. Since
+By~\eqref{oscerr} and $b\le1$, after normalizing the entries of $H_Q$ we have a uniform bound on the sum of the absolute values of the coefficients of each polynomial $(c_Q)_a(c_Q)_{a'}$. By Proposition~\ref{concen}, taking $B$ large enough, the $L^k(\Pp)$ norm of the weighted average of the right-hand side is at most $\bar s^{-6}$. Since
 $$
 |c_Q\cdot N_Rc_Q-|c|^2|
 \le\delta_R+2\|H_Q\|_{\rm op}+\|H_Q\|_{\rm op}^2\,,
@@ -2290,7 +2349,7 @@ For the projection term we expand the squared norms on the right of~\eqref{eq:cu
 $$
 \frac{u_Q(\mathbf e_a)(x)}R\frac{u_Q(\mathbf e_{a'})(x)}R\,.
 $$
-We apply~\eqref{profiles} to the two factors $R\phi_j^{R,L}(x)$. For each pair of indices $\alpha,\alpha'$, the centered spatial inner product is of the form in Proposition~\ref{concen} by~\eqref{eq:scaled.potentials}. Its multiplier is a polynomial of degree at most four, with sum of absolute coefficients at most $C/(\alpha!\alpha'!)$ after normalization. Applying~\eqref{eq:rectangle.concentration} and summing as in Section~\ref{sec:rectangles}, we bound the $L^k(\Pp)$ norm of the average of the centered terms by $\bar s^{-6}$.
+We apply~\eqref{profiles} to the two factors $R\phi_j^{R,L}(x)$. For each pair of indices $\alpha,\alpha'$, the centered spatial inner product is of the form in Proposition~\ref{concen} by~\eqref{eq:scaled.potentials}. Its multiplier is a polynomial of degree at most four, and the sum of the absolute values of its coefficients is at most $C/(\alpha!\alpha'!)$ after normalization. Applying~\eqref{eq:rectangle.concentration} and summing as in Section~\ref{sec:rectangles}, we bound the $L^k(\Pp)$ norm of the average of the centered terms by $\bar s^{-6}$.
 
 For the expectations we have, by~\eqref{signmom} and~\eqref{oscerr},
 $$
@@ -2310,7 +2369,7 @@ Let $\widetilde M_U$ be the symmetric matrix whose quadratic form is the right-h
 \left\|\sum_Q\frac{|Q|}{|U|}\|E_Q-D_Q(c_Q)\|_Q^2\right\|_k
 &\le Ck^2(t+\delta_R/\nu^2)\,.
 \end{align*}
-By Cauchy--Schwarz in the spatial sums and H\"older's inequality in probability, the $L^k(\Pp)$ norm of the cross term is at most twice the geometric mean of the two bounds. Thus we obtain the right-hand side of~\eqref{matmom} for $\|c\cdot(\widetilde M_U-I)c\|_k$. Polarizing at the six basis vectors and their normalized pairwise sums, we obtain the same bound for $\big\|\|\widetilde M_U-I\|_{\rm op}\big\|_k$. By~\eqref{trial} and~\eqref{matlower} with $B=I$,
+By Cauchy--Schwarz in the spatial sums and H\"older's inequality on $\Omega$, the $L^k(\Pp)$ norm of the cross term is at most twice the geometric mean of the two bounds. Thus we obtain the right-hand side of~\eqref{matmom} for $\|c\cdot(\widetilde M_U-I)c\|_k$. Polarizing at the six basis vectors and their normalized pairwise sums, we obtain the same bound for $\big\|\|\widetilde M_U-I\|_{\rm op}\big\|_k$. By~\eqref{trial} and~\eqref{matlower} with $B=I$,
 $$
 SM_U^{-1}S\le M_U\le I+\|\widetilde M_U-I\|_{\rm op}I\,,\quad
 \|M_U-I\|_{\rm op}\le\|\widetilde M_U-I\|_{\rm op}\,.
@@ -2318,12 +2377,12 @@ $$
 We conclude~\eqref{matmom}.
 \end{proof}
 
-\paragraph{Changing the normalization.}
+\subsubsection{Changing the normalization}
 By Proposition~\ref{line}, for every $i\le d_{\rm fix}$,
 $$
 r_L:=(N_L)_{3+i,3+i}=\frac{\bar s}{\bar s_{L,*}(D_L)}\,.
 $$
-For $i>d_{\rm fix}$ we have $(N_L)_{3+i,3+i}=1$. Keeping $\k_L$ fixed and replacing $\shom$ by $\shom_L$ in $\bfA_1$, we multiply the first $d_{\rm fix}$ gradient diagonal entries by $r_L$ and the corresponding flux diagonal entries by $r_L^{-1}$. The new trace difference is therefore
+For $i>d_{\rm fix}$ we have $(N_L)_{3+i,3+i}=1$. Keeping $\k_L$ fixed and replacing $\shom$ by $\shom_L$ in $\bfA_1$, we multiply the first $d_{\rm fix}$ diagonal entries of the gradient block by $r_L$ and the corresponding diagonal entries of the flux block by $r_L^{-1}$. The new trace difference is therefore
 \begin{align}
 \label{renorm}
 \sum_{i\le d_{\rm fix}}\big(r_L(N_L)_{ii}-1\big)
@@ -2337,7 +2396,7 @@ To compute $\delta_L$ we must also replace $\shom$ by $\shom_L$ in~\eqref{fourie
 -(r_L-1)\sum_{i\le d_{\rm fix}}\big((N_L)_{ii}-1\big)\right|
 \le C\one_{\{d_{\rm fix}=2\}}\sqrt t\,|r_L-1|\,.
 \end{align}
-For $d_{\rm fix}=3$ the stream is independent of $\bar s$.
+For $d_{\rm fix}=3$ the stream matrix is independent of $\bar s$.
 
 \begin{proof}[Proof of~\eqref{short} in Proposition~\ref{steps}]
 Take $B\ge1$ as in Lemma~\ref{matbounds} and set $M=B+5$. First suppose $0\le h\le M\log\bar s+\log 2$ and $\delta_R\le\bar s^{-1/8}$. By~\eqref{st}, $b+t\le Cf(\bar s,\nu)$ and $b\le1$ for $\nu$ sufficiently large. Applying~\eqref{matlower} with $B=I$ to~\eqref{meanstep} and using~\eqref{eq:cutoffs.fine.mean} and~\eqref{eq:cutoffs.mean.dual}, we obtain
@@ -2396,7 +2455,7 @@ $$
 Since $\bar s\ge\nu$, we can take $\nu_0$ large enough that the bracket is at most $\theta=(1+\theta_0)/2$. For any other fixed bound on $|h-M\log\bar s|$, only the constants in the estimates for $m/L$ and $L/a$ need to be changed, and we increase $\nu_0$ accordingly.
 \end{proof}
 
-\paragraph{The leading term for the larger range of cutoffs.}
+\subsubsection{The leading term for the larger range of cutoffs}
 In the normalization at $R$, the matrix corresponding to the coefficient $\bar s(1+b)$ is
 \begin{align}
 \label{refmat}
@@ -2426,7 +2485,7 @@ $$
 $$
 We henceforth assume $h\ge\log\bar s$, so $R/L\le\bar s^{-1}$.
 
-\emph{Step 1. Stationary fields on the added frequencies.}
+\emph{Step 1. Construction of the stationary fields $F^0$ and $\g^0$.}
 For $r\in\R^3$ let $\chi(r)$ have Fourier support in $L^{-1}<|\theta|\le R^{-1}$ and solve
 $$
 H_{\shom}\chi(r)=\bar s^{-1/2}\sum_{i\le d_{\rm fix}}r_i\phi_i^{R,L}\,.
@@ -2461,7 +2520,7 @@ $$
 $$
 The angular integral of $(\shom_{jj}\cos^2u+\shom_{kk}\sin^2u)^{-1}$ is $2\pi/\sqrt{\shom_{jj}\shom_{kk}}=2\pi\nu t$. Integrating $\mathrm dv/v$ and $v\,\mathrm dv$ between $L^{-1}$ and $R^{-1}$, we obtain~\eqref{eq:reference.integral}.
 
-By Parseval's identity and independence of the line families,
+By Parseval's identity and independence of the orientations along different axes,
 \begin{align}
 \label{eq:stationary.gradient}
 \E|\shom^{1/2}\nabla\chi(r)|^2
@@ -2476,7 +2535,7 @@ On a single band the integral in~\eqref{eq:reference.integral} is at most $C\nu 
 \end{align}
 For the last bound we applied~\eqref{eq:reference.band} to the constant field in $V_\rho$ as in Section~\ref{sec:boundary} and used $\shom\le\bar s I$.
 
-\emph{Step 2. The stationary energy.}
+\emph{Step 2. The expected energy of the stationary fields.}
 For stationary edge fields $A,G$ with finite fourth moments, translating the incident plaquettes in~\eqref{stream} to $f=(0,i,j)$, we obtain
 \begin{align*}
 \E[A\cdot\k^{R,L}G]
@@ -2494,14 +2553,14 @@ By~\eqref{refpair},
 $$
 \g^0-\k^{R,L}F^0=\shom^{1/2}q+\shom\nabla\chi(p)-\k^{R,L}\nabla\chi(q)\,.
 $$
-By simultaneous sign reversal of the line variables, $\E[\nabla\chi(p)\cdot\k^{R,L}\nabla\chi(q)]=0$. Expanding both squares and using~\eqref{eq:stationary.gradient}, we have
+By symmetry under $\omega\mapsto-\omega$, $\E[\nabla\chi(p)\cdot\k^{R,L}\nabla\chi(q)]=0$. Expanding both squares and using~\eqref{eq:stationary.gradient}, we have
 \begin{align*}
 &\E\big[|\shom^{1/2}F^0|^2+|\shom^{-1/2}(\g^0-\k^{R,L}F^0)|^2\big]\\
 &\quad=|c|^2+\frac{2I_{R,L}}{\bar s}
 \sum_{i\le d_{\rm fix}}(p_i^2-q_i^2)
 +\E|\shom^{-1/2}\k^{R,L}\nabla\chi(q)|^2\,.
 \end{align*}
-By~\eqref{eq:reference.band} and~\eqref{eq:stationary.gradient}, the second moments of the normalized stream entries and the normalized gradient are bounded by $Cb$. Applying~\eqref{signmom} to the products on the incident plaquettes as in~\eqref{eq:normalized.stream}, we bound the last expectation by $Cb^2$. Since $2I_{R,L}/\bar s=b+O(R^{-2})$ and $(1+b)^{-1}=1-b+b^2/(1+b)$, we obtain
+By~\eqref{eq:reference.band} and~\eqref{eq:stationary.gradient}, the second moments of the entries of the normalized stream matrix and the normalized gradient are bounded by $Cb$. Applying~\eqref{signmom} to the products on the incident plaquettes as in~\eqref{eq:normalized.stream}, we bound the last expectation by $Cb^2$. Since $2I_{R,L}/\bar s=b+O(R^{-2})$ and $(1+b)^{-1}=1-b+b^2/(1+b)$, we obtain
 \begin{align}
 \label{referr}
 \left|\E\big[|\shom^{1/2}F^0|^2+|\shom^{-1/2}(\g^0-\k^{R,L}F^0)|^2\big]-c\cdot B_0c\right|
@@ -2524,7 +2583,7 @@ $$
 \E\|\shom^{1/2}\Delta F_\rho\|_{D_L}^2
 +\nu^{-1}\E\|j_\rho-V_\rho\|_{D_L}^2\le Ct\rho/L\,.
 $$
-These fields are linear in the line variables with disjoint Fourier supports for distinct bands. By orthogonality and $\sum_\rho\rho/L\le2$,
+These fields are linear in the orientations, and their Fourier supports are disjoint for distinct bands. By orthogonality and $\sum_\rho\rho/L\le2$,
 \begin{align}
 \label{eq:reference.boundary}
 \E\|\shom^{1/2}\Delta F\|_{D_L}^2
@@ -2600,7 +2659,7 @@ By~\eqref{eq:stationary.gradient} and~\eqref{eq:reference.boundary}, $\E\|\shom^
 \end{align}
 
 \emph{Step 5. The mean matrix.}
-To apply~\eqref{eq:trial.fine.mean} and~\eqref{projerr}, we verify the coefficient bound for $c_Q$. By~\eqref{eq:ref.gradient.cut} and~\eqref{eq:bdry.product}, each entry of $F$ or $\g$ is a sum of a constant and at most $C(1+h)$ linear forms. The deterministic multipliers of $\chi_\rho(q)/\rho$ and $B_{ij}/\rho$ are bounded by $C$, where $B$ is the antisymmetric field in~\eqref{eq:bdry.plaquette} for $V_\rho$. By~\eqref{refvar} and~\eqref{eq:bdry.plaquette}, these forms have $L^2(\Pp)$ norms bounded by $C\bar s^C$. The same holds for the coefficients of $\k_Q^{R,L}$ by~\eqref{eq:reference.band}. In~\eqref{stream} each edge belongs to at most four plaquettes and $w_Q(f)/w_Q(e)\le2$ for $e\subset f$. Since $h\le C\bar s^2$ and the averages in~\eqref{eq:local.data} have weights summing to one in each direction, each entry of $c_Q$ is a polynomial of degree at most two with sum of absolute coefficients at most $C\bar s^C$ after normalization.
+To apply~\eqref{eq:trial.fine.mean} and~\eqref{projerr}, we verify the coefficient bound for $c_Q$. By~\eqref{eq:ref.gradient.cut} and~\eqref{eq:bdry.product}, each entry of $F$ or $\g$ is a sum of a constant and at most $C(1+h)$ linear forms. The deterministic multipliers of $\chi_\rho(q)/\rho$ and $B_{ij}/\rho$ are bounded by $C$, where $B$ is the antisymmetric field in~\eqref{eq:bdry.plaquette} for $V_\rho$. By~\eqref{refvar} and~\eqref{eq:bdry.plaquette}, these forms have $L^2(\Pp)$ norms bounded by $C\bar s^C$. The same holds for the coefficients of $\k_Q^{R,L}$ by~\eqref{eq:reference.band}. In~\eqref{stream} each edge belongs to at most four plaquettes and $w_Q(f)/w_Q(e)\le2$ for $e\subset f$. Since $h\le C\bar s^2$ and the averages in~\eqref{eq:local.data} have weights summing to one in each direction, each entry of $c_Q$ is a polynomial of degree at most two for which the sum of the absolute values of the coefficients is at most $C\bar s^C$ after normalization.
 
 Squaring~\eqref{eq:wide.local.data} and using $\|B_0\|_{\rm op}\le2$, we obtain
 $$
@@ -2641,7 +2700,7 @@ C\bar s^{-1/4}\nu^{-3/4}&\text{if }d_{\rm fix}=2\,,\\
 C\bar s^{-1/2}&\text{if }d_{\rm fix}=3\,.
 \end{cases}
 \end{align}
-Since $\|B_0-I\|_{\rm op}=b$, we may take $\nu$ large enough that $\|N_L-I\|_{\rm op}\le1/2$. Comparing the oriented flux entries in~\eqref{refmat}, we obtain
+Since $\|B_0-I\|_{\rm op}=b$, we may take $\nu$ large enough that $\|N_L-I\|_{\rm op}\le1/2$. Comparing $(N_L)_{3+i,3+i}$ with the corresponding entry $(1+b)^{-1}$ of $B_0$ in~\eqref{refmat} for $i\le d_{\rm fix}$, we obtain
 $$
 \left|\frac{\bar s_{L,*}(D_L)}{\bar s}-(1+b)\right|
 =\frac{1+b}{r_L}\left|r_L-(1+b)^{-1}\right|
@@ -2660,7 +2719,7 @@ $$
 Substituting~\eqref{eq:wide.final.matrix}, we obtain~\eqref{wide}.
 \end{proof}
 
-\subsection{Spatial iteration and the original rate}\label{sec:iteration}
+\subsection{Iteration of the estimates and passage to \texorpdfstring{$\nu=1$}{\unichar{957} = 1}}\label{sec:iteration}
 
 We return to the jump rates in~\eqref{rates}. Throughout this subsection we take $d_{\rm fix}\in\{2,3\}$ and write $\bar s_{R,*}=\bar s_{R,*}(D_R)$. All lengths are dyadic.
 
@@ -2678,9 +2737,9 @@ At $\nu=1$ there exists $a>0$ such that, as $R\to\infty$ through dyadic lengths,
 \end{align}
 \end{proposition}
 
-We first prove the estimates for large $\nu$ by iterating Proposition~\ref{steps}. After each application of~\eqref{wide}, we apply the contraction estimate~\eqref{short} repeatedly until $\delta_R\le C_* f(\bar s_{R,*},\nu)$ at the new length $R$. We can then apply~\eqref{wide} again. To pass to $\nu=1$, we keep the plaquette coefficients at their values for rate one and extend the expected energies holomorphically in the symmetric jump rate.
+We first prove the estimates for large $\nu$ by iterating Proposition~\ref{steps}. After each application of~\eqref{wide}, we apply the contraction estimate~\eqref{short} repeatedly until $\delta_R\le C_* f(\bar s_{R,*},\nu)$ at the new length $R$. We can then apply~\eqref{wide} again. We then fix the plaquette coefficients at their values for $\nu=1$ and extend the expected energies holomorphically in $\nu$.
 
-\paragraph{Iteration of the contraction estimate.}
+\subsubsection{Iteration of the contraction estimate}
 We take $c_0=1$ and $C_0=16$ in~\eqref{range}. To treat the two cases together, we set
 \begin{align}
 \label{eq:iteration.parameters}
@@ -2762,7 +2821,7 @@ For all sufficiently large $\nu$ and all sufficiently large $R$ depending on $\n
 &\le C_\nu(\log R)^{-\alpha/p}\,,\quad
 \delta_R\le C_\nu(\log R)^{-2\alpha/p}\,.
 \end{align}
-We may choose $C_\nu$ and the lower bound on $R$ uniformly on each compact interval of sufficiently large rates.
+We may choose $C_\nu$ and the lower bound on $R$ uniformly on each compact interval of sufficiently large values of $\nu$.
 \end{lemma}
 
 \begin{proof}
@@ -2885,19 +2944,19 @@ $$
 \le C_\nu(\log R)^{-\alpha/p}\,,\quad
 \delta_R\le C_\nu(\log R)^{-2\alpha/p}\,.
 $$
-Taking the $p$th root, we obtain~\eqref{largeasym}. For $\nu$ in a fixed compact interval of sufficiently large rates, $R_0$ is bounded by~\eqref{eq:iteration.initial}. By~\eqref{eq:iteration.range} and $s_{n+1}\le2s_n$, we have $\log R\le 2^{p+1}\lambda_\nu s_n^p$. Hence $s_n\to\infty$ uniformly on the interval as $R\to\infty$, and the estimates are uniform there.
+Taking the $p$th root, we obtain~\eqref{largeasym}. For $\nu$ in a fixed compact interval of sufficiently large values of $\nu$, $R_0$ is bounded by~\eqref{eq:iteration.initial}. By~\eqref{eq:iteration.range} and $s_{n+1}\le2s_n$, we have $\log R\le 2^{p+1}\lambda_\nu s_n^p$. Hence $s_n\to\infty$ uniformly on the interval as $R\to\infty$, and the estimates are uniform there.
 \end{proof}
 
 \begin{proof}[Proof of Proposition~\ref{spatial}]
-For fixed $R>1$, we write $\bar s(\nu)$, $\shom_R(\nu)$ and $\delta_R(\nu)$ for $\bar s_{R,*}$, $\shom_R$ and $\delta_R$ at rate $\nu$. We keep the stream matrix corresponding to $\shom_R(1)$ fixed as we vary $\nu$. We first compare the expected energies for this choice with those for $\shom_R(\nu)$ on an interval of large real rates.
+For fixed $R>1$, we write $\bar s(\nu)$, $\shom_R(\nu)$ and $\delta_R(\nu)$ to indicate the dependence of $\bar s_{R,*}$, $\shom_R$ and $\delta_R$ on $\nu$ in~\eqref{auxrates}. We keep the stream matrix corresponding to $\shom_R(1)$ fixed as we vary $\nu$. For large real $\nu$, we first compare the expected energies for this choice with those corresponding to $\shom_R(\nu)$.
 
-\emph{Step 1. Comparison at real rates.}
+\emph{Step 1. Comparison of the expected energies for real $\nu$.}
 For $s\ge\nu\ge1$ and $P\in\R^6$ we set
 $$
 Q_R(\nu,s;P)=P\cdot\E[\bfA_R(D_R)]P\,,\quad
 \s=\nu I\,,\quad \shom=\diag(sI_{d_{\rm fix}},\nu I_{3-d_{\rm fix}})\,,
 $$
-where $\s$ enters~\eqref{energy} and $\shom$ enters~\eqref{fourier}. Multiplying $\shom$ by a positive scalar leaves~\eqref{fourier} unchanged. Thus at rate $\nu$ we recover the stream matrix at rate one by taking $\shom=\nu\shom_R(1)$, that is, $s=\nu\bar s(1)$.
+where $\s$ enters~\eqref{energy} and $\shom$ enters~\eqref{fourier}. Multiplying $\shom$ by a positive scalar leaves~\eqref{fourier} unchanged. Thus, for any $\nu\ge1$, we recover the stream matrix for $\nu=1$ by taking $\shom=\nu\shom_R(1)$, that is, $s=\nu\bar s(1)$.
 
 With this stream matrix, for every pair $Z=(F,\g)$ we have
 $$
@@ -2945,7 +3004,7 @@ Q_R(\nu,\bar s(\nu);P_i^-)&=\frac{\ell_{R,i}}{(\shom_R(\nu))_{ii}}\,.
 \end{align*}
 In particular $Q_R(\nu,\bar s(\nu);P_i^\pm)=\sigma_i(\nu)^{\pm1}+O_\rho((\log R)^{-\alpha/p})$.
 
-We claim that for the stream matrix at rate one,
+We claim that with the stream matrix fixed at its value for $\nu=1$,
 \begin{align}
 \label{eq:iteration.real}
 \sup_{\nu\in I}
@@ -3009,7 +3068,7 @@ g_R(z)=\E\mathcal E_z(Z_z,Z_\rho)\,,\quad
 g_R(\nu)=Q_R(\nu,\nu\bar s(1);P)\quad(\nu\ge1)\,.
 \end{align}
 
-\emph{Step 3. The estimate at rate one.}
+\emph{Step 3. The estimate at $\nu=1$.}
 Let $D=\{z:|z-\rho|<\rho-1/4\}$. Then $1\in D\setminus I$, $I\subset D$ and $\overline D\subset\{\Re z>0\}$. For $P=P_i^\pm$ set $F_R(z)=g_R(z)-\sigma_i(z)^{\pm1}$. By~\eqref{eq:iteration.real} and~\eqref{eq:iteration.extension},
 $$
 \sup_{\overline D}|F_R|\le C_\rho\,,\quad
@@ -3058,9 +3117,9 @@ We first bound the maxima of the potentials $u$ and $\psi$ in~\eqref{energy} and
 $$
 f_R=b_R+\nabla^*V_R\,.
 $$
-We estimate $\|V_R\|_2$ and approximate $b_R$ in $L^1$ by functions of the shift and finitely many line variables. Finally, for the jump rates in~\eqref{rates}, we compute the drift of the corrected walk and estimate the predictable quadratic variation of its martingale part.
+We estimate $\|V_R\|_2$ and approximate $b_R$ in $L^1$ by functions of the shift and the orientations of finitely many lines. Finally, for the jump rates in~\eqref{rates}, we compute the drift of the corrected walk and estimate the predictable quadratic variation of its martingale part.
 
-\subsection{Maximum estimates}\label{sec:maximum}
+\subsection{Bounds on the potentials and their gradients}\label{sec:maximum}
 
 Let $U$ be a translate of $D_R$ and write $\k_U=\k_{R,U}$. For a datum $P=(p,q)$, let $Z=(F,\g)$ minimize~\eqref{energy}. By~\eqref{psi},
 $$
@@ -3074,7 +3133,7 @@ We consider the data
 &(p,\bar s p)\quad\text{with }|p|\le2\text{ and }p_i=0\text{ for }i>d_{\rm fix}\,,\notag\\
 &(\shom^{-1/2}e_i,0)\,,\quad (0,\shom^{1/2}e_i)\quad(1\le i\le3)\,.
 \end{align}
-As in Section~\ref{sec:cutoffs}, we denote the minimizing pairs for the two data in the second line by $Z_i$ and $W_i$, respectively. We write $\|\cdot\|_{\infty,U}$ for the maximum absolute value over the vertices or edges of $U$ and $\|h\|_{L^r(U)}=\langle|h|^r\rangle_U^{1/r}$ for $1\le r<\infty$.
+As in Section~\ref{sec:cutoffs}, we denote the minimizing pairs for $(\shom^{-1/2}e_i,0)$ and $(0,\shom^{1/2}e_i)$ by $Z_i$ and $W_i$, respectively. We write $\|\cdot\|_{\infty,U}$ for the maximum absolute value over the vertices or edges of $U$ and $\|h\|_{L^r(U)}=\langle|h|^r\rangle_U^{1/r}$ for $1\le r<\infty$.
 
 Put $K_*=\max_{f\subset U}|\k_R(f)|$ and $\|v\|_{\infty,U}=\max_{x\in U,1\le i\le3}|v_i(\tau_x\omega)|$. For the data in~\eqref{eq:corrector.data}, we have $|\bfA_1^{1/2}P|\le C\sqrt{\bar s}$, $|p|\le2$ and $|q|\le2\bar s$. Since $P\cdot\bfA_R(U)P=\|F\|_U^2+\|\nabla\psi\|_U^2$ and $1+\log R\le C\bar s^2$, by~\eqref{rough} we have, for $k\ge2$,
 \begin{align}
@@ -3260,7 +3319,7 @@ Adding and applying~\eqref{comm} to $F,\nabla\psi$, we obtain
 =\langle\eta_e B_Z\rangle_U+\langle\nabla\eta,J_Z\rangle_U\,.
 \end{align}
 
-We return to the line environments with $\nu=1$ on a translate $U$ of $D_R$. For each $i$, put
+We return to the walk in~\eqref{rates} and take $U$ to be a translate of $D_R$. For each $i$, put
 \begin{align*}
 C_i&=F_{W_i}\nabla\psi_{Z_i}+F_{Z_i}\nabla\psi_{W_i}\,,\\
 T_i&=-(u_{W_i})_e\g_{Z_i}-(u_{Z_i})_e\g_{W_i}-\mathcal V_U(F_{Z_i},F_{W_i})\,.
@@ -3272,8 +3331,8 @@ For $Z,Z'\in\{Z_i,W_i\}$ we have $\langle\nabla(\eta u_Z),\g_{Z'}\rangle_U=0$, s
 =\langle\eta_e\shom^{-1/2}e_i,\g_{W_i}\rangle_U+\langle\nabla\eta,T_i\rangle_U\,.
 \end{align}
 
-\paragraph{Stationary fields.}
-Let $\theta$ be uniform on $\{0,\ldots,R-1\}^3$ and independent of the line variables. We take the cells $Q=-\theta+Rz+D_R$, $z\in\Z^3$, and set
+\subsubsection{Stationary fields}
+Let $\theta$ be a random shift, uniform on $\{0,\ldots,R-1\}^3$ and independent of the orientations. We take the cells $Q=-\theta+Rz+D_R$, $z\in\Z^3$, and set
 $$
 \tau_x(\omega,\theta)=(\tau_x\omega,\theta+x\bmod R)\,.
 $$
@@ -3326,7 +3385,7 @@ Summing~\eqref{pairen} over $i$ and using~\eqref{delta}, we have
 \E\Delta_U=\delta_R\,.
 \end{align}
 
-\paragraph{Approximation by finitely many line variables.}
+\subsubsection{Conditioning on finitely many line orientations}
 For $D\ge CR$ let
 $$
 \mathcal F_D=\sigma\big(\theta,\omega(z,i):1\le i\le d_{\rm fix},\ z\in\mathcal U_i,\ |z|_\infty\le2D\big)\,.
@@ -3337,7 +3396,7 @@ For a square-integrable stationary scalar function $h$ at the origin we put $h^{
 \|h-h^{[D]}\|_1\le2\|h-\widetilde h\|_1\,,\quad
 \|h^{[D]}\|_2\le\|h\|_2\,.
 \end{align}
-To construct $\widetilde h$, we restrict the line variables separately on each cell $U$ as in Lemma~\ref{lem:line.restriction}. For fields on a fixed cell the superscript $[D]$ refers to this restriction. Thus we compute $F^{[D]},\psi^{[D]}$ from~\eqref{energy} and~\eqref{psi} with $\k_U^{[D]}$. When $0\in U$, all retained variables satisfy $|z|_\infty\le D+R\le2D$. At $\nu=1$ the transformed field is $(F,\nabla\psi)$. For the data in~\eqref{eq:corrector.data}, $|\bfA_1^{1/2}P|\le C\sqrt{\bar s}$. By linearity in the data and~\eqref{eq:stream.restriction}--\eqref{stable}, we obtain for $k\ge2$
+To construct $\widetilde h$, we retain on each cell $U$ only the orientations specified in Lemma~\ref{lem:line.restriction}. For a field on a fixed cell, the superscript $[D]$ denotes this restriction before minimization. For a stationary function at the origin, it denotes conditional expectation given $\mathcal F_D$. Thus we compute $F^{[D]},\psi^{[D]}$ from~\eqref{energy} and~\eqref{psi} with $\k_U^{[D]}$. When $0\in U$, all retained variables satisfy $|z|_\infty\le D+R\le2D$. At $\nu=1$ the transformed field is $(F,\nabla\psi)$. For the data in~\eqref{eq:corrector.data}, $|\bfA_1^{1/2}P|\le C\sqrt{\bar s}$. By linearity in the data and~\eqref{eq:stream.restriction}--\eqref{stable}, we obtain for $k\ge2$
 \begin{align}
 \label{eq:local.restriction}
 &\big\|\|\k_U-\k_U^{[D]}\|_{\rm op}\big\|_k
@@ -3381,7 +3440,7 @@ For each of the data in~\eqref{eq:corrector.data} we have $\g=\nabla\psi+\k_U F$
 $$
 \big\|\|\g\|_U+\|j\|_U+\|\k_U\nabla\psi\|_U\big\|_k\le C_k\bar s^3\,.
 $$
-Using $|p|\le2$ and $|q|\le2\bar s$ in~\eqref{bulkdef}, we obtain $\big\|\|B_Z\|_U\big\|_2\le C\bar s^3$. Also $\|F\|_{\infty,U}\le |p|+2\|u\|_{\infty,U}$. Thus for $F'=\nabla\psi$ or the first field of any of the other minimizers, by~\eqref{eq:local.current.bound} and~\eqref{maxmom},
+Using $|p|\le2$ and $|q|\le2\bar s$ in~\eqref{bulkdef}, we obtain $\big\|\|B_Z\|_U\big\|_2\le C\bar s^3$. Also $\|F\|_{\infty,U}\le |p|+2\|u\|_{\infty,U}$. Thus for $F'=\nabla\psi$ or the gradient in any of the other minimizing pairs, by~\eqref{eq:local.current.bound} and~\eqref{maxmom},
 $$
 \big\|\|\mathcal V_U(F,F')\|_U\big\|_2
 \le C\|K_*\|_6\big\|\|F\|_{\infty,U}\big\|_6\big\|\|F'\|_U\big\|_6
@@ -3394,7 +3453,7 @@ $$
 $$
 By~\eqref{eq:local.moments} we obtain the moment bounds in~\eqref{localid}.
 
-\emph{Step 3. Restriction of the line variables.}
+\emph{Step 3. Approximation using finitely many orientations.}
 Let $\widetilde b_R$ be the value of $b_R$ at the origin computed with the restricted coefficients and minimizers on each cell. For $A=F,\nabla\psi$, we write
 $$
 \k_U A-\k_U^{[D]} A^{[D]}
@@ -3408,9 +3467,9 @@ $$
 All other terms in $b_U$ are linear in $F,\nabla\psi$ with deterministic coefficients bounded by $C\bar s$. By~\eqref{eq:local.moments} applied to the differences, $\|b_R-\widetilde b_R\|_2\le C\bar s^C(R/D)^{1/2}$. Taking $D=R\bar s^b$ in~\eqref{eq:local.conditional} and choosing $b$ sufficiently large, we obtain~\eqref{eq:local.approx}.
 \end{proof}
 
-\subsection{The original generator and quadratic variation}\label{sec:original.generator}
+\subsection{Drift and predictable quadratic variation}\label{sec:original.generator}
 
-For $i\le d_{\rm fix}$ let $u_{R,i}$ be the extension of $u$ from the cells for the datum $(e_i,\bar s e_i)$. Since $u=0$ on the boundary of each cell, the values agree on all intersections. Set $u_{R,i}=0$ for $i>d_{\rm fix}$ and $u_R=(u_{R,1},u_{R,2},u_{R,3})$. For $(p,\bar s p)$ in~\eqref{eq:corrector.data}, by linearity,
+For $i\le d_{\rm fix}$, we define the corrector $u_{R,i}$ on each cell as the potential $u$ in~\eqref{energy} with mean gradient $e_i$ and mean flux $\bar s e_i$. Since $u=0$ on the boundary of each cell, the values agree on all intersections. Set $u_{R,i}=0$ for $i>d_{\rm fix}$ and $u_R=(u_{R,1},u_{R,2},u_{R,3})$. For $(p,\bar s p)$ in~\eqref{eq:corrector.data}, by linearity,
 $$
 u=p\cdot u_R\,,\quad F=p+\nabla(p\cdot u_R)
 $$
@@ -3460,7 +3519,7 @@ By~\eqref{psi} and~\eqref{eq:stream.partition}, $\nabla^*r_i=\nabla^*(I+\k_R)(e_
 \end{align*}
 Substituting in~\eqref{envgen}, we obtain~\eqref{equation}.
 
-For $(p,\bar s p)$ in~\eqref{eq:corrector.data}, the increments of $p\cdot(x+u_R\circ\tau_x)$ at the origin for jumps by $e_j$ and $-e_j$ are $F_j$ and $-F_j\circ\tau_{-e_j}$, respectively. Weighting their squares by the jump rates in~\eqref{rates}, we obtain the density of the predictable quadratic variation of the martingale part,
+For $(p,\bar s p)$ in~\eqref{eq:corrector.data}, the increments of $p\cdot(x+u_R\circ\tau_x)$ at the origin for jumps by $e_j$ and $-e_j$ are $F_j$ and $-F_j\circ\tau_{-e_j}$, respectively. Let $q_R^p$ denote the density of the predictable quadratic variation of the martingale part of the corrected walk in direction $p$. Weighting the squared increments by the jump rates in~\eqref{rates}, we obtain
 \begin{align}
 \label{qdef}
 q_R^p=\tfrac12\sum_{j=1}^3
@@ -3512,13 +3571,13 @@ Using $\|w\|_U\le CR\|\nabla w\|_U$, $|h-\ell|\le R$,~\eqref{pairpoint} and~\eqr
 \|u/R\|_U^2\le C\big(1+R^2\|v\|_{\infty,U}^2+\bar s\Delta_U\big)\,.
 \end{align}
 
-\emph{Step 2. Joint moments of the drift and the cell energy.}
+\emph{Step 2. Joint moments of the low-frequency part of the drift and $\Delta_U$.}
 For $j\le d_{\rm fix}$ we apply the expansion at the end of Section~\ref{sec:rectangles} to $Rv_j$, whose Fourier multiplier is $R\one_{\{|\xi|\le R^{-1}\}}$ on the transverse torus. As in~\eqref{profiles}, for $x\in U$ we have
 $$
 R v_j(\tau_x\omega)=\sum_{\alpha\in\mathbb N_0^3}(x/R)^\alpha Z_{j,\alpha}\,,\quad
 \|Z_{j,\alpha}\|_2\le C/\alpha!\,.
 $$
-For each nonzero term, $Z_{j,\alpha}/\|Z_{j,\alpha}\|_2$ satisfies~\eqref{eq:joint.forms}. Indeed, its Fourier support is disjoint from that of the plaquette coefficients at cutoff $R$, and by Cauchy--Schwarz on the disk each coefficient in the line variables has absolute value at most $C/R$. Applying Proposition~\ref{joint} to each diagonal entry in~\eqref{eq:local.trace} and the square of this normalized form, we obtain
+For each nonzero term, $Z_{j,\alpha}/\|Z_{j,\alpha}\|_2$ satisfies~\eqref{eq:joint.forms}. Indeed, its Fourier support is disjoint from that of the plaquette coefficients at cutoff $R$, and by Cauchy--Schwarz on the disk each coefficient in the expansion in the variables $\omega(z,i)$ has absolute value at most $C/R$. Applying Proposition~\ref{joint} to each diagonal entry in~\eqref{eq:local.trace} and the square of this normalized form, we obtain
 $$
 \big|\E[\Delta_U Z_{j,\alpha}^2]-\delta_R\|Z_{j,\alpha}\|_2^2\big|
 \le C\bar s^C R^{-1}\|Z_{j,\alpha}\|_2^2\,.
@@ -3552,7 +3611,7 @@ For the second moment of $a_{R,i}$, by~\eqref{eq:corrector.sobolev} and the zero
 This proves~\eqref{cmom}.
 
 \emph{Step 3. Approximation of $a_{R,i}$.}
-In each cell we retain in $v_j$ the same line variables as in $\k_U^{[D]}$ and denote the resulting field by $v_j^{[D]}$. By the disk estimate following~\eqref{eq:fourier.coefficient.tail}, the sum of squares of the omitted coefficients at each $x\in U$ is at most $C/(RD)$. By~\eqref{eq:line.max} and~\eqref{range},
+In each cell we retain in $v_j$ the same variables $\omega(z,i)$ as in $\k_U^{[D]}$ and denote the resulting field by $v_j^{[D]}$. By the disk estimate following~\eqref{eq:fourier.coefficient.tail}, the sum of squares of the omitted coefficients at each $x\in U$ is at most $C/(RD)$. By~\eqref{eq:line.max} and~\eqref{range},
 $$
 \big\|R\|v-v^{[D]}\|_{\infty,U}\big\|_4
 \le C\sqrt{(1+\log R)R/D}\le C\bar s^C(R/D)^{1/2}\,.
@@ -3596,7 +3655,7 @@ $$
 $$
 This proves~\eqref{bracket}.
 \end{proof}
-\section{Invariance principles}\label{sec:invariance}
+\section{Superdiffusive invariance principles}\label{sec:invariance}
 
 We prove Theorem~\ref{main} by a martingale approximation for the walk with jump rates~\eqref{rates}. For $d_{\rm fix}\in\{2,3\}$ we take the corrector $u_R$ of Section~\ref{sec:original.generator}. For $d_{\rm fix}=1$ we construct $u_R$ by Fourier inversion on the plane perpendicular to $e_1$. In both cases the drift of the corrected walk $X(t)+u_R(\eta_t)$ is $(\phi+G_1u_R)(\eta_t)$, where $\eta_t$ is the environment seen from the walk. We estimate the time integral of this drift and the predictable quadratic covariations of the martingale part.
 
@@ -3607,9 +3666,10 @@ $$
 p_k+p_k^*=1\,,\quad \sum_{k\in\mathscr E}p_k=\sum_{k\in\mathscr E}p_k^*=d\,,\quad
 G+G^*=-2H\,.
 $$
-We write $\eta_t=\tau_{X(t)}\omega$ and take the stationary annealed law~\eqref{annlaw}. For the partition with a uniform shift in Section~\ref{sec:local.energy}, we take $\eta_t=\tau_{X(t)}(\omega,\theta)$ and include the independent shift in $\Pp$ and $\mathbf P$. The rates depend only on $\omega$. The product law is invariant by the same calculation as in~\eqref{Ggen}.
+Under the annealed law~\eqref{annlaw}, the environment process $\eta_t=\tau_{X(t)}\omega$ is stationary. For the partition with a uniform shift in Section~\ref{sec:local.energy}, we take $\eta_t=\tau_{X(t)}(\omega,\theta)$ and include the independent shift in $\Pp$ and $\mathbf P$. The rates depend only on $\omega$. By the same calculation as in~\eqref{Ggen}, the environment process with the shift is also stationary.
 
-\paragraph{Forward and backward martingales.}
+
+\subsubsection{Forward and backward martingales}
 For a stationary current $V\in L^2(\Pp;\R^d)$ put
 $$
 a(V)=\sum_{j=1}^d\big[V_j^2+V_j^2\circ\tau_{-e_j}\big]\,.
@@ -3680,7 +3740,7 @@ $$
 $$
 Taking $y=x/2$ for $M^V$ and $y=x/4$ for $\widehat M^V$ in~\eqref{fb}, we obtain~\eqref{curtail}.
 
-\paragraph{A resolvent estimate.}
+\subsubsection{A resolvent estimate}
 For $f\in L^2(\Pp)$ with $\E f=0$ and $S>0$ we have
 \begin{align}
 \label{maxadd}
@@ -3694,7 +3754,7 @@ $$
 \le CS\langle f,h\rangle\,.
 $$
 
-\paragraph{Martingales for the corrected walk.}
+\subsubsection{Martingales for the corrected walk}
 For this calculation we allow all the rates in Section~\ref{sec:ds}. Given $u_R\in L^2(\Pp;\R^d)$, let
 \begin{align}
 \label{mart}
@@ -3715,7 +3775,7 @@ $$
 $$
 For almost every initial environment the conditional expectation is therefore finite for all positive integer $t$. Compensating the jump counts under $P_\omega$, we obtain~\eqref{mart} and~\eqref{martbr}. The same argument applies with an independent shift included in the initial $\sigma$-algebra.
 
-\paragraph{Functions of finitely many line variables.}
+\subsubsection{Functions of finitely many line orientations}
 We now take the rates in~\eqref{rates}. For $D\ge R$ let $f\in L^2(\Pp)$ depend only on the uniform shift $\theta$ of period $R$ and on
 $$
 \omega(z,i)\,,\quad 1\le i\le d_{\rm fix}\,,\quad
@@ -3734,7 +3794,7 @@ $$
 $$
 Thus $\langle f_1,(S^{-1}+H)^{-1}f_1\rangle\le CR^2\E f^2$.
 
-For $x\in\Z^3$ put $\pi_i x=x-x_ie_i$. If $|\pi_i x|_\infty>4D$ for every $i\le d_{\rm fix}$, then, conditionally on $\theta$, $f_0$ and $\tau_x f_0$ depend on disjoint sets of line variables and both have mean zero. Hence
+For $x\in\Z^3$ put $\pi_i x=x-x_ie_i$. If $|\pi_i x|_\infty>4D$ for every $i\le d_{\rm fix}$, then, conditionally on $\theta$, $f_0$ and $\tau_x f_0$ depend on the orientations of disjoint sets of lines and both have mean zero. Hence
 $$
 |\langle f_0,\tau_x f_0\rangle|
 \le\E f^2\sum_{i\le d_{\rm fix}}\one_{\{|\pi_i x|_\infty\le4D\}}\,.
@@ -3746,7 +3806,7 @@ e^{-tH}h&=\sum_{x\in\Z^3}\left(\prod_{j=1}^3 p_t(x_j)\right)\tau_xh\,,\notag\\
 p_t(n)&=\frac1{2\pi}\int_{-\pi}^\pi e^{-t(1-\cos\xi)}e^{-\mathrm i n\xi}\,\mathrm d\xi
 \le C(1+t)^{-1/2}\,.
 \end{align}
-Here $p_t$ is the transition probability from zero for the rate-one symmetric walk on $\Z$. The bound follows by $1-\cos\xi\ge c\xi^2$ for $|\xi|\le\pi$. Summing over the two directions perpendicular to each $e_i$, we obtain
+Here $p_t(n)$ is the probability that a continuous-time simple symmetric random walk on $\Z$, starting at zero and jumping to each neighbor at rate $1/2$, is at $n$ at time $t$. The bound follows by $1-\cos\xi\ge c\xi^2$ for $|\xi|\le\pi$. Summing over the two directions perpendicular to each $e_i$, we obtain
 \begin{align*}
 \langle f_0,e^{-tH}f_0\rangle
 &\le C\min\{1,D^2/(1+t)\}\E f^2\,,\\
@@ -3756,7 +3816,7 @@ Here $p_t$ is the transition probability from zero for the rate-one symmetric wa
 \end{align*}
 Combining the bounds for $f_0$ and $f_1$ in~\eqref{maxadd}, we obtain~\eqref{finav}.
 
-\paragraph{The low-frequency part of the drift.}
+\subsubsection{The low-frequency part of the drift}
 For $v_i=P_R\phi_i$ and $S\ge1$ we have
 \begin{align}
 \label{v8}
@@ -3803,7 +3863,7 @@ $$
 $$
 This proves~\eqref{v8}.
 
-\paragraph{Passage to the quenched limit.}
+\subsubsection{Passage to the quenched limit}
 For the three cases in~\eqref{limits} put
 $$
 (\gamma,\sigma^2)=
@@ -3845,7 +3905,7 @@ We will verify the following four estimates for all positive integers $m,L$ and 
 \label{jumps}
 &\sum_n\mathbf E\sum_{0<s\le m}|\Delta\widetilde M_{T_n}(s)|^4<\infty\,.
 \end{align}
-For the annealed covariance we will verify, as $T\to\infty$ through all real values,
+For the annealed mean square displacement, we will also verify the following limits as $T\to\infty$:
 \begin{align}
 \label{eq:annealed.approx}
 \mathbf E|\Lambda_T X(T)-\widetilde M_T(1)|^2\longrightarrow0\,,\quad
@@ -3855,7 +3915,7 @@ For the annealed covariance we will verify, as $T\to\infty$ through all real val
 \begin{lemma}[Martingale approximation]\label{lem:walk.approx}
 Assume~\eqref{errsum}--\eqref{jumps}. Under $P_\omega$ for $\Pp$-almost every $\omega$, and also under $\mathbf P$, we have
 $$
-\big(\Lambda_T X(Tt)\big)_{t\ge0}\Rightarrow
+\big(\Lambda_T X(Tt)\big)_{t\ge0}\stackrel{d}{\longrightarrow}
 \big(\Sigma^{1/2}B(t)\big)_{t\ge0}
 \quad\text{as }T\to\infty
 $$
@@ -3864,7 +3924,7 @@ in $D([0,\infty),\R^3)$ with the Skorokhod $J_1$ topology, where $B$ is standard
 
 \begin{proof}
 \emph{Step 1. The quenched martingale limit.}
-For any of the events $E_n$ in~\eqref{errsum}--\eqref{brsum} and $J_n=\sum_{0<s\le m}|\Delta\widetilde M_{T_n}(s)|^4$, by Tonelli's theorem,
+Let $E_n$ be any of the events in~\eqref{errsum}--\eqref{brsum} and put $J_n=\sum_{0<s\le m}|\Delta\widetilde M_{T_n}(s)|^4$. We have
 $$
 \E\sum_n P_\omega(E_n)=\sum_n\mathbf P(E_n)<\infty\,,\quad
 \E\sum_n E_\omega J_n=\sum_n\mathbf E J_n<\infty\,.
@@ -3876,7 +3936,7 @@ E_\omega\sup_{0<s\le m}|\Delta\widetilde M_{T_n}(s)|^2
 $$
 By~\eqref{martbr} and polarization, the predictable quadratic covariations are continuous. By~\eqref{brsum} they converge in $P_\omega$-probability, uniformly on compact time intervals, to the entries of $t\Sigma$. Applying~\cite[Theorem~2.1(ii)]{Whitt} to the square-integrable martingales $\widetilde M_{T_n}$ starting at zero, we obtain
 $$
-\widetilde M_{T_n}\Rightarrow \Sigma^{1/2}B\quad\text{under }P_\omega\,.
+\big(\widetilde M_{T_n}(t)\big)_{t\ge0}\stackrel{d}{\longrightarrow}\big(\Sigma^{1/2}B(t)\big)_{t\ge0}\quad\text{under }P_\omega\,.
 $$
 
 \emph{Step 2. The corrector along the walk.}
@@ -3918,7 +3978,7 @@ $$
 By Cauchy--Schwarz and the first limit in~\eqref{eq:annealed.approx}, we may replace $\widetilde M_T(1)$ by $\Lambda_TX(T)$ in this second moment, with an error tending to zero. By stationarity, $\mathbf E X(T)=T\E\phi=0$.
 \end{proof}
 
-\paragraph{Free directions and martingale jumps.}
+\subsubsection{Free directions and martingale jumps}
 We record two consequences of~\eqref{martbr} for both proofs below. For $j>d_{\rm fix}$ we have $M_{R,j}=X_j$. The matrix of predictable quadratic covariations of the free components is $tI_{3-d_{\rm fix}}$. For $i\le d_{\rm fix}<j$, by polarization in~\eqref{martbr},
 \begin{align}
 \label{cross}
@@ -3971,7 +4031,7 @@ a_T^2\asymp T\bar s\,,\quad \delta_R\le C\bar s^{-\beta}\,,\quad
 \end{align}
 Here $2/\gamma\ge3$. At $T=T_n$ we have $\bar s\asymp n^\gamma$.
 
-\begin{lemma}[Occupation estimates]\label{occupation}
+\begin{lemma}\label{occupation}
 For $f_R\in\{g_R,d_R^p,a_{R,i}\}$, $i\le d_{\rm fix}$ and each fixed $m\ge1$,
 \begin{align}
 \label{summav}
@@ -4085,7 +4145,7 @@ $$
 $$
 Thus~\eqref{jumps} holds.
 
-\emph{Step 4. Annealed covariance.}
+\emph{Step 4. Annealed second moments.}
 We now take arbitrary $T\to\infty$. For $V=-r_i/2+c_i$, $i\le d_{\rm fix}$, by~\eqref{rpoint},~\eqref{localid} and~\eqref{cmom},
 $$
 \E|V|^2\le C(\bar s\E g_R+\E a_{R,i})\le C(1+\bar s\delta_R)\,.
@@ -4109,7 +4169,7 @@ $$
 By Step~1 and~\eqref{covlim}, $\mathbf E\langle p\cdot\widetilde M_T\rangle_1=T\E q_R^p/a_T^2\to\sigma^2|p|^2$. By polarization and~\eqref{cross} we obtain the second limit in~\eqref{eq:annealed.approx}. Applying Lemma~\ref{lem:walk.approx} completes the proof.
 \end{proof}
 
-\subsection{One oriented direction}\label{sec:one.direction}
+\subsection{Quenched convergence for one oriented direction}\label{sec:one.direction}
 
 \begin{proof}[Proof of Theorem~\ref{main} for $d_{\rm fix}=1$]
 \emph{Step 1. The Fourier corrector.}
@@ -4180,7 +4240,7 @@ $$
 $$
 This proves~\eqref{jumps}.
 
-\emph{Step 3. Drift and spatial maximum.}
+\emph{Step 3. The drift and the maximum of the corrector.}
 By~\eqref{v8} and $T/R^2\asymp(\log T)^2$,
 $$
 \mathbf P\left(\sup_{t\le m}\left|\int_0^{Tt}v_1(\eta_s)\,\mathrm ds\right|>\eps a_T\right)
@@ -4194,7 +4254,7 @@ Since $u_{R,1}$ is invariant under $\tau_{e_1}$, there are at most $C_L(1+a_T)^2
 \end{align}
 Since $a_T^2/R^2\asymp(\log T)^3$, the right-hand side of~\eqref{onespmax} is at most $C_L T\log T\exp(-c\eps^2(\log T)^3)$. Both bounds in this step are summable along $T_n$, as required in~\eqref{errsum} and~\eqref{spmax}.
 
-\emph{Step 4. Annealed covariance.}
+\emph{Step 4. Annealed second moments.}
 For arbitrary $T\to\infty$, by~\eqref{mart}, stationarity,~\eqref{onevar} and~\eqref{v8},
 $$
 \frac{\mathbf E|X_1(T)-M_{R,1}(T)|^2}{a_T^2}

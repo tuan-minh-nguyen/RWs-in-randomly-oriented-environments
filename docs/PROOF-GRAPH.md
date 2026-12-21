@@ -6,10 +6,10 @@ proof of `A` cites `B`, or the paragraph establishing display `A` cites `B`. The
 
 ## What it says
 
-* 21 numbered results, 214 labelled displays, 596 edges, 5 distinct works cited inside proofs.
-* Textual dependency closure of Theorem 1.1: 230 nodes, of which 21 are numbered results.
+* 21 numbered results, 214 labelled displays, 603 edges, 5 distinct works cited inside proofs.
+* Textual dependency closure of Theorem 1.1: 231 nodes, of which 21 are numbered results.
 * Unresolved references: 0.
-* Edges are textual references from proofs and the paragraphs containing displays outside proofs. They are not a proof certification. 325 further references are made in running text, outside any proof and outside any statement; only those linked to a display paragraph enter the graph.
+* Edges are textual references from proofs and the paragraphs containing displays outside proofs. They are not a proof certification. 347 further references are made in running text, outside any proof and outside any statement; only those linked to a display paragraph enter the graph.
 * Textual cycles among numbered results (these require manual inspection): lem:walk.approx -> main -> lem:walk.approx; main -> occupation -> main.
 * Numbered results outside the closure of Theorem 1.1: 0
 
@@ -17,61 +17,61 @@ proof of `A` cites `B`, or the paragraph establishing display `A` cites `B`. The
 
 | id | kind | section | lines | proof | cites results/displays | external |
 | --- | --- | --- | --- | --- | --- | --- |
-| `main` | theorem | The model and the main result | 96-134 | 3996-4110, 4114-4209 | 36 | 0 |
-| `gluing` | proposition | Coarse-grained matrices | 505-512 | 514-540 | 2 | 0 |
-| `lem:flux.block.invariance` | lemma | Coarse-grained matrices | 544-546 | 548-559 | 1 | 0 |
-| `line` | proposition | Application to the line environments | 658-667 | 669-731 | 9 | 0 |
-| `joint` | proposition | Joint moment comparison | 894-910 | 912-1112 | 13 | 1 |
-| `lem:line.restriction` | lemma | Concentration on rectangles | 1173-1183 | 1185-1216 | 7 | 0 |
-| `concen` | proposition | Concentration on rectangles | 1223-1230 | 1232-1302 | 5 | 0 |
-| `contract` | proposition | Contraction of the expected adjoint energy | 1579-1589 | 1591-1849 | 31 | 0 |
-| `steps` | proposition | Comparison of two cutoffs | 1871-1891 | 2342-2397, 2627-2661 | 23 | 0 |
-| `potbounds` | lemma | Comparison of two cutoffs | 1951-1957 | 1959-2007 | 9 | 0 |
-| `meancomp` | lemma | Comparison of two cutoffs | 2201-2207 | 2209-2258 | 13 | 0 |
-| `matbounds` | lemma | Comparison of two cutoffs | 2260-2268 | 2270-2319 | 14 | 0 |
-| `widecomp` | lemma | Comparison of two cutoffs | 2407-2413 | 2415-2625 | 34 | 0 |
-| `spatial` | proposition | Spatial iteration and the original rate | 2667-2679 | 2891-3046 | 14 | 1 |
-| `lem:short.iteration` | lemma | Spatial iteration and the original rate | 2704-2718 | 2720-2755 | 8 | 0 |
-| `large` | lemma | Spatial iteration and the original rate | 2757-2766 | 2768-2889 | 22 | 0 |
-| `maximum` | proposition | Maximum estimates | 3086-3099 | 3118-3216 | 14 | 1 |
-| `local` | proposition | Local energy identities | 3348-3360 | 3362-3409 | 18 | 0 |
-| `orig` | proposition | The original generator and quadratic variation | 3470-3483 | 3485-3598 | 29 | 0 |
-| `lem:walk.approx` | lemma | Additive functionals of the environment process | 3855-3863 | 3865-3919 | 8 | 2 |
-| `occupation` | lemma | Quenched convergence for two and three oriented directions | 3974-3981 | 3983-3994 | 6 | 0 |
+| `main` | theorem | The model and the main result | 121-166 | 4056-4170, 4174-4269 | 36 | 0 |
+| `gluing` | proposition | Coarse-grained matrices | 561-568 | 570-596 | 2 | 0 |
+| `lem:flux.block.invariance` | lemma | Coarse-grained matrices | 600-602 | 604-615 | 1 | 0 |
+| `line` | proposition | Application to randomly oriented lattices | 715-724 | 726-788 | 9 | 0 |
+| `joint` | proposition | Comparison of joint moments | 952-968 | 970-1170 | 13 | 1 |
+| `lem:line.restriction` | lemma | Concentration of averages over rectangles | 1231-1241 | 1243-1274 | 7 | 0 |
+| `concen` | proposition | Concentration of averages over rectangles | 1281-1288 | 1290-1360 | 5 | 0 |
+| `contract` | proposition | Contraction of the expected adjoint energy | 1638-1648 | 1650-1908 | 31 | 0 |
+| `steps` | proposition | Comparison of the effective diffusivities at two cutoffs | 1930-1950 | 2401-2456, 2686-2720 | 23 | 0 |
+| `potbounds` | lemma | Comparison of the effective diffusivities at two cutoffs | 2010-2016 | 2018-2066 | 9 | 0 |
+| `meancomp` | lemma | Comparison of the effective diffusivities at two cutoffs | 2260-2266 | 2268-2317 | 13 | 0 |
+| `matbounds` | lemma | Comparison of the effective diffusivities at two cutoffs | 2319-2327 | 2329-2378 | 14 | 0 |
+| `widecomp` | lemma | Comparison of the effective diffusivities at two cutoffs | 2466-2472 | 2474-2684 | 34 | 0 |
+| `spatial` | proposition | Iteration of the estimates and passage to \texorpdfstring{$\nu=1$ | 2726-2738 | 2950-3105 | 15 | 1 |
+| `lem:short.iteration` | lemma | Iteration of the estimates and passage to \texorpdfstring{$\nu=1$ | 2763-2777 | 2779-2814 | 8 | 0 |
+| `large` | lemma | Iteration of the estimates and passage to \texorpdfstring{$\nu=1$ | 2816-2825 | 2827-2948 | 22 | 0 |
+| `maximum` | proposition | Bounds on the potentials and their gradients | 3145-3158 | 3177-3275 | 14 | 1 |
+| `local` | proposition | Local energy identities | 3407-3419 | 3421-3468 | 18 | 0 |
+| `orig` | proposition | Drift and predictable quadratic variation | 3529-3542 | 3544-3657 | 29 | 0 |
+| `lem:walk.approx` | lemma | Additive functionals of the environment process | 3915-3923 | 3925-3979 | 8 | 2 |
+| `occupation` | lemma | Quenched convergence for two and three oriented directions | 4034-4041 | 4043-4054 | 6 | 0 |
 
 ## What Theorem 1.1 rests on
 
 The numbered results in its transitive closure, in the order they appear:
 
-* `main` (theorem, The model and the main result, lines 96-134)
-* `gluing` (proposition, Coarse-grained matrices, lines 505-512)
-* `lem:flux.block.invariance` (lemma, Coarse-grained matrices, lines 544-546)
-* `line` (proposition, Application to the line environments, lines 658-667)
-* `joint` (proposition, Joint moment comparison, lines 894-910)
-* `lem:line.restriction` (lemma, Concentration on rectangles, lines 1173-1183)
-* `concen` (proposition, Concentration on rectangles, lines 1223-1230)
-* `contract` (proposition, Contraction of the expected adjoint energy, lines 1579-1589)
-* `steps` (proposition, Comparison of two cutoffs, lines 1871-1891)
-* `potbounds` (lemma, Comparison of two cutoffs, lines 1951-1957)
-* `meancomp` (lemma, Comparison of two cutoffs, lines 2201-2207)
-* `matbounds` (lemma, Comparison of two cutoffs, lines 2260-2268)
-* `widecomp` (lemma, Comparison of two cutoffs, lines 2407-2413)
-* `spatial` (proposition, Spatial iteration and the original rate, lines 2667-2679)
-* `lem:short.iteration` (lemma, Spatial iteration and the original rate, lines 2704-2718)
-* `large` (lemma, Spatial iteration and the original rate, lines 2757-2766)
-* `maximum` (proposition, Maximum estimates, lines 3086-3099)
-* `local` (proposition, Local energy identities, lines 3348-3360)
-* `orig` (proposition, The original generator and quadratic variation, lines 3470-3483)
-* `lem:walk.approx` (lemma, Additive functionals of the environment process, lines 3855-3863)
-* `occupation` (lemma, Quenched convergence for two and three oriented directions, lines 3974-3981)
+* `main` (theorem, The model and the main result, lines 121-166)
+* `gluing` (proposition, Coarse-grained matrices, lines 561-568)
+* `lem:flux.block.invariance` (lemma, Coarse-grained matrices, lines 600-602)
+* `line` (proposition, Application to randomly oriented lattices, lines 715-724)
+* `joint` (proposition, Comparison of joint moments, lines 952-968)
+* `lem:line.restriction` (lemma, Concentration of averages over rectangles, lines 1231-1241)
+* `concen` (proposition, Concentration of averages over rectangles, lines 1281-1288)
+* `contract` (proposition, Contraction of the expected adjoint energy, lines 1638-1648)
+* `steps` (proposition, Comparison of the effective diffusivities at two cutoffs, lines 1930-1950)
+* `potbounds` (lemma, Comparison of the effective diffusivities at two cutoffs, lines 2010-2016)
+* `meancomp` (lemma, Comparison of the effective diffusivities at two cutoffs, lines 2260-2266)
+* `matbounds` (lemma, Comparison of the effective diffusivities at two cutoffs, lines 2319-2327)
+* `widecomp` (lemma, Comparison of the effective diffusivities at two cutoffs, lines 2466-2472)
+* `spatial` (proposition, Iteration of the estimates and passage to \texorpdfstring{$\nu=1$, lines 2726-2738)
+* `lem:short.iteration` (lemma, Iteration of the estimates and passage to \texorpdfstring{$\nu=1$, lines 2763-2777)
+* `large` (lemma, Iteration of the estimates and passage to \texorpdfstring{$\nu=1$, lines 2816-2825)
+* `maximum` (proposition, Bounds on the potentials and their gradients, lines 3145-3158)
+* `local` (proposition, Local energy identities, lines 3407-3419)
+* `orig` (proposition, Drift and predictable quadratic variation, lines 3529-3542)
+* `lem:walk.approx` (lemma, Additive functionals of the environment process, lines 3915-3923)
+* `occupation` (lemma, Quenched convergence for two and three oriented directions, lines 4034-4041)
 
 ## Where a formalisation can start
 
 The numbered results that no other numbered result is needed for. Each still rests
 on labelled displays and on works cited in its proof. This is a textual guide, not a proof audit.
 
-* `gluing` (proposition, Coarse-grained matrices, lines 505-512)
-* `lem:flux.block.invariance` (lemma, Coarse-grained matrices, lines 544-546)
+* `gluing` (proposition, Coarse-grained matrices, lines 561-568)
+* `lem:flux.block.invariance` (lemma, Coarse-grained matrices, lines 600-602)
 
 Then, in textual dependency order. Groups of more than one result contain textual cycles.
 
@@ -99,9 +99,9 @@ Then, in textual dependency order. Groups of more than one result contain textua
 
 Nothing here is an error; they are observations the extraction makes cheaply.
 
-* Labels defined but never referenced (14): `eq:bdry.diff`, `free`, `potbounds`, `qtrans`, `sec:additive`, `sec:correctors`, `sec:invariance`, `sec:iteration`, `sec:joint`, `sec:maximum`, `sec:moments`, `sec:one.direction`, `sec:two.three`, `sec:variational`.
+* Labels defined but never referenced (8): `eq:bdry.diff`, `free`, `potbounds`, `sec:additive`, `sec:joint`, `sec:maximum`, `sec:moments`, `sec:two.three`.
   A result among them is still used if one of its displays is cited.
-* Results cited in running text rather than inside a proof: `concen`, `contract`, `gluing`, `joint`, `lem:flux.block.invariance`, `lem:line.restriction`, `line`, `local`, `main`, `maximum`, `orig`, `spatial`, `steps`.
+* Results cited in running text rather than inside a proof: `concen`, `contract`, `gluing`, `joint`, `lem:flux.block.invariance`, `lem:line.restriction`, `lem:walk.approx`, `line`, `local`, `main`, `maximum`, `orig`, `spatial`, `steps`.
 
 ## Edges
 
@@ -120,7 +120,7 @@ Nothing here is an error; they are observations the extraction makes cheaply.
 | `meancomp` | `eq:cell.quadratic`, `eq:constant.pairings`, `eq:cutoffs.fine.mean`, `eq:cutoffs.replacement`, `eq:trial.fine.mean`, `meanstep`, `oscerr`, `profiles`, `proj`, `projerr`, `stream`, `strict`, `trial` |
 | `matbounds` | `concen`, `eq:cutoffs.projection`, `eq:moment.fine`, `eq:moment.projection`, `eq:rectangle.concentration`, `eq:scaled.potentials`, `matlower`, `matmom`, `oscerr`, `pot`, `profiles`, `sec:rectangles`, `signmom`, `trial` |
 | `widecomp` | `bdry`, `cutosc`, `energy`, `eq:bdry.plaquette`, `eq:bdry.product`, `eq:coarse.increments`, `eq:cutoffs.fine.mean`, `eq:cutoffs.mean.dual`, `eq:local.data`, `eq:normalized.stream`, `eq:osc.general`, `eq:ref.gradient.cut`, `eq:reference.band`, `eq:reference.boundary`, `eq:reference.integral`, `eq:stationary.gradient`, `eq:trial.fine.mean`, `eq:wide.local.data`, `eq:wide.oscillation`, `eq:wide.variance`, `matlower`, `meancomp`, `product`, `projerr`, `referr`, `refpair`, `refvar`, `rep`, `sec:boundary`, `signmom`, `stream`, `trial`, `weights`, `widemean` |
-| `spatial` | `asym`, `canon`, `delta`, `energy`, `eq:iteration.coercivity`, `eq:iteration.extension`, `eq:iteration.one`, `eq:iteration.real`, `eq:stream.change.root`, `fourier`, `large`, `largeasym`, `line`, `ratecomp` |
+| `spatial` | `asym`, `auxrates`, `canon`, `delta`, `energy`, `eq:iteration.coercivity`, `eq:iteration.extension`, `eq:iteration.one`, `eq:iteration.real`, `eq:stream.change.root`, `fourier`, `large`, `largeasym`, `line`, `ratecomp` |
 | `lem:short.iteration` | `eq:iteration.f`, `eq:iteration.induction`, `eq:iteration.parameters`, `eq:iteration.short`, `eq:iteration.start`, `range`, `short`, `steps` |
 | `large` | `canon`, `delta`, `energy`, `eq:iteration.f`, `eq:iteration.increments`, `eq:iteration.initial`, `eq:iteration.interval`, `eq:iteration.next`, `eq:iteration.parameters`, `eq:iteration.power`, `eq:iteration.range`, `eq:iteration.short`, `eq:iteration.start`, `eq:iteration.wide`, `eq:stream.local.bound`, `fourier`, `iterate`, `largeasym`, `lem:short.iteration`, `range`, `varband`, `wide` |
 | `maximum` | `eq:corrector.max`, `eq:corrector.moser`, `eq:corrector.powers`, `eq:corrector.rough`, `eq:corrector.sobolev`, `eq:scaled.potentials`, `eq:stream.neighbor`, `euler`, `grad4`, `joined`, `maxmom`, `rep`, `signmom`, `stream` |
