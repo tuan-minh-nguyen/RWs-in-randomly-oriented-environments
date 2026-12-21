@@ -161,4 +161,56 @@ theorem exists_integrable_grid_bound (hM : Martingale M F P) (h2 : ∀ s, MemLp 
   obtain ⟨S,hS,_,h⟩ := exists_integrable_grid_bound_le hM h2 t ht hT
   exact ⟨S,hS,h⟩
 
+
+/-- The eighth-power maximal estimate, obtained by conditional Jensen and the
+square-integrable maximal inequality for the fourth-power terminal value. -/
+theorem exists_integrable_grid_bound_pow_eight (hM : Martingale M F P) (h8 : MemLp (M T) 8 P)
+    (t : ℕ→ℕ→ℝ≥0) (ht : ∀ k,Monotone (t k)) (hT : ∀ k,t k k≤T) :
+    ∃ S : Ω→ℝ, Integrable S P ∧ (∫ ω,S ω ∂P)≤4*∫ ω,(M T ω)^8 ∂P ∧
+      ∀ᵐ ω ∂P,∀ k i,i≤k→(M (t k i) ω)^8≤S ω := by
+  let f : Ω→ℝ := fun ω=>(M T ω)^4
+  have hf : MemLp f 2 P := by
+    apply (memLp_two_iff_integrable_sq (((hM.stronglyMeasurable T).mono (F.le T)).pow 4).aestronglyMeasurable).2
+    have hi := h8.integrable_norm_pow (by decide : (8:ℕ)≠0)
+    convert hi using 1
+    funext ω
+    simp [Real.norm_eq_abs,show |M T ω|^8=(M T ω)^8 by rw [show (8:ℕ)=2*4 by norm_num,pow_mul,pow_mul,sq_abs]]
+    ring
+  let N := fun s : ℝ≥0=>P[f|F s]
+  have hN : Martingale N F P := martingale_condExp f F P
+  obtain ⟨S,hSi,hS,hbound⟩ := exists_integrable_grid_bound_le hN (fun s=>hf.condExp (by norm_num)) t ht hT
+  have he : N T=ᵐ[P] f := Filter.EventuallyEq.of_eq (condExp_of_stronglyMeasurable (F.le T) ((hM.stronglyMeasurable T).pow _) (hf.integrable (by norm_num)))
+  have hint : (∫ ω,N T ω^2 ∂P)=∫ ω,(M T ω)^8 ∂P := by
+    apply integral_congr_ae
+    filter_upwards [he] with ω hω
+    rw [hω]; simp [f,←pow_mul]
+  rw [hint] at hS
+  refine ⟨S,hSi,hS,?_⟩
+  have hj (k i : ℕ) (hi : i≤k) : ∀ᵐ ω ∂P,(M (t k i) ω)^8≤(N (t k i) ω)^2 := by
+    have htT := (ht k hi).trans (hT k)
+    have hf4 : Integrable (fun ω=>‖M T ω‖^(4:ℝ)) P := by
+      simpa only [Real.rpow_natCast,Real.norm_eq_abs,show (4:ℝ)=((4:ℕ):ℝ) by norm_num,
+        show ∀ x : ℝ, |x|^4=x^4 by intro x; rw [show (4:ℕ)=2*2 by norm_num,pow_mul,pow_mul,sq_abs]]
+        using hf.integrable (by norm_num)
+    have hJ := Integrable.norm_condExp_rpow_le (m:=F (t k i)) (by norm_num : (1:ℝ)≤4) hf4
+    filter_upwards [hJ,hM.condExp_ae_eq htT] with ω h1 h2
+    rw [h2] at h1
+    have habs (x : ℝ) : ‖x‖^4=x^4 := by rw [Real.norm_eq_abs,show (4:ℕ)=2*2 by norm_num,pow_mul,pow_mul,sq_abs]
+    have h1' : (M (t k i) ω)^4≤N (t k i) ω := by
+      change _≤P[f|F (t k i)] ω
+      simpa only [show (4:ℝ)=((4:ℕ):ℝ) by norm_num,Real.rpow_natCast,habs,f] using h1
+    calc
+      _ = ((M (t k i) ω)^4)^2 := by ring
+      _ ≤ _ := pow_le_pow_left₀ (by positivity) h1' 2
+  have hja : ∀ᵐ ω ∂P, ∀ k i, i≤k→(M (t k i) ω)^8≤(N (t k i) ω)^2 := by
+    rw [ae_all_iff]
+    intro k
+    rw [ae_all_iff]
+    intro i
+    by_cases hi : i≤k
+    · exact (hj k i hi).mono fun _ h _=>h
+    · exact Eventually.of_forall fun _ h=>False.elim (hi h)
+  filter_upwards [hja,hbound] with ω h₁ h₂
+  exact fun k i hi=>(h₁ k i hi).trans (h₂ k i hi)
+
 end OrientedLines.Whitt.Scalar

@@ -878,4 +878,151 @@ theorem annulusCutoff_top_set (hι : Fintype.card ι=2) {σ : ι → ℝ}
     exact h.1
   · intro h
     exact ⟨h, by norm_num; exact torus_sum_norm_sq_le_25 hι θ⟩
+
+/-- Low frequencies of the massive lattice resolvent, compared with a radial integral. -/
+theorem lowFrequency_reciprocal_integral_le (hι : Fintype.card ι=2)
+    {a lam : ℝ} (ha : 0<a) (hlam : 0<lam) (k : ℕ) :
+    let K := ballComplCutoff (T:=2*Real.pi)
+      (fun _ : ι => by norm_num : ∀ _ : ι, 0<(1/2:ℝ)) (Real.sqrt_pos.2 ha)
+    (∫ θ, K.setᶜ.indicator (fun θ => (lam+denom (fun _=>(1/2:ℝ)) θ)⁻¹^k) θ
+      ∂torusMeasure ι (2*Real.pi)) ≤
+      (8:ℝ)^k/(4*Real.pi) * ∫ s in (0:ℝ)..a, (lam+s)⁻¹^k := by
+  classical
+  let K := ballComplCutoff (T:=2*Real.pi)
+      (fun _ : ι => by norm_num : ∀ _ : ι, 0<(1/2:ℝ)) (Real.sqrt_pos.2 ha)
+  let Q := fundamentalSquare ι
+  let A : Set (ι → ℝ) := {x | squaredRadius x ∈ Ioc 0 a}
+  let f : (ι→AddCircle (2*Real.pi))→ℝ := K.setᶜ.indicator
+    (fun θ=>(lam+denom (fun _=>(1/2:ℝ)) θ)⁻¹^k)
+  let F : (ι→ℝ)→ℝ := fun x=>f (fun j=>(x j : AddCircle (2*Real.pi)))
+  let G : (ι→ℝ)→ℝ := A.indicator (fun x=>(8:ℝ)^k*(lam+squaredRadius x)⁻¹^k)
+  change (∫ θ, f θ ∂torusMeasure ι (2*Real.pi)) ≤ _
+  have hQ : MeasurableSet Q := measurable_fundamentalSquare
+  have hQf : volume Q≠⊤ := by
+    rw [show Q=fundamentalSquare ι from rfl,volume_fundamentalSquare]
+    exact ENNReal.pow_ne_top ENNReal.ofReal_ne_top
+  have hA : MeasurableSet A := measurable_squaredRadius measurableSet_Ioc
+  have hf : Measurable f := ((measurable_const.add (continuous_denom _).measurable).inv.pow_const k).indicator K.measurableSet'.compl
+  have hF : Measurable F := hf.comp (measurable_pi_lambda _ fun _=> AddCircle.measurable_mk'.comp (measurable_pi_apply _))
+  have hG : Measurable G := (measurable_const.mul ((measurable_const.add measurable_squaredRadius).inv.pow_const k)).indicator hA
+  have hGn (x) : 0≤G x := by
+    unfold G
+    apply indicator_nonneg
+    intro y hy
+    have hh : 0<squaredRadius y := hy.1
+    positivity
+  have hGb (x) : ‖G x‖ ≤ (8:ℝ)^k * lam⁻¹^k := by
+    rw [Real.norm_eq_abs,abs_of_nonneg (hGn x)]
+    by_cases hx : x∈A
+    · rw [show G x=(8:ℝ)^k*(lam+squaredRadius x)⁻¹^k from indicator_of_mem hx _]
+      have hh : 0<squaredRadius x := hx.1
+      gcongr; linarith
+    · rw [show G x=0 from indicator_of_notMem hx _]
+      positivity
+  have hFb (x) : ‖F x‖≤lam⁻¹^k := by
+    let θ : ι→AddCircle (2*Real.pi) := fun j=>(x j : AddCircle (2*Real.pi))
+    change ‖f θ‖≤_
+    by_cases hx : θ∈K.setᶜ
+    · rw [show f θ=(lam+denom (fun _=>(1/2:ℝ)) θ)⁻¹^k from indicator_of_mem hx _]
+      have hh : 0≤denom (fun _=>(1/2:ℝ)) θ := Finset.sum_nonneg fun _ _=>by positivity
+      rw [Real.norm_eq_abs,abs_of_nonneg (by positivity)]
+      gcongr; linarith
+    · rw [show f θ=0 from indicator_of_notMem hx _,norm_zero]
+      positivity
+  have hFi : IntegrableOn F Q := Measure.integrableOn_of_bounded hQf hF.aestronglyMeasurable (Filter.Eventually.of_forall hFb)
+  have hAi : volume A≠⊤ := by
+    rw [show volume A=(Measure.map (squaredRadius (ι:=ι)) volume) (Ioc 0 a) from
+      (Measure.map_apply measurable_squaredRadius measurableSet_Ioc).symm,
+      show Measure.map (squaredRadius (ι:=ι)) volume=_ from map_sum_sq_volume_of_card_two hι,
+      Measure.smul_apply,smul_eq_mul,Measure.restrict_apply measurableSet_Ioc]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ne_top_of_le_ne_top measure_Ioc_lt_top.ne (measure_mono inter_subset_left))
+  have hGi : Integrable G := by
+    have hh : IntegrableOn G A := Measure.integrableOn_of_bounded hAi hG.aestronglyMeasurable (Filter.Eventually.of_forall hGb)
+    rw [←integrable_indicator_iff hA] at hh
+    simpa only [G,indicator_indicator,inter_self] using hh
+  have hne : ∀ᵐ x : ι→ℝ ∂volume, squaredRadius x≠0 := by
+    apply ae_iff.mpr
+    simpa only [not_ne_iff,squaredRadius] using volume_sum_sq_eq_zero (ι:=ι) hι 0
+  have hcompare : ∀ᵐ x : ι→ℝ ∂volume, x∈Q → F x≤G x := by
+    filter_upwards [hne] with x hx hxQ
+    let θ : ι→AddCircle (2*Real.pi) := fun j=>(x j : AddCircle (2*Real.pi))
+    change f θ≤G x
+    by_cases hm : θ∈K.setᶜ
+    · have hr : squaredRadius x<a := by
+        have h := ballComplCutoff_coe_mem (T:=2*Real.pi)
+          (fun _ : ι=>by norm_num : ∀ _ : ι,0<(1/2:ℝ)) (Real.sqrt_pos.2 ha) x
+          (fun j=>by simpa only [show 2*Real.pi/2=Real.pi by ring] using abs_le_pi_of_mem_square hxQ j)
+        change θ∈K.set ↔ (Real.sqrt a)^2≤squaredRadius x at h
+        rw [Real.sq_sqrt ha.le] at h
+        exact lt_of_not_ge fun hn=>hm (h.mpr hn)
+      have hr0 : 0<squaredRadius x := lt_of_le_of_ne (Finset.sum_nonneg fun _ _=>sq_nonneg _) (Ne.symm hx)
+      rw [show f θ=(lam+denom (fun _=>(1/2:ℝ)) θ)⁻¹^k from indicator_of_mem hm _,
+        show G x=(8:ℝ)^k*(lam+squaredRadius x)⁻¹^k from indicator_of_mem (show x∈A from ⟨hr0,hr.le⟩) _]
+      rw [show denom (fun _=>(1/2:ℝ)) θ=latticeSymbol x from denom_half_coe x,←mul_pow]
+      have hlow := latticeSymbol_lower hxQ
+      have hc : (1/8:ℝ)≤2/Real.pi^2 := by
+        apply (le_div_iff₀ (sq_pos_of_pos Real.pi_pos)).2
+        nlinarith [Real.pi_lt_four,Real.pi_pos]
+      have hb : squaredRadius x/8≤latticeSymbol x := by
+        calc
+          _ = (1/8:ℝ)*squaredRadius x := by ring
+          _ ≤ _ := (mul_le_mul_of_nonneg_right hc hr0.le).trans hlow
+      have hpos : 0<lam+latticeSymbol x := by linarith
+      apply pow_le_pow_left₀ (by positivity)
+      rw [show (8:ℝ)*(lam+squaredRadius x)⁻¹=8/(lam+squaredRadius x) by ring]
+      apply (le_div_iff₀ (by positivity : 0<lam+squaredRadius x)).2
+      rw [inv_mul_eq_div]
+      exact (div_le_iff₀ hpos).2 (by linarith)
+    · rw [show f θ=0 from indicator_of_notMem hm _]
+      exact hGn _
+  have hmain := (setIntegral_mono_on_ae hFi hGi.integrableOn hQ hcompare).trans
+    (setIntegral_le_integral hGi (Filter.Eventually.of_forall hGn))
+  have hGint : (∫ x, G x)=(8:ℝ)^k*(Real.pi*∫ s in (0:ℝ)..a,(lam+s)⁻¹^k) := by
+    unfold G
+    rw [integral_indicator hA,integral_const_mul]
+    congr 1
+    change (∫ x in {x : ι→ℝ | (∑ j,x j^2)∈Ioc 0 a},(lam+∑ j,x j^2)⁻¹^k)=_
+    rw [integral_sum_sq_annulus hι (show (0:ℝ)≤0 from le_rfl) (fun s=>(lam+s)⁻¹^k)
+        ((measurable_const.add measurable_id).inv.pow_const k),←intervalIntegral.integral_of_le ha.le]
+  have ht := integral_symmetricBox (P:=2*Real.pi) f hf
+  rw [show Set.univ.pi (fun _ : ι=>Ioc (-(2*Real.pi/2)) (2*Real.pi/2))=Q by
+      simp only [Q,fundamentalSquare,show 2*Real.pi/2=Real.pi by ring], hι] at ht
+  change (∫ x in Q,F x) = _ at ht
+  rw [ht,hGint] at hmain
+  apply le_of_mul_le_mul_left _ (show 0<(2*Real.pi)^2 by positivity)
+  convert hmain using 1
+  field_simp
+  ring
+
+
+theorem lowFrequency_reciprocal_integral_one_le (hι : Fintype.card ι=2)
+    {a lam : ℝ} (ha : 0<a) (hlam : 0<lam) :
+    let K := ballComplCutoff (T:=2*Real.pi)
+      (fun _ : ι => by norm_num : ∀ _ : ι, 0<(1/2:ℝ)) (Real.sqrt_pos.2 ha)
+    (∫ θ, K.setᶜ.indicator (fun θ => (lam+denom (fun _=>(1/2:ℝ)) θ)⁻¹) θ
+      ∂torusMeasure ι (2*Real.pi)) ≤ 2/Real.pi * Real.log (1+a/lam) := by
+  have h := lowFrequency_reciprocal_integral_le hι ha hlam 1
+  simp only [pow_one] at h
+  refine h.trans_eq ?_
+  rw [intervalIntegral.integral_comp_add_left (fun x : ℝ=>x⁻¹) lam,add_zero,
+    integral_inv_of_pos hlam (by positivity),show (lam+a)/lam=1+a/lam by field_simp]
+  ring
+
+theorem lowFrequency_reciprocal_integral_two_le (hι : Fintype.card ι=2)
+    {a lam : ℝ} (ha : 0<a) (hlam : 0<lam) :
+    let K := ballComplCutoff (T:=2*Real.pi)
+      (fun _ : ι => by norm_num : ∀ _ : ι, 0<(1/2:ℝ)) (Real.sqrt_pos.2 ha)
+    (∫ θ, K.setᶜ.indicator (fun θ => (lam+denom (fun _=>(1/2:ℝ)) θ)⁻¹^2) θ
+      ∂torusMeasure ι (2*Real.pi)) ≤ 16/Real.pi*lam⁻¹ := by
+  have h := lowFrequency_reciprocal_integral_le hι ha hlam 2
+  refine h.trans ?_
+  rw [intervalIntegral.integral_comp_add_left (fun x : ℝ=>x⁻¹^2) lam,add_zero]
+  have heq : (∫ x in lam..lam+a,x⁻¹^2)=lam⁻¹-(lam+a)⁻¹ := by
+    simp_rw [←zpow_neg_two_eq_inv_sq]
+    rw [integral_zpow (n := -(2 : ℤ)) (Or.inr ⟨by decide, notMem_uIcc_of_lt hlam (by positivity)⟩)]
+    norm_num [zpow_neg_one]
+    ring
+  rw [heq,show (8:ℝ)^2/(4*Real.pi)=16/Real.pi by ring]
+  exact mul_le_mul_of_nonneg_left (sub_le_self _ (by positivity)) (by positivity)
+
 end OrientedLines.Analysis

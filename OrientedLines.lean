@@ -185,6 +185,7 @@ public import OrientedLines.Model.CellTransportRestriction
 public import OrientedLines.Model.CenteredGradientAverage
 public import OrientedLines.Model.ClockCompensator
 public import OrientedLines.Model.ClockGood
+public import OrientedLines.Model.ClockPowerMoments
 public import OrientedLines.Model.ClockReversal
 public import OrientedLines.Model.ClockRewardCompensator
 public import OrientedLines.Model.ClockScaling
@@ -202,6 +203,7 @@ public import OrientedLines.Model.CorrectorData
 public import OrientedLines.Model.CorrectorGoodEvent
 public import OrientedLines.Model.CorrectorMoments
 public import OrientedLines.Model.CorrectorScale
+public import OrientedLines.Model.CurrentEighthMoment
 public import OrientedLines.Model.CurrentExponentialMaximum
 public import OrientedLines.Model.CurrentForwardBackward
 public import OrientedLines.Model.CurrentRewards
@@ -283,6 +285,7 @@ public import OrientedLines.Model.LowDriftJoint
 public import OrientedLines.Model.LowDriftMax
 public import OrientedLines.Model.LowDriftProfiles
 public import OrientedLines.Model.LowDriftRestriction
+public import OrientedLines.Model.LowFrequencyMaximal
 public import OrientedLines.Model.LowFrequencyResolvent
 public import OrientedLines.Model.LowFrequencySmoothing
 public import OrientedLines.Model.LowLineBounds
@@ -381,6 +384,7 @@ public import OrientedLines.Model.ReferenceVariance
 public import OrientedLines.Model.Reflection
 public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.Reversal
+public import OrientedLines.Model.RewardEighthMoment
 public import OrientedLines.Model.RewardMaximal
 public import OrientedLines.Model.RewardQuadraticVariation
 public import OrientedLines.Model.ScaledBandProjection
@@ -423,6 +427,7 @@ public import OrientedLines.Model.StationaryRestriction
 public import OrientedLines.Model.StationaryRewardBracket
 public import OrientedLines.Model.StationaryRewardCompensation
 public import OrientedLines.Model.StationaryRewardMartingale
+public import OrientedLines.Model.StationaryRewardPower
 public import OrientedLines.Model.StationaryRewardSquare
 public import OrientedLines.Model.StationaryStreamPairing
 public import OrientedLines.Model.StationaryStreamVariance
