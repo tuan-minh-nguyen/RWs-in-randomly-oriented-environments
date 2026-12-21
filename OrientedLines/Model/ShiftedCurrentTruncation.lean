@@ -86,4 +86,62 @@ theorem lintegral_shifted_truncation_errorRunningSquare_le
   rw [mul_assoc (72*(S:ℝ≥0∞))]
   exact mul_le_mul_right hsum _
 
+/-- The drift-current maximum on the event controlling its squared
+density. The bounded current contributes the exponential term and the
+remainder contributes its fourth-moment bound. -/
+theorem measure_shiftedCurrentDivergence_tail_truncated
+    (V : Axis→ShiftedEnvironment dfix R→ℝ) (hV : ∀ i,Measurable (V i))
+    (hI : ∀ i,MemLp (V i) 2 (shiftedEnvironmentLaw R dfix))
+    {b x v : ℝ} (hb : 0<b) (hx : 0<x) (hv : 0<v) (S : ℝ≥0) :
+    shiftedAnnealedLaw dfix R {q : ShiftedWalkSpace dfix R |
+      (∃ t≤S,2*x< |walkOccupation
+        (fun z=>shiftedCurrentDivergence V (shiftedTranslate z (q.1.1,q.2))) t q.1.2|) ∧
+      walkOccupation (fun z=>shiftedCurrentDensity V (shiftedTranslate z (q.1.1,q.2))) S q.1.2≤v}≤
+      4*ENNReal.ofReal (Real.exp (-(x^2/(32*(v+b*x)))))+
+        (72*(S:ℝ≥0∞)*ENNReal.ofReal ((b^2)⁻¹)*
+          (∑ i : Axis,∫⁻ w,ENNReal.ofReal ((V i w)^4) ∂shiftedEnvironmentLaw R dfix))/ENNReal.ofReal (x^2) := by
+  let U := truncateShiftedCurrent V b
+  let W := fun i w=>V i w-U i w
+  have hU i := measurable_truncateShiftedCurrent V hV b i
+  have hW i : Measurable (W i) := (hV i).sub (hU i)
+  let A := {q : ShiftedWalkSpace dfix R |
+    ENNReal.ofReal (x^2)<occupationRunningSquare
+      (fun z=>shiftedCurrentDivergence U (shiftedTranslate z (q.1.1,q.2))) S q.1.2 ∧
+      walkOccupation (fun z=>shiftedCurrentDensity U (shiftedTranslate z (q.1.1,q.2))) S q.1.2≤v}
+  let B := {q : ShiftedWalkSpace dfix R | ∃ t≤S,x< |walkOccupation
+      (fun z=>shiftedCurrentDivergence W (shiftedTranslate z (q.1.1,q.2))) t q.1.2|}
+  have hA := measure_shiftedCurrentDivergenceRunningTail_le U hU b x v hb.le hx hv
+    (abs_truncateShiftedCurrent_le V hb.le) S
+  have hWm : Measurable (shiftedCurrentDivergence W) := Finset.measurable_sum _ fun i _=>
+    ((hW i).comp (measurePreserving_shiftedTranslate _).measurable).sub (hW i)
+  have hB := (measure_shifted_occupation_tail_le _ hWm S hx).trans
+    (ENNReal.div_le_div_right (lintegral_shifted_truncation_errorRunningSquare_le V hV hI hb S) _)
+  have hsplit (w : ShiftedEnvironment dfix R) :
+      shiftedCurrentDivergence V w=shiftedCurrentDivergence U w+shiftedCurrentDivergence W w := by
+    unfold shiftedCurrentDivergence
+    rw [←Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    dsimp [W]
+    ring
+  refine (measure_mono (t:=A∪B) ?_).trans ((measure_union_le A B).trans (add_le_add hA hB))
+  intro q hq
+  obtain ⟨⟨t,ht,htail⟩,hden⟩ := hq
+  by_cases hbig : x< |walkOccupation
+    (fun z=>shiftedCurrentDivergence U (shiftedTranslate z (q.1.1,q.2))) t q.1.2|
+  · apply Or.inl
+    refine ⟨?_,(walkOccupation_mono_fun _ _ (fun z=>shiftedCurrentDensity_truncate_le V b _) S q.1.2).trans hden⟩
+    refine lt_of_lt_of_le ?_ (le_iSup (fun u : Iic S=>ENNReal.ofReal
+      ((walkOccupation (fun z=>shiftedCurrentDivergence U (shiftedTranslate z (q.1.1,q.2))) u.1 q.1.2)^2)) ⟨t,ht⟩)
+    apply (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (sq_nonneg x)).2
+    rw [←sq_abs (walkOccupation _ t _)]
+    exact pow_lt_pow_left₀ hbig hx.le (by decide)
+  · apply Or.inr
+    refine ⟨t,ht,?_⟩
+    simp_rw [hsplit,walkOccupation_add_fun] at htail
+    have hh := abs_add_le
+      (walkOccupation (fun z=>shiftedCurrentDivergence U (shiftedTranslate z (q.1.1,q.2))) t q.1.2)
+      (walkOccupation (fun z=>shiftedCurrentDivergence W (shiftedTranslate z (q.1.1,q.2))) t q.1.2)
+    linarith only [htail,hh,le_of_not_gt hbig]
+
 end OrientedLines

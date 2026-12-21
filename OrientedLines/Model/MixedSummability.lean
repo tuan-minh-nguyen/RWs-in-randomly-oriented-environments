@@ -72,4 +72,55 @@ theorem summable_mixed_dyadic_inv_pow_twelve {dfix : ℕ} (hd : dfix=2∨dfix=3)
   exact Summable.of_nonneg_of_le (fun n=>by positivity)
     (fun n=>hN (n+N) (by omega)) ((summable_nat_add_iff N).2 hs)
 
+theorem summable_mixed_dyadic_lowFrequency {dfix : ℕ} (hd : dfix=2∨dfix=3) (A : ℕ) :
+    Summable (fun n : ℕ=>
+      let s := dyadicDiffusivity (show 0<dfix by omega) zero_lt_one (mixedCutoffIndex A ((2:ℝ)^n))
+      (1+Real.log s)^4/s^4) := by
+  obtain ⟨c,hc,h⟩ := exists_mixed_dyadic_lower hd A
+  obtain ⟨N,hN⟩ := eventually_atTop.1 h
+  have hsum : Summable (fun n : ℕ=> (625/c^3)*(1/(n:ℝ)^((3:ℝ)/2))) :=
+    (Real.summable_one_div_nat_rpow.2 (by norm_num)).mul_left _
+  apply (summable_nat_add_iff (N+1)).1
+  refine Summable.of_nonneg_of_le (fun n=>by dsimp;positivity) (fun n=>?_)
+    ((summable_nat_add_iff (N+1)).2 hsum)
+  let k := n+(N+1)
+  let s := dyadicDiffusivity (show 0<dfix by omega) zero_lt_one (mixedCutoffIndex A ((2:ℝ)^k))
+  have hs : 1≤s := dyadicDiffusivity_ge _ _ _
+  have hs₀ : 0<s := by linarith
+  have hk : 0<(k:ℝ) := by exact_mod_cast (show 0<k by dsimp [k];omega)
+  have hp : 1≤s^((1:ℝ)/4) := Real.one_le_rpow hs (by norm_num)
+  have hl := log_le_rpow_div hs₀ (show (0:ℝ)<1/4 by norm_num)
+  have hlog : 1+Real.log s≤5*s^((1:ℝ)/4) := by linarith
+  have hpow := pow_le_pow_left₀ (show 0≤1+Real.log s by linarith [Real.log_nonneg hs]) hlog 4
+  have heq : (5*s^((1:ℝ)/4))^4=625*s := by
+    rw [mul_pow,←Real.rpow_natCast (s^((1:ℝ)/4)) 4,←Real.rpow_mul hs₀.le]
+    norm_num
+  rw [heq] at hpow
+  have hks : c*Real.sqrt k≤s := hN k (by dsimp [k];omega)
+  have hcub := pow_le_pow_left₀ (show 0≤c*Real.sqrt k by positivity) hks 3
+  rw [mul_pow,Real.sqrt_eq_rpow,←Real.rpow_natCast ((k:ℝ)^((1:ℝ)/2)) 3,←Real.rpow_mul hk.le] at hcub
+  norm_num at hcub
+  change (1+Real.log s)^4/s^4≤(625/c^3)*(1/(k:ℝ)^((3:ℝ)/2))
+  calc
+    _ ≤ 625*s/s^4 := div_le_div_of_nonneg_right hpow (by positivity)
+    _ = 625/s^3 := by field_simp
+    _ ≤ 625/(c^3*(k:ℝ)^((3:ℝ)/2)) := div_le_div_of_nonneg_left (by norm_num) (by positivity) hcub
+    _ = _ := by field_simp
+
+theorem summable_mixed_dyadic_exponential {dfix : ℕ} (hd : dfix=2∨dfix=3) (A : ℕ)
+    {β k : ℝ} (hβ : 0<β) (hk : 0<k) :
+    Summable (fun n : ℕ=>Real.exp (-(k*dyadicDiffusivity (show 0<dfix by omega) zero_lt_one
+      (mixedCutoffIndex A ((2:ℝ)^n))^β))) := by
+  obtain ⟨c,hc,h⟩ := exists_mixed_dyadic_lower hd A
+  obtain ⟨N,hN⟩ := eventually_atTop.1 h
+  have hsum := summable_exp_neg_rpow (c:=k*c^β) (a:=β/2) (by positivity) (by positivity)
+  apply (summable_nat_add_iff N).1
+  refine Summable.of_nonneg_of_le (fun n=>by positivity) (fun n=>?_) ((summable_nat_add_iff N).2 hsum)
+  have hh := Real.rpow_le_rpow (show 0≤c*Real.sqrt (n+N:ℕ) by positivity) (hN (n+N) (by omega)) hβ.le
+  rw [Real.mul_rpow hc.le (Real.sqrt_nonneg _),Real.sqrt_eq_rpow,←Real.rpow_mul (by positivity)] at hh
+  apply Real.exp_le_exp.mpr
+  rw [show (1:ℝ)/2*β=β/2 by ring] at hh
+  have h' := mul_le_mul_of_nonneg_left hh hk.le
+  simpa only [mul_assoc] using neg_le_neg h'
+
 end OrientedLines
