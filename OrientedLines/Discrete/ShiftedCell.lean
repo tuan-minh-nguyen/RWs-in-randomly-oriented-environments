@@ -127,4 +127,58 @@ theorem sum_shiftVertexWeight (R : ℕ) [NeZero R] (θ : CellShift R) :
     ← Finset.prod_univ_sum]
   exact Finset.prod_eq_one fun j _=>axisWeight_sum_shift R j (θ j)
 
+/-- The possible lower corners of a plaquette in the shifted partition. -/
+noncomputable def shiftPlaquetteSet (R : ℕ) (θ : CellShift R) (i j : Fin 3) : Finset (Site 3) :=
+  ((Box.originCube R).vertices).filter fun x=>
+    (x,i,j)∈(Box.originCube R).plaquettes ∧ cellResidue R x=θ
+
+theorem mem_shiftPlaquetteSet {R : ℕ} {θ : CellShift R} {i j : Fin 3} {x : Site 3} :
+    x∈shiftPlaquetteSet R θ i j ↔ (x,i,j)∈(Box.originCube R).plaquettes ∧ cellResidue R x=θ := by
+  constructor
+  · exact fun h=>(Finset.mem_filter.mp h).2
+  · exact fun h=>Finset.mem_filter.mpr ⟨((Box.originCube R).mem_plaquettes.mp h.1).1,h⟩
+
+/-- The weights of all cells containing the same plaquette sum to one. -/
+theorem sum_shiftPlaquetteWeight (R : ℕ) [NeZero R] (θ : CellShift R) {i j : Fin 3}
+    (hij : i<j) : ∑ x∈shiftPlaquetteSet R θ i j,(Box.originCube R).plaquetteWeight x i j=1 := by
+  classical
+  let U := Box.originCube R
+  let S := fun k : Fin 3=>(if k=i ∨ k=j then Finset.Icc (0:ℤ) ((R:ℤ)-1)
+      else Finset.Icc (0:ℤ) (R:ℤ)).filter fun t : ℤ=>(t:ZMod R)=θ k
+  have hS : shiftPlaquetteSet R θ i j=Fintype.piFinset S := by
+    ext x
+    rw [mem_shiftPlaquetteSet,U.mem_plaquettes,Fintype.mem_piFinset]
+    simp only [U,Box.mem_vertices,Box.originCube,Pi.zero_apply,zero_add,Pi.add_apply,hij,true_and,
+      funext_iff,cellResidue,S,Finset.mem_filter,← forall_and]
+    apply forall_congr'
+    intro k
+    by_cases hi : k=i
+    · subst k
+      simp [unit_self,unit_of_ne hij.ne,Finset.mem_Icc]
+      omega
+    · by_cases hj : k=j
+      · subst k
+        simp [unit_self,unit_of_ne hij.ne.symm,Finset.mem_Icc]
+        omega
+      · simp [hi,hj,unit_of_ne,Finset.mem_Icc]
+  have hw (x : Site 3) :
+      U.plaquetteWeight x i j=∏ k, (if k=i ∨ k=j then (1:ℝ) else U.axisWeight k (x k)) := by
+    rw [Box.plaquetteWeight,← Finset.prod_compl_mul_prod ({i,j}:Finset (Fin 3))]
+    have hv : ∏ k∈({i,j}:Finset (Fin 3)), (if k=i ∨ k=j then (1:ℝ) else U.axisWeight k (x k))=1 := by
+      apply Finset.prod_eq_one
+      intro k hk
+      rw [if_pos (by simpa using hk)]
+    rw [hv,mul_one]
+    exact Finset.prod_congr rfl fun k hk=>by
+      rw [if_neg (by simpa using hk),Box.faceWeight_eq_axisWeight]
+  change ∑ x∈shiftPlaquetteSet R θ i j,U.plaquetteWeight x i j=1
+  rw [hS,Finset.sum_congr rfl (fun x _=>hw x),← Finset.prod_univ_sum S
+    (fun k (t:ℤ)=>if k=i ∨ k=j then (1:ℝ) else U.axisWeight k t)]
+  apply Finset.prod_eq_one
+  intro k _
+  by_cases hk : k=i ∨ k=j
+  · simp [S,hk,lowerInterval_eq_singleton]
+  · simp only [S,if_neg hk]
+    exact axisWeight_sum_shift R k (θ k)
+
 end OrientedLines.Discrete

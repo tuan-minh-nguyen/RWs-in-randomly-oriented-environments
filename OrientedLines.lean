@@ -173,6 +173,7 @@ public import OrientedLines.Model.BrownianExistence
 public import OrientedLines.Model.BrownianPathLaw
 public import OrientedLines.Model.BrownianRescaling
 public import OrientedLines.Model.Cases
+public import OrientedLines.Model.CellDirichlet
 public import OrientedLines.Model.CellSecondMoment
 public import OrientedLines.Model.CenteredGradientAverage
 public import OrientedLines.Model.ClockCompensator
@@ -300,6 +301,7 @@ public import OrientedLines.Model.OneDirectionSkeletonMartingale
 public import OrientedLines.Model.OneDirectionTheorem
 public import OrientedLines.Model.OneDirectionTimeScaling
 public import OrientedLines.Model.OneDirectionVectorQV
+public import OrientedLines.Model.PairedCorrector
 public import OrientedLines.Model.PathMean
 public import OrientedLines.Model.PathMeasurability
 public import OrientedLines.Model.PathMoments
@@ -350,9 +352,15 @@ public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.Reversal
 public import OrientedLines.Model.ScaledBandProjection
 public import OrientedLines.Model.ScaledFineEnergy
+public import OrientedLines.Model.ShiftedBracket
+public import OrientedLines.Model.ShiftedBracketMoments
+public import OrientedLines.Model.ShiftedCorrector
+public import OrientedLines.Model.ShiftedDensityInequalities
+public import OrientedLines.Model.ShiftedDrift
 public import OrientedLines.Model.ShiftedEnvironment
 public import OrientedLines.Model.ShiftedLocalIdentity
 public import OrientedLines.Model.ShiftedLocalMoments
+public import OrientedLines.Model.ShiftedStream
 public import OrientedLines.Model.ShortComparison
 public import OrientedLines.Model.ShortContraction
 public import OrientedLines.Model.ShortEstimates
