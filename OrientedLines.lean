@@ -153,6 +153,7 @@ public import OrientedLines.Model.BrownianExistence
 public import OrientedLines.Model.BrownianPathLaw
 public import OrientedLines.Model.BrownianRescaling
 public import OrientedLines.Model.Cases
+public import OrientedLines.Model.CellSecondMoment
 public import OrientedLines.Model.CenteredGradientAverage
 public import OrientedLines.Model.ClockCompensator
 public import OrientedLines.Model.ClockGood
@@ -279,10 +280,12 @@ public import OrientedLines.Model.ReferenceFlux
 public import OrientedLines.Model.ReferenceFluxVariance
 public import OrientedLines.Model.ReferenceGradientBoundary
 public import OrientedLines.Model.ReferenceLineForms
+public import OrientedLines.Model.ReferenceLocalData
 public import OrientedLines.Model.ReferenceLocalStream
 public import OrientedLines.Model.ReferenceMean
 public import OrientedLines.Model.ReferencePair
 public import OrientedLines.Model.ReferencePartitionError
+public import OrientedLines.Model.ReferenceStationaryCells
 public import OrientedLines.Model.ReferenceStrip
 public import OrientedLines.Model.ReferenceTrialPair
 public import OrientedLines.Model.ReferenceVariance
@@ -326,6 +329,7 @@ public import OrientedLines.Model.WalkLaw
 public import OrientedLines.Model.WalkMean
 public import OrientedLines.Model.WeightedPotential
 public import OrientedLines.Model.WideComparison
+public import OrientedLines.Model.WideLocalData
 public import OrientedLines.Model.WideNormalization
 public import OrientedLines.Model.WideScale
 public import OrientedLines.Path.ClockPathContinuity
