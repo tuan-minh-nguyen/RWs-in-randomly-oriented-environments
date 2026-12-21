@@ -172,6 +172,7 @@ public import OrientedLines.Model.DriftCovariance
 public import OrientedLines.Model.DyadicDefect
 public import OrientedLines.Model.DyadicGauge
 public import OrientedLines.Model.DyadicProjection
+public import OrientedLines.Model.DyadicReference
 public import OrientedLines.Model.DyadicStream
 public import OrientedLines.Model.DyadicTrace
 public import OrientedLines.Model.DyadicTrialMoments
@@ -257,6 +258,7 @@ public import OrientedLines.Model.RectangleConcentration
 public import OrientedLines.Model.RectangleProjection
 public import OrientedLines.Model.RectangleReplacement
 public import OrientedLines.Model.RectangularTrial
+public import OrientedLines.Model.ReferenceMean
 public import OrientedLines.Model.Reflection
 public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.Reversal
@@ -294,6 +296,9 @@ public import OrientedLines.Model.TrialOscillationMoments
 public import OrientedLines.Model.WalkLaw
 public import OrientedLines.Model.WalkMean
 public import OrientedLines.Model.WeightedPotential
+public import OrientedLines.Model.WideComparison
+public import OrientedLines.Model.WideNormalization
+public import OrientedLines.Model.WideScale
 public import OrientedLines.Path.ClockPathContinuity
 public import OrientedLines.Path.ClockTimeChange
 public import OrientedLines.Path.HalfLineCompact
