@@ -1,5 +1,6 @@
 module
 public import OrientedLines.Analysis.AdjointExpected
+public import OrientedLines.Analysis.AffineRateSeries
 public import OrientedLines.Analysis.AffineStreamEnergy
 public import OrientedLines.Analysis.BlockSymmetry
 public import OrientedLines.Analysis.BoundedProductLaw
@@ -89,6 +90,7 @@ public import OrientedLines.Discrete.AnisotropicPoincare
 public import OrientedLines.Discrete.BlockOperator
 public import OrientedLines.Discrete.Box
 public import OrientedLines.Discrete.BracketSplit
+public import OrientedLines.Discrete.CellRateSeries
 public import OrientedLines.Discrete.CellTranslation
 public import OrientedLines.Discrete.Coarse
 public import OrientedLines.Discrete.CoarseMatrix
@@ -114,6 +116,7 @@ public import OrientedLines.Discrete.LocalIdentity
 public import OrientedLines.Discrete.MaxPlaquette
 public import OrientedLines.Discrete.MaximumPrinciple
 public import OrientedLines.Discrete.MeanComparison
+public import OrientedLines.Discrete.MeanRateSeries
 public import OrientedLines.Discrete.MeanSplit
 public import OrientedLines.Discrete.MeanZeroPoincare
 public import OrientedLines.Discrete.Measurability
