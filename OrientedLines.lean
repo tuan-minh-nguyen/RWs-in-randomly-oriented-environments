@@ -321,6 +321,7 @@ public import OrientedLines.Model.MixedJumps
 public import OrientedLines.Model.MixedLogScale
 public import OrientedLines.Model.MixedLowFrequencyTail
 public import OrientedLines.Model.MixedMeanEnergy
+public import OrientedLines.Model.MixedMeanSquare
 public import OrientedLines.Model.MixedOccupationBounds
 public import OrientedLines.Model.MixedSpatialMaximum
 public import OrientedLines.Model.MixedSummability
