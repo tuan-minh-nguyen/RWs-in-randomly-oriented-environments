@@ -218,7 +218,13 @@ public import OrientedLines.Model.LineSymmetry
 public import OrientedLines.Model.LineVariables
 public import OrientedLines.Model.LocalOddPart
 public import OrientedLines.Model.LocalQuadratic
+public import OrientedLines.Model.LowCellForms
 public import OrientedLines.Model.LowFrequencySmoothing
+public import OrientedLines.Model.LowLineBounds
+public import OrientedLines.Model.LowLineForms
+public import OrientedLines.Model.LowReferenceForms
+public import OrientedLines.Model.LowReferenceMultipliers
+public import OrientedLines.Model.LowReferenceTrial
 public import OrientedLines.Model.MarkScenerySpectral
 public import OrientedLines.Model.MarkovProperty
 public import OrientedLines.Model.MatrixMomentBound
@@ -353,6 +359,7 @@ public import OrientedLines.Model.WideGradientForms
 public import OrientedLines.Model.WideLocalCoefficients
 public import OrientedLines.Model.WideLocalData
 public import OrientedLines.Model.WideLocalSquare
+public import OrientedLines.Model.WideLowPolynomial
 public import OrientedLines.Model.WideNormalization
 public import OrientedLines.Model.WideOscillation
 public import OrientedLines.Model.WideScale

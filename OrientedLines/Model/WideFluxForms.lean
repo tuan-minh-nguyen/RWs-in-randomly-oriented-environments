@@ -12,10 +12,11 @@ open Analysis Discrete
 
 variable {dfix : ℕ} {S ν : ℝ}
 
-/-- Projecting the weighted edge field preserves linearity in the line variables. -/
-theorem isLineForm_referenceCutFlux (U : Box 3) (V : Environment dfix → Box.EdgeField 3)
-    (hV : ∀ x j, IsLineForm (fun ω => V ω x j)) (x : Lattice) (i : Axis) :
-    IsLineForm (fun ω => referenceCutFlux U (V ω) x i) := by
+/-- Each projected flux entry is a deterministic finite linear combination
+of entries on the box. -/
+theorem referenceCutFlux_linear_combination (U : Box 3) (x : Lattice) (i : Axis) :
+    ∃ c : ↥U.edges → ℝ, ∀ V : Box.EdgeField 3,
+      referenceCutFlux U V x i = ∑ e, c e * V e.val.1 e.val.2 := by
   classical
   let L : U.EdgeSpace →ₗ[ℝ] ℝ :=
     { toFun := fun v => U.weightedEdgeExtend (v - U.gradientProjection v) x i
@@ -33,10 +34,20 @@ theorem isLineForm_referenceCutFlux (U : Box 3) (V : Environment dfix → Box.Ed
     refine Finset.sum_congr rfl fun e _ => ?_
     rw [map_smul,smul_eq_mul,mul_comm]
     rfl
-  change IsLineForm (fun ω => L (U.weightedEdgeRestrict (V ω)))
-  conv => arg 1; ext ω; rw [hL]
-  exact IsLineForm.finset_sum _ _ (fun e _ =>
-    ((hV e.val.1 e.val.2).const_mul (U.edgeScale e)).const_mul _)
+  refine ⟨fun e => L (B e) * U.edgeScale e,?_⟩
+  intro V
+  change L (U.weightedEdgeRestrict V) = _
+  rw [hL]
+  refine Finset.sum_congr rfl fun e _ => ?_
+  rw [U.weightedEdgeRestrict_apply,mul_assoc]
+
+/-- Projecting the weighted edge field preserves linearity in the line variables. -/
+theorem isLineForm_referenceCutFlux (U : Box 3) (V : Environment dfix → Box.EdgeField 3)
+    (hV : ∀ x j, IsLineForm (fun ω => V ω x j)) (x : Lattice) (i : Axis) :
+    IsLineForm (fun ω => referenceCutFlux U (V ω) x i) := by
+  obtain ⟨c,hc⟩ := referenceCutFlux_linear_combination U x i
+  simp_rw [hc]
+  exact IsLineForm.finset_sum _ _ (fun e _ => (hV e.val.1 e.val.2).const_mul (c e))
 
 variable (d : ℕ) (U : Box 3) (hs : 0 < S) (hν : 0 < ν) (l n : ℕ) (p q : Axis → ℝ)
 
