@@ -278,6 +278,8 @@ public import OrientedLines.Model.PathSpaceMeasurability
 public import OrientedLines.Model.PotentialConcentration
 public import OrientedLines.Model.ProfileSquare
 public import OrientedLines.Model.ProjectionWeights
+public import OrientedLines.Model.RateAsymptotic
+public import OrientedLines.Model.RateEnergy
 public import OrientedLines.Model.RectangleColors
 public import OrientedLines.Model.RectangleConcentration
 public import OrientedLines.Model.RectangleProjection
