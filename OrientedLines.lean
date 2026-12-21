@@ -182,6 +182,7 @@ public import OrientedLines.Model.CellTransportRestriction
 public import OrientedLines.Model.CenteredGradientAverage
 public import OrientedLines.Model.ClockCompensator
 public import OrientedLines.Model.ClockGood
+public import OrientedLines.Model.ClockRewardCompensator
 public import OrientedLines.Model.ClockScaling
 public import OrientedLines.Model.ClockUniformEvents
 public import OrientedLines.Model.CoarseIncrement
@@ -194,6 +195,7 @@ public import OrientedLines.Model.CorrectorData
 public import OrientedLines.Model.CorrectorGoodEvent
 public import OrientedLines.Model.CorrectorMoments
 public import OrientedLines.Model.CorrectorScale
+public import OrientedLines.Model.CurrentRewards
 public import OrientedLines.Model.CutGradientBand
 public import OrientedLines.Model.CutGradientDifference
 public import OrientedLines.Model.CutGradientStep
@@ -317,6 +319,7 @@ public import OrientedLines.Model.PairedCorrector
 public import OrientedLines.Model.PathMean
 public import OrientedLines.Model.PathMeasurability
 public import OrientedLines.Model.PathMoments
+public import OrientedLines.Model.PathReversal
 public import OrientedLines.Model.PathSpaceMeasurability
 public import OrientedLines.Model.PotentialConcentration
 public import OrientedLines.Model.PotentialRestriction
