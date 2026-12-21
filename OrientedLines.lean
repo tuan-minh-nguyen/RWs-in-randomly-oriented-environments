@@ -241,6 +241,7 @@ public import OrientedLines.Model.FacePotential
 public import OrientedLines.Model.FineEnergyConcentration
 public import OrientedLines.Model.FineEnergyMoments
 public import OrientedLines.Model.FiniteLineConditioning
+public import OrientedLines.Model.FiniteLineCovariance
 public import OrientedLines.Model.ForwardBackward
 public import OrientedLines.Model.FreeCovariation
 public import OrientedLines.Model.FreeEnergy
