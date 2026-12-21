@@ -1,6 +1,7 @@
 module
 
 public import OrientedLines.Analysis.AffineRateSeries
+public import OrientedLines.Analysis.RateParameter
 public import OrientedLines.Discrete.PlaquetteOperator
 
 /-! # Rate expansion of the finite-cell variational energy -/
@@ -8,36 +9,6 @@ public import OrientedLines.Discrete.PlaquetteOperator
 @[expose] public section
 open ContinuousLinearMap
 open scoped RealInnerProductSpace
-namespace OrientedLines.Analysis
-
-noncomputable def rateRatio (ρ v : ℝ) : ℝ := (v/ρ-ρ/v)/(v/ρ+ρ/v)
-
-noncomputable def rateAverage (ρ v : ℝ) : ℝ := (v/ρ+ρ/v)/2
-
-theorem rateAverage_pos {ρ v : ℝ} (hρ : 0<ρ) (hv : 0<v) :
-    0<rateAverage ρ v := by unfold rateAverage; positivity
-
-theorem abs_rateRatio_lt_one {ρ v : ℝ} (hρ : 0<ρ) (hv : 0<v) :
-    |rateRatio ρ v|<1 := by
-  have h₁ : 0<v/ρ := div_pos hv hρ
-  have h₂ : 0<ρ/v := div_pos hρ hv
-  rw [rateRatio,abs_div,abs_of_pos (add_pos h₁ h₂),div_lt_one (add_pos h₁ h₂),abs_lt]
-  constructor <;> linarith
-
-theorem rateAverage_add {ρ v : ℝ} (hρ : 0<ρ) (hv : 0<v) :
-    rateAverage ρ v*(1+rateRatio ρ v)=v/ρ := by
-  unfold rateAverage rateRatio
-  field_simp [ne_of_gt (add_pos (div_pos hv hρ) (div_pos hρ hv))]
-  ring
-
-theorem rateAverage_sub {ρ v : ℝ} (hρ : 0<ρ) (hv : 0<v) :
-    rateAverage ρ v*(1-rateRatio ρ v)=ρ/v := by
-  unfold rateAverage rateRatio
-  field_simp [ne_of_gt (add_pos (div_pos hv hρ) (div_pos hρ hv))]
-  ring
-
-end OrientedLines.Analysis
-
 namespace OrientedLines.Discrete.Box
 open Analysis
 variable {d : ℕ} (U : Box d)

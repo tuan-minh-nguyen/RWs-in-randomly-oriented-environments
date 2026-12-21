@@ -2,6 +2,7 @@ module
 public import OrientedLines.Analysis.AdjointExpected
 public import OrientedLines.Analysis.AffineRateSeries
 public import OrientedLines.Analysis.AffineStreamEnergy
+public import OrientedLines.Analysis.AnalyticInterval
 public import OrientedLines.Analysis.BlockSymmetry
 public import OrientedLines.Analysis.BoundedProductLaw
 public import OrientedLines.Analysis.BoundedResponseComparison
@@ -56,6 +57,7 @@ public import OrientedLines.Analysis.QuadraticMin
 public import OrientedLines.Analysis.QuadraticPerturbation
 public import OrientedLines.Analysis.RadialIntegral
 public import OrientedLines.Analysis.RateComparison
+public import OrientedLines.Analysis.RateParameter
 public import OrientedLines.Analysis.ReferenceIntegral
 public import OrientedLines.Analysis.ReferenceMatrix
 public import OrientedLines.Analysis.Renormalisation
@@ -283,6 +285,7 @@ public import OrientedLines.Model.ProfileSquare
 public import OrientedLines.Model.ProjectionWeights
 public import OrientedLines.Model.RateAsymptotic
 public import OrientedLines.Model.RateEnergy
+public import OrientedLines.Model.RateOne
 public import OrientedLines.Model.RectangleColors
 public import OrientedLines.Model.RectangleConcentration
 public import OrientedLines.Model.RectangleProjection
