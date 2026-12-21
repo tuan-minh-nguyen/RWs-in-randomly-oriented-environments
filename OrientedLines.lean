@@ -208,6 +208,7 @@ public import OrientedLines.Model.JumpChainStep
 public import OrientedLines.Model.LaplacianL2
 public import OrientedLines.Model.LargeIteration
 public import OrientedLines.Model.LargeIterationScale
+public import OrientedLines.Model.LargeIterationSum
 public import OrientedLines.Model.LineCenteredComparison
 public import OrientedLines.Model.LineEnumeration
 public import OrientedLines.Model.LineFormSymmetry
