@@ -429,6 +429,7 @@ public import OrientedLines.Model.StreamBoundary
 public import OrientedLines.Model.StreamCoefficients
 public import OrientedLines.Model.SubGaussian
 public import OrientedLines.Model.SymmetricPart
+public import OrientedLines.Model.SymmetricTransverseMass
 public import OrientedLines.Model.Translation
 public import OrientedLines.Model.TransportFiniteLines
 public import OrientedLines.Model.TransportMomentTransfer
