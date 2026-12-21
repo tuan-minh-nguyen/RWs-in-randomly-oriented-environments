@@ -202,6 +202,7 @@ public import OrientedLines.Model.CorrectorData
 public import OrientedLines.Model.CorrectorGoodEvent
 public import OrientedLines.Model.CorrectorMoments
 public import OrientedLines.Model.CorrectorScale
+public import OrientedLines.Model.CurrentExponentialMaximum
 public import OrientedLines.Model.CurrentForwardBackward
 public import OrientedLines.Model.CurrentRewards
 public import OrientedLines.Model.CutGradientBand
