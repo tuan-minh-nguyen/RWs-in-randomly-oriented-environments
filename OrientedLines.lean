@@ -165,6 +165,7 @@ public import OrientedLines.Discrete.UniformPartition
 public import OrientedLines.Discrete.UniformRefinement
 public import OrientedLines.Martingale.BoundedFreedmanRunningMaximum
 public import OrientedLines.Martingale.QuadraticVariation
+public import OrientedLines.Model.AdditiveMaximal
 public import OrientedLines.Model.AdjointGenerator
 public import OrientedLines.Model.AnchoredStream
 public import OrientedLines.Model.AxialSpectralMoment
