@@ -384,6 +384,7 @@ public import OrientedLines.Model.ShiftedAdditiveMaximal
 public import OrientedLines.Model.ShiftedBracket
 public import OrientedLines.Model.ShiftedBracketMoments
 public import OrientedLines.Model.ShiftedCompletedPath
+public import OrientedLines.Model.ShiftedCorrectedWalk
 public import OrientedLines.Model.ShiftedCorrector
 public import OrientedLines.Model.ShiftedCurrentMaximum
 public import OrientedLines.Model.ShiftedDensityInequalities
