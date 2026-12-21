@@ -136,7 +136,7 @@ noncomputable def walkRewardSum (r : Lattice → Choice → ℝ) (t : ℝ≥0)
     (z : WalkSpace) : ℝ :=
   ∑ n ∈ Finset.range ((realizedJumpClock z.1).count t), r (walkState 0 z.2 n) (z.2 n)
 
-private theorem measurable_variable_sum {E : Type*} [MeasurableSpace E]
+theorem measurable_variable_sum {E : Type*} [MeasurableSpace E]
     (F : ℕ → E → ℝ) (N : E → ℕ) (hF : ∀ n,Measurable (F n)) (hN : Measurable N) :
     Measurable (fun z => ∑ n ∈ Finset.range (N z), F n z) := by
   have hG : Measurable (fun p : E × ℕ => ∑ n ∈ Finset.range p.2,F n p.1) :=

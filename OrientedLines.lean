@@ -367,6 +367,7 @@ public import OrientedLines.Model.ReferenceVariance
 public import OrientedLines.Model.Reflection
 public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.Reversal
+public import OrientedLines.Model.RewardMaximal
 public import OrientedLines.Model.RewardQuadraticVariation
 public import OrientedLines.Model.ScaledBandProjection
 public import OrientedLines.Model.ScaledFineEnergy

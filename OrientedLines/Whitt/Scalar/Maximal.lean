@@ -96,9 +96,10 @@ private lemma finite_grid_maximal (hM : Martingale M F P) (h2 : ∀ s, MemLp (M 
 
 /-- On any countable family of finite grids in `[0,T]`, the squared values
 of a square-integrable martingale have a common integrable upper bound. -/
-theorem exists_integrable_grid_bound (hM : Martingale M F P) (h2 : ∀ s, MemLp (M s) 2 P)
+theorem exists_integrable_grid_bound_le (hM : Martingale M F P) (h2 : ∀ s, MemLp (M s) 2 P)
     (t : ℕ → ℕ → ℝ≥0) (ht : ∀ k, Monotone (t k)) (hT : ∀ k, t k k ≤ T) :
-    ∃ S : Ω → ℝ, Integrable S P ∧ ∀ᵐ ω ∂P, ∀ k i, i ≤ k → M (t k i) ω ^ 2 ≤ S ω := by
+    ∃ S : Ω → ℝ, Integrable S P ∧ (∫ ω,S ω ∂P) ≤ 4 * ∫ ω,M T ω ^ 2 ∂P ∧
+      ∀ᵐ ω ∂P, ∀ k i, i ≤ k → M (t k i) ω ^ 2 ≤ S ω := by
   let s (n : ℕ) := (Finset.range (n + 1)).biUnion
     (fun k => (Finset.range (k + 1)).image (t k))
   have hs (n : ℕ) (u : ℝ≥0) (hu : u ∈ s n) : u ≤ T := by
@@ -125,9 +126,7 @@ theorem exists_integrable_grid_bound (hM : Martingale M F P) (h2 : ∀ s, MemLp 
   have hZ (n) : Measurable (Z n) :=
     (((hYm n T (hs n)).mono (F.le T)).measurable.pow_const _).ennreal_ofReal
   have hU : Measurable U := Measurable.liminf hZ
-  have hfin : (∫⁻ ω, U ω ∂P) ≠ ⊤ := by
-    suffices h : (∫⁻ ω, U ω ∂P) ≤ ENNReal.ofReal (4 * ∫ ω, M T ω ^ 2 ∂P) from
-      (h.trans_lt ENNReal.ofReal_lt_top).ne
+  have hbound : (∫⁻ ω, U ω ∂P) ≤ ENNReal.ofReal (4 * ∫ ω, M T ω ^ 2 ∂P) := by
     refine (lintegral_liminf_le (u := atTop) hZ).trans ?_
     refine liminf_le_of_le (by isBoundedDefault) fun b hb => ?_
     obtain ⟨n, hn⟩ := hb.exists
@@ -136,18 +135,30 @@ theorem exists_integrable_grid_bound (hM : Martingale M F P) (h2 : ∀ s, MemLp 
     rw [← ofReal_integral_eq_lintegral_ofReal (hY2 n).integrable_sq
       (ae_of_all _ fun ω => sq_nonneg _)]
     exact ENNReal.ofReal_le_ofReal (hmax n)
-  refine ⟨fun ω => (U ω).toReal, integrable_toReal_of_lintegral_ne_top hU.aemeasurable hfin, ?_⟩
-  filter_upwards [ae_lt_top hU hfin] with ω hω
-  intro k i hi
-  rw [← ENNReal.toReal_ofReal (sq_nonneg (M (t k i) ω))]
-  apply ENNReal.toReal_mono hω.ne
-  refine le_liminf_of_le (by isBoundedDefault) ?_
-  filter_upwards [eventually_ge_atTop k] with n hn
-  have hmem : t k i ∈ s n := Finset.mem_biUnion.mpr
-    ⟨k, Finset.mem_range.mpr (Nat.lt_succ_of_le hn),
-      Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr (Nat.lt_succ_of_le hi), rfl⟩⟩
-  apply ENNReal.ofReal_le_ofReal
-  rw [← sq_abs (M (t k i) ω), ← Real.norm_eq_abs]
-  exact pow_le_pow_left₀ (norm_nonneg _) (hYle n _ hmem ω) 2
+  have hfin : (∫⁻ ω,U ω ∂P) ≠ ⊤ := (hbound.trans_lt ENNReal.ofReal_lt_top).ne
+  refine ⟨fun ω => (U ω).toReal, integrable_toReal_of_lintegral_ne_top hU.aemeasurable hfin, ?_, ?_⟩
+  · rw [integral_toReal hU.aemeasurable (ae_lt_top hU hfin)]
+    exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hbound).trans_eq
+      (ENNReal.toReal_ofReal (mul_nonneg (by norm_num) (integral_nonneg fun _ => sq_nonneg _)))
+  · filter_upwards [ae_lt_top hU hfin] with ω hω
+    intro k i hi
+    rw [← ENNReal.toReal_ofReal (sq_nonneg (M (t k i) ω))]
+    apply ENNReal.toReal_mono hω.ne
+    refine le_liminf_of_le (by isBoundedDefault) ?_
+    filter_upwards [eventually_ge_atTop k] with n hn
+    have hmem : t k i ∈ s n := Finset.mem_biUnion.mpr
+      ⟨k, Finset.mem_range.mpr (Nat.lt_succ_of_le hn),
+        Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr (Nat.lt_succ_of_le hi), rfl⟩⟩
+    apply ENNReal.ofReal_le_ofReal
+    rw [← sq_abs (M (t k i) ω), ← Real.norm_eq_abs]
+    exact pow_le_pow_left₀ (norm_nonneg _) (hYle n _ hmem ω) 2
+
+/-- On any countable family of finite grids in `[0,T]`, the squared values
+of a square-integrable martingale have a common integrable upper bound. -/
+theorem exists_integrable_grid_bound (hM : Martingale M F P) (h2 : ∀ s, MemLp (M s) 2 P)
+    (t : ℕ → ℕ → ℝ≥0) (ht : ∀ k, Monotone (t k)) (hT : ∀ k, t k k ≤ T) :
+    ∃ S : Ω → ℝ, Integrable S P ∧ ∀ᵐ ω ∂P, ∀ k i, i ≤ k → M (t k i) ω ^ 2 ≤ S ω := by
+  obtain ⟨S,hS,_,h⟩ := exists_integrable_grid_bound_le hM h2 t ht hT
+  exact ⟨S,hS,h⟩
 
 end OrientedLines.Whitt.Scalar
