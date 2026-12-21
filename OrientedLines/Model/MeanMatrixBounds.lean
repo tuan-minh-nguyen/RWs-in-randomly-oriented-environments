@@ -191,3 +191,65 @@ theorem normalized_mean_matrix_bounds (U : Box 3) (hU : 0<U.volume) {ν : ℝ} (
   change |N i j|≤1+δ
   exact (sq_le_sq₀ (abs_nonneg _) (by linarith)).mp (by rw [sq_abs]; nlinarith only [h])
 end OrientedLines
+
+open MeasureTheory ProbabilityTheory Filter Finset Matrix
+open scoped RealInnerProductSpace ENNReal NNReal Topology
+namespace OrientedLines
+open Analysis Discrete
+variable {dfix : ℕ}
+local instance : Fact (0<2*Real.pi) := ⟨by positivity⟩
+/-- The canonical mean of Section 2 applies at any choice of the parameter
+s with the defining normalized flux identity. -/
+theorem cutoff_expected_canonical_of_flux (U : Box 3) (hU : 0<U.volume) (hsize : ∀ i,0<U.size i)
+    (hc : ∀ i j,U.corner i=U.corner j) (hsize' : ∀ i j,U.size i=U.size j) (hd : 0<dfix)
+    {s ν r : ℝ} (hν : 0<ν) (hνs : ν≤s) (hr : 0<r)
+    (σ : ∀ i : OrientedAxis dfix,{j : Axis // j≠i.1}→ℝ)
+    (hσ : ∀ i j,0<σ i j) :
+    let m := lineCutoffMultipliers σ hσ hr
+    let a := fun i : Axis=>if (i:ℕ)<dfix then s else ν
+    let A := U.meanCoarseBil (environmentLaw dfix) hU (fun _ _=>hν) (multiplierPlaquette m)
+    (∫ ω,U.coarseForm (fun _ _=>ν) (multiplierPlaquette m ω) 0 (Pi.single (0:Axis) (Real.sqrt s)) ∂environmentLaw dfix)=1 →
+    (∀ P Q : Datum 3,A P Q=A (P.1,0) (Q.1,0)+∑ i,(a i)⁻¹*(P.2 i*Q.2 i)) ∧
+    (∀ p : Axis→ℝ,(∑ i,a i*(p i)^2)≤A (p,0) (p,0)) := by
+  dsimp only
+  intro hflux
+  let m := lineCutoffMultipliers σ hσ hr
+  let A := U.meanCoarseBil (environmentLaw dfix) hU (fun _ _=>hν) (multiplierPlaquette m)
+  have hs : 0<s := hν.trans_le hνs
+  obtain ⟨s',hs'ν,hcanonical⟩ := exists_cutoff_expected_canonical U hsize hc hsize' ν hν hd hr
+  have hs' : 0<s' := hν.trans_le hs'ν
+  obtain ⟨hcan,hlo⟩ := hcanonical σ hσ
+  let a' := fun i : Axis=>if (i:ℕ)<dfix then s' else ν
+  have hcan' (P Q : Datum 3) : A P Q=A (P.1,0) (Q.1,0)+∑ i,(a' i)⁻¹*(P.2 i*Q.2 i) := hcan P Q
+  have ha : a' 0=s' := by dsimp [a']; simp [hd]
+  have hz : A 0 0=0 := by
+    dsimp [A]
+    rw [←zero_smul ℝ (0:Datum 3),U.meanCoarseBil_smul_left,zero_mul]
+  have he : (∫ ω,U.coarseForm (fun _ _=>ν) (multiplierPlaquette m ω) 0 (Pi.single (0:Axis) 1) ∂environmentLaw dfix)=s'⁻¹ := by
+    have he' : (∫ ω,U.coarseForm (fun _ _=>ν) (multiplierPlaquette m ω) 0 (Pi.single (0:Axis) 1) ∂environmentLaw dfix)=
+      A (0,Pi.single 0 1) (0,Pi.single 0 1) := by
+      apply integral_congr_ae
+      exact Eventually.of_forall fun ω=>U.coarseForm_eq_coarseBil hU (fun _ _=>hν) (multiplierPlaquette m ω) (0,Pi.single 0 1)
+    rw [he',hcan']
+    change A 0 0+(∑ i,(a' i)⁻¹*((Pi.single (0:Axis) (1:ℝ):Axis→ℝ) i*(Pi.single (0:Axis) (1:ℝ):Axis→ℝ) i))=s'⁻¹
+    rw [hz,zero_add,Finset.sum_eq_single (0:Axis)]
+    · simp [ha]
+    · intro i _ hi; simp [Pi.single_eq_of_ne hi]
+    · simp
+  change (∫ ω,U.coarseForm (fun _ _=>ν) (multiplierPlaquette m ω) 0 (Pi.single (0:Axis) (Real.sqrt s)) ∂environmentLaw dfix)=1 at hflux
+  rw [integral_coarseForm_flux_single_smul U hU ν hν,Real.sq_sqrt hs.le,he] at hflux
+  have hss : s=s' := by field_simp [hs'.ne'] at hflux; linarith
+  rw [hss]
+  exact ⟨hcan',hlo⟩
+end OrientedLines
+
+namespace OrientedLines
+theorem nonempty_lineIndex_equiv_nat {dfix : ℕ} (hd : 0<dfix) : Nonempty (ℕ≃LineIndex dfix) := by
+  let f : ℤ→LineIndex dfix := fun z=>⟨⟨0,hd⟩,⟨Pi.single (1:Axis) z,by simp⟩⟩
+  have hf : Function.Injective f := by
+    intro z w h
+    have h' : (f z).2.val 1=(f w).2.val 1 := congrArg (fun k : LineIndex dfix=>k.2.val 1) h
+    simpa [f] using h'
+  let : Infinite (LineIndex dfix) := Infinite.of_injective f hf
+  infer_instance
+end OrientedLines
