@@ -168,6 +168,7 @@ public import OrientedLines.Model.DoublyStochastic
 public import OrientedLines.Model.DriftCovariance
 public import OrientedLines.Model.DyadicProjection
 public import OrientedLines.Model.DyadicStream
+public import OrientedLines.Model.DyadicTrialMoments
 public import OrientedLines.Model.EnvironmentChain
 public import OrientedLines.Model.EnvironmentLawBasic
 public import OrientedLines.Model.EnvironmentProcess
@@ -175,6 +176,7 @@ public import OrientedLines.Model.Ergodicity
 public import OrientedLines.Model.ExponentialClock
 public import OrientedLines.Model.FacePotential
 public import OrientedLines.Model.FineEnergyConcentration
+public import OrientedLines.Model.FineEnergyMoments
 public import OrientedLines.Model.ForwardBackward
 public import OrientedLines.Model.FreeCovariation
 public import OrientedLines.Model.FreeEnergy
@@ -265,6 +267,7 @@ public import OrientedLines.Model.TransversePairCount
 public import OrientedLines.Model.TransversePotential
 public import OrientedLines.Model.TransverseReturnFourier
 public import OrientedLines.Model.TransverseSceneryAverages
+public import OrientedLines.Model.TrialMeans
 public import OrientedLines.Model.TrialOscillationMoments
 public import OrientedLines.Model.WalkLaw
 public import OrientedLines.Model.WalkMean
