@@ -174,7 +174,9 @@ public import OrientedLines.Model.BrownianPathLaw
 public import OrientedLines.Model.BrownianRescaling
 public import OrientedLines.Model.Cases
 public import OrientedLines.Model.CellDirichlet
+public import OrientedLines.Model.CellPotentialComparison
 public import OrientedLines.Model.CellSecondMoment
+public import OrientedLines.Model.CellTransportBounds
 public import OrientedLines.Model.CenteredGradientAverage
 public import OrientedLines.Model.ClockCompensator
 public import OrientedLines.Model.ClockGood
@@ -205,11 +207,14 @@ public import OrientedLines.Model.DoublyStochastic
 public import OrientedLines.Model.DriftCovariance
 public import OrientedLines.Model.DyadicDefect
 public import OrientedLines.Model.DyadicGauge
+public import OrientedLines.Model.DyadicLowDrift
+public import OrientedLines.Model.DyadicPotentialMoment
 public import OrientedLines.Model.DyadicProjection
 public import OrientedLines.Model.DyadicReference
 public import OrientedLines.Model.DyadicScaledEnergy
 public import OrientedLines.Model.DyadicStream
 public import OrientedLines.Model.DyadicTrace
+public import OrientedLines.Model.DyadicTransportMoments
 public import OrientedLines.Model.DyadicTrialMoments
 public import OrientedLines.Model.EnvironmentChain
 public import OrientedLines.Model.EnvironmentLawBasic
@@ -255,6 +260,9 @@ public import OrientedLines.Model.LocalQuadratic
 public import OrientedLines.Model.LocalRestrictionMoments
 public import OrientedLines.Model.LocalTrialAssembly
 public import OrientedLines.Model.LowCellForms
+public import OrientedLines.Model.LowDriftJoint
+public import OrientedLines.Model.LowDriftMax
+public import OrientedLines.Model.LowDriftProfiles
 public import OrientedLines.Model.LowFrequencySmoothing
 public import OrientedLines.Model.LowLineBounds
 public import OrientedLines.Model.LowLineForms
@@ -361,6 +369,8 @@ public import OrientedLines.Model.ShiftedEnvironment
 public import OrientedLines.Model.ShiftedLocalIdentity
 public import OrientedLines.Model.ShiftedLocalMoments
 public import OrientedLines.Model.ShiftedStream
+public import OrientedLines.Model.ShiftedTransport
+public import OrientedLines.Model.ShiftedVertexMoments
 public import OrientedLines.Model.ShortComparison
 public import OrientedLines.Model.ShortContraction
 public import OrientedLines.Model.ShortEstimates
@@ -387,6 +397,7 @@ public import OrientedLines.Model.StreamCoefficients
 public import OrientedLines.Model.SubGaussian
 public import OrientedLines.Model.SymmetricPart
 public import OrientedLines.Model.Translation
+public import OrientedLines.Model.TransportMomentTransfer
 public import OrientedLines.Model.TransverseHeatPairs
 public import OrientedLines.Model.TransverseMarks
 public import OrientedLines.Model.TransverseOccupationMoments
