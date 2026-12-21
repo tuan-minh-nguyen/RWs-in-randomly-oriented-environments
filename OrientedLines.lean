@@ -367,6 +367,7 @@ public import OrientedLines.Model.ReferenceVariance
 public import OrientedLines.Model.Reflection
 public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.Reversal
+public import OrientedLines.Model.RewardQuadraticVariation
 public import OrientedLines.Model.ScaledBandProjection
 public import OrientedLines.Model.ScaledFineEnergy
 public import OrientedLines.Model.ShiftedBracket
@@ -396,6 +397,7 @@ public import OrientedLines.Model.StationaryField
 public import OrientedLines.Model.StationaryLocalBounds
 public import OrientedLines.Model.StationaryLocalEnergy
 public import OrientedLines.Model.StationaryRestriction
+public import OrientedLines.Model.StationaryRewardBracket
 public import OrientedLines.Model.StationaryRewardCompensation
 public import OrientedLines.Model.StationaryRewardMartingale
 public import OrientedLines.Model.StationaryRewardSquare

@@ -212,13 +212,14 @@ theorem walkOccupation_rewardRate_sq_le_envelope (r : Environment dfix → Choic
       · simpa only [one_mul] using fun n (_ : n∈range (N+1)) => hsq n
     _ = _ := by simp only [Finset.sum_const,card_range,nsmul_eq_mul,mul_one,← Finset.mul_sum]; ring
 
-/-- An integrable stationary square reward gives square-integrable compensated
-martingales for almost every environment, simultaneously at every time. -/
-theorem ae_memLp_compensatedReward (r : Environment dfix → Choice → ℝ)
+/-- Both the marked sum and its compensating integral are square-integrable
+for almost every environment, simultaneously at every time. -/
+theorem ae_memLp_rewardSum_occupation (r : Environment dfix → Choice → ℝ)
     (hm : ∀ c,Measurable (fun ω => r ω c))
     (hI : ∀ c,MemLp (fun ω => r ω c) 2 (environmentLaw dfix)) :
     ∀ᵐ ω ∂environmentLaw dfix, ∀ t : ℝ≥0,
-      MemLp (compensatedReward ω (fun x c => r (translate x ω) c) t) 2 (quenchedLaw ω 0) := by
+      MemLp (walkRewardSum (fun x c => r (translate x ω) c) t) 2 (quenchedLaw ω 0) ∧
+      MemLp (walkOccupation (rewardRate ω (fun x c => r (translate x ω) c)) t) 2 (quenchedLaw ω 0) := by
   let F : Environment dfix → ℝ := fun η => ∑ c : Choice,(r η c)^2
   have hF : ∀ η,0≤F η := fun η => Finset.sum_nonneg fun c _ => sq_nonneg _
   have hFm : Measurable F := Finset.measurable_sum _ fun c _ => (hm c).pow_const 2
@@ -245,7 +246,17 @@ theorem ae_memLp_compensatedReward (r : Environment dfix → Choice → ℝ)
     · filter_upwards [ae_goodGaps_quenchedLaw ω 0] with z hz
       exact (walkOccupation_rewardRate_sq_le_envelope r ω t z hz).trans
         (mul_le_mul_of_nonneg_left (hmono z) (by positivity))
-  exact hJ.sub hH
+  exact ⟨hJ,hH⟩
+
+/-- Square integrability of the compensated stationary rewards. -/
+theorem ae_memLp_compensatedReward (r : Environment dfix → Choice → ℝ)
+    (hm : ∀ c,Measurable (fun ω => r ω c))
+    (hI : ∀ c,MemLp (fun ω => r ω c) 2 (environmentLaw dfix)) :
+    ∀ᵐ ω ∂environmentLaw dfix, ∀ t : ℝ≥0,
+      MemLp (compensatedReward ω (fun x c => r (translate x ω) c) t) 2 (quenchedLaw ω 0) := by
+  filter_upwards [ae_memLp_rewardSum_occupation r hm hI] with ω hω
+  intro t
+  exact (hω t).1.sub (hω t).2
 
 
 /-- Simultaneously, the compensated reward is a square-integrable martingale,
