@@ -328,10 +328,13 @@ public import OrientedLines.Model.TrialOscillationMoments
 public import OrientedLines.Model.WalkLaw
 public import OrientedLines.Model.WalkMean
 public import OrientedLines.Model.WeightedPotential
+public import OrientedLines.Model.WideBoundaryOscillation
 public import OrientedLines.Model.WideComparison
 public import OrientedLines.Model.WideLocalData
+public import OrientedLines.Model.WideLocalSquare
 public import OrientedLines.Model.WideNormalization
 public import OrientedLines.Model.WideScale
+public import OrientedLines.Model.WideVariance
 public import OrientedLines.Path.ClockPathContinuity
 public import OrientedLines.Path.ClockTimeChange
 public import OrientedLines.Path.HalfLineCompact
