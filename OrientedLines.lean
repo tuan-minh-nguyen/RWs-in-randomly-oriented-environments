@@ -188,6 +188,7 @@ public import OrientedLines.Model.ClockScaling
 public import OrientedLines.Model.ClockUniformEvents
 public import OrientedLines.Model.CoarseIncrement
 public import OrientedLines.Model.CompletedPathLaw
+public import OrientedLines.Model.CompletedPathProcess
 public import OrientedLines.Model.ConditionalApproximation
 public import OrientedLines.Model.ConstantTrialOscillation
 public import OrientedLines.Model.ContinuousMartingale
@@ -198,6 +199,7 @@ public import OrientedLines.Model.CorrectorData
 public import OrientedLines.Model.CorrectorGoodEvent
 public import OrientedLines.Model.CorrectorMoments
 public import OrientedLines.Model.CorrectorScale
+public import OrientedLines.Model.CurrentForwardBackward
 public import OrientedLines.Model.CurrentRewards
 public import OrientedLines.Model.CutGradientBand
 public import OrientedLines.Model.CutGradientDifference
