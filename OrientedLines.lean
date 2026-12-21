@@ -174,6 +174,8 @@ public import OrientedLines.Model.BrownianBasic
 public import OrientedLines.Model.BrownianExistence
 public import OrientedLines.Model.BrownianPathLaw
 public import OrientedLines.Model.BrownianRescaling
+public import OrientedLines.Model.CappedRewardMaximum
+public import OrientedLines.Model.CappedRewardProcess
 public import OrientedLines.Model.Cases
 public import OrientedLines.Model.CellDirichlet
 public import OrientedLines.Model.CellPotentialComparison
