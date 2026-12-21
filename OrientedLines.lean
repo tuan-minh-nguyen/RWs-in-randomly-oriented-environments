@@ -300,7 +300,11 @@ public import OrientedLines.Model.MatrixMomentScale
 public import OrientedLines.Model.MatrixMoments
 public import OrientedLines.Model.MeanLower
 public import OrientedLines.Model.MeanSquareDisplacement
+public import OrientedLines.Model.MixedBracketCurrent
 public import OrientedLines.Model.MixedBracketEstimates
+public import OrientedLines.Model.MixedBracketPolarization
+public import OrientedLines.Model.MixedBracketSummability
+public import OrientedLines.Model.MixedBracketTail
 public import OrientedLines.Model.MixedCurrentOccupation
 public import OrientedLines.Model.MixedCurrentTail
 public import OrientedLines.Model.MixedCutoffSchedule
@@ -309,6 +313,7 @@ public import OrientedLines.Model.MixedDriftCurrent
 public import OrientedLines.Model.MixedDriftMoments
 public import OrientedLines.Model.MixedDriftSummability
 public import OrientedLines.Model.MixedDriftTail
+public import OrientedLines.Model.MixedFreeBracket
 public import OrientedLines.Model.MixedJumps
 public import OrientedLines.Model.MixedLogScale
 public import OrientedLines.Model.MixedLowFrequencyTail

@@ -5,7 +5,7 @@ public import OrientedLines.Analysis.Summability
 /-! # Summability at dyadic observation times -/
 @[expose] public section
 open Filter
-open scoped Topology
+open scoped Topology ENNReal
 namespace OrientedLines
 
 theorem exists_mixed_dyadic_lower {dfix : ℕ} (hd : dfix=2∨dfix=3) (A : ℕ) :
@@ -122,5 +122,18 @@ theorem summable_mixed_dyadic_exponential {dfix : ℕ} (hd : dfix=2∨dfix=3) (A
   rw [show (1:ℝ)/2*β=β/2 by ring] at hh
   have h' := mul_le_mul_of_nonneg_left hh hk.le
   simpa only [mul_assoc] using neg_le_neg h'
+
+/-- An eventually summable real bound for finite extended-real terms. -/
+theorem tsum_ennreal_lt_top_of_eventually_le (p : ℕ→ℝ≥0∞) (hp : ∀ n,p n≠∞)
+    {f : ℕ→ℝ} (hf : Summable f) (h : ∀ᶠ n : ℕ in atTop,0≤f n ∧ p n≤ENNReal.ofReal (f n)) :
+    (∑' n,p n)<∞ := by
+  have hreal : Summable (fun n=>(p n).toReal) := by
+    apply hf.of_norm_bounded_eventually_nat
+    filter_upwards [h] with n hn
+    rw [Real.norm_of_nonneg ENNReal.toReal_nonneg]
+    exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hn.2).trans_eq (ENNReal.toReal_ofReal hn.1)
+  have hh := hreal.tsum_ofReal_lt_top
+  simp_rw [ENNReal.ofReal_toReal (hp _)] at hh
+  exact hh
 
 end OrientedLines
