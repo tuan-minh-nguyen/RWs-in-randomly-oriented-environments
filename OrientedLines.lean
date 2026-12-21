@@ -233,6 +233,7 @@ public import OrientedLines.Model.EnvironmentProcess
 public import OrientedLines.Model.Ergodicity
 public import OrientedLines.Model.ExceptionalMoments
 public import OrientedLines.Model.ExponentialClock
+public import OrientedLines.Model.ExponentialRewardStep
 public import OrientedLines.Model.FacePotential
 public import OrientedLines.Model.FineEnergyConcentration
 public import OrientedLines.Model.FineEnergyMoments
