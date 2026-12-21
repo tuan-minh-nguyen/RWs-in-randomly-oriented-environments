@@ -191,6 +191,7 @@ public import OrientedLines.Model.ConstantTrialOscillation
 public import OrientedLines.Model.ContinuousMartingale
 public import OrientedLines.Model.ContractionMoments
 public import OrientedLines.Model.ContractionScale
+public import OrientedLines.Model.CorrectedWalkReward
 public import OrientedLines.Model.CorrectorData
 public import OrientedLines.Model.CorrectorGoodEvent
 public import OrientedLines.Model.CorrectorMoments
@@ -395,6 +396,9 @@ public import OrientedLines.Model.StationaryField
 public import OrientedLines.Model.StationaryLocalBounds
 public import OrientedLines.Model.StationaryLocalEnergy
 public import OrientedLines.Model.StationaryRestriction
+public import OrientedLines.Model.StationaryRewardCompensation
+public import OrientedLines.Model.StationaryRewardMartingale
+public import OrientedLines.Model.StationaryRewardSquare
 public import OrientedLines.Model.StationaryStreamPairing
 public import OrientedLines.Model.StationaryStreamVariance
 public import OrientedLines.Model.StreamBand
@@ -421,6 +425,8 @@ public import OrientedLines.Model.TrialMeans
 public import OrientedLines.Model.TrialOscillationMoments
 public import OrientedLines.Model.WalkLaw
 public import OrientedLines.Model.WalkMean
+public import OrientedLines.Model.WalkRewardHistory
+public import OrientedLines.Model.WalkRewardMartingale
 public import OrientedLines.Model.WeightedPotential
 public import OrientedLines.Model.WideBoundaryOscillation
 public import OrientedLines.Model.WideCellEnergy
