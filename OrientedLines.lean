@@ -263,6 +263,7 @@ public import OrientedLines.Model.RectangleProjection
 public import OrientedLines.Model.RectangleReplacement
 public import OrientedLines.Model.RectangularTrial
 public import OrientedLines.Model.ReferenceBand
+public import OrientedLines.Model.ReferenceBandIncrement
 public import OrientedLines.Model.ReferenceBoundary
 public import OrientedLines.Model.ReferenceBoundarySum
 public import OrientedLines.Model.ReferenceCancellation
@@ -279,6 +280,7 @@ public import OrientedLines.Model.ReferenceExpansion
 public import OrientedLines.Model.ReferenceFlux
 public import OrientedLines.Model.ReferenceFluxVariance
 public import OrientedLines.Model.ReferenceGradientBoundary
+public import OrientedLines.Model.ReferenceIncrement
 public import OrientedLines.Model.ReferenceLineForms
 public import OrientedLines.Model.ReferenceLocalData
 public import OrientedLines.Model.ReferenceLocalStream
@@ -286,6 +288,7 @@ public import OrientedLines.Model.ReferenceMean
 public import OrientedLines.Model.ReferencePair
 public import OrientedLines.Model.ReferencePartitionError
 public import OrientedLines.Model.ReferenceStationaryCells
+public import OrientedLines.Model.ReferenceStationaryIncrements
 public import OrientedLines.Model.ReferenceStrip
 public import OrientedLines.Model.ReferenceTrialPair
 public import OrientedLines.Model.ReferenceVariance
@@ -334,6 +337,8 @@ public import OrientedLines.Model.WideLocalData
 public import OrientedLines.Model.WideLocalSquare
 public import OrientedLines.Model.WideNormalization
 public import OrientedLines.Model.WideScale
+public import OrientedLines.Model.WideStationaryOscillation
+public import OrientedLines.Model.WideTrialFlux
 public import OrientedLines.Model.WideVariance
 public import OrientedLines.Path.ClockPathContinuity
 public import OrientedLines.Path.ClockTimeChange
