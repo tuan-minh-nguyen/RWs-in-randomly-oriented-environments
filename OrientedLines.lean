@@ -283,6 +283,7 @@ public import OrientedLines.Model.LowDriftJoint
 public import OrientedLines.Model.LowDriftMax
 public import OrientedLines.Model.LowDriftProfiles
 public import OrientedLines.Model.LowDriftRestriction
+public import OrientedLines.Model.LowFrequencyResolvent
 public import OrientedLines.Model.LowFrequencySmoothing
 public import OrientedLines.Model.LowLineBounds
 public import OrientedLines.Model.LowLineForms
