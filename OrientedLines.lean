@@ -304,6 +304,11 @@ public import OrientedLines.Model.MultiplierCoefficients
 public import OrientedLines.Model.MultiplierField
 public import OrientedLines.Model.MultiplierSquareMixing
 public import OrientedLines.Model.NormalizedStream
+public import OrientedLines.Model.OccupationConditional
+public import OrientedLines.Model.OccupationDyadic
+public import OrientedLines.Model.OccupationScale
+public import OrientedLines.Model.OccupationSummav
+public import OrientedLines.Model.OccupationTail
 public import OrientedLines.Model.OneDirectionAxialArrayQV
 public import OrientedLines.Model.OneDirectionAxialPolygon
 public import OrientedLines.Model.OneDirectionAxialQV
