@@ -197,6 +197,9 @@ public import OrientedLines.Model.LineVariables
 public import OrientedLines.Model.LowFrequencySmoothing
 public import OrientedLines.Model.MarkScenerySpectral
 public import OrientedLines.Model.MarkovProperty
+public import OrientedLines.Model.MatrixMomentBound
+public import OrientedLines.Model.MatrixMomentScale
+public import OrientedLines.Model.MatrixMoments
 public import OrientedLines.Model.MeanLower
 public import OrientedLines.Model.MeanSquareDisplacement
 public import OrientedLines.Model.MultiplierCoefficients
@@ -243,6 +246,7 @@ public import OrientedLines.Model.RectangleColors
 public import OrientedLines.Model.RectangleConcentration
 public import OrientedLines.Model.RectangleProjection
 public import OrientedLines.Model.RectangleReplacement
+public import OrientedLines.Model.RectangularTrial
 public import OrientedLines.Model.Reflection
 public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.Reversal
@@ -267,6 +271,7 @@ public import OrientedLines.Model.TransversePairCount
 public import OrientedLines.Model.TransversePotential
 public import OrientedLines.Model.TransverseReturnFourier
 public import OrientedLines.Model.TransverseSceneryAverages
+public import OrientedLines.Model.TrialErrorMoments
 public import OrientedLines.Model.TrialMeans
 public import OrientedLines.Model.TrialOscillationMoments
 public import OrientedLines.Model.WalkLaw
