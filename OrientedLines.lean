@@ -247,6 +247,9 @@ public import OrientedLines.Model.MeanLower
 public import OrientedLines.Model.SingleCellReplacement
 public import OrientedLines.Model.ConstantTrialOscillation
 public import OrientedLines.Model.MeanUpper
+public import OrientedLines.Model.MeanBandVariance
+public import OrientedLines.Model.MeanMatrixBounds
+public import OrientedLines.Analysis.ScaleAbsorption
 public import OrientedLines.Model.LineCenteredComparison
 public import OrientedLines.Model.AnchoredStream
 public import OrientedLines.Model.CutoffSymmetry
