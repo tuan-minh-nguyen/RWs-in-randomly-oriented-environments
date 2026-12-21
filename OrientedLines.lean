@@ -38,6 +38,7 @@ public import OrientedLines.Analysis.IntegralCauchySchwarz
 public import OrientedLines.Analysis.Iteration
 public import OrientedLines.Analysis.JointInterpolation
 public import OrientedLines.Analysis.LoomisWhitney
+public import OrientedLines.Analysis.LowDriftTail
 public import OrientedLines.Analysis.MatrixLower
 public import OrientedLines.Analysis.MinkowskiEnvironment
 public import OrientedLines.Analysis.MoserConvexity
@@ -177,6 +178,7 @@ public import OrientedLines.Model.CellDirichlet
 public import OrientedLines.Model.CellPotentialComparison
 public import OrientedLines.Model.CellSecondMoment
 public import OrientedLines.Model.CellTransportBounds
+public import OrientedLines.Model.CellTransportRestriction
 public import OrientedLines.Model.CenteredGradientAverage
 public import OrientedLines.Model.ClockCompensator
 public import OrientedLines.Model.ClockGood
@@ -215,6 +217,7 @@ public import OrientedLines.Model.DyadicScaledEnergy
 public import OrientedLines.Model.DyadicStream
 public import OrientedLines.Model.DyadicTrace
 public import OrientedLines.Model.DyadicTransportMoments
+public import OrientedLines.Model.DyadicTransportRestriction
 public import OrientedLines.Model.DyadicTrialMoments
 public import OrientedLines.Model.EnvironmentChain
 public import OrientedLines.Model.EnvironmentLawBasic
@@ -263,6 +266,7 @@ public import OrientedLines.Model.LowCellForms
 public import OrientedLines.Model.LowDriftJoint
 public import OrientedLines.Model.LowDriftMax
 public import OrientedLines.Model.LowDriftProfiles
+public import OrientedLines.Model.LowDriftRestriction
 public import OrientedLines.Model.LowFrequencySmoothing
 public import OrientedLines.Model.LowLineBounds
 public import OrientedLines.Model.LowLineForms
@@ -315,6 +319,7 @@ public import OrientedLines.Model.PathMeasurability
 public import OrientedLines.Model.PathMoments
 public import OrientedLines.Model.PathSpaceMeasurability
 public import OrientedLines.Model.PotentialConcentration
+public import OrientedLines.Model.PotentialRestriction
 public import OrientedLines.Model.ProfileSquare
 public import OrientedLines.Model.ProjectionWeights
 public import OrientedLines.Model.RateAsymptotic
@@ -397,7 +402,9 @@ public import OrientedLines.Model.StreamCoefficients
 public import OrientedLines.Model.SubGaussian
 public import OrientedLines.Model.SymmetricPart
 public import OrientedLines.Model.Translation
+public import OrientedLines.Model.TransportFiniteLines
 public import OrientedLines.Model.TransportMomentTransfer
+public import OrientedLines.Model.TransportRestrictionTransfer
 public import OrientedLines.Model.TransverseHeatPairs
 public import OrientedLines.Model.TransverseMarks
 public import OrientedLines.Model.TransverseOccupationMoments

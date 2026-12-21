@@ -383,7 +383,7 @@ theorem norm_cutMul_shift_sub_sq_le (hι : Fintype.card ι=2)
     exact add_nonneg hA hB
 
 
-private theorem norm_sq_torusLp_integral (f : Lp ℂ 2 (torusMeasure ι (2*Real.pi))) :
+theorem norm_sq_torusLp_integral (f : Lp ℂ 2 (torusMeasure ι (2*Real.pi))) :
     ‖f‖^2=∫ θ, ‖f θ‖^2 ∂torusMeasure ι (2*Real.pi) := by
   apply Complex.ofReal_injective
   calc
