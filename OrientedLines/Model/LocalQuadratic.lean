@@ -16,7 +16,7 @@ variable {dfix : ℕ}
 The identically zero form is allowed even when the bound vanishes. -/
 theorem IsLineForm.normalize {f : Environment dfix → ℝ} (hf : IsLineForm f)
     {r : ℝ} (hr : Real.sqrt (∫ ω, f ω ^ 2 ∂environmentLaw dfix) ≤ r) :
-    ∃ a : lp (fun _ : LineIndex dfix => ℝ) 2, ‖a‖^2 ≤ 1 ∧
+    ∃ a : lp (fun _ : LineIndex dfix => ℝ) 2, ‖a‖^2 ≤ 1 ∧ (r = 0 → a = 0) ∧
       ∀ᵐ ω ∂environmentLaw dfix, f ω = r * lineField dfix a ω := by
   obtain ⟨v,hv⟩ := hf
   have h : ‖v‖ ≤ r := by
@@ -26,12 +26,12 @@ theorem IsLineForm.normalize {f : Environment dfix → ℝ} (hf : IsLineForm f)
   by_cases h₀ : r = 0
   · have he := norm_le_zero_iff.mp (h.trans_eq h₀)
     subst v
-    refine ⟨0,by simp,?_⟩
+    refine ⟨0,by simp,fun _ => rfl,?_⟩
     rw [map_zero] at hv
     filter_upwards [hv] with ω hω
     simp [hω,h₀]
   have hp : 0 < r := lt_of_le_of_ne ((norm_nonneg v).trans h) (Ne.symm h₀)
-  refine ⟨r⁻¹ • v,?_,?_⟩
+  refine ⟨r⁻¹ • v,?_,fun h => (h₀ h).elim,?_⟩
   · have hn : ‖r⁻¹ • v‖ ≤ 1 := by
       rw [norm_smul,Real.norm_eq_abs,abs_of_pos (by positivity),inv_mul_le_iff₀ hp,mul_one]
       exact h
@@ -97,12 +97,14 @@ theorem realize (T : Index J → Environment dfix → ℝ)
     (hT : ∀ k, IsLineForm (T k))
     (hr : ∀ k, Real.sqrt (∫ ω, T k ω ^ 2 ∂environmentLaw dfix) ≤ r k) :
     ∃ v : Index J → lp (fun _ : LineIndex dfix => ℝ) 2, (∀ k, ‖v k‖^2 ≤ 1) ∧
+      (∀ k, (r k = 0 → v k = 0) ∧
+        ∀ᵐ ω ∂environmentLaw dfix, T k ω = r k * lineField dfix (v k) ω) ∧
       ∀ᵐ ω ∂environmentLaw dfix, ∀ i,
         eval (fun k => lineField dfix (v k) ω) (polynomial b w a r i) =
           b i + T (.inl i) ω +
             ∑ f, w f * T (.inr (.inl f)) ω * (a i f + T (.inr (.inr (i,f))) ω) := by
-  choose v hv he using fun k => (hT k).normalize (hr k)
-  refine ⟨v,hv,?_⟩
+  choose v hv hz he using fun k => (hT k).normalize (hr k)
+  refine ⟨v,hv,fun k => ⟨hz k,he k⟩,?_⟩
   filter_upwards [ae_all_iff.mpr he] with ω hω
   intro i
   simp only [polynomial,map_add,map_sum,map_mul,eval_C,eval_X,hω]

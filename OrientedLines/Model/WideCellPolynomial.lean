@@ -59,15 +59,18 @@ theorem wide_local_polynomial (d : ℕ) (hs : 0 < S) (hν : 0 < ν) (l n : ℕ)
     (∀ i, (P i).totalDegree ≤ 2) ∧
     (∀ i, coeffAbsSum (P i) ≤ coefficientBound b (weight Q) a r i) ∧
     ∃ v : LocalQuadratic.Index (↥Q.plaquettes) → lp (fun _ : LineIndex d => ℝ) 2,
-      (∀ k, ‖v k‖^2 ≤ 1) ∧ ∀ᵐ ω ∂environmentLaw d,
+      (∀ k, ‖v k‖^2 ≤ 1) ∧
+      (∀ k, (r k = 0 → v k = 0) ∧ ∀ᵐ ω ∂environmentLaw d,
+        referenceForms Q d hs hν l n U p q k ω = r k * lineField d (v k) ω) ∧
+      ∀ᵐ ω ∂environmentLaw d,
         cellDatum (referenceLocalGradient d hs hν l n U p q)
           (referenceLocalResidual d hs hν l n U p q) Q ω =
             fun i => eval (fun k => lineField d (v k) ω) (P i) := by
   intro b a r P
   refine ⟨LocalQuadratic.degree _ _ _ _, coeff_le _ _ _ _ (fun k => Real.sqrt_nonneg _),?_⟩
-  obtain ⟨v,hv,he⟩ := realize b (weight Q) a r _ (referenceForms_linear Q d hs hν l n U p q hQ)
+  obtain ⟨v,hv,ht,he⟩ := realize b (weight Q) a r _ (referenceForms_linear Q d hs hν l n U p q hQ)
     (fun k => le_rfl)
-  refine ⟨v,hv,?_⟩
+  refine ⟨v,hv,ht,?_⟩
   filter_upwards [he] with ω hω
   funext i
   exact (reference_expansion Q d hs hν l n U p q ω i).trans (hω i).symm

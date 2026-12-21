@@ -216,6 +216,7 @@ public import OrientedLines.Model.LineStreamMoments
 public import OrientedLines.Model.LineStreamResponse
 public import OrientedLines.Model.LineSymmetry
 public import OrientedLines.Model.LineVariables
+public import OrientedLines.Model.LocalOddPart
 public import OrientedLines.Model.LocalQuadratic
 public import OrientedLines.Model.LowFrequencySmoothing
 public import OrientedLines.Model.MarkScenerySpectral
@@ -342,9 +343,14 @@ public import OrientedLines.Model.WeightedPotential
 public import OrientedLines.Model.WideBoundaryOscillation
 public import OrientedLines.Model.WideCellForms
 public import OrientedLines.Model.WideCellPolynomial
+public import OrientedLines.Model.WideCellScale
+public import OrientedLines.Model.WideCoefficientBound
 public import OrientedLines.Model.WideComparison
 public import OrientedLines.Model.WideErrorIntegral
+public import OrientedLines.Model.WideFaceForms
 public import OrientedLines.Model.WideFluxForms
+public import OrientedLines.Model.WideGradientForms
+public import OrientedLines.Model.WideLocalCoefficients
 public import OrientedLines.Model.WideLocalData
 public import OrientedLines.Model.WideLocalSquare
 public import OrientedLines.Model.WideNormalization

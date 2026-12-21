@@ -12,7 +12,7 @@ open Analysis Discrete
 
 variable {dfix : ℕ} {S ν : ℝ}
 
-private theorem bandGradient_norms (d : ℕ) (hs : 0 < S) (hν : 0 < ν) (p : Axis → ℝ)
+theorem bandGradient_norms (d : ℕ) (hs : 0 < S) (hν : 0 < ν) (p : Axis → ℝ)
     (hd : d = 2 ∨ d = 3) (hS : ν ≤ S) (hp : ∑ j, p j^2 ≤ 1) (k : ℕ)
     (hk : 2 ≤ (2:ℝ)^k) :
     let f := bandCorrector d hs hν p k
