@@ -242,6 +242,7 @@ public import OrientedLines.Model.FineEnergyConcentration
 public import OrientedLines.Model.FineEnergyMoments
 public import OrientedLines.Model.FiniteLineConditioning
 public import OrientedLines.Model.FiniteLineCovariance
+public import OrientedLines.Model.FiniteLineMaximal
 public import OrientedLines.Model.FiniteLineResolvent
 public import OrientedLines.Model.FiniteLineResolventSum
 public import OrientedLines.Model.ForwardBackward
@@ -383,6 +384,7 @@ public import OrientedLines.Model.RewardMaximal
 public import OrientedLines.Model.RewardQuadraticVariation
 public import OrientedLines.Model.ScaledBandProjection
 public import OrientedLines.Model.ScaledFineEnergy
+public import OrientedLines.Model.ShiftOnlyResolvent
 public import OrientedLines.Model.ShiftedAdditiveMaximal
 public import OrientedLines.Model.ShiftedBracket
 public import OrientedLines.Model.ShiftedBracketMoments
