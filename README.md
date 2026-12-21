@@ -107,7 +107,7 @@ dependency graph, extracted from the source in
 | [Linear forms supported on low frequencies](paper/main.tex#L1362) | **Formalised in part**. We prove the Fourier expansion, covariance cancellation and summation bounds, including the projected correction in Lemma 4.5. The general spatially varying forms remain. [Profiles](OrientedLines/Model/LineProfiles.lean) · [Summation](OrientedLines/Model/ProfileSquare.lean) |
 | [Section 4.1 · Boundary estimates and dependence on the Fourier parameter](paper/main.tex#L1419) | **Formalised**. (bdry), (bdry.stream), (free), (gauge), and (gauge2). [Face potential](OrientedLines/Model/StationaryFace.lean) · [Boundary projection](OrientedLines/Model/StationaryBoundary.lean) · [Stream bounds](OrientedLines/Model/StreamBoundary.lean) · [Fourier bands](OrientedLines/Model/StreamBand.lean) · [Dyadic projection](OrientedLines/Model/DyadicProjection.lean) · [Band variances](OrientedLines/Model/StreamBandVariance.lean) · [(free)](OrientedLines/Model/FreeEnergy.lean) · [(bdry)](OrientedLines/Analysis/MinkowskiEnvironment.lean) · [(gauge)](OrientedLines/Model/GaugeVariance.lean) · [(gauge2)](OrientedLines/Model/GaugeEnergy.lean) |
 | [Proposition 4.1 · Contraction of the expected adjoint energy](paper/main.tex#L1638) | **Formalised**. [Proposition 4.1](OrientedLines/Discrete/Proposition41.lean) · [Anisotropic Poincaré](OrientedLines/Discrete/AnisotropicPoincare.lean) · [Mean flux and second moment](OrientedLines/Discrete/AdjointMoments.lean) · [Scaled local flux](OrientedLines/Discrete/AdjointLocalScaled.lean) · [Expected contraction](OrientedLines/Discrete/ContractionAssembly.lean). Square-integrable coefficients, both reference matrices and dyadic geometry. |
-| [Proposition 4.2 · Comparison of two cutoffs](paper/main.tex#L1930) | **Not formalised**. The revised short- and wide-scale comparisons remain. [Renormalisation](OrientedLines/Analysis/Renormalisation.lean) · [Rate comparison](OrientedLines/Analysis/RateComparison.lean) |
+| [Proposition 4.2 · Comparison of two cutoffs](paper/main.tex#L1930) | **Formalised in part**. For the short comparison we prove the second-moment bound on rectangles and the probability estimate for all aligned cubes. The trace contraction, change of normalization and wide comparison remain. [Contraction estimates](OrientedLines/Model/ContractionMoments.lean) · [Choice of moment order](OrientedLines/Model/ContractionScale.lean) · [Renormalisation](OrientedLines/Analysis/Renormalisation.lean) |
 | [Lemma 4.3 · Bound for the minimizing potential](paper/main.tex#L2010) | **Formalised**. For the actual cutoff stream with the constructed flux normalization, we prove the minimizing-potential estimate in (pot), with the earlier residual and product estimates as auxiliary results. [CutoffSymmetry.lean](OrientedLines/Model/CutoffSymmetry.lean) · [Relaxed minimizer](OrientedLines/Discrete/InteriorRelaxedMinimiser.lean) · [Energy moments](OrientedLines/Discrete/TrialMoments.lean) · [Potential moments](OrientedLines/Discrete/PotentialMoments.lean) · [(pot)](OrientedLines/Model/CutoffPotentialBounds.lean) |
 | [Lemma 4.4 · Comparison of the mean energies](paper/main.tex#L2260) | **Formalised** in the regime of Proposition 4.2 (canonical normalization, scale range, `δ_R ≤ 1`). [Two-sided comparison](OrientedLines/Model/MeanStep.lean) · [Upper bound](OrientedLines/Model/MeanUpper.lean) · [Scale estimates](OrientedLines/Analysis/ExplicitMeanScale.lean) |
 | [Lemma 4.5 · Moment estimates for the coarse-grained matrices](paper/main.tex#L2319) | **Formalised**. We prove (matmom) for dyadic cutoffs and real moment orders under the canonical normalization and scale assumptions, with length exponent `B = 193`. [Operator norm](OrientedLines/Model/MatrixMoments.lean) · [Polarisation](OrientedLines/Model/MatrixMomentBound.lean) · [Trial estimate](OrientedLines/Model/RectangularTrial.lean) · [Fine and projected energies](OrientedLines/Model/DyadicTrialMoments.lean) |
@@ -197,13 +197,14 @@ lake build
 bash scripts/check_all.sh
 ```
 
-`lake build` builds the library, which is sorry-free; the frozen statement is
-not a default target. `scripts/check_all.sh` builds both, then runs every guard:
+The default build checks the library. We check the frozen statement separately.
+The combined script currently stops at the check for local `maxHeartbeats`
+settings in earlier proofs. We run the remaining checks separately.
 
 ```text
-lake build                              the library, with no errors and no warnings
+lake build                              the library, with existing linter warnings
 lake build Frozen                       the frozen statement, with its one expected warning
-                                        no placeholder anywhere in the library
+                                        check for placeholders and local heartbeat limits
 scripts/check_frozen_statement.py       the frozen bytes, the one allowed body, and the quarantine
 scripts/test_frozen_statement_guard.sh  ten mutations of the frozen file, each of which must be caught
 scripts/check_definition_drift.py       the definitions the frozen statement reaches, by hash

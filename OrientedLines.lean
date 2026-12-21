@@ -160,6 +160,8 @@ public import OrientedLines.Model.ClockUniformEvents
 public import OrientedLines.Model.CoarseIncrement
 public import OrientedLines.Model.ConstantTrialOscillation
 public import OrientedLines.Model.ContinuousMartingale
+public import OrientedLines.Model.ContractionMoments
+public import OrientedLines.Model.ContractionScale
 public import OrientedLines.Model.CutoffMoments
 public import OrientedLines.Model.CutoffSymmetry
 public import OrientedLines.Model.DirichletForm
