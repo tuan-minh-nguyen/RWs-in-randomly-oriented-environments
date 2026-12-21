@@ -25,42 +25,24 @@ local instance : Fact (0<2*Real.pi) := ⟨by positivity⟩
 variable {K I : Type} [Fintype K] [DecidableEq K] [Fintype I] [DecidableEq I]
 
 set_option maxHeartbeats 2000000 in
-/-- The projection product estimate for an actual low-frequency Fourier
-multiplier on an arbitrary translated cell. -/
-theorem integral_lowFreq_multiplier_potential_sq_le (e : ℕ≃LineIndex dfix)
-    (m₀ : StreamMultipliers dfix (2*Real.pi)) (U : Box 3) (hU : 0<U.volume)
-    {ν V : ℝ} (hν : 1≤ν) (hV : 0≤V) (hm₀ : ∀ i j,‖m₀ i j‖^2≤V)
-    (s : Axis→ℝ) (a : K→lp (fun _ : LineIndex dfix=>ℝ) 2)
-    (hA₂ : ∀ k,‖a k‖^2≤1) {η : ℝ} (hη : 0≤η)
-    (hA : ∀ k b,|a k b|≤η)
-    (hcancel : ∀ k (p : ↥U.plaquettes),⟪a k,streamLineCoeffs m₀ p.val.1 p.val.2.1 p.val.2.2⟫=0)
-    (R A S : ℝ) (hR : 1≤R) (hsize : ∀ j,(U.size j:ℝ)≤R) (hA₀ : 0≤A) (hηR : η≤A/R)
-    (hηmin : 1/R≤η)
-    (hS : 100000000≤S) (hνS : ν≤S) (hVS : V≤S) (hAS : A≤S)
-    (hs : ∀ i,1≤s i ∧ s i≤S)
-    (p₀ q₀ : I→Axis→ℝ) (hc : ∑ l,((∑ i,p₀ l i^2)+(∑ i,q₀ l i^2))≤1)
-    (p : I→MvPolynomial K ℝ) (b₀ : ℕ) (hp : ∀ i,(p i).totalDegree≤2)
-    (hcoeff : ∀ i,coeffAbsSum (p i)≤S^b₀)
+/-- Normalized Fourier profiles on a translated cell, with summable weights
+and exact orthogonality to the fine plaquette coefficients. -/
+theorem exists_normalized_line_profile_expansion_on_box
+    (m₀ : StreamMultipliers dfix (2*Real.pi)) (U : Box 3)
+    (R : ℝ) (hR : 1≤R) (hsize : ∀ j,(U.size j:ℝ)≤R)
     (i : OrientedAxis dfix) (e' : Fin 2≃{j : Axis // j≠i.1})
     (m : Lp ℂ 2 (torusMeasure {j : Axis // j≠i.1} (2*Real.pi))) (hm : ‖m‖≤1)
     (hms : ∀ᵐ θ ∂torusMeasure {j : Axis // j≠i.1} (2*Real.pi), (R⁻¹)^2≤∑ j,‖θ j‖^2 → m θ=0)
     (hreal : ∀ j k,(torusCoeff (m₀ i j) k).im=0)
     (hhigh : ∀ j,∀ᵐ θ ∂torusMeasure {j : Axis // j≠i.1} (2*Real.pi),
       ∑ j,‖θ j‖^2<(R⁻¹)^2 → m₀ i j θ=0) :
-    let μ := environmentLaw dfix
-    let Z := fun (ω : Environment dfix) k=>lineField dfix (a k) ω
-    let P : I→Datum 3 := fun l=>(fun i=>p₀ l i/Real.sqrt (s i),fun i=>Real.sqrt (s i)*q₀ l i)
-    let u := fun (ω : Environment dfix) l x=>(U.minimisingPotential hU (fun _ _=> (show 0<ν by linarith))
-        (multiplierPlaquette m₀ ω) (P l) : Site 3→ℝ) x/R
-    let W := fun (x : ↥U.vertices)=>U.vertexWeight x.val/(U.volume:ℝ)
-    let f := fun (x : ↥U.vertices)=>realPartLp (translateLpC x.val (multiplierField i m))
-    Integrable (fun ω=>∑ x:↥U.vertices,W x*(f x ω)^2*(∑ i,u ω i x.val*eval (Z ω) (p i))^2) μ ∧
-    (∫ ω,∑ x:↥U.vertices,W x*(f x ω)^2*(∑ i,u ω i x.val*eval (Z ω) (p i))^2 ∂μ)≤
-      405*(Real.exp 3)^2*
-        ((∑ i,∫ ω,(eval (Z ω) (p i))^2 ∂μ)+(Fintype.card I:ℝ)*S^(b₀+b₀+19800)*R^(-(1:ℝ)/2))*
-        (∫ ω,∑ x:↥U.vertices,W x*(∑ i,(u ω i x.val)^2) ∂μ)+
-      ((Fintype.card I:ℝ)*Real.exp 3)^2*(4*S^(b₀+b₀+26400)*R^(-(1:ℝ)/2)) := by
-  dsimp only
+    ∃ (a : ℕ→lp (fun _ : LineIndex dfix=>ℝ) 2) (t : ℕ→ℝ) (w : ℕ→↥U.vertices→ℝ),
+      (∀ j,‖a j‖^2≤1) ∧ (∀ j b,|a j b|≤1/R) ∧
+      (∀ j (q : ↥U.plaquettes),⟪a j,streamLineCoeffs m₀ q.val.1 q.val.2.1 q.val.2.2⟫=0) ∧
+      Summable (fun j=>|t j|) ∧ (∑' j,|t j|)=Real.exp 3 ∧
+      (∀ j x,|w j x|≤1) ∧
+      (∀ x : ↥U.vertices, HasSum (fun j=>(t j*w j x) • lineField dfix (a j))
+        (realPartLp (translateLpC x.val (multiplierField i m)))) := by
   let m' := charMul (transversePart i.1 U.corner) m
   have hm' : ‖m'‖≤1 := by
     rw [←norm_multiplierField_eq (i:=i),show multiplierField i m'=translateLpC U.corner (multiplierField i m) by rw [translateLpC_multiplierField],
@@ -84,14 +66,13 @@ theorem integral_lowFreq_multiplier_potential_sq_le (e : ℕ≃LineIndex dfix)
       rw [norm_smul,Real.norm_eq_abs,abs_of_pos (inv_pos.mpr (ht₀ j))]
       exact (mul_le_mul_of_nonneg_left ((hgn (e₀ j)).trans (hnorm j)) (by positivity)).trans_eq (inv_mul_cancel₀ (ht₀ j).ne')
     nlinarith [norm_nonneg (a' j)]
-  have hA' (j : ℕ) (b : LineIndex dfix) : |a' j b|≤η := by
+  have hA' (j : ℕ) (b : LineIndex dfix) : |a' j b|≤1/R := by
     dsimp only [a']
     rw [lp.coeFn_smul,Pi.smul_apply,smul_eq_mul,abs_mul,abs_of_pos (inv_pos.mpr (ht₀ j))]
     calc
       _ ≤ (t j)⁻¹*(‖g (e₀ j)‖/R) := mul_le_mul_of_nonneg_left (hga (e₀ j) b) (by positivity)
       _ ≤ (t j)⁻¹*(t j/R) := by gcongr; exact hnorm j
       _ = 1/R := by rw [←mul_div_assoc,inv_mul_cancel₀ (ht₀ j).ne']
-      _ ≤ η := hηmin
   have hcan' (j : ℕ) (q : ↥U.plaquettes) : ⟪a' j,streamLineCoeffs m₀ q.val.1 q.val.2.1 q.val.2.2⟫=0 := by
     have hss : ∀ᵐ θ ∂torusMeasure {j : Axis // j≠i.1} (2*Real.pi),
         (R⁻¹)^2≤∑ j,‖θ j‖^2 → (g (e₀ j)) θ=0 := by
@@ -130,10 +111,54 @@ theorem integral_lowFreq_multiplier_potential_sq_le (e : ℕ≃LineIndex dfix)
     change (t j*w j x) • lineField dfix ((t j)⁻¹ • multiplierLineCoeffs i (g (e₀ j)))=
       w j x • lineField dfix (multiplierLineCoeffs i (g (e₀ j)))
     rw [map_smul,smul_smul,show (t j*w j x)*(t j)⁻¹=w j x by field_simp [(ht₀ j).ne']]
-  have h := integral_series_profile_potential_sq_le e m₀ U hU hν hV hm₀ s a hA₂ hη hA hcancel R A S hR
-    (hsize 0) hA₀ hηR hS hνS hVS hAS hs p₀ q₀ hc p b₀ hp hcoeff a' hA₂' hA' hcan' t ht w hw f hf
   have ht' : (∑' j,|t j|)=Real.exp 3 := by simp_rw [abs_of_pos (ht₀ _)]; exact ht_sum.tsum_eq
-  simpa only [ht',f] using h
+  exact ⟨a',t,w,hA₂',hA',hcan',ht,ht',hw,hf⟩
+
+set_option maxHeartbeats 2000000 in
+/-- The projection product estimate for an actual low-frequency Fourier
+multiplier on an arbitrary translated cell. -/
+theorem integral_lowFreq_multiplier_potential_sq_le (e : ℕ≃LineIndex dfix)
+    (m₀ : StreamMultipliers dfix (2*Real.pi)) (U : Box 3) (hU : 0<U.volume)
+    {ν V : ℝ} (hν : 1≤ν) (hV : 0≤V) (hm₀ : ∀ i j,‖m₀ i j‖^2≤V)
+    (s : Axis→ℝ) (a : K→lp (fun _ : LineIndex dfix=>ℝ) 2)
+    (hA₂ : ∀ k,‖a k‖^2≤1) {η : ℝ} (hη : 0≤η)
+    (hA : ∀ k b,|a k b|≤η)
+    (hcancel : ∀ k (p : ↥U.plaquettes),⟪a k,streamLineCoeffs m₀ p.val.1 p.val.2.1 p.val.2.2⟫=0)
+    (R A S : ℝ) (hR : 1≤R) (hsize : ∀ j,(U.size j:ℝ)≤R) (hA₀ : 0≤A) (hηR : η≤A/R)
+    (hηmin : 1/R≤η)
+    (hS : 100000000≤S) (hνS : ν≤S) (hVS : V≤S) (hAS : A≤S)
+    (hs : ∀ i,1≤s i ∧ s i≤S)
+    (p₀ q₀ : I→Axis→ℝ) (hc : ∑ l,((∑ i,p₀ l i^2)+(∑ i,q₀ l i^2))≤1)
+    (p : I→MvPolynomial K ℝ) (b₀ : ℕ) (hp : ∀ i,(p i).totalDegree≤2)
+    (hcoeff : ∀ i,coeffAbsSum (p i)≤S^b₀)
+    (i : OrientedAxis dfix) (e' : Fin 2≃{j : Axis // j≠i.1})
+    (m : Lp ℂ 2 (torusMeasure {j : Axis // j≠i.1} (2*Real.pi))) (hm : ‖m‖≤1)
+    (hms : ∀ᵐ θ ∂torusMeasure {j : Axis // j≠i.1} (2*Real.pi), (R⁻¹)^2≤∑ j,‖θ j‖^2 → m θ=0)
+    (hreal : ∀ j k,(torusCoeff (m₀ i j) k).im=0)
+    (hhigh : ∀ j,∀ᵐ θ ∂torusMeasure {j : Axis // j≠i.1} (2*Real.pi),
+      ∑ j,‖θ j‖^2<(R⁻¹)^2 → m₀ i j θ=0) :
+    let μ := environmentLaw dfix
+    let Z := fun (ω : Environment dfix) k=>lineField dfix (a k) ω
+    let P : I→Datum 3 := fun l=>(fun i=>p₀ l i/Real.sqrt (s i),fun i=>Real.sqrt (s i)*q₀ l i)
+    let u := fun (ω : Environment dfix) l x=>(U.minimisingPotential hU (fun _ _=> (show 0<ν by linarith))
+        (multiplierPlaquette m₀ ω) (P l) : Site 3→ℝ) x/R
+    let W := fun (x : ↥U.vertices)=>U.vertexWeight x.val/(U.volume:ℝ)
+    let f := fun (x : ↥U.vertices)=>realPartLp (translateLpC x.val (multiplierField i m))
+    Integrable (fun ω=>∑ x:↥U.vertices,W x*(f x ω)^2*(∑ i,u ω i x.val*eval (Z ω) (p i))^2) μ ∧
+    (∫ ω,∑ x:↥U.vertices,W x*(f x ω)^2*(∑ i,u ω i x.val*eval (Z ω) (p i))^2 ∂μ)≤
+      405*(Real.exp 3)^2*
+        ((∑ i,∫ ω,(eval (Z ω) (p i))^2 ∂μ)+(Fintype.card I:ℝ)*S^(b₀+b₀+19800)*R^(-(1:ℝ)/2))*
+        (∫ ω,∑ x:↥U.vertices,W x*(∑ i,(u ω i x.val)^2) ∂μ)+
+      ((Fintype.card I:ℝ)*Real.exp 3)^2*(4*S^(b₀+b₀+26400)*R^(-(1:ℝ)/2)) := by
+  dsimp only
+  obtain ⟨a',t,w,hA₂',hA',hcan',ht,ht',hw,hf⟩ :=
+    exists_normalized_line_profile_expansion_on_box m₀ U R hR hsize i e' m hm hms hreal hhigh
+  have hA'' (j : ℕ) (b : LineIndex dfix) : |a' j b|≤η := (hA' j b).trans hηmin
+  have h := integral_series_profile_potential_sq_le e m₀ U hU hν hV hm₀ s a hA₂ hη hA hcancel R A S hR
+    (hsize 0) hA₀ hηR hS hνS hVS hAS hs p₀ q₀ hc p b₀ hp hcoeff a' hA₂' hA'' hcan' t ht w hw
+    (fun x=>realPartLp (translateLpC x.val (multiplierField i m))) hf
+  simpa only [ht'] using h
+
 end OrientedLines
 
 namespace OrientedLines.Analysis
