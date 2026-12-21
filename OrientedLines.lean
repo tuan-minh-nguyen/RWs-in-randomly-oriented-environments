@@ -105,6 +105,7 @@ public import OrientedLines.Discrete.ContractionGood
 public import OrientedLines.Discrete.Corrector
 public import OrientedLines.Discrete.CorrectorIteration
 public import OrientedLines.Discrete.CorrectorLocalBounds
+public import OrientedLines.Discrete.CorrectorLocalFields
 public import OrientedLines.Discrete.CorrectorLocalIdentity
 public import OrientedLines.Discrete.CorrectorMaximum
 public import OrientedLines.Discrete.CorrectorMoser
@@ -125,6 +126,7 @@ public import OrientedLines.Discrete.JoinedGenerator
 public import OrientedLines.Discrete.JoinedMoser
 public import OrientedLines.Discrete.LocalCurrent
 public import OrientedLines.Discrete.LocalIdentity
+public import OrientedLines.Discrete.LocalPairDensity
 public import OrientedLines.Discrete.MaxPlaquette
 public import OrientedLines.Discrete.MaximumPrinciple
 public import OrientedLines.Discrete.MeanComparison
@@ -144,6 +146,7 @@ public import OrientedLines.Discrete.PotentialResponse
 public import OrientedLines.Discrete.Proposition41
 public import OrientedLines.Discrete.RelaxedEnergy
 public import OrientedLines.Discrete.SecondPotential
+public import OrientedLines.Discrete.ShiftedCell
 public import OrientedLines.Discrete.SlabGeometry
 public import OrientedLines.Discrete.SlabNorm
 public import OrientedLines.Discrete.SlabQuantitative
@@ -242,6 +245,7 @@ public import OrientedLines.Model.LineStreamMoments
 public import OrientedLines.Model.LineStreamResponse
 public import OrientedLines.Model.LineSymmetry
 public import OrientedLines.Model.LineVariables
+public import OrientedLines.Model.LocalMomentBounds
 public import OrientedLines.Model.LocalOddPart
 public import OrientedLines.Model.LocalQuadratic
 public import OrientedLines.Model.LocalTrialAssembly
@@ -342,6 +346,9 @@ public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.Reversal
 public import OrientedLines.Model.ScaledBandProjection
 public import OrientedLines.Model.ScaledFineEnergy
+public import OrientedLines.Model.ShiftedEnvironment
+public import OrientedLines.Model.ShiftedLocalIdentity
+public import OrientedLines.Model.ShiftedLocalMoments
 public import OrientedLines.Model.ShortComparison
 public import OrientedLines.Model.ShortContraction
 public import OrientedLines.Model.ShortEstimates
