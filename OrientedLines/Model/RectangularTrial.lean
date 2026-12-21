@@ -12,7 +12,7 @@ open Analysis Discrete
 variable {dfix : ℕ}
 local instance : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
 
-private theorem trial_norm_sq_le {H : Type*} [NormedAddCommGroup H] (Y E D : H)
+theorem trial_norm_sq_le {H : Type*} [NormedAddCommGroup H] (Y E D : H)
     {α : ℝ} (hα : 0 < α) :
     ‖Y + E - D‖^2 ≤ (1+α)*‖Y‖^2 + 2*(1+α⁻¹)*(‖E‖^2 + ‖D‖^2) := by
   have h : ‖Y + E - D‖ ≤ ‖Y‖ + (‖E‖ + ‖D‖) := by

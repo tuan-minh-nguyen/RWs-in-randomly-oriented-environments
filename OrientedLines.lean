@@ -181,6 +181,7 @@ public import OrientedLines.Model.DyadicDefect
 public import OrientedLines.Model.DyadicGauge
 public import OrientedLines.Model.DyadicProjection
 public import OrientedLines.Model.DyadicReference
+public import OrientedLines.Model.DyadicScaledEnergy
 public import OrientedLines.Model.DyadicStream
 public import OrientedLines.Model.DyadicTrace
 public import OrientedLines.Model.DyadicTrialMoments
@@ -218,6 +219,7 @@ public import OrientedLines.Model.LineSymmetry
 public import OrientedLines.Model.LineVariables
 public import OrientedLines.Model.LocalOddPart
 public import OrientedLines.Model.LocalQuadratic
+public import OrientedLines.Model.LocalTrialAssembly
 public import OrientedLines.Model.LowCellForms
 public import OrientedLines.Model.LowFrequencySmoothing
 public import OrientedLines.Model.LowLineBounds
@@ -310,6 +312,8 @@ public import OrientedLines.Model.ReferenceVariance
 public import OrientedLines.Model.Reflection
 public import OrientedLines.Model.RestrictionStability
 public import OrientedLines.Model.Reversal
+public import OrientedLines.Model.ScaledBandProjection
+public import OrientedLines.Model.ScaledFineEnergy
 public import OrientedLines.Model.ShortComparison
 public import OrientedLines.Model.ShortContraction
 public import OrientedLines.Model.ShortEstimates
@@ -340,6 +344,7 @@ public import OrientedLines.Model.TransversePairCount
 public import OrientedLines.Model.TransversePotential
 public import OrientedLines.Model.TransverseReturnFourier
 public import OrientedLines.Model.TransverseSceneryAverages
+public import OrientedLines.Model.TrialErrorIntegrable
 public import OrientedLines.Model.TrialErrorMoments
 public import OrientedLines.Model.TrialMeans
 public import OrientedLines.Model.TrialOscillationMoments
@@ -347,6 +352,7 @@ public import OrientedLines.Model.WalkLaw
 public import OrientedLines.Model.WalkMean
 public import OrientedLines.Model.WeightedPotential
 public import OrientedLines.Model.WideBoundaryOscillation
+public import OrientedLines.Model.WideCellEnergy
 public import OrientedLines.Model.WideCellForms
 public import OrientedLines.Model.WideCellPolynomial
 public import OrientedLines.Model.WideCellScale
@@ -366,6 +372,8 @@ public import OrientedLines.Model.WideScale
 public import OrientedLines.Model.WideStationaryOscillation
 public import OrientedLines.Model.WideStreamBounds
 public import OrientedLines.Model.WideStreamMoments
+public import OrientedLines.Model.WideTheorem
+public import OrientedLines.Model.WideTrialAssembly
 public import OrientedLines.Model.WideTrialError
 public import OrientedLines.Model.WideTrialFlux
 public import OrientedLines.Model.WideVariance
