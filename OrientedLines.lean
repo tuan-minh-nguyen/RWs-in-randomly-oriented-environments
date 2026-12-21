@@ -8,6 +8,7 @@ public import OrientedLines.Analysis.BoundedProductLaw
 public import OrientedLines.Analysis.BoundedResponseComparison
 public import OrientedLines.Analysis.BoundedSeriesMoments
 public import OrientedLines.Analysis.BoundedStreamEnergy
+public import OrientedLines.Analysis.BoxSobolev
 public import OrientedLines.Analysis.CanonicalForm
 public import OrientedLines.Analysis.CoarseMoments
 public import OrientedLines.Analysis.ComplexRate
@@ -92,6 +93,7 @@ public import OrientedLines.Discrete.AnisotropicPoincare
 public import OrientedLines.Discrete.BlockOperator
 public import OrientedLines.Discrete.Box
 public import OrientedLines.Discrete.BracketSplit
+public import OrientedLines.Discrete.CellJumpRates
 public import OrientedLines.Discrete.CellRateSeries
 public import OrientedLines.Discrete.CellTranslation
 public import OrientedLines.Discrete.Coarse
@@ -101,6 +103,9 @@ public import OrientedLines.Discrete.ContractionAssembly
 public import OrientedLines.Discrete.ContractionGeometry
 public import OrientedLines.Discrete.ContractionGood
 public import OrientedLines.Discrete.Corrector
+public import OrientedLines.Discrete.CorrectorIteration
+public import OrientedLines.Discrete.CorrectorMoser
+public import OrientedLines.Discrete.CubeSobolev
 public import OrientedLines.Discrete.CutoffNorm
 public import OrientedLines.Discrete.DivForm
 public import OrientedLines.Discrete.Dual
@@ -114,6 +119,7 @@ public import OrientedLines.Discrete.Grid
 public import OrientedLines.Discrete.InteriorRelaxedMinimiser
 public import OrientedLines.Discrete.JStar
 public import OrientedLines.Discrete.JoinedGenerator
+public import OrientedLines.Discrete.JoinedMoser
 public import OrientedLines.Discrete.LocalIdentity
 public import OrientedLines.Discrete.MaxPlaquette
 public import OrientedLines.Discrete.MaximumPrinciple

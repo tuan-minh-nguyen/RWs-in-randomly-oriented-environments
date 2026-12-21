@@ -146,27 +146,34 @@ theorem moser_prod_le {C : ℝ} (hC : 1 ≤ C) (J : ℕ) :
 
 /-- **the finite Moser iteration**: a sequence that gains a factor `(C k_j^8)^{1/k_j}` at the
 `j`-th step, with `k_j = 2·3^j`, grows by at most a fixed factor however many steps are taken. -/
-theorem moser_iteration {u : ℕ → ℝ} (hu0 : 0 ≤ u 0) {C : ℝ} (hC : 1 ≤ C)
-    (hstep : ∀ j, u (j + 1) ≤ (C * moserExp j ^ (8:ℕ)) ^ (1 / moserExp j) * u j) (J : ℕ) :
+theorem moser_iteration_of_lt {u : ℕ → ℝ} (hu0 : 0 ≤ u 0) {C : ℝ} (hC : 1 ≤ C)
+    (J : ℕ) (hstep : ∀ j < J, u (j + 1) ≤ (C * moserExp j ^ (8:ℕ)) ^ (1 / moserExp j) * u j) :
     u J ≤ 1728 * C ^ ((3:ℝ) / 4) * u 0 := by
   have hC0 : (0:ℝ) < C := by linarith
-  have hbase : ∀ n : ℕ,
+  have hbase : ∀ n : ℕ, n ≤ J →
       u n ≤ (∏ j ∈ range n, (C * moserExp j ^ (8:ℕ)) ^ (1 / moserExp j)) * u 0 := by
     intro n
     induction n with
-    | zero => simp
+    | zero => intro _; simp
     | succ m ih =>
+      intro hm
       have hfac : (0:ℝ) < (C * moserExp m ^ (8:ℕ)) ^ (1 / moserExp m) :=
         Real.rpow_pos_of_pos (mul_pos hC0 (pow_pos (moserExp_pos m) 8)) _
       calc u (m + 1)
-          ≤ (C * moserExp m ^ (8:ℕ)) ^ (1 / moserExp m) * u m := hstep m
+          ≤ (C * moserExp m ^ (8:ℕ)) ^ (1 / moserExp m) * u m := hstep m (by omega)
         _ ≤ (C * moserExp m ^ (8:ℕ)) ^ (1 / moserExp m)
               * ((∏ j ∈ range m, (C * moserExp j ^ (8:ℕ)) ^ (1 / moserExp j)) * u 0) :=
-            mul_le_mul_of_nonneg_left ih hfac.le
+            mul_le_mul_of_nonneg_left (ih (by omega)) hfac.le
         _ = (∏ j ∈ range (m + 1), (C * moserExp j ^ (8:ℕ)) ^ (1 / moserExp j)) * u 0 := by
             rw [Finset.prod_range_succ]
             ring
-  exact le_trans (hbase J) (mul_le_mul_of_nonneg_right (moser_prod_le hC J) hu0)
+  exact le_trans (hbase J le_rfl) (mul_le_mul_of_nonneg_right (moser_prod_le hC J) hu0)
+
+/-- An iteration bound with a recurrence at all exponents. -/
+theorem moser_iteration {u : ℕ → ℝ} (hu0 : 0 ≤ u 0) {C : ℝ} (hC : 1 ≤ C)
+    (hstep : ∀ j, u (j + 1) ≤ (C * moserExp j ^ (8:ℕ)) ^ (1 / moserExp j) * u j) (J : ℕ) :
+    u J ≤ 1728 * C ^ ((3:ℝ) / 4) * u 0 :=
+  moser_iteration_of_lt hu0 hC J (fun j _ => hstep j)
 
 /-- **the supremum against a weighted `L^k` norm**: on a finite set carrying weights at least
 `δ`, the maximum of `|f|` is at most `δ^{-1/k}` times `(∑ m |f|^k)^{1/k}`. This is the step
@@ -246,23 +253,30 @@ theorem wLpNorm_three_mul_le {m f : V → ℝ} {C k : ℝ} (hm : ∀ x, 0 ≤ m 
 
 /-- **the conclusion of the finite iteration**: along the exponents `k_j = 2·3^j`, the
 normalized norms stay within a fixed multiple of the `L²` norm. -/
-theorem wLpNorm_moserExp_le {m f : V → ℝ} {C : ℝ} (hm : ∀ x, 0 ≤ m x) (hC : 1 ≤ C)
-    (hstep : ∀ j : ℕ, wLpPow m f (3 * moserExp j) ^ ((1:ℝ) / 3)
-      ≤ C * moserExp j ^ (8:ℕ) * wLpPow m f (moserExp j)) (J : ℕ) :
+theorem wLpNorm_moserExp_le_of_lt {m f : V → ℝ} {C : ℝ} (hm : ∀ x, 0 ≤ m x) (hC : 1 ≤ C)
+    (J : ℕ) (hstep : ∀ j < J, wLpPow m f (3 * moserExp j) ^ ((1:ℝ) / 3)
+      ≤ C * moserExp j ^ (8:ℕ) * wLpPow m f (moserExp j)) :
     wLpNorm m f (moserExp J) ≤ 1728 * C ^ ((3:ℝ) / 4) * wLpNorm m f 2 := by
   have h0 : moserExp 0 = 2 := by norm_num [moserExp]
   have hu0 : 0 ≤ wLpNorm m f (moserExp 0) := by
     rw [wLpNorm]
     exact Real.rpow_nonneg (wLpPow_nonneg hm f _) _
-  have hiter := moser_iteration (u := fun j => wLpNorm m f (moserExp j)) hu0 hC ?_ J
+  have hiter := moser_iteration_of_lt (u := fun j => wLpNorm m f (moserExp j)) hu0 hC J ?_
   · rwa [h0] at hiter
-  · intro j
+  · intro j hj
     have hkpos : (0:ℝ) < moserExp j := moserExp_pos j
     have hCk : (0:ℝ) ≤ C * moserExp j ^ (8:ℕ) :=
       mul_nonneg (by linarith) (pow_nonneg hkpos.le 8)
-    have h := wLpNorm_three_mul_le hm hCk hkpos (hstep j)
+    have h := wLpNorm_three_mul_le hm hCk hkpos (hstep j hj)
     rw [← moserExp_succ j] at h
     exact h
+
+/-- The same bound when the reverse Hölder estimate holds at all exponents. -/
+theorem wLpNorm_moserExp_le {m f : V → ℝ} {C : ℝ} (hm : ∀ x, 0 ≤ m x) (hC : 1 ≤ C)
+    (hstep : ∀ j : ℕ, wLpPow m f (3 * moserExp j) ^ ((1:ℝ) / 3)
+      ≤ C * moserExp j ^ (8:ℕ) * wLpPow m f (moserExp j)) (J : ℕ) :
+    wLpNorm m f (moserExp J) ≤ 1728 * C ^ ((3:ℝ) / 4) * wLpNorm m f 2 :=
+  wLpNorm_moserExp_le_of_lt hm hC J (fun j _ => hstep j)
 
 /-- the supremum against the last norm of the iteration. -/
 theorem abs_le_rpow_mul_wLpNorm {m : V → ℝ} {δ : ℝ} (hδ : 0 < δ) (hm : ∀ x, δ ≤ m x)
