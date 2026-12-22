@@ -37,8 +37,8 @@ theorem continuous_varianceJointMoment_integrand (ξ : X → ℝ) (hξ : Continu
   have h₁ : Continuous (fun q : ℝ × (B → X) => F (ξ ∘ q.2)) := hF.comp h
   have h₂ : Continuous (fun q : ℝ × (B → X) => (ξ ∘ q.2,q.1)) :=
     h.prodMk (continuous_fst : Continuous (Prod.fst : ℝ × (B → X) → ℝ))
-  have h₃ : Continuous (fun q : ℝ × (B → X) => varianceInterpolatedMoment A v (ξ ∘ q.2) p q.1) :=
-    (continuous_varianceInterpolatedMoment A v p).comp h₂
+  -- Infer the composition before checking the expected type to avoid unfolding the integral.
+  have h₃ := (continuous_varianceInterpolatedMoment A v p).comp h₂
   exact h₁.mul h₃
 
 theorem continuous_varianceJointMoment (ξ : X → ℝ) (hξ : Continuous ξ)
@@ -78,8 +78,10 @@ theorem hasDerivAt_varianceJointMoment (ξ : X → ℝ) (hξ : Continuous ξ)
   have hs : s∈𝓝 t := Icc_mem_nhds (by linarith) (by linarith)
   have hcompact : IsCompact (s ×ˢ (univ : Set (B → X))) := isCompact_Icc.prod isCompact_univ
   have hξ' := (continuous_iid_array (B:=B) ξ hξ).comp (continuous_snd : Continuous (Prod.snd : ℝ × (B → X) → B → X))
-  have hV (p : MvPolynomial K ℝ) : Continuous (fun q : ℝ × (B → X) => varianceInterpolatedMoment A v (ξ ∘ q.2) p q.1) :=
-    (continuous_varianceInterpolatedMoment A v p).comp (hξ'.prodMk continuous_fst)
+  have hV (p : MvPolynomial K ℝ) : Continuous (fun q : ℝ × (B → X) => varianceInterpolatedMoment A v (ξ ∘ q.2) p q.1) := by
+    have h := (continuous_varianceInterpolatedMoment A v p).comp
+      (hξ'.prodMk (continuous_fst : Continuous (Prod.fst : ℝ × (B → X) → ℝ)))
+    exact h
   have hcoarse (j : K) : Continuous (fun q : ℝ × (B → X) => coarseForms A (ξ ∘ q.2) j) := by
     unfold coarseForms
     exact continuous_finsetSum _ fun b _ => continuous_const.mul ((continuous_apply b).comp hξ')
@@ -202,8 +204,11 @@ theorem varianceJointMoment_zero (ξ : X → ℝ) (A : K → B → ℝ) (v : ℝ
   rw [integral_mul_const]
 
 theorem continuous_varianceInterpolatedMoment_fixed (A : K → B → ℝ) (v : ℝ) (p : MvPolynomial K ℝ) (t : ℝ) :
-    Continuous (fun x : B → ℝ => varianceInterpolatedMoment A v x p t) :=
-  (continuous_varianceInterpolatedMoment A v p).comp (continuous_id.prodMk continuous_const)
+    Continuous (fun x : B → ℝ => varianceInterpolatedMoment A v x p t) := by
+  have h := (continuous_varianceInterpolatedMoment A v p).comp
+    ((continuous_id : Continuous (id : (B → ℝ) → B → ℝ)).prodMk
+      (continuous_const : Continuous (fun _ : B → ℝ => t)))
+  exact h
 
 theorem continuous_varianceJointCoordDeriv1 (A : K → B → ℝ) (v : ℝ) (F : (B → ℝ) → ℝ)
     (F₁ : B → (B → ℝ) → ℝ) (b : B) (p : MvPolynomial K ℝ) (t : ℝ)
