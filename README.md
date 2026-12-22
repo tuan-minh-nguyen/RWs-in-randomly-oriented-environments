@@ -147,14 +147,14 @@ bash scripts/check_all.sh
 The default build checks the library. We check the frozen statement separately.
 The script accepts finite positive heartbeat budgets but rejects unlimited or unrecognised settings. To prohibit all overrides, run `STRICT_HEARTBEATS=1 bash scripts/check_all.sh`.
 
-The badge reports the [GitHub Actions verification](.github/workflows/verification.yml), which rebuilds the active library from a fresh checkout and runs the same script with the pinned toolchain and Mathlib revision. The workflow runs on pushes and pull requests to `main` and can be started manually.
+The badge reports the [GitHub Actions verification](.github/workflows/verification.yml), which rebuilds the active library from a fresh checkout and runs the same script with the pinned toolchain and Mathlib revision. When enabled, the workflow runs on pushes and pull requests to `main` and can be started manually. The workflow is temporarily disabled while verification performance is being improved; the badge does not establish verification of commits made during this pause.
 
 ```text
 lake build                              the library, with existing linter warnings
 lake build Frozen                       the frozen statement, with its one expected warning
                                         check for placeholders and finite heartbeat limits
 scripts/check_frozen_statement.py       the frozen bytes, the one allowed body, and the quarantine
-scripts/test_frozen_statement_guard.sh  ten mutations of the frozen file, each of which must be caught
+scripts/test_frozen_statement_guard.sh  a control and nine mutations, each of which must be caught
 scripts/check_definition_drift.py       the definitions the frozen statement reaches, by hash
 scripts/build_proof_graph.py            the proof graph against the manuscript
 scripts/check_library_root.py           every module reachable from the library root

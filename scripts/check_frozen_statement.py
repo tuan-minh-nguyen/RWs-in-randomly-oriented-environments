@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import pathlib
 import re
 import sys
@@ -89,8 +90,17 @@ def mask(text: str) -> str:
 
 
 def project_files() -> list[pathlib.Path]:
-    return sorted(path for path in ROOT.rglob("*.lean")
-                  if ".lake" not in path.parts and ".git" not in path.parts)
+    # Prune dependency/build and Git trees before traversing, rather than
+    # enumerating their Lean files and discarding them afterwards.
+    paths: list[pathlib.Path] = []
+
+    def raise_walk_error(error: OSError) -> None:
+        raise error
+
+    for directory, subdirs, files in os.walk(ROOT, onerror=raise_walk_error, followlinks=False):
+        subdirs[:] = [name for name in subdirs if name not in {".lake", ".git"}]
+        paths.extend(pathlib.Path(directory) / name for name in files if name.endswith(".lean"))
+    return sorted(paths)
 
 
 def module_name(path: pathlib.Path) -> str:
@@ -118,6 +128,24 @@ def main() -> int:
         anchors = anchors[:1]
 
     allowed_body: dict[pathlib.Path, tuple[int, int]] = {}
+    # All checks consume the very same snapshot of masked sources.
+    files = project_files()
+    codes = {path: mask(path.read_text(encoding="utf-8")) for path in files}
+    # Reverse import edges once; two closures replace a traversal from each file.
+    users: dict[str, set[str]] = {}
+    for path, code in codes.items():
+        for dep in IMPORT.findall(code):
+            users.setdefault(dep, set()).add(module_name(path))
+
+    def importers(module: str) -> set[str]:
+        reach, todo = set(), [module]
+        while todo:
+            current = todo.pop()
+            if current not in reach:
+                reach.add(current)
+                todo.extend(users.get(current, ()))
+        return reach
+
     for anchor in anchors:
         path = ROOT / anchor["path"]
         text = path.read_text(encoding="utf-8")
@@ -151,34 +179,27 @@ def main() -> int:
             fail(f"{anchor['path']}: the file must declare exactly {anchor['export']}, found {names}")
 
         # quarantine
-        graph = {module_name(p): {m for m in IMPORT.findall(mask(p.read_text(encoding='utf-8')))}
-                 for p in project_files()}
         anchor_module = module_name(path)
         provider_module = anchor["implementation"]["module"]
         provider_path = ROOT / (provider_module.replace(".", "/") + ".lean")
         if not provider_path.is_file():
             fail(f"{provider_module}: the registered provider does not exist")
         token = re.compile(r"(?<![A-Za-z0-9_.])" + re.escape(anchor["export"]) + r"(?![A-Za-z0-9_.])")
-        for candidate in project_files():
+        anchor_users = importers(anchor_module)
+        provider_users = importers(provider_module)
+        for candidate, code in codes.items():
             if candidate.resolve() == path.resolve():
                 continue
-            reach, todo = set(), [module_name(candidate)]
-            while todo:
-                current = todo.pop()
-                if current in reach:
-                    continue
-                reach.add(current)
-                todo.extend(graph.get(current, ()))
+            mod = module_name(candidate)
             rel = candidate.relative_to(ROOT)
-            if anchor_module in reach:
+            if mod in anchor_users:
                 fail(f"{rel}: reaches the frozen anchor, which is quarantined")
-            if provider_module in reach and candidate.resolve() != provider_path.resolve():
+            if mod in provider_users and candidate.resolve() != provider_path.resolve():
                 fail(f"{rel}: reaches the quarantined provider")
-            if token.search(mask(candidate.read_text(encoding="utf-8"))):
+            if token.search(code):
                 fail(f"{rel}: names the frozen export, which is quarantined")
 
-    for candidate in project_files():
-        code = mask(candidate.read_text(encoding="utf-8"))
+    for candidate, code in codes.items():
         allowed = allowed_body.get(candidate.resolve())
         for match in PLACEHOLDER.finditer(code):
             if allowed is not None and (match.start(), match.end()) == allowed:
