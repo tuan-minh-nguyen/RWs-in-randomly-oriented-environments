@@ -1,6 +1,6 @@
 # Theorem 1.1 in Lean
 
-Source: [paper/main.tex, Theorem 1.1](../paper/main.tex#L121), updated on 21 December 2026. The current theorem is in [CurrentTheorem.lean](../OrientedLines/Model/CurrentTheorem.lean).
+Source: [paper/main.tex, Theorem 1.1](../paper/main.tex#L121), updated on 22 December 2026. The current theorem is in [CurrentTheorem.lean](../OrientedLines/Model/CurrentTheorem.lean).
 
 ## Current statement
 
@@ -30,6 +30,8 @@ For each of the three models and any standard Brownian motion in three dimension
 | One oriented direction | `invariance_principle_one` in [OneDirectionTheorem.lean](../OrientedLines/Model/OneDirectionTheorem.lean) |
 | All three annealed mean square displacement asymptotics | `annealedMeanSquare_asymptotic` in [CurrentTheorem.lean](../OrientedLines/Model/CurrentTheorem.lean) |
 | Earlier covariance conclusion | [MixedCovariance.lean](../OrientedLines/Model/MixedCovariance.lean) and [OneDirectionCovariance.lean](../OrientedLines/Model/OneDirectionCovariance.lean) |
+
+The statement of Theorem 1.1 is unchanged from the 21 December revision. In Lemma 6.1, the optional conclusion now concerns the annealed mean square displacement, with convergence of the expected diagonal brackets only along the oriented axes. The existing [generic approximation theorem](../OrientedLines/Model/GenericCorrectorApproximation.lean) proves the path limits from Whitt and a covariance conclusion under convergence of all expected bracket entries. The revised generic mean square displacement implication is not yet formalised at that exact statement. The three model-specific mean square displacement asymptotics in Theorem 1.1 remain proved unconditionally.
 
 The status table in the [README](../README.md) records the correspondence with the other manuscript statements. Lean verifies its formal declarations; the correspondence and manuscript prose are not machine-checked. The path space uses the sequential definition of the Skorokhod topology, following Billingsley, *Convergence of Probability Measures*, Theorem 16.1.
 
