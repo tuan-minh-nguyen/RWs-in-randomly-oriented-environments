@@ -7,7 +7,7 @@ public import OrientedLines.Model.AnnealedCovarianceTransfer
 
 The hypotheses here concern the continuous approximants obtained after applying
 the martingale FCLT and the corrector stopping estimate. The independent
-annealed second-moment transfer is `tendsto_covariance_of_L2_approx`.
+mean square displacement implication is proved in `GenericCorrectorApproximation`.
 -/
 @[expose] public section
 open MeasureTheory ProbabilityTheory Filter Set

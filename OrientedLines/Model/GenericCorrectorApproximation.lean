@@ -4,7 +4,7 @@ public import OrientedLines.Model.MixedQuenchedLimit
 
 /-! # Martingale approximation with arbitrary square-integrable correctors -/
 @[expose] public section
-open MeasureTheory ProbabilityTheory Filter Set Finset WithLp
+open MeasureTheory ProbabilityTheory Filter Set Finset WithLp Asymptotics
 open scoped ENNReal NNReal Topology OrientedLines
 namespace OrientedLines
 open Discrete Analysis
@@ -948,119 +948,151 @@ end DyadicCorrectorFamily
 
 local instance (k : ℕ) : NeZero (2^k) := ⟨by positivity⟩
 
-/-- The optional annealed covariance conclusion of Lemma 6.1, at arbitrary
-times. The squared Euclidean error is written as a sum of squares; the bracket limit
-is written entrywise, as in (eq:annealed.approx). The corrector may be set to zero at bounded times. -/
-theorem annealed_covariance_of_corrector_approximation
-    (dfix : ℕ) (γ : ℝ) (σ : Axis→ℝ) (levels : ℝ≥0→ℕ)
+/-- The mean square displacement implication of Lemma 6.1. Only the expected
+diagonal brackets in the oriented directions are required. The error is
+measured using the unscaled martingale and the common superdiffusive scale. -/
+theorem annealed_meanSquare_of_corrector_approximation
+    (dfix : ℕ) (hd : 0<dfix) (hd₃ : dfix≤3) (γ : ℝ) (hγ : 0<γ)
+    (σ : ℝ) (hσ : 0<σ) (levels : ℝ≥0→ℕ)
     (u : (T : ℝ≥0)→Axis→ShiftedEnvironment dfix (2^levels T)→ℝ)
     (hu : ∀ T i,Measurable (u T i))
     (hL2 : ∀ T i,MemLp (u T i) 2 (shiftedEnvironmentLaw (2^levels T) dfix)) :
-    let μ := (annealedLaw dfix 0).prod dyadicShiftLaw
-    let X := fun (T : ℝ≥0) (i : Axis) (q : (Environment dfix×WalkSpace)×DyadicShiftFamily)=>
-      scaledPath (spatialScale dfix γ T) T q.1.2 1 i
-    let M := fun (T : ℝ≥0) (i : Axis) (q : (Environment dfix×WalkSpace)×DyadicShiftFamily)=>
-      correctorMartingale (u T) (Real.sqrt ((T:ℝ)*(Real.log T)^γ)) T (q.1.1,q.2 (levels T)) i T q.1.2
-    let Q := fun (T : ℝ≥0) (i j : Axis) (q : (Environment dfix×WalkSpace)×DyadicShiftFamily)=>
-      correctorCovariation (u T) (Real.sqrt ((T:ℝ)*(Real.log T)^γ)) T (q.1.1,q.2 (levels T)) i j T q.1.2
-    Tendsto (fun T=>∫ q,∑ i : Axis,(X T i q-M T i q)^2 ∂μ) atTop (𝓝 0) →
-    (∀ i j,Tendsto (fun T=>∫ q,Q T i j q ∂μ) atTop (𝓝 (if i=j then (σ i)^2 else 0))) →
-    ∀ i j,Tendsto (fun T : ℝ≥0=>
-      cov[fun p : Environment dfix×WalkSpace=>scaledPath (spatialScale dfix γ T) T p.2 1 i,
-          fun p : Environment dfix×WalkSpace=>scaledPath (spatialScale dfix γ T) T p.2 1 j;
-          annealedLaw dfix 0]) atTop (𝓝 (if i=j then (σ i)^2 else 0)) := by
+    let a := fun T : ℝ≥0=>Real.sqrt ((T:ℝ)*(Real.log T)^γ)
+    let μ := fun T : ℝ≥0=>shiftedAnnealedLaw dfix (2^levels T)
+    let X := fun (T : ℝ≥0) (i : Axis) (q : ShiftedWalkSpace dfix (2^levels T))=>
+      (continuousPath 0 q.1.2 T i:ℝ)
+    let M := fun (T : ℝ≥0) (i : Axis) (q : ShiftedWalkSpace dfix (2^levels T))=>
+      correctorMartingale (u T) 1 1 (q.1.1,q.2) i T q.1.2
+    let Q := fun (T : ℝ≥0) (i : Axis) (q : ShiftedWalkSpace dfix (2^levels T))=>
+      correctorCovariation (u T) (a T) T (q.1.1,q.2) i i T q.1.2
+    Tendsto (fun T=>(∫ q,∑ i : Axis,(X T i q-M T i q)^2 ∂μ T)/(a T)^2) atTop (𝓝 0) →
+    (∀ i : Axis,i.val<dfix→Tendsto (fun T=>∫ q,Q T i q ∂μ T) atTop (𝓝 (σ^2))) →
+    (fun T : ℝ≥0=>annealedMeanSquare dfix T) ~[atTop]
+      (fun T : ℝ≥0=>(dfix:ℝ)*σ^2*T*(Real.log T)^γ) := by
   dsimp only
   intro hE hBr
-  let μ := (annealedLaw dfix 0).prod dyadicShiftLaw
-  let X₀ := fun (T : ℝ≥0) (i : Axis) (q : Environment dfix×WalkSpace)=>
-    scaledPath (spatialScale dfix γ T) T q.2 1 i
-  let X := fun T i (q : (Environment dfix×WalkSpace)×DyadicShiftFamily)=>X₀ T i q.1
-  let a := fun (T : ℝ≥0)=>Real.sqrt ((T:ℝ)*(Real.log T)^γ)
-  let M₀ := fun (T : ℝ≥0) (i : Axis) (q : ShiftedWalkSpace dfix (2^levels T))=>
-    correctorMartingale (u T) (a T) T (q.1.1,q.2) i T q.1.2
-  let Q₀ := fun (T : ℝ≥0) (i j : Axis) (q : ShiftedWalkSpace dfix (2^levels T))=>
-    correctorCovariation (u T) (a T) T (q.1.1,q.2) i j T q.1.2
-  let F := fun (T : ℝ≥0) (q : (Environment dfix×WalkSpace)×DyadicShiftFamily)=>(q.1,q.2 (levels T))
-  let M := fun T i q=>M₀ T i (F T q)
-  let Q := fun T i j q=>Q₀ T i j (F T q)
-  have hF (T : ℝ≥0) : MeasurePreserving (F T) μ (shiftedAnnealedLaw dfix (2^levels T)) :=
-    (MeasurePreserving.id _).prod (measurePreserving_dyadicShift_eval (levels T))
-  have hX₀ (T : ℝ≥0) (i : Axis) : MemLp (X₀ T i) 2 (annealedLaw dfix 0) := by
-    simpa only [X₀,scaledPath_apply,NNReal.coe_one,mul_one] using
-      (memLp_two_continuousPath (dfix:=dfix) 0 T.coe_nonneg i).const_mul (spatialScale dfix γ T i)⁻¹
-  have hX (T : ℝ≥0) (i : Axis) : MemLp (X T i) 2 μ :=
-    (hX₀ T i).comp_measurePreserving measurePreserving_fst
-  have hmean₀ (T : ℝ≥0) (i : Axis) : (∫ q,X₀ T i q ∂annealedLaw dfix 0)=0 := by
-    simp only [X₀,scaledPath_apply,NNReal.coe_one,mul_one,integral_const_mul,
-      integral_annealed_continuousPath T.coe_nonneg,mul_zero]
-  have hmean (T : ℝ≥0) (i : Axis) : (∫ q,X T i q ∂μ)=0 := by
-    have hmp := measurePreserving_fst (μ:=annealedLaw dfix 0) (ν:=dyadicShiftLaw)
-    have hm : AEStronglyMeasurable (X₀ T i) (μ.map Prod.fst) := by
-      rw [hmp.map_eq]; exact (hX₀ T i).aestronglyMeasurable
-    calc
-      _ = ∫ q,X₀ T i q ∂μ.map Prod.fst := (integral_map hmp.measurable.aemeasurable hm).symm
-      _ = 0 := by rw [hmp.map_eq,hmean₀]
-  have hM₀ (T : ℝ≥0) (i : Axis) : MemLp (M₀ T i) 2 (shiftedAnnealedLaw dfix (2^levels T)) := by
-    exact (integral_shifted_compensatedReward_sq_eq (fun w c=>correctorNormalizedReward (u T) (a T) T w c i)
+  let a := fun T : ℝ≥0=>Real.sqrt ((T:ℝ)*(Real.log T)^γ)
+  let μ := fun T : ℝ≥0=>shiftedAnnealedLaw dfix (2^levels T)
+  let X := fun (T : ℝ≥0) (i : Axis) (q : ShiftedWalkSpace dfix (2^levels T))=>
+    (continuousPath 0 q.1.2 T i:ℝ)
+  let M := fun (T : ℝ≥0) (i : Axis) (q : ShiftedWalkSpace dfix (2^levels T))=>
+    correctorMartingale (u T) 1 1 (q.1.1,q.2) i T q.1.2
+  let Q := fun (T : ℝ≥0) (i : Axis) (q : ShiftedWalkSpace dfix (2^levels T))=>
+    correctorCovariation (u T) (a T) T (q.1.1,q.2) i i T q.1.2
+  let F := fun (i : Axis) (T : ℝ≥0)=>(∫ p : Environment dfix×WalkSpace,
+    (continuousPath 0 p.2 T i:ℝ)^2 ∂annealedLaw dfix 0)/((T:ℝ)*(Real.log T)^γ)
+  have hX (T : ℝ≥0) (i : Axis) : MemLp (X T i) 2 (μ T) :=
+    (memLp_two_continuousPath (dfix:=dfix) 0 T.coe_nonneg i).comp_measurePreserving
+      (measurePreserving_fst (μ:=annealedLaw dfix 0) (ν:=cellShiftLaw (2^levels T)))
+  have hM (T : ℝ≥0) (i : Axis) : MemLp (M T i) 2 (μ T) :=
+    (integral_shifted_compensatedReward_sq_eq
+      (fun w c=>correctorNormalizedReward (u T) 1 1 w c i)
       (fun c=>measurable_correctorNormalizedReward _ (hu T) _ _ c i)
       (fun c=>memLp_correctorNormalizedReward _ _ _ (hL2 T) i c) T).1
-  have hM (T : ℝ≥0) (i : Axis) : MemLp (M T i) 2 μ :=
-    (hM₀ T i).comp_measurePreserving (hF T)
-  have hQ₀ (T : ℝ≥0) (i j : Axis) : Measurable (Q₀ T i j) := by
-    let r := fun w c=>correctorNormalizedReward (u T) (a T) T w c i*
-      correctorNormalizedReward (u T) (a T) T w c j
-    have h := measurable_shifted_stationaryOccupation (shiftedRewardRate r)
-      (measurable_shiftedRewardRate _ (fun c=>(measurable_correctorNormalizedReward _ (hu T) _ _ c i).mul
-        (measurable_correctorNormalizedReward _ (hu T) _ _ c j))) T
-    convert h using 1
-    funext q
-    unfold Q₀ correctorCovariation
-    congr 1
-    funext x
-    exact shiftedRewardRate_translate r (q.1.1,q.2) x
-  have hIso (T : ℝ≥0) (i j : Axis) : (∫ q,M T i q*M T j q ∂μ)=(∫ q,Q T i j q ∂μ) := by
-    have h := integral_shifted_compensatedReward_cross_eq
-      (fun w c=>correctorNormalizedReward (u T) (a T) T w c i)
-      (fun w c=>correctorNormalizedReward (u T) (a T) T w c j)
-      (fun c=>measurable_correctorNormalizedReward _ (hu T) _ _ c i)
-      (fun c=>measurable_correctorNormalizedReward _ (hu T) _ _ c j)
-      (fun c=>memLp_correctorNormalizedReward _ _ _ (hL2 T) i c)
-      (fun c=>memLp_correctorNormalizedReward _ _ _ (hL2 T) j c) T
-    have hm : AEStronglyMeasurable (fun q=>M₀ T i q*M₀ T j q) (μ.map (F T)) := by
-      rw [(hF T).map_eq]
-      exact ((hM₀ T i).integrable_mul (hM₀ T j)).aestronglyMeasurable
-    have hq : AEStronglyMeasurable (Q₀ T i j) (μ.map (F T)) := (hQ₀ T i j).aestronglyMeasurable
-    rw [←integral_map (hF T).measurable.aemeasurable hm,←integral_map (hF T).measurable.aemeasurable hq,(hF T).map_eq]
-    exact h
-  have hQ (i j : Axis) : Tendsto (fun T=>∫ q,M T i q*M T j q ∂μ) atTop
-      (𝓝 (if i=j then (σ i)^2 else 0)) := (hBr i j).congr (fun T=>(hIso T i j).symm)
-  have hE' (i : Axis) : Tendsto (fun T=>∫ q,(X T i q-M T i q)^2 ∂μ) atTop (𝓝 0) := by
+  have hE' (i : Axis) : Tendsto (fun T=>(∫ q,(X T i q-M T i q)^2 ∂μ T)/(a T)^2) atTop (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hE
-      (fun T=>integral_nonneg (fun _=>sq_nonneg _)) (fun T=>?_ )
+      (fun T=>div_nonneg (integral_nonneg (fun _=>sq_nonneg _)) (sq_nonneg _)) (fun T=>?_ )
     have hI (j : Axis) := ((hX T j).sub (hM T j)).integrable_sq
-    exact integral_mono (hI i) (integrable_finsetSum _ (fun j _=>hI j))
-      (fun q=>Finset.single_le_sum (fun j _=>sq_nonneg (X T j q-M T j q)) (Finset.mem_univ i))
-  have h := tendsto_covariance_of_L2_approx (fun _ : ℝ≥0=>μ) X M
-    (fun i j=>if i=j then (σ i)^2 else 0) hX hM hE' hQ hmean
-  intro i j
-  refine (h i j).congr fun T=>?_
-  have hmp := measurePreserving_fst (μ:=annealedLaw dfix 0) (ν:=dyadicShiftLaw)
-  have hi : AEStronglyMeasurable (X₀ T i) (μ.map Prod.fst) := by
-    rw [hmp.map_eq]; exact (hX₀ T i).aestronglyMeasurable
-  have hj : AEStronglyMeasurable (X₀ T j) (μ.map Prod.fst) := by
-    rw [hmp.map_eq]; exact (hX₀ T j).aestronglyMeasurable
-  have he := covariance_map hi hj hmp.measurable.aemeasurable
-  rw [hmp.map_eq] at he
-  exact he.symm
-
+    exact div_le_div_of_nonneg_right (integral_mono (hI i)
+      (integrable_finsetSum _ (fun j _=>hI j))
+      (fun q=>Finset.single_le_sum (fun j _=>sq_nonneg (X T j q-M T j q)) (Finset.mem_univ i))) (sq_nonneg _)
+  have hF (i : Axis) : Tendsto (F i) atTop (𝓝 (if i.val<dfix then σ^2 else 0)) := by
+    by_cases hi : i.val<dfix
+    · rw [if_pos hi]
+      let G := fun T : ℝ≥0=>∫ q,Q T i q ∂μ T
+      have hnear : ∀ᶠ T : ℝ≥0 in atTop,
+          |Real.sqrt (F i T)-Real.sqrt (G T)|≤
+            Real.sqrt ((∫ q,(X T i q-M T i q)^2 ∂μ T)/(a T)^2) := by
+        filter_upwards [eventually_gt_atTop (1:ℝ≥0)] with T hT
+        let V := fun q=>X T i q / a T
+        let N := fun q=>M T i q / a T
+        have ht : (1:ℝ)<(T:ℝ) := by exact_mod_cast hT
+        have ha2 : (a T)^2=(T:ℝ)*(Real.log T)^γ :=
+          Real.sq_sqrt (mul_nonneg T.coe_nonneg (Real.rpow_nonneg (Real.log_pos ht).le _))
+        have hV : MemLp V 2 (μ T) := by
+          simpa only [V,div_eq_mul_inv,mul_comm] using (hX T i).const_mul (a T)⁻¹
+        have hN : MemLp N 2 (μ T) := by
+          simpa only [N,div_eq_mul_inv,mul_comm] using (hM T i).const_mul (a T)⁻¹
+        have hVeq : (∫ q,V q^2 ∂μ T)=F i T := by
+          simp_rw [V,div_pow,integral_div,ha2]
+          dsimp only [F,X]
+          congr 1
+          have hmp := measurePreserving_fst (μ:=annealedLaw dfix 0) (ν:=cellShiftLaw (2^levels T))
+          have hh : AEStronglyMeasurable (fun p : Environment dfix×WalkSpace=>(continuousPath 0 p.2 T i:ℝ)^2) ((μ T).map Prod.fst) := by
+            rw [show (μ T).map Prod.fst=annealedLaw dfix 0 from hmp.map_eq]
+            exact (memLp_two_continuousPath (dfix:=dfix) 0 T.coe_nonneg i).integrable_sq.aestronglyMeasurable
+          exact (integral_map hmp.measurable.aemeasurable hh).symm.trans (by rw [show (μ T).map Prod.fst=annealedLaw dfix 0 from hmp.map_eq])
+        have hNeq : (∫ q,N q^2 ∂μ T)=G T := by
+          have h := integral_shifted_compensatedReward_cross_eq
+            (fun w c=>correctorNormalizedReward (u T) (a T) T w c i)
+            (fun w c=>correctorNormalizedReward (u T) (a T) T w c i)
+            (fun c=>measurable_correctorNormalizedReward _ (hu T) _ _ c i)
+            (fun c=>measurable_correctorNormalizedReward _ (hu T) _ _ c i)
+            (fun c=>memLp_correctorNormalizedReward _ _ _ (hL2 T) i c)
+            (fun c=>memLp_correctorNormalizedReward _ _ _ (hL2 T) i c) T
+          have he (q : ShiftedWalkSpace dfix (2^levels T)) :
+              N q=correctorMartingale (u T) (a T) T (q.1.1,q.2) i T q.1.2 := by
+            simp only [N,M,correctorMartingale_eq,if_pos hi,div_one]
+          simp_rw [he,pow_two]
+          exact h
+        have hErr : (∫ q,(V q-N q)^2 ∂μ T)=(∫ q,(X T i q-M T i q)^2 ∂μ T)/(a T)^2 := by
+          simp_rw [V,N,←sub_div,div_pow,integral_div]
+        simpa only [hVeq,hNeq,hErr] using abs_sqrt_integral_sq_sub_le hV hN
+      have hsqrtE := Real.continuous_sqrt.continuousAt.tendsto.comp (hE' i)
+      rw [Real.sqrt_zero] at hsqrtE
+      have hsqrtG := Real.continuous_sqrt.continuousAt.tendsto.comp (hBr i hi)
+      have hsub : Tendsto (fun T=>Real.sqrt (F i T)-Real.sqrt (G T)) atTop (𝓝 0) := by
+        apply Metric.tendsto_nhds.2
+        intro ε hε
+        filter_upwards [hnear,(tendsto_order.1 hsqrtE).2 ε hε] with T hT hεT
+        rw [Real.dist_eq,sub_zero]
+        exact hT.trans_lt hεT
+      have hsqrtF : Tendsto (fun T=>Real.sqrt (F i T)) atTop (𝓝 (Real.sqrt (σ^2))) := by
+        have hh := hsub.add hsqrtG
+        simp only [zero_add,Function.comp_apply] at hh
+        exact hh.congr (fun T=>sub_add_cancel _ _)
+      have hh := hsqrtF.pow 2
+      rw [Real.sq_sqrt (sq_nonneg σ)] at hh
+      refine hh.congr' ?_
+      filter_upwards [eventually_gt_atTop (1:ℝ≥0)] with T hT
+      have ht : (1:ℝ)<(T:ℝ) := by exact_mod_cast hT
+      exact Real.sq_sqrt (div_nonneg (integral_nonneg fun _=>sq_nonneg _)
+        (mul_nonneg T.coe_nonneg (Real.rpow_nonneg (Real.log_pos ht).le _)))
+    · rw [if_neg hi]
+      have h := (tendsto_rpow_neg_atTop hγ).comp (Real.tendsto_log_atTop.comp (NNReal.tendsto_coe_atTop.mpr tendsto_id))
+      refine h.congr' ?_
+      filter_upwards [eventually_gt_atTop (1:ℝ≥0)] with T hT
+      have ht : (1:ℝ)<(T:ℝ) := by exact_mod_cast hT
+      have hL : 0<(Real.log T)^γ := Real.rpow_pos_of_pos (Real.log_pos ht) _
+      dsimp only [F,Function.comp_apply,id_eq]
+      rw [integral_freeCoordinate_sq i (Nat.le_of_not_gt hi) T.coe_nonneg,Real.rpow_neg (Real.log_pos ht).le]
+      field_simp
+  have hsum : (∑ i : Axis,if i.val<dfix then σ^2 else 0)=(dfix:ℝ)*σ^2 := by
+    have hd' : dfix=1∨dfix=2∨dfix=3 := by omega
+    rcases hd' with rfl|rfl|rfl <;> norm_num [Fin.sum_univ_three,Axis]
+    all_goals ring
+  have hh := tendsto_finsetSum (s:=univ) fun i _=>hF i
+  rw [hsum] at hh
+  have hlim : Tendsto (fun T : ℝ≥0=>annealedMeanSquare dfix T/((T:ℝ)*(Real.log T)^γ)) atTop (𝓝 ((dfix:ℝ)*σ^2)) := by
+    refine hh.congr (fun T=>?_)
+    rw [annealedMeanSquare_eq_sum dfix T.coe_nonneg,Finset.sum_div]
+  have hc : 0<(dfix:ℝ)*σ^2 := by positivity
+  apply isEquivalent_of_tendsto_one
+  have h := hlim.div_const ((dfix:ℝ)*σ^2)
+  rw [div_self hc.ne'] at h
+  refine h.congr fun T=>?_
+  dsimp only [Pi.div_apply]
+  rw [div_div]
+  congr 1
+  ring
 
 /-- Lemma 6.1 in the current manuscript. The four summability estimates
 give the quenched and annealed path limits. The two additional annealed
-limits give the covariance conclusion. The only cited probabilistic input
+limits give the mean square displacement asymptotic. The only cited probabilistic input
 is the continuous-time martingale FCLT of Whitt. -/
 theorem martingale_approximation_of_summability (W : ContinuousTimeWhitt)
-    (dfix : ℕ) (γ : ℝ) (hγ : 0≤γ)
-    (B : StandardBrownianModel) (σ : Axis→ℝ)
+    (dfix : ℕ) (hd : 0<dfix) (hd₃ : dfix≤3) (γ : ℝ) (hγ : 0<γ)
+    (B : StandardBrownianModel) (σ : ℝ) (hσ : 0<σ)
     (levels : ℝ≥0→ℕ)
     (u : (T : ℝ≥0)→Axis→ShiftedEnvironment dfix (2^levels T)→ℝ)
     (hu : ∀ T i,Measurable (u T i))
@@ -1068,42 +1100,42 @@ theorem martingale_approximation_of_summability (W : ContinuousTimeWhitt)
     (hfree : ∀ T (i : Axis),¬i.val<dfix→u T i=0) :
     let D : DyadicCorrectorFamily dfix :=
       ⟨fun n=>levels (DyadicCorrectorFamily.time n),fun n=>u (DyadicCorrectorFamily.time n)⟩
-    let μ := (annealedLaw dfix 0).prod dyadicShiftLaw
-    let X := fun (T : ℝ≥0) (i : Axis) (q : (Environment dfix×WalkSpace)×DyadicShiftFamily)=>
-      scaledPath (spatialScale dfix γ T) T q.1.2 1 i
-    let M := fun (T : ℝ≥0) (i : Axis) (q : (Environment dfix×WalkSpace)×DyadicShiftFamily)=>
-      correctorMartingale (u T) (Real.sqrt ((T:ℝ)*(Real.log T)^γ)) T (q.1.1,q.2 (levels T)) i T q.1.2
-    let Q := fun (T : ℝ≥0) (i j : Axis) (q : (Environment dfix×WalkSpace)×DyadicShiftFamily)=>
-      correctorCovariation (u T) (Real.sqrt ((T:ℝ)*(Real.log T)^γ)) T (q.1.1,q.2 (levels T)) i j T q.1.2
+    let s := fun i : Axis=>if i.val<dfix then σ else 1
+    let a := fun T : ℝ≥0=>Real.sqrt ((T:ℝ)*(Real.log T)^γ)
+    let μ := fun T : ℝ≥0=>shiftedAnnealedLaw dfix (2^levels T)
+    let X := fun (T : ℝ≥0) (i : Axis) (q : ShiftedWalkSpace dfix (2^levels T))=>
+      (continuousPath 0 q.1.2 T i:ℝ)
+    let M := fun (T : ℝ≥0) (i : Axis) (q : ShiftedWalkSpace dfix (2^levels T))=>
+      correctorMartingale (u T) 1 1 (q.1.1,q.2) i T q.1.2
+    let Q := fun (T : ℝ≥0) (i : Axis) (q : ShiftedWalkSpace dfix (2^levels T))=>
+      correctorCovariation (u T) (a T) T (q.1.1,q.2) i i T q.1.2
     (∀ (H : ℕ) (ε : ℚ),0<ε→∃ N : ℕ,
       (∑' n,shiftedAnnealedLaw dfix (2^D.levels (n+N)) (D.vectorDriftEvent γ (n+N) (H+1:ℕ) ε))<∞) →
     (∀ (L : ℕ) (ε : ℚ),0<ε→∃ N : ℕ,
       (∑' n,shiftedEnvironmentLaw (2^D.levels (n+N)) dfix (D.vectorSpatialEvent γ (n+N) (L+1:ℕ) ε))<∞) →
     (∀ (H : ℕ) (ε : ℚ),0<ε→∃ N : ℕ,
-      (∑' n,shiftedAnnealedLaw dfix (2^D.levels (n+N)) (D.operatorBracketEvent γ σ (n+N) (H+1:ℕ) ε))<∞) →
+      (∑' n,shiftedAnnealedLaw dfix (2^D.levels (n+N)) (D.operatorBracketEvent γ s (n+N) (H+1:ℕ) ε))<∞) →
     (∀ H : ℕ,∃ N : ℕ,
       (∑' n,∫⁻ q,D.jumps γ (n+N) (H+1:ℕ) q ∂shiftedAnnealedLaw dfix (2^D.levels (n+N)))<∞) →
     ((∀ᵐ ω ∂environmentLaw dfix,TendstoInDistribution
         (fun T : ℝ≥0=>scaledPath (spatialScale dfix γ T) T) atTop
-        (B.scaledPath σ) (fun _=>quenchedLaw ω 0) B.P) ∧
+        (B.scaledPath s) (fun _=>quenchedLaw ω 0) B.P) ∧
       TendstoInDistribution
         (fun T : ℝ≥0=>fun p : Environment dfix×WalkSpace=>scaledPath (spatialScale dfix γ T) T p.2)
-        atTop (B.scaledPath σ) (fun _=>annealedLaw dfix 0) B.P) ∧
-    (Tendsto (fun T=>∫ q,∑ i : Axis,(X T i q-M T i q)^2 ∂μ) atTop (𝓝 0) →
-      (∀ i j,Tendsto (fun T=>∫ q,Q T i j q ∂μ) atTop (𝓝 (if i=j then (σ i)^2 else 0))) →
-      ∀ i j,Tendsto (fun T : ℝ≥0=>
-        cov[fun p : Environment dfix×WalkSpace=>scaledPath (spatialScale dfix γ T) T p.2 1 i,
-            fun p : Environment dfix×WalkSpace=>scaledPath (spatialScale dfix γ T) T p.2 1 j;
-            annealedLaw dfix 0]) atTop (𝓝 (if i=j then (σ i)^2 else 0))) := by
+        atTop (B.scaledPath s) (fun _=>annealedLaw dfix 0) B.P) ∧
+    (Tendsto (fun T=>(∫ q,∑ i : Axis,(X T i q-M T i q)^2 ∂μ T)/(a T)^2) atTop (𝓝 0) →
+      (∀ i : Axis,i.val<dfix→Tendsto (fun T=>∫ q,Q T i q ∂μ T) atTop (𝓝 (σ^2))) →
+      (fun T : ℝ≥0=>annealedMeanSquare dfix T) ~[atTop]
+        (fun T : ℝ≥0=>(dfix:ℝ)*σ^2*T*(Real.log T)^γ)) := by
   dsimp only
   intro hDr hSp hBr hJump
   let D : DyadicCorrectorFamily dfix :=
     ⟨fun n=>levels (DyadicCorrectorFamily.time n),fun n=>u (DyadicCorrectorFamily.time n)⟩
-  refine ⟨D.quenched_annealed_limit_of_vector_summability γ W B σ hγ
+  refine ⟨D.quenched_annealed_limit_of_vector_summability γ W B (fun i=>if i.val<dfix then σ else 1) hγ.le
     (fun n i=>hu (DyadicCorrectorFamily.time n) i)
     ⟨0,fun n _ i=>hL2 (DyadicCorrectorFamily.time n) i⟩
     (fun n i hi=>hfree (DyadicCorrectorFamily.time n) i hi)
     hDr hSp hBr hJump,?_⟩
-  exact annealed_covariance_of_corrector_approximation dfix γ σ levels u hu hL2
+  exact annealed_meanSquare_of_corrector_approximation dfix hd hd₃ γ hγ σ hσ levels u hu hL2
 
 end OrientedLines
