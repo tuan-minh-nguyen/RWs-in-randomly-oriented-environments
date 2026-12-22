@@ -7,8 +7,8 @@ proof of `A` cites `B`, or the paragraph establishing display `A` cites `B`.
 External inputs are the works cited inside a proof.
 
 The graph is read off the source, not written by hand, so it can be rebuilt and
-compared after any change to the manuscript.  It records textual dependencies of Theorem 1.1 in the current manuscript,
-not the proof status of the earlier frozen declaration.
+compared after any change to the manuscript. It records textual dependencies
+of Theorem 1.1, not the status of the Lean proofs.
 
     python3 scripts/build_proof_graph.py            # verify against docs/
     python3 scripts/build_proof_graph.py --write    # rebuild docs/proof-graph.json and docs/PROOF-GRAPH.md

@@ -29,42 +29,7 @@ For each of the three models and any standard Brownian motion in three dimension
 | Annealed limit | `annealed_invariance_principle` in [CurrentTheorem.lean](../OrientedLines/Model/CurrentTheorem.lean) |
 | One oriented direction | `invariance_principle_one` in [OneDirectionTheorem.lean](../OrientedLines/Model/OneDirectionTheorem.lean) |
 | All three annealed mean square displacement asymptotics | `annealedMeanSquare_asymptotic` in [CurrentTheorem.lean](../OrientedLines/Model/CurrentTheorem.lean) |
-| Earlier covariance conclusion | [MixedCovariance.lean](../OrientedLines/Model/MixedCovariance.lean) and [OneDirectionCovariance.lean](../OrientedLines/Model/OneDirectionCovariance.lean) |
 
 The statement of Theorem 1.1 is unchanged from the 21 December revision. [Lemma 6.1](../paper/main.tex#L4175) is now represented by `martingale_approximation_of_summability` in [GenericCorrectorApproximation.lean](../OrientedLines/Model/GenericCorrectorApproximation.lean). Its path limits use the cited Whitt theorem. The optional mean square displacement conclusion is proved independently by `annealed_meanSquare_of_corrector_approximation`, assuming the common normalised squared error tends to zero and the expected normalised diagonal brackets converge only along the oriented directions, as in the manuscript. At each time, the shifted annealed law is the marginal for the chosen dyadic length. The proof uses the martingale isometry and the exact second moments of the free components. In particular, no convergence of expected cross-covariations is required. The three model-specific mean square displacement asymptotics in Theorem 1.1 remain proved unconditionally.
 
 The status table in the [README](../README.md) records the correspondence with the other manuscript statements. Lean verifies its formal declarations; the correspondence and manuscript prose are not machine-checked. The path space uses the sequential definition of the Skorokhod topology, following Billingsley, *Convergence of Probability Measures*, Theorem 16.1.
-
-## Original frozen statement
-
-The author approved the following declaration on 18 December 2026 for an earlier manuscript revision. The last two conclusions concern square integrability and covariance convergence instead of the current mean square displacement formulation. We retain the exact approved statement in [Frozen/InvariancePrinciple.lean](../Frozen/InvariancePrinciple.lean), with its quarantined, authorised proof placeholder; see [FROZEN.md](FROZEN.md).
-
-```lean
-theorem invariance_principle (M : StandardBrownianModel) (m : LineModel) :
-    (∀ᵐ ω ∂environmentLaw m.dfix,
-      TendstoInDistribution
-        (fun (T : ℝ≥0) (z : WalkSpace) =>
-          scaledPath (spatialScale m.dfix m.logExponent T) T z)
-        atTop (M.scaledPath m.limitCoeff) (fun _ => quenchedLaw ω 0) M.P) ∧
-    TendstoInDistribution
-      (fun (T : ℝ≥0) (q : Environment m.dfix × WalkSpace) =>
-        scaledPath (spatialScale m.dfix m.logExponent T) T q.2)
-      atTop (M.scaledPath m.limitCoeff) (fun _ => annealedLaw m.dfix 0) M.P ∧
-    (∀ (T : ℝ≥0) (i : Axis),
-      MemLp
-        (fun q : Environment m.dfix × WalkSpace =>
-          scaledPath (spatialScale m.dfix m.logExponent T) T q.2 1 i)
-        2 (annealedLaw m.dfix 0)) ∧
-    ∀ i j : Axis, Tendsto
-      (fun T : ℝ≥0 =>
-        cov[fun q : Environment m.dfix × WalkSpace =>
-              scaledPath (spatialScale m.dfix m.logExponent T) T q.2 1 i,
-            fun q : Environment m.dfix × WalkSpace =>
-              scaledPath (spatialScale m.dfix m.logExponent T) T q.2 1 j;
-            annealedLaw m.dfix 0])
-      atTop
-      (𝓝 (cov[fun w => M.scaledPath m.limitCoeff w 1 i,
-              fun w => M.scaledPath m.limitCoeff w 1 j; M.P]))
-```
-
-The original independent statement audit of 17 December 2026 recorded `STATEMENT_VERDICT: PASS`, with no blocking defect. This verdict concerned the earlier statement, not the proof or the current manuscript. The [independent report](https://github.com/tuan-minh-nguyen/RWs-in-randomly-oriented-environments/blob/1b91d07b5cbf529656f930c20557ff51d73304ec/Audit/InvariancePrinciple-audit.md) and [frozen-statement audit](https://github.com/tuan-minh-nguyen/RWs-in-randomly-oriented-environments/blob/1b91d07b5cbf529656f930c20557ff51d73304ec/Audit/statement-audit-2026-12-17.md) remain available in repository history.

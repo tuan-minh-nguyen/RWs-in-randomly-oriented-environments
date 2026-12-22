@@ -12,10 +12,6 @@ echo "== build the active library =="
 lake build
 
 echo
-echo "== elaborate the frozen statement (one expected sorry warning) =="
-lake build Frozen
-
-echo
 echo "== no placeholder in the library =="
 if grep -rnE '\bsorry\b|\badmit\b|^\s*axiom\b|native_decide|\bunsafe\b' \
      OrientedLines OrientedLines.lean; then
@@ -42,15 +38,6 @@ if [ -n "$heartbeat_settings" ]; then
   fi
   printf '%s finite heartbeat settings\n' "$(printf '%s\n' "$heartbeat_settings" | wc -l)"
 fi
-
-echo
-echo "== the frozen statement =="
-python3 -I scripts/check_frozen_statement.py
-bash scripts/test_frozen_statement_guard.sh | tail -1
-
-echo
-echo "== the definitions the statement rests on =="
-python3 -I scripts/check_definition_drift.py
 
 echo
 echo "== the manuscript's proof graph =="

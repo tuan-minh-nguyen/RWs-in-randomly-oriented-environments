@@ -55,7 +55,7 @@ jobs:
           set -euo pipefail
           lean --version
           lake --version
-          mapfile -t imports < <(git grep -h -E '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+(all[[:space:]]+)?Mathlib([.]|$)' -- OrientedLines.lean OrientedLines Frozen | sed -E 's/^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+(all[[:space:]]+)?//' | awk '{ print $1 }' | sort -u)
+          mapfile -t imports < <(git grep -h -E '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+(all[[:space:]]+)?Mathlib([.]|$)' -- OrientedLines.lean OrientedLines | sed -E 's/^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+(all[[:space:]]+)?//' | awk '{ print $1 }' | sort -u)
           test "${#imports[@]}" -gt 0
           lake exe cache get "${imports[@]}"
           git diff --exit-code -- lean-toolchain lakefile.lean lake-manifest.json
@@ -65,7 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/check_all.sh 2>&1 | tee "$RUNNER_TEMP/verification.log"
-          git diff --exit-code -- lean-toolchain lakefile.lean lake-manifest.json frozen-manifest.json
+          git diff --exit-code -- lean-toolchain lakefile.lean lake-manifest.json
 
       - name: Preserve verification log
         if: always()

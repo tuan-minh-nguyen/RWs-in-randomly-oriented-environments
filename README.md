@@ -74,14 +74,10 @@ We use Lean 4.33.1 with the dependencies pinned in
 
 The current [Theorem 1.1](OrientedLines/Model/CurrentTheorem.lean) is formalised
 from the cited continuous-time martingale functional central limit theorem
-for the two- and three-direction path limits. The full one-direction theorem,
-all three annealed mean square displacement asymptotics and the earlier
-covariance limits are unconditional.
+for the two- and three-direction path limits. The full one-direction theorem
+and all three annealed mean square displacement asymptotics are unconditional.
 
 The active library contains no `sorry`, project-defined axioms or `native_decide`.
-The retained [frozen statement](Frozen/InvariancePrinciple.lean) corresponds to
-an earlier manuscript revision and has one authorised `by sorry` in a separate,
-quarantined target. It is not used by the active library; see [the freeze](docs/FROZEN.md).
 
 For the exact theorem and its correspondence with the manuscript, see
 [docs/STATEMENT.md](docs/STATEMENT.md). The [proof graph](docs/PROOF-GRAPH.md)
@@ -144,18 +140,14 @@ lake exe cache get
 bash scripts/check_all.sh
 ```
 
-The default build checks the library. We check the frozen statement separately.
+The default build checks the entire library.
 The script accepts finite positive heartbeat budgets but rejects unlimited or unrecognised settings. To prohibit all overrides, run `STRICT_HEARTBEATS=1 bash scripts/check_all.sh`.
 
 The badge reports the [GitHub Actions verification](.github/workflows/verification.yml), which rebuilds the active library from a fresh checkout and runs the same script with the pinned toolchain and Mathlib revision. When enabled, the workflow runs on pushes and pull requests to `main` and can be started manually. The workflow is temporarily disabled while verification performance is being improved; the badge does not establish verification of commits made during this pause.
 
 ```text
 lake build                              the library, with existing linter warnings
-lake build Frozen                       the frozen statement, with its one expected warning
                                         check for placeholders and finite heartbeat limits
-scripts/check_frozen_statement.py       the frozen bytes, the one allowed body, and the quarantine
-scripts/test_frozen_statement_guard.sh  a control and nine mutations, each of which must be caught
-scripts/check_definition_drift.py       the definitions the frozen statement reaches, by hash
 scripts/build_proof_graph.py            the proof graph against the manuscript
 scripts/check_library_root.py           every module reachable from the library root
                                         an axiom scan over the whole library
@@ -171,8 +163,7 @@ than `propext`, `Classical.choice` and `Quot.sound`.
 | --- | --- |
 | `paper/` | the manuscript, `main.tex` and `main.pdf` |
 | `OrientedLines/` | the Lean library: the model, the environment process, the discrete calculus, and the Skorokhod, martingale and Brownian layers |
-| `Frozen/` | the frozen statement of Theorem 1.1 and its quarantined provider |
-| `docs/` | the current and frozen statements, manuscript proof graph, and source provenance |
+| `docs/` | the current theorem statement, manuscript proof graph, and source provenance |
 | `scripts/` | the guards, and `check_all.sh` to run them all |
 
 Parts of the Skorokhod, martingale and Brownian layers are reused from
