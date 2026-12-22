@@ -478,12 +478,14 @@ theorem exists_cutoff_quadratic_moment_bounds (C₀ : ℝ) (hC₀ : 0<C₀) :
   have hY : AEStronglyMeasurable Y (environmentLaw dfix) := aestronglyMeasurable_responseDirectSum U hU ν P hκ
   have hY' : AEStronglyMeasurable Y' (environmentLaw dfix) := aestronglyMeasurable_responseDirectSum U hU ν P hκ'
   have hh := hbounds hd U R hR hsize hn S ν D hν hS hD hRange hr k hk p q hc
+  -- Normalize the local definitions before comparing the moment bounds.
   have hh' : MemLp (fun ω => ‖Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix) ∧
       MemLp (fun ω => ‖Y' ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix) ∧
       MemLp (fun ω => ‖Y' ω-Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix) ∧
       lpNorm (fun ω => ‖Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix)≤L*S*k ∧
       lpNorm (fun ω => ‖Y' ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix)≤L*S*k ∧
-      lpNorm (fun ω => ‖Y' ω-Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix)≤A*S^7*(k:ℝ)^3*Real.sqrt ((R:ℝ)/D) := hh
+      lpNorm (fun ω => ‖Y' ω-Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix)≤A*S^7*(k:ℝ)^3*Real.sqrt ((R:ℝ)/D) := by
+    simpa only [Y,Y',κ,κ',P,m,K,a] using hh
   clear hh
   obtain ⟨hNY,hNY',hNd,hb,hb',hdiff⟩ := hh' 
   have hS0 : 0<S := by linarith
@@ -892,12 +894,14 @@ theorem exists_cutoff_augmented_quadratic_moment_bounds (C₀ : ℝ) (hC₀ : 0<
   have hY : AEStronglyMeasurable Y (environmentLaw dfix) := aestronglyMeasurable_responseDirectSum U hU ν P hκ
   have hY' : AEStronglyMeasurable Y' (environmentLaw dfix) := aestronglyMeasurable_responseDirectSum U hU ν P hκ'
   have hh := hbounds hd U R hR hsize hn S ν D hν hS hD hRange hr k hk p q hc
+  -- Normalize the local definitions before comparing the moment bounds.
   have hh' : MemLp (fun ω => ‖Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix) ∧
       MemLp (fun ω => ‖Y' ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix) ∧
       MemLp (fun ω => ‖Y' ω-Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix) ∧
       lpNorm (fun ω => ‖Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix)≤L*S*k ∧
       lpNorm (fun ω => ‖Y' ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix)≤L*S*k ∧
-      lpNorm (fun ω => ‖Y' ω-Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix)≤A*S^7*(k:ℝ)^3*Real.sqrt ((R:ℝ)/D) := hh
+      lpNorm (fun ω => ‖Y' ω-Y ω‖) (↑(2*k):ℝ≥0∞) (environmentLaw dfix)≤A*S^7*(k:ℝ)^3*Real.sqrt ((R:ℝ)/D) := by
+    simpa only [Y,Y',κ,κ',P,m,K,a] using hh
   clear hh
   obtain ⟨hNY,hNY',hNd,hb,hb',hdiff⟩ := hh' 
   have hS0 : 0<S := by linarith
