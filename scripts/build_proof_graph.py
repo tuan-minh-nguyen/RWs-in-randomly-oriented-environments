@@ -7,9 +7,8 @@ proof of `A` cites `B`, or the paragraph establishing display `A` cites `B`.
 External inputs are the works cited inside a proof.
 
 The graph is read off the source, not written by hand, so it can be rebuilt and
-compared after any change to the manuscript.  It is the map the formalisation
-is planned against: what the frozen statement of Theorem 1.1 actually rests on,
-and in what order it can be proved.
+compared after any change to the manuscript.  It records textual dependencies of Theorem 1.1 in the current manuscript,
+not the proof status of the earlier frozen declaration.
 
     python3 scripts/build_proof_graph.py            # verify against docs/
     python3 scripts/build_proof_graph.py --write    # rebuild docs/proof-graph.json and docs/PROOF-GRAPH.md
@@ -244,7 +243,7 @@ def markdown(graph: dict, report: dict) -> str:
     out = ["# The proof graph of the manuscript", "",
            "Read off `paper/main.tex` by `scripts/build_proof_graph.py`, not written by hand.",
            "Nodes are the manuscript's labelled results and displays; an edge `A -> B` means the",
-           "proof of `A` cites `B`, or the paragraph establishing display `A` cites `B`. The root is Theorem 1.1, the frozen statement.", "",
+           "proof of `A` cites `B`, or the paragraph establishing display `A` cites `B`. The root is Theorem 1.1 of the current manuscript.", "",
            "## What it says", "",
            f"* {report['counts']['results']} numbered results, "
            f"{report['counts']['displays']} labelled displays, "

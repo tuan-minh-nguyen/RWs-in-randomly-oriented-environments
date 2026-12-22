@@ -88,7 +88,7 @@ set_option maxHeartbeats 1500000 in
 /-- The shifted normalized flux datum is a vector of three centered line
 forms, with uniform coefficient bounds and exact orthogonality to the fine
 stream. The coefficients retain all finite-cell boundary weights. -/
-theorem exists_normalized_stream_mean_lineForms (U : Box 3) (hU : 0<U.volume) (hsize : ∀ i,0<U.size i)
+theorem exists_normalized_stream_mean_lineForms_global (U : Box 3) (hU : 0<U.volume) (hsize : ∀ i,0<U.size i)
     (m₀ m : StreamMultipliers dfix (2*Real.pi)) (R S : ℝ) (hR : 1≤R) (hS : 100000000≤S)
     (hm : ∀ i j,‖m i j‖≤2*S)
     (hms : ∀ i j,∀ᵐ θ ∂torusMeasure {k : Axis // k≠i.1} (2*Real.pi), (R⁻¹)^2≤∑ k,‖θ k‖^2 → m i j θ=0)
@@ -98,7 +98,7 @@ theorem exists_normalized_stream_mean_lineForms (U : Box 3) (hU : 0<U.volume) (h
     ∃ a : Axis→lp (fun _ : LineIndex dfix=>ℝ) 2,
       (∀ i,‖a i‖^2≤1) ∧
       (∀ i b,|a i b|≤1/R) ∧
-      (∀ i (f : ↥U.plaquettes),⟪a i,streamLineCoeffs m₀ f.val.1 f.val.2.1 f.val.2.2⟫=0) ∧
+      (∀ i x j k,⟪a i,streamLineCoeffs m₀ x j k⟫=0) ∧
       (∀ᵐ ω ∂environmentLaw dfix,∀ i,
         (Real.sqrt (s i))⁻¹*U.edgeMean
           (U.streamOp (multiplierPlaquette m ω) (constField (fun j=>p j/Real.sqrt (s j)))) i=
@@ -173,7 +173,7 @@ theorem exists_normalized_stream_mean_lineForms (U : Box 3) (hU : 0<U.volume) (h
         have h := mul_le_mul_of_nonneg_left (ht i) (by positivity : 0≤(8*S/R)/(144*S))
         refine h.trans_eq ?_
         field_simp [hS₀.ne'] <;> norm_num
-  · intro i f
+  · intro i x j k
     dsimp [a,g]
     rw [sum_inner]
     simp_rw [real_inner_smul_left,inner_streamLineCoeffs_eq_zero_of_disjoint m m₀ hreal hdisjoint,mul_zero,Finset.sum_const_zero]
@@ -208,6 +208,26 @@ theorem exists_normalized_stream_mean_lineForms (U : Box 3) (hU : 0<U.volume) (h
     intro f _
     dsimp [t]
     field_simp [hS₀.ne']
+
+/-- The corresponding orthogonality restricted to the given cell. -/
+theorem exists_normalized_stream_mean_lineForms (U : Box 3) (hU : 0<U.volume) (hsize : ∀ i,0<U.size i)
+    (m₀ m : StreamMultipliers dfix (2*Real.pi)) (R S : ℝ) (hR : 1≤R) (hS : 100000000≤S)
+    (hm : ∀ i j,‖m i j‖≤2*S)
+    (hms : ∀ i j,∀ᵐ θ ∂torusMeasure {k : Axis // k≠i.1} (2*Real.pi), (R⁻¹)^2≤∑ k,‖θ k‖^2 → m i j θ=0)
+    (hreal : ∀ i j z,(torusCoeff (m₀ i j) z).im=0)
+    (hdisjoint : ∀ i j j',∀ᵐ θ ∂torusMeasure {k : Axis // k≠i.1} (2*Real.pi),m i j θ=0 ∨ m₀ i j' θ=0)
+    (s : Axis→ℝ) (hs : ∀ i,1≤s i) (p : Axis→ℝ) (hp : ∑ i,p i^2≤1) :
+    ∃ a : Axis→lp (fun _ : LineIndex dfix=>ℝ) 2,
+      (∀ i,‖a i‖^2≤1) ∧
+      (∀ i b,|a i b|≤1/R) ∧
+      (∀ i (f : ↥U.plaquettes),⟪a i,streamLineCoeffs m₀ f.val.1 f.val.2.1 f.val.2.2⟫=0) ∧
+      (∀ᵐ ω ∂environmentLaw dfix,∀ i,
+        (Real.sqrt (s i))⁻¹*U.edgeMean
+          (U.streamOp (multiplierPlaquette m ω) (constField (fun j=>p j/Real.sqrt (s j)))) i=
+          (144*S)*lineField dfix (a i) ω) := by
+  obtain ⟨a,ha,hb,hc,hd⟩ := exists_normalized_stream_mean_lineForms_global U hU hsize m₀ m R S hR hS hm hms hreal hdisjoint s hs p hp
+  exact ⟨a,ha,hb,fun i f=>hc i f.val.1 f.val.2.1 f.val.2.2,hd⟩
+
 end OrientedLines
 
 namespace OrientedLines
@@ -216,7 +236,7 @@ variable {dfix : ℕ}
 local instance : Fact (0<2*Real.pi) := ⟨by positivity⟩
 
 /-- The three forms for the actual difference of two radial cutoffs. -/
-theorem exists_band_mean_lineForms (U : Box 3) (hU : 0<U.volume) (hsize : ∀ i,0<U.size i)
+theorem exists_band_mean_lineForms_global (U : Box 3) (hU : 0<U.volume) (hsize : ∀ i,0<U.size i)
     (σ : ∀ i : OrientedAxis dfix,{j : Axis // j≠i.1}→ℝ) (hσ : ∀ i j,0<σ i j)
     (R L S : ℝ) (hR : 1≤R) (hRL : R≤L) (hS : 100000000≤S)
     (s : Axis→ℝ) (hs : ∀ i,1≤s i) (p : Axis→ℝ) (hp : ∑ i,p i^2≤1) :
@@ -228,7 +248,7 @@ theorem exists_band_mean_lineForms (U : Box 3) (hU : 0<U.volume) (hsize : ∀ i,
     ∃ a : Axis→lp (fun _ : LineIndex dfix=>ℝ) 2,
       (∀ i,‖a i‖^2≤1) ∧
       (∀ i b,|a i b|≤1/R) ∧
-      (∀ i (f : ↥U.plaquettes),⟪a i,streamLineCoeffs m₀ f.val.1 f.val.2.1 f.val.2.2⟫=0) ∧
+      (∀ i x j k,⟪a i,streamLineCoeffs m₀ x j k⟫=0) ∧
       (∀ᵐ ω ∂environmentLaw dfix,∀ i,
         (Real.sqrt (s i))⁻¹*U.edgeMean
           (U.streamOp (multiplierPlaquette (m₁-m₀) ω) (constField (fun j=>p j/Real.sqrt (s j)))) i=
@@ -254,7 +274,30 @@ theorem exists_band_mean_lineForms (U : Box 3) (hU : 0<U.volume) (hsize : ∀ i,
     · apply Or.inr
       rw [show m₀ i j' θ=_ from hθ',cutMul,Set.indicator_of_notMem]
       simpa [KR] using h
-  exact exists_normalized_stream_mean_lineForms U hU hsize m₀ m R S hR hS hm hms hreal hdisjoint s hs p hp
+  exact exists_normalized_stream_mean_lineForms_global U hU hsize m₀ m R S hR hS hm hms hreal hdisjoint s hs p hp
+
+/-- The radial cutoff forms restricted to the given cell. -/
+theorem exists_band_mean_lineForms (U : Box 3) (hU : 0<U.volume) (hsize : ∀ i,0<U.size i)
+    (σ : ∀ i : OrientedAxis dfix,{j : Axis // j≠i.1}→ℝ) (hσ : ∀ i j,0<σ i j)
+    (R L S : ℝ) (hR : 1≤R) (hRL : R≤L) (hS : 100000000≤S)
+    (s : Axis→ℝ) (hs : ∀ i,1≤s i) (p : Axis→ℝ) (hp : ∑ i,p i^2≤1) :
+    let KR := fun i=>ballComplCutoff (T:=2*Real.pi) (hσ i) (inv_pos.mpr (show 0<R by linarith))
+    let KL := fun i=>ballComplCutoff (T:=2*Real.pi) (hσ i) (inv_pos.mpr (show 0<L by linarith))
+    let m₀ : StreamMultipliers dfix (2*Real.pi) := fun i j=>cutLp (KR i) j
+    let m₁ : StreamMultipliers dfix (2*Real.pi) := fun i j=>cutLp (KL i) j
+    (∀ i j,‖m₀ i j‖≤S) → (∀ i j,‖m₁ i j‖≤S) →
+    ∃ a : Axis→lp (fun _ : LineIndex dfix=>ℝ) 2,
+      (∀ i,‖a i‖^2≤1) ∧
+      (∀ i b,|a i b|≤1/R) ∧
+      (∀ i (f : ↥U.plaquettes),⟪a i,streamLineCoeffs m₀ f.val.1 f.val.2.1 f.val.2.2⟫=0) ∧
+      (∀ᵐ ω ∂environmentLaw dfix,∀ i,
+        (Real.sqrt (s i))⁻¹*U.edgeMean
+          (U.streamOp (multiplierPlaquette (m₁-m₀) ω) (constField (fun j=>p j/Real.sqrt (s j)))) i=
+          (144*S)*lineField dfix (a i) ω) := by
+  dsimp only
+  intro hm₀ hm₁
+  obtain ⟨a,ha,hb,hc,hd⟩ := exists_band_mean_lineForms_global U hU hsize σ hσ R L S hR hRL hS s hs p hp hm₀ hm₁
+  exact ⟨a,ha,hb,fun i f=>hc i f.val.1 f.val.2.1 f.val.2.2,hd⟩
 
 /-- The polynomial expression for the normalized shift and the shifted datum. -/
 noncomputable def meanShiftPolynomial (S : ℝ) : (Axis⊕Axis)→MvPolynomial Axis ℝ :=

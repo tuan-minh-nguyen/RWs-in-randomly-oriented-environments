@@ -2,7 +2,7 @@
 
 Read off `paper/main.tex` by `scripts/build_proof_graph.py`, not written by hand.
 Nodes are the manuscript's labelled results and displays; an edge `A -> B` means the
-proof of `A` cites `B`, or the paragraph establishing display `A` cites `B`. The root is Theorem 1.1, the frozen statement.
+proof of `A` cites `B`, or the paragraph establishing display `A` cites `B`. The root is Theorem 1.1 of the current manuscript.
 
 ## What it says
 

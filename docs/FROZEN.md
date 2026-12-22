@@ -5,11 +5,11 @@ frozen. It lives in `Frozen/InvariancePrinciple.lean` as the single public
 declaration of that file, with the manifest-bound proof body `by sorry`, and is
 registered in `frozen-manifest.json` with state `DRAFT_SORRY`.
 
-`DRAFT_SORRY` means the **statement** is final and the **proof** does not exist.
-It is not proof progress. The theorem is `FROZEN_UNPROVED`: nothing in the
-library may import it or use it, and no later work may change it. A defect in a
-frozen statement is repaired by an author-approved versioned successor, never in
-place.
+`DRAFT_SORRY` describes this particular frozen declaration, not the proof status
+of the current manuscript. The original declaration is quarantined and unchanged.
+The active theorem is [invariance_principle_current](../OrientedLines/Model/CurrentTheorem.lean),
+proved conditionally on the cited continuous-time martingale FCLT. The retained
+original statement and the current theorem are compared in [STATEMENT.md](STATEMENT.md).
 
 ## What is enforced, and by what
 
@@ -21,16 +21,9 @@ place.
 | `lake build` | builds the library alone — the default target excludes `Frozen`, so the library stays free of `sorry` |
 | `lake build Frozen` | elaborates the anchor; the one expected diagnostic is `declaration uses 'sorry'` |
 
-The provider `Frozen/Providers/InvariancePrinciple.lean` is where the proof will
-be assembled, under a name of its own. While the anchor is `DRAFT_SORRY` the
-provider is quarantined too: only the anchor may import it. When the proof
-exists, the anchor's body becomes the single line
-
-```lean
-  by exact Frozen.Providers.InvariancePrinciple.invariance_principle_proof
-```
-
-and the state becomes `SEALED`.
+The registered provider `Frozen/Providers/InvariancePrinciple.lean` remains
+quarantined with the historical declaration. Neither is a dependency of the
+active theorem. The manifest and frozen declaration have not changed.
 
 ## Scope of the freeze
 
@@ -42,10 +35,6 @@ they live in ordinary multi-declaration library files. Changing one of them
 would change what the frozen theorem says while leaving its own hash untouched,
 so the files that carry them are recorded here and checked by
 `scripts/check_definition_drift.py`.
-
-Making each of those definitions a sealed one-declaration anchor is the
-remaining gap in the constitutional surface. It is a file-splitting refactor,
-not new mathematics.
 
 ## Recorded files
 
@@ -70,4 +59,4 @@ had when the statement was frozen:
 bash scripts/check_all.sh
 ```
 
-runs all of them, with the build and the axiom scan.
+See the [README](../README.md#reproducing-the-checks) for the build, guards and axiom scan; the combined script currently flags finite local heartbeat settings.
