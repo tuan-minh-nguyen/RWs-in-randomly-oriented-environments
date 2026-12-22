@@ -311,6 +311,7 @@ public import OrientedLines.Model.MixedBracketEstimates
 public import OrientedLines.Model.MixedBracketPolarization
 public import OrientedLines.Model.MixedBracketSummability
 public import OrientedLines.Model.MixedBracketTail
+public import OrientedLines.Model.MixedCovariance
 public import OrientedLines.Model.MixedCurrentOccupation
 public import OrientedLines.Model.MixedCurrentTail
 public import OrientedLines.Model.MixedCutoffSchedule
@@ -514,6 +515,7 @@ public import OrientedLines.Model.TrialMeans
 public import OrientedLines.Model.TrialOscillationMoments
 public import OrientedLines.Model.WalkLaw
 public import OrientedLines.Model.WalkMean
+public import OrientedLines.Model.WalkReflection
 public import OrientedLines.Model.WalkRewardHistory
 public import OrientedLines.Model.WalkRewardMartingale
 public import OrientedLines.Model.WeightedPotential
