@@ -1,6 +1,6 @@
 # Theorem 1.1 in Lean: frozen statement and proof status
 
-The statement of Theorem 1.1 in the author-supplied manuscript revision at commit `e2e41e0` is textually identical to the frozen source statement; the original audit references below remain historical.
+The frozen source statement belongs to an earlier manuscript revision and records the annealed covariance conclusion. The current source `paper/main.tex` states the annealed mean square displacement asymptotics instead. The original audit and its line references below remain historical.
 
 Source: `paper/main.tex` at commit `3f0ec70`, Section 1.1 (lines 53–92) and
 Theorem 1.1 (lines 95–133). Lean 4.33.1, Mathlib
@@ -9,10 +9,17 @@ definitions below compile without `sorry` and use only the axioms `propext`,
 `Classical.choice` and `Quot.sound`; the theorem statement elaborates with the
 proof body `by sorry`.
 
-**Proof status.** [`invariance_principle_one`](../OrientedLines/Model/OneDirectionTheorem.lean)
-proves the four clauses below for `LineModel.one`, with the same model,
-normalisation, laws and path space. The combined declaration for all three
-regimes is unchanged; the two- and three-direction proofs are still open in Lean.
+**Proof status (22 December 2026).** The current theorem for all three models is
+proved in [CurrentTheorem.lean](../OrientedLines/Model/CurrentTheorem.lean), including
+the exact annealed mean square displacement asymptotics. The two- and three-direction
+path limits are conditional on the cited continuous-time martingale FCLT of
+Whitt, represented explicitly by
+[ContinuousTimeWhitt.lean](../OrientedLines/Model/ContinuousTimeWhitt.lean).
+The full one-direction theorem and the covariance limit for every model are
+proved without this input. See
+[MixedCovariance.lean](../OrientedLines/Model/MixedCovariance.lean) for the stronger
+earlier covariance conclusion and its combination with the conditional path
+limits. The frozen declaration itself remains unchanged and quarantined.
 
 The combined statement below is the frozen anchor of the formalisation.
 
@@ -76,12 +83,14 @@ covariance matrix to that of the limit.
 
 ## What of the statement is proved
 
-The third of the four parts of the conclusion, square integrability of the
-rescaled position at time one under the annealed law, is proved
-(`memLp_two_scaledPath_statement`). The two convergence statements and the
-convergence of the covariance matrix are not.
+Every clause of the earlier statement has a corresponding active-library theorem:
+square integrability and covariance convergence are unconditional, and
+the two functional limits are proved from the explicitly stated Whitt input
+for the mixed-direction models. The current manuscript's mean square
+displacement asymptotics are proved unconditionally in
+[CurrentTheorem.lean](../OrientedLines/Model/CurrentTheorem.lean).
 
-## Points for the author's ruling
+## Historical statement-design points
 
 1. **Definition of `P_ω`.** The manuscript defines `P_ω` as the law of the
    Markov chain with generator `(rates)`. In Lean it is constructed: the jump
@@ -112,7 +121,7 @@ convergence of the covariance matrix are not.
 7. **Encodings.** Orientations are Booleans; `T` ranges over `ℝ≥0`; `ℝ³` is
    `EuclideanSpace ℝ (Fin 3)`.
 
-## Independent audit
+## Historical independent audit
 
 An auditor who did not write the statement compared it with `paper/main.tex`
 on 17 December 2026 (report: `AUDIT_independent.md` in the approval packet).
@@ -149,7 +158,7 @@ statement:
 `OrientedLines/Path/Skorokhod.lean` received two lemmas during the audit; its
 definitions did not change. The file hashes are pinned again at approval.
 
-## Remarks on the manuscript
+## Historical remarks on the earlier manuscript
 
 Found while transcribing; to be confirmed by the author.
 
