@@ -209,6 +209,7 @@ public import OrientedLines.Model.CurrentEighthMoment
 public import OrientedLines.Model.CurrentExponentialMaximum
 public import OrientedLines.Model.CurrentForwardBackward
 public import OrientedLines.Model.CurrentRewards
+public import OrientedLines.Model.CurrentTheorem
 public import OrientedLines.Model.CutGradientBand
 public import OrientedLines.Model.CutGradientDifference
 public import OrientedLines.Model.CutGradientStep
@@ -328,6 +329,8 @@ public import OrientedLines.Model.MixedMartingalePaths
 public import OrientedLines.Model.MixedMeanEnergy
 public import OrientedLines.Model.MixedMeanSquare
 public import OrientedLines.Model.MixedOccupationBounds
+public import OrientedLines.Model.MixedPhysicalLimit
+public import OrientedLines.Model.MixedPhysicalScaling
 public import OrientedLines.Model.MixedQuenchedLimit
 public import OrientedLines.Model.MixedSpatialMaximum
 public import OrientedLines.Model.MixedSummability
@@ -379,6 +382,7 @@ public import OrientedLines.Model.PathMeasurability
 public import OrientedLines.Model.PathMoments
 public import OrientedLines.Model.PathReversal
 public import OrientedLines.Model.PathSpaceMeasurability
+public import OrientedLines.Model.PhysicalTimeWarp
 public import OrientedLines.Model.PotentialConcentration
 public import OrientedLines.Model.PotentialRestriction
 public import OrientedLines.Model.ProfileSquare

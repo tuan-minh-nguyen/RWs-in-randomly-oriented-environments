@@ -12,7 +12,7 @@ open MeasureTheory ProbabilityTheory Filter
 open scoped NNReal Topology BoundedContinuousFunction
 namespace OrientedLines
 
-private theorem annealed_of_quenched
+theorem annealed_of_quenched
     {Ω Γ Λ E : Type*} [MeasurableSpace Ω] [MeasurableSpace Γ] [MeasurableSpace Λ]
     [TopologicalSpace E] [MeasurableSpace E] [BorelSpace E]
     (P : Measure Ω) [IsProbabilityMeasure P] (K : Kernel Ω Γ) [IsMarkovKernel K]
