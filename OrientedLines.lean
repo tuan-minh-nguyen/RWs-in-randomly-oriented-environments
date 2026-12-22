@@ -299,6 +299,7 @@ public import OrientedLines.Model.LowReferenceMultipliers
 public import OrientedLines.Model.LowReferenceTrial
 public import OrientedLines.Model.MarkScenerySpectral
 public import OrientedLines.Model.MarkovProperty
+public import OrientedLines.Model.MartingaleApproximation
 public import OrientedLines.Model.MatrixMomentBound
 public import OrientedLines.Model.MatrixMomentScale
 public import OrientedLines.Model.MatrixMoments
@@ -478,6 +479,7 @@ public import OrientedLines.Model.ShortNormalization
 public import OrientedLines.Model.ShortScales
 public import OrientedLines.Model.SingleCellReplacement
 public import OrientedLines.Model.SkeletonRewards
+public import OrientedLines.Model.SpatialMultiplication
 public import OrientedLines.Model.StandingHypotheses
 public import OrientedLines.Model.StationaryBoundary
 public import OrientedLines.Model.StationaryFace
