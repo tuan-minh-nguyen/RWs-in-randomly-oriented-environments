@@ -257,6 +257,7 @@ public import OrientedLines.Model.FreeEnergy
 public import OrientedLines.Model.GaugeEnergy
 public import OrientedLines.Model.GaugeVariance
 public import OrientedLines.Model.GeneralOscillation
+public import OrientedLines.Model.GenericCorrectorApproximation
 public import OrientedLines.Model.IterationInduction
 public import OrientedLines.Model.IterationInitial
 public import OrientedLines.Model.IterationScale
@@ -480,6 +481,7 @@ public import OrientedLines.Model.ShortScales
 public import OrientedLines.Model.SingleCellReplacement
 public import OrientedLines.Model.SkeletonRewards
 public import OrientedLines.Model.SpatialMultiplication
+public import OrientedLines.Model.SpatialProfileConcentration
 public import OrientedLines.Model.StandingHypotheses
 public import OrientedLines.Model.StationaryBoundary
 public import OrientedLines.Model.StationaryFace
