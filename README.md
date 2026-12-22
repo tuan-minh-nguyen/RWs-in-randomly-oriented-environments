@@ -1,5 +1,7 @@
 # Superdiffusive invariance principles for the three-dimensional Manhattan walk and Matheron–de Marsily model
 
+[![Lean verification](https://github.com/tuan-minh-nguyen/RWs-in-randomly-oriented-environments/actions/workflows/verification.yml/badge.svg?branch=main)](https://github.com/tuan-minh-nguyen/RWs-in-randomly-oriented-environments/actions/workflows/verification.yml)
+
 Lean formalisation of Theorem 1.1 of the manuscript
 *Superdiffusive invariance principles for the three-dimensional Manhattan walk
 and Matheron–de Marsily model* by
@@ -139,17 +141,18 @@ repository root.
 
 ```bash
 lake exe cache get
-lake build
 bash scripts/check_all.sh
 ```
 
 The default build checks the library. We check the frozen statement separately.
-The combined script also enforces the existing heartbeat policy; its check for `maxHeartbeats` settings currently fails because the library has finite local heartbeat budgets. We run the remaining checks separately.
+The script accepts finite positive heartbeat budgets but rejects unlimited or unrecognised settings. To prohibit all overrides, run `STRICT_HEARTBEATS=1 bash scripts/check_all.sh`.
+
+The badge reports the [GitHub Actions verification](.github/workflows/verification.yml), which rebuilds the active library from a fresh checkout and runs the same script with the pinned toolchain and Mathlib revision. The workflow runs on pushes and pull requests to `main` and can be started manually.
 
 ```text
 lake build                              the library, with existing linter warnings
 lake build Frozen                       the frozen statement, with its one expected warning
-                                        check for placeholders and local heartbeat limits
+                                        check for placeholders and finite heartbeat limits
 scripts/check_frozen_statement.py       the frozen bytes, the one allowed body, and the quarantine
 scripts/test_frozen_statement_guard.sh  ten mutations of the frozen file, each of which must be caught
 scripts/check_definition_drift.py       the definitions the frozen statement reaches, by hash

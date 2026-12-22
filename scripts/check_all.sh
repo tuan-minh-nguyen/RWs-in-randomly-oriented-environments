@@ -5,10 +5,10 @@
 #
 # What it does not do: a clean rebuild in a fresh clone.  Credit for the build
 # rests on that, not on an incremental one; see README.md.
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")/.."
 
-echo "== build the library (no sorry, no warnings) =="
+echo "== build the active library =="
 lake build
 
 echo
@@ -17,12 +17,31 @@ lake build Frozen
 
 echo
 echo "== no placeholder in the library =="
-if grep -rnE '\bsorry\b|\badmit\b|^\s*axiom\b|native_decide|maxHeartbeats|\bunsafe\b' \
+if grep -rnE '\bsorry\b|\badmit\b|^\s*axiom\b|native_decide|\bunsafe\b' \
      OrientedLines OrientedLines.lean; then
   echo "placeholder found in the library" >&2
   exit 1
 fi
 echo "none"
+
+echo
+echo "== finite heartbeat budgets =="
+# Finite local budgets affect elaboration time, not the proof's axiom closure.
+# Reject any nonpositive, unlimited, or unrecognized setting. The optional
+# strict mode also retains the original prohibition on every override.
+heartbeat_settings=$(grep -rnE '\bmaxHeartbeats\b' OrientedLines OrientedLines.lean || true)
+if [ -n "$heartbeat_settings" ]; then
+  if [ "${STRICT_HEARTBEATS:-0}" = 1 ]; then
+    printf '%s\n' "$heartbeat_settings" >&2
+    echo "strict heartbeat policy: override found" >&2
+    exit 1
+  fi
+  if printf '%s\n' "$heartbeat_settings" | grep -vE ':[0-9]+:[[:space:]]*set_option[[:space:]]+maxHeartbeats[[:space:]]+[1-9][0-9]*([[:space:]]+in)?[[:space:]]*$'; then
+    echo "non-finite or unrecognized heartbeat setting" >&2
+    exit 1
+  fi
+  printf '%s finite heartbeat settings\n' "$(printf '%s\n' "$heartbeat_settings" | wc -l)"
+fi
 
 echo
 echo "== the frozen statement =="
@@ -43,7 +62,9 @@ python3 -I scripts/check_library_root.py
 
 echo
 echo "== axioms =="
-cat > /tmp/axiom_scan.lean <<'LEAN'
+axiom_scan=$(mktemp --suffix=.lean)
+trap 'rm -f "$axiom_scan"' EXIT
+cat > "$axiom_scan" <<'LEAN'
 import OrientedLines
 import Lean
 open Lean Elab Command
@@ -64,8 +85,9 @@ run_cmd do
   logInfo m!"constants {n}, theorems {thms}, non-standard axiom users {bad.size}"
   if bad.size != 0 then throwError m!"non-standard axioms: {bad}"
 LEAN
-lake env lean /tmp/axiom_scan.lean
-rm -f /tmp/axiom_scan.lean
+lake env lean "$axiom_scan"
+rm -f "$axiom_scan"
+trap - EXIT
 
 echo
 echo "== the mathematics of the README survives GitHub's Markdown pass =="

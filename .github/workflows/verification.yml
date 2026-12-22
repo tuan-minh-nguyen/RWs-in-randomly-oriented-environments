@@ -1,0 +1,77 @@
+name: Lean verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lean build and axiom audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: '2'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the manuscript and Lean sources
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Prepare runner disk
+        run: |
+          set -euo pipefail
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc; do
+            if [ "$(df -Pk . | awk 'END {print $4}')" -ge 20971520 ]; then break; fi
+            if [ -d "$dir" ]; then sudo rm -rf "$dir"; fi
+          done
+          df -h .
+          free -m
+
+      - name: Install pinned Lean toolchain
+        uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64 # v1.7.0
+        with:
+          auto-config: 'false'
+          use-github-cache: 'false'
+          use-mathlib-cache: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+
+      - name: Fetch required pinned Mathlib artifacts
+        run: |
+          set -euo pipefail
+          lean --version
+          lake --version
+          mapfile -t imports < <(git grep -h -E '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+(all[[:space:]]+)?Mathlib([.]|$)' -- OrientedLines.lean OrientedLines Frozen | sed -E 's/^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+(all[[:space:]]+)?//' | awk '{ print $1 }' | sort -u)
+          test "${#imports[@]}" -gt 0
+          lake exe cache get "${imports[@]}"
+          git diff --exit-code -- lean-toolchain lakefile.lean lake-manifest.json
+          df -h .
+
+      - name: Verify every Lean module and repository guard
+        run: |
+          set -euo pipefail
+          bash scripts/check_all.sh 2>&1 | tee "$RUNNER_TEMP/verification.log"
+          git diff --exit-code -- lean-toolchain lakefile.lean lake-manifest.json frozen-manifest.json
+
+      - name: Preserve verification log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lean-verification-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/verification.log
+          if-no-files-found: ignore
+          retention-days: 14

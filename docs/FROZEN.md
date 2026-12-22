@@ -59,4 +59,4 @@ had when the statement was frozen:
 bash scripts/check_all.sh
 ```
 
-See the [README](../README.md#reproducing-the-checks) for the build, guards and axiom scan; the combined script currently flags finite local heartbeat settings.
+See the [README](../README.md#reproducing-the-checks) for the build, guards and axiom scan.
